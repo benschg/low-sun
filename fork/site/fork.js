@@ -7,12 +7,15 @@ import {Rocks,Cones,dice} from './rocks.js';
 import {paces} from './game.js';import {Mouth,MOUTH} from './mouth.js';
 const {abs,max,PI}=Math,turn=a=>abs(a-2*PI*Math.round(a/2/PI)),far=l=>l.reduce((a,b)=>b.way>a.way?b:a);
 const SLOW=[4,2],BRAKE=5;   // SLOW: under how many m/s somebody hardly moves, and after how many seconds of it another one may choose. BRAKE: how hard somebody can brake for a bend on this slope, m/s2
+// a phone hasn't got the memory for a second world. nothing of it is fetched there, and the road doesn't fork
+const phone=()=>!!globalThis.matchMedia?.('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600||globalThis.navigator?.deviceMemory<4;
 export class Fork{
   constructor({prepare,go}){Object.assign(this,{prepare,go,ways:[RUN],paths:[],ready:false,asked:false});this.reset()}
   // salt: which way somebody goes who rides by himself, Nico for one, if he is the first to get there
   // way: the road that was chosen, by: by whom. first: who chooses, soon: who will as it looks now. sent: who had to be set back to the fork when the road was chosen
-  reset(salt=0){if(this.mouth)this.mouth.open=false;this.way=this.by=this.soon=this.first=null;this.sent=[];this.toss=dice(salt*31+17)()<.5}
-  async load(){const q=RUN.FORK;if(!q||this.asked)return;this.asked=true;
+  // from the top again: the road that was chosen last is the one that is ridden, its world stays, and at the fork both ways are open as before. so the cones go (cones: those that closed the other way)
+  reset(salt=0){if(this.mouth)this.mouth.open=false;this.cones?.set(null);this.way=this.by=this.soon=this.first=null;this.sent=[];this.toss=dice(salt*31+17)()<.5}
+  async load(){const q=RUN.FORK;if(!q||this.asked||phone())return;this.asked=true;
     try{const here=RUN,other=(await import(`./run-${q.TO}.js`)).default,line=r=>{const was=RUN;use(r);const p=new Path();use(was);return p};this.ways=[here,other];this.paths=this.ways.map(line);this.mouth=new Mouth(this.ways,this.paths);for(const p of this.paths)p.mouth=this.mouth;await this.prepare(other,()=>paces());this.ready=true}
     catch(e){console.warn('the other way of the fork stays closed',e)}}
   // the other way, seen from the one that is ridden
@@ -52,5 +55,5 @@ export class Fork{
   // whether somebody is off a road: beside its asphalt, and not in the mouth either if it is the one that turns off, or on his way elsewhere
   off(q,r,was){if(q.way>MOUTH.to)return r!==was;const x=this.seen(q,r);return x.e>.2&&!(r.FORK.SLOW&&this.mouth.out(x.p[0],x.p[1])<0)||x.a>(r.FORK.SLOW?1.1:.4)}
   // five cones across the way that nobody takes now
-  shut(all){const o=this.other,P=this.line(o),here=this.line(RUN),s=o.FORK.SHUT,h=o.HALF(s)-.25,c=new Cones(new Rocks(here));for(let i=-2;i<=2;i++){const p=place(P,s+i*.12,i/2*h,0),x=project(here,p[0],p[1],s),a=P.at(s);c.list.push({s:x[0],u:x[1],h:a.h,x:[p[0],p[1],p[2]+.36],q:[1,0,0,0],e:.2*(i+2),up:1})}c.site={at:o.FORK.AT+15,shut:1};for(const q of all)q.cones=c}
+  shut(all){const o=this.other,P=this.line(o),here=this.line(RUN),s=o.FORK.SHUT,h=o.HALF(s)-.25,c=new Cones(new Rocks(here));for(let i=-2;i<=2;i++){const p=place(P,s+i*.12,i/2*h,0),x=project(here,p[0],p[1],s),a=P.at(s);c.list.push({s:x[0],u:x[1],h:a.h,x:[p[0],p[1],p[2]+.36],q:[1,0,0,0],e:.2*(i+2),up:1})}c.site={at:o.FORK.AT+15,shut:1};this.cones=c;for(const q of all)q.cones=c}
 }
