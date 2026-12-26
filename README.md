@@ -2,13 +2,15 @@
 
 A downhill longboard game in the browser: WebGPU, plain JavaScript modules, no build step, no libraries. One of its courses is the real road from Tratza to Küblis in the Prättigau (Switzerland), true to scale. Work in progress.
 
+The original Low Sun was [created by @brandongalang](https://x.com/brandongalang/status/2135105706399613052). This is a copy of it that has been developed further.
+
 ## Running it
 
 The pictures and survey data are in [Git LFS](https://git-lfs.com), so install that before cloning. Node 22 or newer is needed for the setup.
 
 ```
 node setup.mjs
-python3 -m http.server 8000 --directory site
+python3 k2/serve.py
 ```
 
 Then open http://localhost:8000 in Chrome.
@@ -29,4 +31,4 @@ Then open http://localhost:8001/?run=kueblis&cloth=0
 - Terrain, aerial pictures and maps: © swisstopo. Further survey data: the official land register and the federal register of buildings.
 - Horns and breaking bones: see `site/assets/sounds.txt` for authors and licences (CC0, CC BY 3.0, CC BY-SA 3.0).
 
-No licence has been chosen for the code yet.
+The code carries no licence.
