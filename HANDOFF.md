@@ -165,6 +165,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
 | `snd.py` | do all sounds play |
 | `build.mjs`, `cut.mjs`, `course.py`, `lines3.mjs` | the Küblis world, its shortcut, its line, its overview |
+| `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared (on `fork/site`) |
 
 Scripts that are not in this list are older and may no longer run.
