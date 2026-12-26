@@ -89,6 +89,10 @@ fn street(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let px=max(length(ga),le
  let grit=smoothstep(1.0,.05,e+.45*c2.x+.35*c1.x)*.55;a=mix(a,vec3f(.205,.200,.188)*mix(vec3f(1.),det,.6),grit);
  let t5=gd(5,p/1.5,ga/1.5,gb/1.5);let l5=max(lum3(t5),.01);let b1=gn(6,p/vec2f(7.1,6.3)+.6,ga/6.7,gb/6.7);let cut=e-.16-.20*b1.x-.14*b1.z-.08*c2.z;let g5=smoothstep(.10+px,-.16-px,cut-(l5-.25)*.5);a*=1.-.28*smoothstep(.26,.08,cut)*(1.-g5);a=mix(a,mix(t5*min(1.,.42/l5)*vec3f(.80,.74,.62),vec3f(.190,.186,.172)*(.72+1.7*l5),.7),g5);let ge=smoothstep(.05,-.10,cut)*smoothstep(.42,.62,vn2(p*1.9)*.6+vn2(p*5.7+3.)*.4);a=mix(a,vec3f(.070,.105,.026)*(.6+.8*vn2(p*9.)),ge*.8);
  o.a=a;o.n=vec3f(rl.xy*smoothstep(.06,.01,px),1.);o.k=(1.+.7*trk)*(1.-.8*g5);return o;}
+// a track of gravel: pale where the wheels run, with grass coming in from its edges and along its middle
+fn gravel(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let k0=nt(p/.62);let t=gdn(5,p/.62,ga/.62,gb/.62,k0);let l=max(lum3(t),.01);let n1=fb2(p*.27+5.);let n2=vn2(p*1.9)*.6+vn2(p*5.3+3.)*.4;let trk=exp(-sq((e-.80)/.34));
+ var a=mix(vec3f(mix(.24,l,.6)),t,.4)*min(1.,.26/l)*vec3f(1.16,1.09,.98)*(.72+.42*n1)*(1.+.22*trk);let g=max(smoothstep(.62,.05,e+.75*(n2-.5)),.75*smoothstep(.52,.72,n2+.25*n1)*smoothstep(1.05,1.4,e)*smoothstep(2.1,1.7,e));
+ a=mix(a,vec3f(.066,.105,.026)*(.6+.9*vn2(p*9.)),g*.88);o.a=a;o.n=vec3f(gnn(5,p/.62,ga/.62,gb/.62,k0).xy*(1.-.5*g),1.);o.k=.35*(1.-g);return o;}
 @fragment fn fsTun(o:VO)->FO{let V=normalize(F.cam.xyz-o.w);let L=F.sun.xyz;let E=F.sunE.rgb;let P=o.w;near_(F.brd.x,.5);let kind=i32(floor(o.a.z+.0005));let r=fract(o.a.z);let dc=distance(F.cam.xyz,P);
  // the rail of a barrier is one thin sheet, seen from both sides. from afar its ribs are finer than a pixel and would glitter: they flatten out
  var G=normalize(o.n);let sheet=kind==5&&r>.7;if(sheet){G=normalize(vec3f(G.xy,G.z*(1.-smoothstep(10.,45.,dc))));if(dot(G.xy,V.xy)<0.){G=vec3f(-G.xy,G.z);}}let street_=kind==9&&o.a.w>.1;let uv=select(o.a.xy,P.xy,street_);let gx=dpdx(uv)*F.cF.w;let gy=dpdy(uv)*F.cF.w;let px_=dpdx(P.xy)*F.cF.w;let py_=dpdy(P.xy)*F.cF.w;let M3=frameOf(P,G,uv);var alb=vec3f(.3);var tn=vec3f(0.,0.,1.);var rough=.8;var f0=vec3f(.04);var gls=0.;let n1=fb2(P.xy*.9+P.z*.7);let n2=fb2(uv*vec2f(1.3,.5)+r*9.);
@@ -103,7 +107,7 @@ fn street(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let px=max(length(ga),le
  else if(kind==8){let t=F.t.x;let q=P.xy*.5;let w=vec2f(vn2(q*vec2f(1.,1.)+vec2f(t*1.7,t*.9))-.5,vn2(q*1.3+vec2f(-t*.8,t*1.9)+9.)-.5);tn=vec3f(w*.55,1.);alb=mix(vec3f(.060,.105,.105),vec3f(.62,.66,.66),smoothstep(.62,.82,vn2(q*1.6+vec2f(t*1.1,-t))*.6+vn2(q*.31)*.45));rough=.12;}
  else if(kind==10){let g=gd(5,P.xy/1.7,px_/1.7,py_/1.7);alb=vec3f(lum3(g))*vec3f(1.05,.92,.80);}
  else if(kind==11){let k=i32(round(o.a.w))-1;let col=vec3f(f32(k/256),f32((k/16)%16),f32(k%16))/15.;let st=vn2(uv*3.1+r*17.+P.xy)*.5+vn2(uv*11.+P.z*3.)*.5;alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}
- else if(street_){let s=street(P.xy,o.a.x,px_,py_);alb=s.a;tn=s.n;gls=-s.k;rough=.8;}
+ else if(street_){var s:Sd;if(o.a.w>.25){s=gravel(P.xy,o.a.x,px_,py_);}else{s=street(P.xy,o.a.x,px_,py_);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;}
  else{alb=vec3f(.40,.39,.37)*(.75+.5*n1);}
  var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8){N=normalize(vec3f(tn.xy,1.));}
  let nl=dot(N,L);let sh=shadowW(P,G,noiseT(o.p.xy),6,o.l.w)*shadowR(P,G,o.p.xy).x*step(-.01,dot(G,L))*carS(P)*select(1.,bodS(P)*looS(P),street_);let nv=max(dot(N,V),.03);

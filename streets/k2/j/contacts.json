@@ -416,8 +416,26 @@
 "w": 3.5,
 "angle": 45,
 "cad": 1,
+"poly": [
+[
+1.7,
+2019
+],
+[
+9,
+2022
+],
+[
+9,
+2036
+],
+[
+1.7,
+2041
+]
+],
 "sure": 1,
-"note": "outer side of the 130 degree left bend (R 12): the lower arm goes straight on. a tree stands on the island, u 2-15, s 2026-2036"
+"note": "outer side of the 130 degree left bend (R 12): the lower arm goes straight on. in reality a tree stands on the island, u 2-15, s 2026-2036. poly: here the island is paved as well, for the room in the bend"
 },
 {
 "n": 10,
@@ -479,7 +497,7 @@
 "angle": 160,
 "cad": 1,
 "sure": 1,
-"note": "use the line of /home/claude/schiers, see HANDOFF.md"
+"note": "the second road (schiers/site/run-schiers-course.js) turns off here, see HANDOFF.md, section 5"
 },
 {
 "n": 12,
@@ -1002,16 +1020,42 @@
 "name": "drive to the farm",
 "side": "R",
 "s": [
-3204,
+3194,
 3222
 ],
-"kind": "track",
+"kind": "yard",
 "surf": "gravel",
-"w": 3,
-"angle": 150,
+"w": 9,
+"angle": 60,
 "cad": 0,
-"sure": 0.3,
-"note": "pale strip u 2-5, s 3207-3220, then back to the farm at (14-22, 3143-3157). not traced"
+"poly": [
+[
+1.8,
+3195
+],
+[
+10.5,
+3197
+],
+[
+8.6,
+3202
+],
+[
+5.7,
+3208
+],
+[
+3.4,
+3213
+],
+[
+1.8,
+3219
+]
+],
+"sure": 1,
+"note": "pale gravel between the barn and the road in the photograph"
 },
 {
 "n": 27,
@@ -1890,6 +1934,32 @@
 "w": 4,
 "angle": 150,
 "cad": 1,
+"line": [
+[
+7548.8,
+10038.0
+],
+[
+7560.0,
+10038.5
+],
+[
+7571.2,
+10035.8
+],
+[
+7586.2,
+10032.5
+],
+[
+7601.2,
+10030.2
+],
+[
+7622.2,
+10023.2
+]
+],
 "sure": 1,
 "note": ""
 },
@@ -3642,6 +3712,14 @@
 "w": 6,
 "angle": 0,
 "cad": 1,
+"not": [
+[
+9455,
+9499,
+-18,
+-3
+]
+],
 "sure": 1,
 "note": ""
 },

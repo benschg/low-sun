@@ -10,7 +10,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 |---|---|---|
 | 1 to 4 players | **written, not online.** Tested in simulation and on a software graphics card; section 5 says what nobody has seen yet | `site/` |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **written, not online**, same tests | `site/` |
-| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **surveyed and planned, nothing built.** 106 junctions listed, causes found | `streets/HANDOFF.md` |
+| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji; the shortcut joined at both ends | `streets/HANDOFF.md`, section 0 |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **course line finished, choosing works in simulation with two known faults, the world (land, houses, trees) not begun** | `schiers/HANDOFF.md`, `fork/site/`, section 7 |
 
 Online is version `1798308077-d03f`. It has none of the above. Everything asked for before these four points is done and online (list in section 11).
@@ -84,11 +84,13 @@ Every file starts with a comment that says what it is for. The main ones: `world
 
 ## 6. Side streets and the shortcut
 
-Read `streets/HANDOFF.md`: table of the 106 junctions, causes with line numbers, a plan in nine steps, `k2/j/contacts.json` with their shapes. In short:
+**Built, not online.** `streets/HANDOFF.md`, section 0, says how it hangs together and how to change a junction. In short:
 
-- The rider falls 0.2 m beyond the edge everywhere, no code knows of pavement beside the road. Side streets are drawn only where the land register is grey, so 46 of the 106 are missing, and where they are drawn a strip of earth and grass lies between them and the road.
-- **Shortcut (Rathausgasse in Luzein), bottom:** the lane arrives 0.5 m too high at s 7717 and is down on the road only at s 7754. `cut.mjs` takes its heights from the terrain although it already runs on the road. Quick to repair, and independent of the big plan: **do this first.**
-- The room to ride must be exactly what is drawn as pavement. Anything else gives invisible edges.
+- One grid of what is paved beside the road (`k2/sides.bin`) gives the drawn asphalt, the ground under it, the heights and the room to ride (`site/run-kueblis-sides.js`, read by `site/sides.js`). So there is no edge that cannot be seen. He falls where the paving ends, not at the edge of the road.
+- All junctions but 11 are in it. The fork at Börtji needs the second road; `streets/HANDOFF.md`, section 5, says what is missing.
+- The shortcut in Luzein is joined at both ends.
+- Nico, the cars and the other three courses ride as before.
+- Not tried yet: riding there by hand, three or four players on screen there, a phone.
 
 ## 7. The fork: choosing between Küblis and Schiers (`fork/site/`)
 
@@ -123,8 +125,8 @@ Read `schiers/HANDOFF.md`. The road exists and is official: Nuoiserstrasse, Plat
 
 1. Set up, get the seven files, play `site/`, look at the push with the real rider and at 3 and 4 players. Correct, publish.
 2. Copy `fork/site/*.js` over `site/`. One folder from here on.
-3. Bottom and top of the shortcut (`cut.mjs`), build, look, publish.
-4. The side streets after the plan, first a few along Pany (45 to 59) to see whether it holds, then all. Junction 11, the mouth at Börtji, with the line from `run-schiers-course.js`. Build, simulate, publish.
+3. The shortcut and the side streets are built (section 6): ride them by hand, publish.
+4. Junction 11, the mouth at Börtji, with the line from `run-schiers-course.js`. Build, simulate, publish.
 5. The two faults of the fork.
 6. The world of Schiers. Then swap, choosing with 1 to 4 riders and with Nico, memory, loading time, publish (its pictures in several calls).
 
@@ -177,4 +179,5 @@ Scripts that are not in this list are older and may no longer run.
 - WGSL wants brackets where `&&` and `||` are mixed.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
+- **The real rider on a real graphics card:** when he leans far, a few stray bright pixels flash at his belt, and the motion blur smears a box of tiles around him. Not repaired. It comes from how he is drawn: it was there before the side streets, the version online has the pixels too, and it stays with `cloth=0`. To see it: `streets/k2/j/shots.py js=streets/k2/j/out.js arg='[["x",5180,2.4,9,0.2,0.7]]'`.
 - More of them in the two other handoffs, in the section "Traps".

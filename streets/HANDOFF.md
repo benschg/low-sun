@@ -4,6 +4,32 @@
 
 **State: nothing in the game has been changed yet.** The js files and `index.html` in `/home/claude/streets/site` are byte for byte those in `/home/claude/streets/base` (checked with `cmp`), no build was run, no asset was written. What exists: a list of the places where something paved meets the course, found by going over all of it on map and photograph (106, with shapes), the causes of the faults with their places in the code, exact numbers for the shortcut, small tools, a worked-out plan, and eight pictures of how it looks now. Every junction below is **open**.
 
+## 0. Where it stands
+
+Added on 27 December 2026, after the work. Sections 2 and 4 describe how it was before.
+
+**The shortcut** is joined at both ends. **The side streets** are built for all junctions but 11: each is asphalt or gravel, flush with the road, the white line ends at its mouth, nothing stands in it, and he can ride on it.
+
+How it hangs together:
+
+- `k2/j/contacts.json`, the land register map and the photograph go into `k2/j/raster.py`. It writes `k2/sides.bin`, a grid of 1 m that says how far each point lies inside the paving and to which junction it belongs.
+- `k2/sides.mjs` reads that grid and makes from it the heights (`lay`), the drawn asphalt (`pave`) and the file for the game (`give`). `land.mjs` puts the ground 13 cm below it. `town.mjs` draws it and drops what the old nets had there. `build.mjs` keeps plants, stones and posts off it, lifts the rim of the road strip at the joins and writes `site/run-kueblis-sides.js`.
+- In the game `site/sides.js` answers from that file: `over` (how far beyond the edge of the paving), `lift` (how high he stands), `bound` (how far out he may go, 12.5 m at most, less on the inner side of a bend) and `reach` (how far the paving goes on without a break). `game.js` uses them for falling, for the bite at the edge, for height and tilt of the board, for the camera and for leading him back; `lane.js`, `motion.js`, `light.js` and `land.js` use them too.
+- Drawing and riding come from one grid, so there is no edge that cannot be seen. A course without `RUN.SIDES` rides as before, to the last digit.
+- Too far up a side street he is braked, turned round and brought back (`guide` in `Ride.step`). That is no fall. As long as he is faster than 7 m/s he can still fall over the end of the paving.
+- Nico keeps to the road (`tied`) and rides as before. Only when somebody has knocked him out beside it does the paving carry him, and where it ends he falls.
+
+To change a junction, edit `contacts_make.py`, then in `k2/j`:
+
+```
+python3 contacts_make.py && node dump.mjs
+python3 raster.py on=1-10,12-106 show=9        # wants opencv-python and scipy; show draws out/raster_9.jpg over map and photograph
+cd ../../../k2 && node build.mjs               # or quick; then TOTAL in main.js, see changed.mjs
+cd ../streets/k2/j && node samesides.mjs && node ridesides.mjs on=1-10,12-106 && node inway.mjs
+```
+
+**Left:** junction 11 (section 5). The world has to be published. Small things: the street that runs beside the road at s 4246-4270 R is drawn but not joined, as in reality; the roof of the house at s 3354 R reaches 0.3 m over its forecourt, 1.8 m up.
+
 ## 1. The task
 
 The owner's words: "check the streets again. when another street comes in (from pany schwimmbad, St antoenien, etc.) the street should be there, and I want to be able to race onto that without falling so in these cuves I have more space. Also the little connection (shortcut) is not really connected at the bottom"
@@ -16,7 +42,9 @@ What that was spelled out to:
 
 Bounds: coast, forest and canyon must behave as before (new code does nothing without the new data); small local changes in `game.js`, `main.js`, `motion.js`, `world.js`, because others changed `game.js` (pushing, about lines 318-330, `hold()`), `motion.js`, `push.js`, `sound.js`, `play.js`, `duo.js`, `race.js` at the same time and it is merged with `git merge-file` against `base/`; `world_0..3.png` keep their names and stay under 16 MB each (`world_3.png` is 14.8 MB now); `TOTAL` in `main.js` line 29 follows the sizes; no new libraries or network requests.
 
-## 2. What is wrong now, and where it comes from
+## 2. What was wrong, and where it came from
+
+All of this is repaired, except at junction 11.
 
 Course: `s` = metres along it, `u` = metres to the right of its middle (left is negative), start 75, finish 9501, path length 9632. `HALF(s)` = half width of the asphalt, `edge(s)` in the build = `HALF+.35`.
 
@@ -30,6 +58,8 @@ Course: `s` = metres along it, `u` = metres to the right of its middle (left is 
 ## 3. All junctions
 
 The data is in `k2/j/contacts.json` (shapes: corners in `[u,s]`, rectangles for the photo, further course in Swiss grid; its header explains every field). Edit `k2/j/contacts_make.py` and run it to change it. Read off by eye from map and photograph, about +-0.5 m; I drew eight stretches back over the map (56 m each round s 2205, 2590, 3100, 3545, 4650, 4765, 5180, 7715) and the shapes fit there; the rest is not checked that way.
+
+"In the game now" is how it was before 27 December; see section 0.
 
 Columns: angle = way it leads off, 0 ahead, 90 square, 180 back. Width: of the street, or length of a yard along the road, m. "In the game": what `surf.json` draws there now, tested against the triangles within 12 m. Everything called "drawn" still has the faults of section 2. "Shape": where the shape in `contacts.json` comes from (map = grey area of `cad.png`, photo = what `paved.py` finds inside the rectangles, poly = corners given).
 
@@ -148,6 +178,8 @@ I looked at the game itself only at s 4060-4085 L and at both ends of the shortc
 
 ## 4. The shortcut (Rathausgasse)
 
+**Repaired on 26 December.** `cut.mjs` takes the road's own height wherever the lane's middle lies on the road, and smooths only the stretch between. The mouth is as wide as on the map, the ground lies below it, and the lane's asphalt ends where the road's begins. At the top the lane goes down beside the road over a short ramp. `node laneat.mjs` prints the heights at both ends, `node lane.mjs` rides it: back on the road at 7779 at four speeds, no fall. What follows is how it was.
+
 `run-kueblis-cut.js`: FROM 7416.5, TO 7770, written by `k2/cut.mjs`. On the lane places are counted on from the fork: lane s 7416.5 to 7649.
 
 **Bottom, exact:** the lane's line comes down square to the road and crosses its right edge at lane s 7593.9 = road s 7717.2 (u = +2.87). There it lies **0.50 m above the road** (0.65 m two metres before, 0.87 m four metres before). It then swings across the road (u = -1.83 at road s 7723, bend radius 6.3 to 7.5 m, heading against the road from -94 to +13 degrees) and **stays 0.31 to 0.34 m above the road from road s 7719 to 7736**, sinks slowly and is down on the road only at s 7754. So the rider floats over the road for some 35 m. The ground under the lane's asphalt stands 0.43 to 0.51 m above the middle of the road just outside the edge, while the ribbon's own points within 0.6 m of the edge are pulled down to 3 cm below the road (`town.mjs` 121): its end disappears under earth and grass, which is the gap one sees.
@@ -170,9 +202,21 @@ Wanted by the coordinator: this road becomes a second course (to Buchen, Lunden,
 
 **Its line is ready** in `/home/claude/schiers/site/run-schiers-course.js` and `run-schiers.js` (see `/home/claude/schiers/out/PROGRESS.md`, "LINE READY"). To use it: `W.use(schiers); const arm=new W.Path(); W.use(kueblis)`, with `HALF` exported by `run-schiers.js`. Same world coordinates and same s as Küblis; identical as far as s = 2204, half width differs from 2200.25. It swings 1.7 m to the left at 2216, crosses the Küblis middle at 2224, and turns right with radius 9 m through 177 degrees between 2216 and 2240, falling 10 %. Half width 1.90 at 2200, 2.12 at 2220, 2.90 at 2240, 2.35 at 2260, then 1.70 to 2.45. I had not connected it to anything: there is no line of my own to exchange.
 
+**What the new code needs for it:**
+
+1. `raster.py on=1-106`, with the strip of the second road as asphalt that is there already. The lane of the shortcut goes in the same way (`lane`, `given`): its line and half widths come from `dump.mjs`.
+2. `k2/sides.mjs`: `known()` without the gap from 2190 to 2255, and the second road beside the lane in `given()`. Then its heights stay as its own strip has them and nothing is drawn over it.
+3. Its road strip and ground strips in the build, from about s' = 2236 on, as below.
+4. `SIDES` in `run-schiers.js` as well. `over`, `lift` and `bound` take any path, and both roads lie in the same grid, so the same file serves both as far as the worlds are the same.
+5. The change from one road to the other has to take him where he is, up to some 8 m beside the middle. `project()` in `lane.js` reckons right that far out since it divides by 1 - k u.
+
+Until then the old net is drawn there and nobody can ride on it.
+
 My plan for it: its own strip with the road shader (a mesh `road2`; `main.js` 121 maps names to shaders), its own ground strips from about s' = 2236 on (`terrR2/terrL2`, the pattern `STRIP` in line 120 must know them), the ground strips of either road ending where the other road is nearer (`lim`, `build.mjs` 6), the far net cut there (`covered`), and grass and stones along its edge. A rider cannot turn in within the coordinates of the main road: there his sideways speed ends at about 6.3 m/s and he can only move forward. He has to be moved over to the arm's path at the fork, as `Ride.lane()` does for the shortcut.
 
-## 6. The plan (nothing of it is written yet)
+## 6. The plan
+
+Built as described, with three differences: the grid is 1 m instead of 0.5 m, with the distance to the edge in it, which gives the line of an edge to a few centimetres; the game gets that same grid and no rows per half metre; and the heights in the mouths are held to 17 % along either side of the grid. Points 1-9 as they were planned:
 
 One picture of what is paved, from which ground, meshes and game data all come, so that he rides exactly on what is drawn:
 
@@ -208,7 +252,28 @@ The build itself, as I was told, not run by me: `node cut.mjs` (writes `run-kueb
 
 Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.json`, `near.f32`, `far12.f32`, `cover.u8`, `roads.u8`, `surf.json`, `houses.json`, `trees.json`, `range_*`. Needed from `/home/claude/schiers/site/`: `run-schiers.js`, `run-schiers-course.js`, `run-schiers-ground.js`, `roads.js`.
 
+| `raster.py` | see section 0 | `contacts.json`, map, photograph, `houses.json`, `surf.json`, `out/course.json`, `out/paved.npy` (`paved.py s=30` makes it) -> `k2/sides.bin` | 15 s |
+| `samesides.mjs` | `node samesides.mjs [from] [to]` | drawn asphalt against room and height, every half metre of the course | 20 s |
+| `ridesides.mjs` | `node ridesides.mjs on=45-59 wild=20` | rides out onto each side street and back at 8, 13 and 18 m/s, up it at 11 m/s, and with random keys | 15 s |
+| `inway.mjs` | `node inway.mjs` | what stands on the paving | 20 s |
+| `out.js` | `shots.py js=out.js arg='[["name",s,u,v,steer,seconds]]'` | pictures with the game's own camera while he rides out there | 10 s |
+
+`shots.py` draws the real rider if his files are in `site/assets`, else a mannequin.
+
 ## 8. Tested and not tested
+
+**After the work:**
+
+- `samesides.mjs`, whole course: 115,836 places on asphalt in both. Nowhere but at junction 11 is something drawn and joined that he cannot ride on. Two single points at the top of the shortcut (s 7452, 7455) can be ridden with nothing drawn. Heights agree within 4.5 cm, except on the short ramp there (up to 23 cm at s 7450-7455).
+- `ridesides.mjs`, 105 junctions, 420 rides: 41 falls, each beyond a drawn edge, most of them at 13 and 18 m/s off the far end of a bend with a radius of 10 m. Hardest knock 2.6 m/s, camera never lower than 0.78 m over the ground.
+- `sim.mjs kueblis`: 507.4 s and no fall on the empty road, one fall at s 5506 with traffic, both as before. Coast, forest and canyon: the same output as before. `race4.mjs kueblis`: everybody finishes, bad 0.
+- Nico knocked out sideways 900 times at the junctions: 81 falls, each beyond a drawn edge, no jump greater than the 0.25 m he always made at the road's edge.
+- Seen on a graphics card (Mac, with the real rider): both ends of the shortcut, the junctions 3, 9, 22, 26, 82, 90 and 105, rides out onto a dozen side streets with the game's own camera, a fall at the end of the square at 51. The real page with keys pressed by a script, out over the square of junction 51 and back, with one player (120 pictures a second) and with two (118).
+- Seen in a quick build only: all junctions from above.
+- **Not seen:** a ride by hand, three or four players beside the road, a phone.
+
+**Before the work:**
+
 
 - Tested: syntax of all 46 js files in `site` (good, unchanged). `node lane.mjs` on the untouched game (section 4). Pictures of the untouched game in `out/before/`: `s4060`, `s4076` (approach to the road at s 4078 L), `s4085_up`, `lane_bot_road`, `lane_bot_lane`, `lane_bot_up`, `lane_top_road`, `lane_top_up`. Table and shapes as said in section 3.
 - **Not tested, not run:** the build, `sim.mjs`, `race.mjs`, `race4.mjs`, `pace.mjs`, `pushgame.mjs`, the other courses, any ride onto a side street. No simulation for the junctions is written. Whether posts, barriers, trees or houses stand in the mouths was not checked, except the signpost.
@@ -222,14 +287,14 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 - The bite at the edge (`game.js` 340) works on fixed 1.5-3.3 m from the middle, whatever the width.
 - Above s 2026 the road shader draws concrete slabs with gravel at the rim (`PLE`), so side tracks there should be gravel.
 - `main.js` moves the first three columns of the ground strips after loading. What the build writes there is not what is drawn.
+- `project()` ran away beyond the centre of a tight bend. Whoever is far out needs the division by 1 - k u, in every place that reckons with `s` and `u`.
+- On the inner side of a tight bend the coordinates fold up: no farther out than 0.55 of the radius (`bound`).
+- `known()` and `gone()` in `sides.mjs` decide where the old nets still count. A piece of theirs that stays on by mistake is drawn as asphalt and cannot be ridden on: `samesides.mjs` finds it.
+- `sides.bin` and `run-kueblis-sides.js` belong to one build, with `run-kueblis-ground.js` and the four world files. Never take one of them from another build.
 - `node --check` takes the game files for scripts: use `node --input-type=module --check < file`.
 
 ## 10. Next steps, in this order
 
-1. Shortcut heights in `cut.mjs` (section 4). It is the smallest fix and removes the step and the floating rider; then `node cut.mjs`, `node lane.mjs`.
-2. Raster and heights (section 6, 1-3); check them with `contacts_draw.py`, first at 11 (Börtji), 37 (swimming pool), 51 (St. Antönien), 86 and 83 (shortcut).
-3. Meshes, plants, posts, line, gravel look (4-6). `node build.mjs quick`, pictures from above and from the rider's view.
-4. The arm at Börtji with its own strips (section 5).
-5. Game data and riding (7-9), then a simulation for every junction: 8, 13, 18 m/s, out to 90 % of the room and back, height ridden against mesh, camera; straight up every side street at 15 m/s.
-6. The tests named in section 8, for all four courses, two to four riders.
-7. Full build, `TOTAL`, pictures of every junction before and after.
+1. Ride it by hand, at Pany first (s 4588-5274), then the shortcut from both ends.
+2. Publish: the changed files of `node changed.mjs`, the four world files among them.
+3. Junction 11 with the second road (section 5).

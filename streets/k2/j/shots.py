@@ -2,6 +2,7 @@ import sys,json,http.server,threading,functools,base64,zlib,struct,numpy as np,o
 from playwright.sync_api import sync_playwright
 from PIL import Image
 ROOT='/home/claude/site';args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,args.get('size','960x540').split('x'));T=args.get('t','');S=args.get('s','');out=args.get('out','/home/claude/k2/shot');run=args.get('run','kueblis')
+REAL=os.path.exists(ROOT+'/assets/rider_0.png')   # the mannequin stands in only where the rider's own files are missing
 R=json.load(open(ROOT+'/assets/rider.json'));size=json.load(open(ROOT+'/assets/packed.json'))['rider']['size']
 raw=np.zeros(size,np.uint8);NV=R['meta']['NV'];rng=np.random.default_rng(0)
 f=lambda n:np.frombuffer(raw,np.float32,R[n]['len']//4,R[n]['off'])
@@ -23,7 +24,8 @@ class Hd(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         p=s.path.split('?')[0].lstrip('/')
         body=None
-        if p=='assets/rider_0.png':body=rp
+        if REAL and p in('assets/rider_0.png','assets/packed.json'):pass
+        elif p=='assets/rider_0.png':body=rp
         elif p=='assets/packed.json':body=pk.encode()
         elif not os.path.exists(ROOT+'/'+p):
             m=os.path.basename(p)

@@ -25,7 +25,9 @@ export class Land{
   high(x,y,z){const t=this.at(x,y,z);return t?t.z+t.gx*x+t.gy*y:null}
 }
 // the land of one road: its strips, the road itself, the country around it with the lids over its holes, and what of that is kept apart because nobody on the road sees it (hidden: {V,I})
-export const landOf=(path,J,B,hidden)=>{const L=new Land(path),pts=m=>new Float32Array(B,m.off,m.n*12);for(const k of['terrR','terrL','road']){const m=J.mesh[k];if(m)L.strip(pts(m),m.grid.rows,m.grid.cols,k==='road')}const f=J.mesh.far;if(f){L.add(pts(f),new Uint32Array(B,f.ioff,f.ni));if(f.lid?.length)L.add(pts(f),Uint32Array.from(f.lid))}if(hidden)L.add(hidden.V,hidden.I,false,true);return L};
+export const landOf=(path,J,B,hidden,sides)=>{const L=new Land(path),pts=m=>new Float32Array(B,m.off,m.n*12);for(const k of['terrR','terrL','road']){const m=J.mesh[k];if(m)L.strip(pts(m),m.grid.rows,m.grid.cols,k==='road')}const f=J.mesh.far;if(f){L.add(pts(f),new Uint32Array(B,f.ioff,f.ni));if(f.lid?.length)L.add(pts(f),Uint32Array.from(f.lid))}if(hidden)L.add(hidden.V,hidden.I,false,true);
+  // sides: what is paved beside the road lies among the houses (kind 9, with a fourth value)
+  const t=sides&&J.mesh.tunnel;if(t){const V=pts(t),I=new Uint32Array(B,t.ioff,t.ni),q=[];for(let i=0;i<I.length;i+=3){const o=I[i]*12;if(V[o+8]>=9&&V[o+8]<10&&V[o+9]>.1)q.push(I[i],I[i+1],I[i+2])}L.add(V,Uint32Array.from(q),true)}return L};
 // the outline of a trunk as it is drawn, from the ground up to where it is no longer wider than its post: how far the bark is from the middle, by height and direction. V: ten numbers a point, the first three its place. I: its triangles
 const UP=[0,.16,.54,1.19,2.39],WAYS=32;   // the heights at which the trunks have their points (build/firs)
 const outline=(V,I)=>{const E=UP.map(()=>[]);for(let i=0;i<I.length;i+=3)for(let j=0;j<UP.length;j++){const h=UP[j],e=[];for(let k=0;k<3;k++){const a=I[i+k]*10,b=I[i+(k+1)%3]*10;if(V[a+2]>h!==V[b+2]>h){const f=(h-V[a+2])/(V[b+2]-V[a+2]);e.push(V[a]+(V[b]-V[a])*f,V[a+1]+(V[b+1]-V[a+1])*f)}}if(e.length===4)E[j].push(e)}
