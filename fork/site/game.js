@@ -172,6 +172,7 @@ const barOf=q=>{const d=q.slideW,o=q.moves.clip?-1:1,a=q.slip+o*d*1.4;return{x:q
   frail=q=>1+.25*q.tuck+.3*q.slideW+.5*q.wheels;
 // where the two are to each other. deep: how far their bars overlap, below 0 how far apart. n: from the first to the second. shut: how fast they close, slide: how fast the second goes along the first, m/s
 export const meets=(g,r)=>{const k=g.path.at((g.s+r.s)/2).k,w=1-k*(g.u+r.u)/2,e=(r.s-g.s)*w;if(abs(e)>2.2||abs(r.u-g.u)>2.2)return null;const a=barOf(g),b=barOf(r);b.y+=e;const[d,x,y]=gapOf(a,b),n=d>.02?[x/d,y/d]:[r.u<g.u?-1:1,0],on=q=>q.v*cos(q.slip)/(1-k*q.u)*w,X=r.vu-g.vu,Y=on(r)-on(g);return{deep:2*BAR[0]-d,n,shut:-(X*n[0]+Y*n[1]),along:Y*n[0]-X*n[1]}};
+const TURNS=1.2,spun=(w,a)=>v=>add(add(mul(v,cos(a)),mul(cross(w,v),sin(a))),mul(w,dot(w,v)*(1-cos(a))));   // spun: turned by the angle a about the axis w
 const enter=r=>{r.pose=null;r.moves.idle=1.3;if(RUN.ENTRY!=='tuck'){r.held=1;Object.assign(r.moves,{state:'in',t:1.3,w:1,show:1})}},stay=r=>()=>{r.saved=(r.saved||0)+1;const h=halfAt(r.s)+(r.spare||0)-.05;r.u=clamp(r.u,-h,h);r.vu*=.3};
 export class Mate{
   constructor(g){this.g=g;const r=this.r=new Ride(g.path,true),t=g.traffic;r.traffic={list:t.list,step(){},clear(){}};r.rocks=g.rocks;r.cones=g.cones;r.camera=()=>{};const held=stay(r);r.tumble=(by,hit)=>hit||this.since<1.5?Ride.prototype.tumble.call(r,by,hit):held()}   // he keeps himself on the road, but not when somebody has just thrown him off his line
@@ -322,8 +323,10 @@ export class Ride{
     // whoever lies there stays where he is, and so does the camera. he gets up on the new road, or at the fork if he came off beyond it
     if(f){const c=this.cam,x=f.s>F?on(f.s,f.u):[f.s,f.u];[f.s,f.u]=abs(x[1])<RUN.HALF(x[0])+1?x:[F-6,0];if(this.s>F)[this.s,this.u]=on(this.s,this.u);if(c.at)c.s=project(Q,c.at[0],c.at[1],c.s)[0];this.path=Q;return}
     if(this.s<F&&!this.path.main){this.path=Q;return}const x=Q.mouth?Q.mouth.find(RUN,...place(this.path,this.s,this.u)):on(this.s,this.u);if(this.alone&&!this.mates){this.onto(Q,x,x[0]);return}
-    // the new line runs another way here, and the camera looks along it. so what that changes in the picture is taken back at first, and let go of within a second
-    const a=this.view().c;this.onto(Q,x,x[0]);const b=this.view().c,A=[a.R,a.U,a.F],B=[b.R,b.U,b.F],w=[0,1,2].map(j=>A.reduce((t,v,i)=>t+cross(B[i],v)[j],0)),l=Math.hypot(...w);this.cam.turned={t:0,p:sub(a.c,b.c),w:l>1e-6?mul(w,1/l):[0,0,1],a:atan2(l,A.reduce((t,v,i)=>t+dot(v,B[i]),0)-1)}}
+    // the new line runs another way here, and the camera looks along it. so it goes over to where it belongs on the new one at once (aim), and what that changes in the picture is taken back at first, and let go of within TURNS seconds: the camera swings round the rider
+    const a=this.view().c;this.onto(Q,x,x[0]);this.aim(9,0);this.hold(1/120);const b=this.view().c,P0=this.root().P,Z=[0,0,1],z=atan2(b.F[0],b.F[1])-atan2(a.F[0],a.F[1]),q=this.cam.turned={t:0,z:z-2*PI*round(z/2/PI)},A=[a.R,a.U,a.F].map(spun(Z,-q.z)),B=[b.R,b.U,b.F];
+    // z: how far about the plumb line, w and a: what is left without that, about the axis w, p: what is left of the place
+    const w=[0,1,2].map(j=>A.reduce((t,v,i)=>t+cross(B[i],v)[j],0)),l=Math.hypot(...w);q.w=l>1e-6?mul(w,1/l):Z;q.a=atan2(l,A.reduce((t,v,i)=>t+dot(v,B[i]),0)-1);q.p=sub(sub(a.c,P0),spun(Z,q.z)(sub(b.c,P0)))}
   // set back to a place he has been past already, through no fault of his own: as after a fall, but none is counted
   setBack(s,u=0){if(this.alone){this.reset(s,4,u);this.pose=null;return}const n=this.falls;this.fall=null;this.s=s;this.getUp();this.falls=n;this.u=u;this.cam.u=u*.8}
   lane(){const P=this.path,C=P.main?P:laneOf(P);if(!C)return;const s=this.s,to=(Q,x,at)=>this.onto(Q,x,at);
@@ -418,14 +421,16 @@ export class Ride{
       let up=(this.fall.by?1.25:1.02)+.25*clamp(L-2.6,0,2.4);for(const k of[.2,.35,.5,.65,.8]){const g=land(A[0]+lx*k,A[1]+ly*k)[2];up=max(up,(g+.34-(B[2]+.1)*k)/(1-k)-z)}c.up=ease(c.up,min(up,3.6),up>c.up?5:2.4,dt);c.z=ease(c.z??z,z,9,dt);
       const D=Math.hypot(A[0]+c.av[0]-B[0],A[1]+c.av[1]-B[1],c.z+c.up-B[2]);c.fov=ease(c.fov,clamp(114.6*Math.atan(1.5/D),24,54),2.4,dt);
       c.hit=ease(c.hit||0,0,5,dt);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}return}
-    const c=this.cam,d=this.slideW,k=this.path.at(this.s+4).k,[side,up,back]=fly(this.s);
+    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);
+    c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck),.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
+    c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.hold(dt)}
+  // what of the camera goes by the line of the road: where it stands along and beside it, how it leans and where it looks
+  aim(dt,o){const c=this.cam,d=this.slideW,k=this.path.at(this.s+4).k,side=fly(this.s)[0];
     // how much of a bend is coming up in the next second and a half: the camera then moves in behind the rider and turns to where the road goes, before the rider gets there
     let b=0;for(let a=-3;a<this.v*1.5;a+=3)b=max(b,abs(this.path.at(this.s+a).k)*(a>this.v?1.5-a/this.v/2*1:1));c.bend=ease(c.bend||0,sst(1/150,1/70,b),3.2,dt);
-    const o=this.intro?1:0;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);c.s=this.s-c.back;c.side=ease(c.side,side*(1-d)*(1-.62*c.bend),2.6,dt);
+    c.s=this.s-c.back;c.side=ease(c.side,side*(1-d)*(1-.62*c.bend),2.6,dt);
     // it keeps up with the rider: aimed a little ahead of the sideways move, so that nothing trails behind
-    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck),.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);
-    c.roll=ease(c.roll,-.055*k*44-.05*this.lean,3,dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o);if(c.turned&&(c.turned.t+=dt)>1)c.turned=null;
-    c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.hold(dt)}
+    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,-.055*k*44-.05*this.lean,3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
   // somebody rides behind with the camera in his hand. all of it is kept in c.h, which only view() reads: Nico keeps clear of the line from c.s and c.u through the rider, so those stay what the ride makes of them
   hold(dt){const K=GRASP[HAND.k]||0,Q=ROUGH[HAND.k],c=this.cam;if(!K){c.h=null;return}
     const P=this.path,t=this.time,v=this.v,d=this.slideW,q=sst(8,27,v),on=c.lv,h=c.h=c.h||{v,gap:0,x:0,z:0,nod:0,yaw:0,tip:0,gust:0,in:0,low:0,wide:0,turn:0,road:0,step:0,off:[0,0,0]};
@@ -486,7 +491,7 @@ export class Ride{
     if(!fall&&!e){const q=sub(sub(r.P,mul(r.f,.5)),at),R=nrm(cross(f,[0,0,1])),U=cross(R,f),a=-Math.atan2(dot(q,U),dot(q,f)),b=Math.atan(Math.tan(zoom*PI/360)*.5625)*FRAME,o=a-b,w=.05,x=o>w?o:o<-w?0:(o+w)**2/(4*w);if(x)f=nrm(sub(mul(f,cos(x)),mul(U,sin(x))))}
     const roll=c.roll+.009*wob(t,12,1.3)*(1-e)+.003*sh*wob(t,13,8)+(e?h.a[2]*e:0),R0=nrm(cross(f,[0,0,1])),U0=cross(R0,f),cr=cos(roll),sr=sin(roll);let R=add(mul(R0,cr),mul(U0,sr)),U=sub(mul(U0,cr),mul(R0,sr));
     if(e){if(!fall)h.fit=this.fit(r,at,R,U,f,Math.tan(zoom*PI/360));const[x,y]=h.fit||[0,0],turn=(a,b,q)=>[add(mul(a,cos(q)),mul(b,sin(q))),sub(mul(b,cos(q)),mul(a,sin(q)))];[f,R]=turn(f,R,x*e);[U,f]=turn(U,f,y*e)}
-    if(c.turned&&!fall){const q=c.turned,k=1-sst(0,1,q.t),A=q.a*k,C=cos(A),S=sin(A),spin=v=>add(add(mul(v,C),mul(cross(q.w,v),S)),mul(q.w,dot(q.w,v)*(1-C)));[R,U,f]=[R,U,f].map(spin);for(let i=0;i<3;i++)at[i]+=q.p[i]*k}
+    if(c.turned&&!fall){const q=c.turned,k=1-sst(0,TURNS,q.t),turn=spun([0,0,1],q.z*k),rest=spun(q.w,q.a*k),o=turn(sub(at,r.P));[R,U,f]=[R,U,f].map(v=>turn(rest(v)));for(let i=0;i<3;i++)at[i]=r.P[i]+o[i]+q.p[i]*k}
     const o={t,r,c:{c:at,R,U,F:f,fov:zoom},cur:fall?fall.cur:this.moves.cursors(this.goofy),life:fall?fall.life:this.life(),lean:fall?fall.lean:this.feel.bank.x,goofy:this.goofy,fall,depth:this.slideW,side:this.moves.clip?-1:1,v:this.v,rush:e*(GRASP[HAND.k]||0)*sst(12,27,this.v)*(1+.35*(this.draft||0)),cars:this.traffic.view(),mate:this.mate?.seen?this.mate.view():null,loose:this.alone?null:[...this.rocks.view(),...this.cones.view()],knocks:this.alone?null:this.rocks.hits,birds:this.birds,wx:this.wx?.view()};return RUN.shot?RUN.shot(this,o):o}
 }
 // ---------- looking round with the right stick: the head turns where the stick points, all the way back over the shoulder, and comes round again when it is let go
