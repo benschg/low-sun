@@ -1,0 +1,11 @@
+# the start screen with the wardrobe open, the mannequin in it. the picture on the canvas does not get into a screenshot here, so it is read back and laid over its place
+from man import *
+SH="""()=>new Promise(f=>{const c=document.querySelector('.w_fig canvas');if(!c)return f('none');c.after_=(D,ctx,fmt)=>{};c.after=(D,ctx,fmt)=>{if(!D)return;delete c.after;const t=ctx.getCurrentTexture(),w=t.width,h=t.height,r=Math.ceil(w*4/256)*256,b=D.createBuffer({size:r*h,usage:9}),e=D.createCommandEncoder();e.copyTextureToBuffer({texture:t},{buffer:b,bytesPerRow:r},[w,h]);D.queue.submit([e.finish()]);b.mapAsync(1).then(()=>{const a=new Uint8Array(b.getMappedRange()),o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),I=x.createImageData(w,h),s=fmt[0]==='b';for(let y=0;y<h;y++)for(let i=0;i<w;i++){const p=y*r+i*4,q=(y*w+i)*4;I.data[q]=a[p+(s?2:0)];I.data[q+1]=a[p+1];I.data[q+2]=a[p+(s?0:2)];I.data[q+3]=255}x.putImageData(I,0,0);b.unmap();document.getElementById('_o')?.remove();const m=new Image();m.id='_o';m.src=o.toDataURL();m.style.cssText='position:absolute;inset:0;width:100%;height:100%';c.after.call;c.parentNode.insertBefore(m,c.nextSibling);m.decode().then(()=>f([w,h]))})}})"""
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
+    for n,(w,h,keys) in enumerate([(1280,720,['ArrowRight']*3),(390,780,['ArrowRight']*2+['ArrowDown']+['ArrowRight']*2)]):
+        g=b.new_page(viewport={'width':w,'height':h});g.on('pageerror',lambda e:print('!',str(e)[:600]));g.on('console',lambda m:print('>',m.text[:400]) if m.type=='error' else None)
+        g.goto(f'http://127.0.0.1:{srv.server_port}/index.html');g.wait_for_selector('#s_style',state='visible',timeout=60000);g.wait_for_timeout(800);g.keyboard.press('t');g.wait_for_timeout(250);g.screenshot(path=f'/tmp/v{n}a.png')
+        for k in keys:g.keyboard.press(k)
+        g.wait_for_function("document.querySelector('.w_fig canvas.on')||!document.querySelector('.w_fig')",timeout=240000);g.wait_for_timeout(700);print(g.evaluate(SH));g.screenshot(path=f'/tmp/v{n}b.png');g.keyboard.press('Escape');g.wait_for_timeout(200);print(g.evaluate("[!!document.querySelector('.wear'),localStorage.getItem('low-sun-looks'),document.activeElement.id]"));g.close()
+    b.close()

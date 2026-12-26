@@ -1,0 +1,47 @@
+# tools and environments of this computer
+.tools/
+.venv/
+__pycache__/
+.DS_Store
+.root
+ray.so
+# the archives everything was unpacked from, and an earlier partial copy of the online game
+/low-sun-*.zip
+/low-sun-handoff.md
+/first-download/
+# what the tests write while they run
+_*.html
+# copies that setup.mjs fills in: stored once, in site/ and in k/real/
+/fork/site/assets*/
+/schiers/site/assets*/
+/schiers/real/air.png
+/schiers/real/b0.json
+/schiers/real/b1.json
+/schiers/real/bld.py
+/schiers/real/cad.png
+/schiers/real/course.json
+/schiers/real/cover.u8
+/schiers/real/far.f32
+/schiers/real/far12.f32
+/schiers/real/gwr.json
+/schiers/real/gwr.py
+/schiers/real/gwr.txt
+/schiers/real/gwr_west.txt
+/schiers/real/houses.json
+/schiers/real/line.npz
+/schiers/real/load.py
+/schiers/real/merge.py
+/schiers/real/near.f32
+/schiers/real/osrm.json
+/schiers/real/parts.py
+/schiers/real/prep.py
+/schiers/real/range.py
+/schiers/real/range_i.u32
+/schiers/real/range_v.f32
+/schiers/real/ray.c
+/schiers/real/roads.u8
+/schiers/real/surf.json
+/schiers/real/t11.npy
+/schiers/real/t14.npy
+/schiers/real/trees.json
+/schiers/real/wtrace.py

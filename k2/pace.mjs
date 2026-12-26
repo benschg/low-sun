@@ -1,0 +1,4 @@
+const W=await import('/home/claude/site/world.js'),run=(await import(`/home/claude/site/run-${process.argv[2]}.js`)).default;W.use(run);const G=await import('/home/claude/site/game.js');G.begin(run);
+const g=new G.Ride();g.reset(...run.START);let t=performance.now();g.mate.left(90);console.log(process.argv[2],'plan',(performance.now()-t).toFixed(0)+' ms');
+// a ride against Nico with traffic: contact, falls, both arrive
+for(let n=1;n<=4;n++){const r=new G.Ride();r.ride=n;r.goal=run.NICO.DEMO;r.reset(...run.START);let f=0,c='',ts=0,mf=0;for(let i=0;i<560*60&&!(r.done);i++){r.step(1/60,G.autopilot(r));if(r.crash&&c!=='x'){f++;console.log(' fall at',r.s|0);c='x'}if(!r.crash)c='';}console.log('ride',n,'time',r.time.toFixed(1),'falls',f,'Nico',r.mate.r.done?.t?.toFixed(1),'his falls',r.mate.falls,'gap',r.mate.gap.toFixed(0))}

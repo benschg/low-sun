@@ -1,0 +1,5 @@
+const W=await import('/home/claude/schiers/site/world.js'),run=(await import(`/home/claude/schiers/site/run-${process.argv[2]||'kueblis'}.js`)).default;W.use(run);const G=await import('/home/claude/schiers/site/game.js');
+const mk=empty=>{const r=new G.Ride();if(empty)r.traffic={list:[],step(){},clear(){}};r.reset();return r};
+for(const e of[true,false]){const r=mk(e);let falls=0,mx=0,mn=99,sp=[],last='';const K={};for(let i=0;i<640*60&&!r.done;i++){r.step(1/60,G.autopilot(r));for(const v of r.events||[]){const n=v.type||v.name||v[0];K[n]=(K[n]||0)+1}if(r.crash&&last!=='c'){falls++;console.log('fall at',r.s|0,'v',r.v.toFixed(1));last='c'}if(!r.crash)last='';mx=Math.max(mx,r.v);if(i%240===0)sp.push((r.s|0)+':'+r.v.toFixed(0))}
+ console.log(e?'empty':'traffic','done',JSON.stringify(r.done)?.slice(0,200),'t',r.time.toFixed(1),'s',r.s|0,'falls',falls,'vmax',mx.toFixed(1));console.log(sp.join(' '))}
+const g=new G.Ride();g.reset();if(g.mate)console.log('nico',g.mate.left(W.START?.[0]+14||g.mate.r.s).map(x=>x.toFixed(1)));else console.log('no mate',Object.keys(g).join())

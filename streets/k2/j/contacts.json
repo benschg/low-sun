@@ -1,0 +1,3665 @@
+{
+"how": "u: metres to the right of the middle of the course, left negative. s: metre of the course. poly: [u,s] corners. photo: [s0,s1,u0,u1] rectangles in which whatever paved.py finds in the photograph counts. line: middle of its further way, [E-2770000,N-1190000]. cad 1: its shape is the grey area of the land register map (cad.png). w: width of the street, or length of a yard along the road, m. angle: way it leads off, 0 ahead, 90 square, 180 back. sure: how certain that it is paved, 0 to 1",
+"list": [
+{
+"n": 1,
+"name": "track to the huts, behind the start",
+"side": "L",
+"s": [
+6,
+19
+],
+"kind": "track",
+"surf": "gravel",
+"w": 2.5,
+"angle": 100,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 2,
+"name": "Tratza, track to houses 1306-1309",
+"side": "R",
+"s": [
+82,
+101
+],
+"kind": "track",
+"surf": "gravel",
+"w": 2.6,
+"angle": 80,
+"cad": 0,
+"poly": [
+[
+1.7,
+83.5
+],
+[
+3,
+86
+],
+[
+5,
+87.5
+],
+[
+8,
+88
+],
+[
+12,
+89.5
+],
+[
+16,
+91
+],
+[
+23,
+93.2
+],
+[
+23,
+95.8
+],
+[
+16,
+93.2
+],
+[
+11,
+91.8
+],
+[
+7,
+91.6
+],
+[
+5,
+92.5
+],
+[
+3.2,
+95
+],
+[
+1.7,
+99
+]
+],
+"line": [
+[
+5914,
+12023.5
+],
+[
+5909,
+12021.5
+],
+[
+5900,
+12017
+],
+[
+5890,
+12007
+],
+[
+5880,
+12000
+],
+[
+5870,
+11990
+],
+[
+5862,
+11980
+],
+[
+5850,
+11977
+],
+[
+5835,
+11981
+]
+],
+"sure": 1,
+"note": "on the map only a thin line. the yellow signpost of the hikers (town.mjs, s0=101, right side) stands at its lower corner: move it"
+},
+{
+"n": 3,
+"name": "forest road",
+"side": "L",
+"s": [
+838,
+866
+],
+"kind": "track",
+"surf": "gravel",
+"w": 3,
+"angle": 100,
+"cad": 1,
+"poly": [
+[
+-1.9,
+864
+],
+[
+-4,
+860
+],
+[
+-6,
+856
+],
+[
+-10,
+853
+],
+[
+-16,
+849
+],
+[
+-16,
+844.5
+],
+[
+-10,
+846
+],
+[
+-6,
+846
+],
+[
+-4,
+842
+],
+[
+-1.9,
+838
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 4,
+"name": "turnout opposite the forest road",
+"side": "R",
+"s": [
+836,
+862
+],
+"kind": "turnout",
+"surf": "gravel",
+"w": 5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+1.8,
+838
+],
+[
+4,
+841
+],
+[
+6,
+844
+],
+[
+6.5,
+849
+],
+[
+4,
+855
+],
+[
+1.8,
+862
+]
+],
+"sure": 0.5,
+"note": "bare earth in the photograph"
+},
+{
+"n": 5,
+"name": "track into the meadow",
+"side": "R",
+"s": [
+1312,
+1332
+],
+"kind": "track",
+"surf": "gravel",
+"w": 2.8,
+"angle": 95,
+"cad": 1,
+"poly": [
+[
+1.8,
+1314
+],
+[
+3,
+1317
+],
+[
+5,
+1319
+],
+[
+5,
+1323.5
+],
+[
+3,
+1327
+],
+[
+1.8,
+1331
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 6,
+"name": "track",
+"side": "R",
+"s": [
+1584,
+1600
+],
+"kind": "track",
+"surf": "gravel",
+"w": 2.8,
+"angle": 70,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 7,
+"name": "yard of the barn",
+"side": "L",
+"s": [
+1866,
+1889
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 17,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-1.9,
+1868.5
+],
+[
+-4.4,
+1869.3
+],
+[
+-11.2,
+1878.3
+],
+[
+-10,
+1882.5
+],
+[
+-5,
+1885
+],
+[
+-1.9,
+1887
+]
+],
+"sure": 1,
+"note": "pale concrete or gravel"
+},
+{
+"n": 8,
+"name": "drive to house 490",
+"side": "R",
+"s": [
+1946,
+1956
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 3,
+"angle": 100,
+"cad": 0,
+"poly": [
+[
+1.8,
+1954
+],
+[
+4.5,
+1953
+],
+[
+8,
+1950
+],
+[
+11,
+1946.5
+],
+[
+13,
+1942.5
+],
+[
+13.2,
+1939
+],
+[
+11,
+1936.5
+],
+[
+8,
+1936.2
+],
+[
+6.2,
+1938
+],
+[
+6.5,
+1941
+],
+[
+8.5,
+1943.5
+],
+[
+8.5,
+1946
+],
+[
+6,
+1948.5
+],
+[
+1.8,
+1949.5
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 9,
+"name": "Gaschneidastrasse, dead-end lane (two arms round a grass island, parcel 497)",
+"side": "R",
+"s": [
+2006,
+2050
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3.5,
+"angle": 45,
+"cad": 1,
+"sure": 1,
+"note": "outer side of the 130 degree left bend (R 12): the lower arm goes straight on. a tree stands on the island, u 2-15, s 2026-2036"
+},
+{
+"n": 10,
+"name": "parking strip",
+"side": "R",
+"s": [
+2160,
+2224
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 5.5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+1.8,
+2161
+],
+[
+2.5,
+2163
+],
+[
+7.4,
+2165
+],
+[
+7.6,
+2205
+],
+[
+6.5,
+2213
+],
+[
+4,
+2220
+],
+[
+1.8,
+2226
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 11,
+"name": "NUOISERSTRASSE, the way to Buchen and Schiers (fork at Boertji)",
+"side": "R",
+"s": [
+2204,
+2242
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.4,
+"angle": 160,
+"cad": 1,
+"sure": 1,
+"note": "use the line of /home/claude/schiers, see HANDOFF.md"
+},
+{
+"n": 12,
+"name": "drive to house 504",
+"side": "R",
+"s": [
+2360,
+2374
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 2.8,
+"angle": 140,
+"cad": 0,
+"poly": [
+[
+1.7,
+2364
+],
+[
+4,
+2361.5
+],
+[
+9,
+2355.5
+],
+[
+15,
+2349
+],
+[
+24,
+2339.5
+],
+[
+24.5,
+2343.5
+],
+[
+16,
+2352.5
+],
+[
+10,
+2359
+],
+[
+5,
+2365
+],
+[
+3,
+2369
+],
+[
+1.7,
+2372.5
+]
+],
+"line": [
+[
+5597,
+10552
+],
+[
+5580,
+10548.5
+],
+[
+5560,
+10544.5
+],
+[
+5545,
+10541
+],
+[
+5535,
+10540
+],
+[
+5525,
+10540.5
+],
+[
+5517,
+10541
+]
+],
+"sure": 1,
+"note": "may be gravel"
+},
+{
+"n": 13,
+"name": "parking of the garages",
+"side": "L",
+"s": [
+2545,
+2568
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 22,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-1.9,
+2546
+],
+[
+-7.3,
+2546
+],
+[
+-7.3,
+2566
+],
+[
+-1.9,
+2568
+]
+],
+"sure": 1,
+"note": "the garage roof follows at u -2 to -9.5, s 2533-2545"
+},
+{
+"n": 14,
+"name": "forecourt",
+"side": "R",
+"s": [
+2543,
+2558
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 11,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+1.9,
+2544.5
+],
+[
+6.3,
+2545
+],
+[
+6.3,
+2555.5
+],
+[
+1.9,
+2557
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 15,
+"name": "forecourts of parcel 1360 and the next house",
+"side": "L",
+"s": [
+2564,
+2609
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 40,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-1.8,
+2566
+],
+[
+-12,
+2567
+],
+[
+-13.5,
+2570
+],
+[
+-13.5,
+2575
+],
+[
+-9,
+2578
+],
+[
+-8,
+2583
+],
+[
+-4,
+2584
+],
+[
+-3,
+2592
+],
+[
+-2.6,
+2607
+],
+[
+-1.8,
+2608
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 16,
+"name": "street 1351, turns back under the road",
+"side": "R",
+"s": [
+2578,
+2598
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 170,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 17,
+"name": "parking strip",
+"side": "R",
+"s": [
+2586,
+2606
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+1.8,
+2586
+],
+[
+6.3,
+2588
+],
+[
+6.5,
+2603
+],
+[
+1.8,
+2605
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 18,
+"name": "lane",
+"side": "L",
+"s": [
+2750,
+2766
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 100,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 19,
+"name": "street between houses 912 and 2136",
+"side": "L",
+"s": [
+2874,
+2891
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 80,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 20,
+"name": "drive to barn 945",
+"side": "R",
+"s": [
+2909,
+2921
+],
+"kind": "track",
+"surf": "gravel",
+"w": 2.5,
+"angle": 110,
+"cad": 0,
+"poly": [
+[
+1.8,
+2909.5
+],
+[
+5,
+2909.5
+],
+[
+9,
+2907.5
+],
+[
+14.5,
+2905
+],
+[
+15,
+2908
+],
+[
+9,
+2911
+],
+[
+5,
+2914
+],
+[
+1.8,
+2919
+]
+],
+"sure": 0.5,
+"note": ""
+},
+{
+"n": 21,
+"name": "lane past parcel 918",
+"side": "L",
+"s": [
+2918,
+2927
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3,
+"angle": 60,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 22,
+"name": "forecourt",
+"side": "R",
+"s": [
+2974,
+2993
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 12,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+1.8,
+2976
+],
+[
+1.8,
+2992
+],
+[
+4,
+2989
+],
+[
+8,
+2984.5
+],
+[
+13,
+2981
+],
+[
+9,
+2977
+],
+[
+5,
+2974.5
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 23,
+"name": "forecourt of house 2092",
+"side": "L",
+"s": [
+3078,
+3124
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 18,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-1.9,
+3078.5
+],
+[
+-4,
+3080
+],
+[
+-12,
+3082
+],
+[
+-12.5,
+3096
+],
+[
+-7,
+3097
+],
+[
+-5.5,
+3102
+],
+[
+-5.5,
+3121
+],
+[
+-1.9,
+3124
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 24,
+"name": "street 952/955",
+"side": "R",
+"s": [
+3096,
+3118
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 140,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 25,
+"name": "parking strip",
+"side": "R",
+"s": [
+3104,
+3143
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+1.9,
+3102
+],
+[
+6.5,
+3110
+],
+[
+6.6,
+3138
+],
+[
+4,
+3141.5
+],
+[
+1.9,
+3143
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 26,
+"name": "drive to the farm",
+"side": "R",
+"s": [
+3204,
+3222
+],
+"kind": "track",
+"surf": "gravel",
+"w": 3,
+"angle": 150,
+"cad": 0,
+"sure": 0.3,
+"note": "pale strip u 2-5, s 3207-3220, then back to the farm at (14-22, 3143-3157). not traced"
+},
+{
+"n": 27,
+"name": "forecourt of house 917",
+"side": "L",
+"s": [
+3232,
+3263
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 25,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-2,
+3233
+],
+[
+-5,
+3236
+],
+[
+-8,
+3240
+],
+[
+-7,
+3244
+],
+[
+-5.5,
+3250
+],
+[
+-4.5,
+3260
+],
+[
+-2,
+3262
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 28,
+"name": "drive of parcel 1014, beside the road",
+"side": "R",
+"s": [
+3352,
+3395
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 6,
+"angle": 170,
+"cad": 0,
+"poly": [
+[
+1.8,
+3352
+],
+[
+1.8,
+3394
+],
+[
+3.5,
+3390
+],
+[
+6,
+3378
+],
+[
+8.5,
+3366
+],
+[
+9,
+3358
+],
+[
+4.5,
+3356
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 29,
+"name": "street 981/982",
+"side": "L",
+"s": [
+3430,
+3457
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 20,
+"cad": 1,
+"poly": [
+[
+-1.9,
+3431
+],
+[
+-4,
+3433.5
+],
+[
+-8,
+3440
+],
+[
+-11,
+3448
+],
+[
+-11.5,
+3456
+],
+[
+-7.5,
+3456
+],
+[
+-5.5,
+3450
+],
+[
+-3.6,
+3447.5
+],
+[
+-1.9,
+3449
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 30,
+"name": "drive of house 983",
+"side": "L",
+"s": [
+3466,
+3484
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 30,
+"cad": 0,
+"poly": [
+[
+-1.9,
+3468
+],
+[
+-1.9,
+3482
+],
+[
+-4.5,
+3485
+],
+[
+-6.5,
+3492
+],
+[
+-8.5,
+3500
+],
+[
+-13,
+3500
+],
+[
+-11,
+3494
+],
+[
+-8,
+3486
+],
+[
+-8,
+3478
+],
+[
+-5,
+3473
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 31,
+"name": "street to 1318 and 1320",
+"side": "L",
+"s": [
+3524,
+3547
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 20,
+"cad": 0,
+"poly": [
+[
+-1.9,
+3526
+],
+[
+-1.9,
+3545
+],
+[
+-5,
+3543
+],
+[
+-8,
+3546
+],
+[
+-11,
+3552
+],
+[
+-14,
+3562
+],
+[
+-16.5,
+3575
+],
+[
+-22,
+3575
+],
+[
+-24,
+3560
+],
+[
+-24,
+3547
+],
+[
+-16,
+3547
+],
+[
+-13,
+3541
+],
+[
+-9,
+3533
+],
+[
+-5,
+3527
+]
+],
+"line": [
+[
+6717,
+10339
+],
+[
+6725,
+10342
+],
+[
+6735,
+10344
+],
+[
+6745,
+10343.5
+],
+[
+6752,
+10346
+],
+[
+6760,
+10348
+],
+[
+6770,
+10351.5
+],
+[
+6781,
+10353
+]
+],
+"sure": 1,
+"note": "the yard below house 1318 lies at E 6720-6760, N 10340-10349"
+},
+{
+"n": 32,
+"name": "turnout",
+"side": "L",
+"s": [
+3564,
+3586
+],
+"kind": "turnout",
+"surf": "gravel",
+"w": 5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-1.9,
+3566
+],
+[
+-5.8,
+3566
+],
+[
+-7.3,
+3578
+],
+[
+-4,
+3582
+],
+[
+-1.9,
+3584
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 33,
+"name": "access of 987 and 989",
+"side": "L",
+"s": [
+3607,
+3628
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 5,
+"angle": 30,
+"cad": 0,
+"poly": [
+[
+-1.9,
+3609
+],
+[
+-4,
+3611
+],
+[
+-7.5,
+3617
+],
+[
+-9,
+3628
+],
+[
+-11.5,
+3637
+],
+[
+-16,
+3646
+],
+[
+-18,
+3655
+],
+[
+-13,
+3656
+],
+[
+-10.5,
+3648
+],
+[
+-7.5,
+3636
+],
+[
+-5,
+3624
+],
+[
+-3,
+3622
+],
+[
+-1.9,
+3626
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 34,
+"name": "street 410",
+"side": "R",
+"s": [
+3712,
+3738
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 150,
+"cad": 1,
+"poly": [
+[
+1.9,
+3713
+],
+[
+4,
+3712
+],
+[
+8,
+3716
+],
+[
+6,
+3727
+],
+[
+3.5,
+3733
+],
+[
+1.9,
+3738
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 35,
+"name": "yard 1004",
+"side": "R",
+"s": [
+3811,
+3826
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 6,
+"angle": 160,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 36,
+"name": "lane to building 994",
+"side": "L",
+"s": [
+3982,
+3998
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 40,
+"cad": 1,
+"sure": 1,
+"note": "then runs beside the road at u -7 to -13 as far as s 4050, a hedge between"
+},
+{
+"n": 37,
+"name": "road from the swimming pool above Pany (my guess from where it goes: no name on the map crop)",
+"side": "L",
+"s": [
+4055,
+4084
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5.5,
+"angle": 45,
+"cad": 1,
+"poly": [
+[
+-4,
+4056
+],
+[
+-8,
+4057.5
+],
+[
+-13,
+4062
+],
+[
+-14,
+4067
+],
+[
+-9,
+4072
+],
+[
+-5,
+4071
+]
+],
+"sure": 1,
+"note": "poly: the gravel lot beside its mouth"
+},
+{
+"n": 38,
+"name": "street to 1526 and 1527",
+"side": "R",
+"s": [
+4169,
+4185
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 95,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 39,
+"name": "parking plots",
+"side": "R",
+"s": [
+4293,
+4316
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 15,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+3.2,
+4294.5
+],
+[
+13.5,
+4295
+],
+[
+13.5,
+4309
+],
+[
+3.2,
+4310
+]
+],
+"sure": 0.5,
+"note": ""
+},
+{
+"n": 40,
+"name": "street 1569",
+"side": "L",
+"s": [
+4338,
+4358
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 80,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 41,
+"name": "real road wider than the course in the S bend, with two lanes to the left",
+"side": "L",
+"s": [
+4503,
+4529
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 85,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 42,
+"name": "real road wider than the course in the S bend",
+"side": "R",
+"s": [
+4520,
+4543
+],
+"kind": "turnout",
+"surf": "asphalt",
+"w": 2.5,
+"angle": 0,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 43,
+"name": "forecourt",
+"side": "L",
+"s": [
+4531,
+4543
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 7,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-3.3,
+4533.5
+],
+[
+-9,
+4534
+],
+[
+-9.5,
+4539
+],
+[
+-5,
+4541
+],
+[
+-3.3,
+4542
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 44,
+"name": "forecourt",
+"side": "L",
+"s": [
+4557,
+4573
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 13,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-3.2,
+4558
+],
+[
+-7,
+4559.5
+],
+[
+-7.5,
+4570
+],
+[
+-3.2,
+4572
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 45,
+"name": "village square of Pany, lower part",
+"side": "R",
+"s": [
+4588,
+4647
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 40,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+4600,
+4646,
+3,
+20
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 46,
+"name": "forecourts opposite the square",
+"side": "L",
+"s": [
+4598,
+4647
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 12,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+4598,
+4614,
+-8,
+-3
+],
+[
+4631,
+4647,
+-8,
+-3
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 47,
+"name": "lane 1563",
+"side": "R",
+"s": [
+4652,
+4666
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 110,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 48,
+"name": "Parzgasse",
+"side": "R",
+"s": [
+4664,
+4680
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 40,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 49,
+"name": "street 1558 and forecourts",
+"side": "L",
+"s": [
+4666,
+4705
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 7,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+4678,
+4700,
+-9,
+-3
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 50,
+"name": "street 1517 in the bend, with a square",
+"side": "R",
+"s": [
+4711,
+4737
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 7,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+4711,
+4737,
+3,
+12
+]
+],
+"sure": 1,
+"note": "outer side of the bend"
+},
+{
+"n": 51,
+"name": "Panyerstrasse, the ROAD TO ST. ANTOENIEN, and the square before it",
+"side": "L",
+"s": [
+4741,
+4792
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 7,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+4743,
+4790,
+-13,
+-3
+]
+],
+"sure": 1,
+"note": "outer side of the 120 degree right bend (R 11): goes straight on"
+},
+{
+"n": 52,
+"name": "Pischastrasse",
+"side": "L",
+"s": [
+4844,
+4862
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 150,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 53,
+"name": "steep lane 1969",
+"side": "L",
+"s": [
+4864,
+4876
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3,
+"angle": 30,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 54,
+"name": "forecourt",
+"side": "R",
+"s": [
+4846,
+4866
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 12,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+3.3,
+4848
+],
+[
+3.3,
+4864
+],
+[
+6,
+4861
+],
+[
+9,
+4860
+],
+[
+16,
+4860
+],
+[
+16,
+4851
+],
+[
+8,
+4851
+],
+[
+5,
+4850
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 55,
+"name": "Tonegasstrasse (name hard to read on the map)",
+"side": "R",
+"s": [
+4877,
+4909
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 35,
+"cad": 1,
+"photo": [
+[
+4884,
+4906,
+3,
+9
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 56,
+"name": "bus bay",
+"side": "L",
+"s": [
+4979,
+5010
+],
+"kind": "turnout",
+"surf": "asphalt",
+"w": 5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-3.5,
+4981
+],
+[
+-6,
+4984
+],
+[
+-8,
+4990
+],
+[
+-8.5,
+4998
+],
+[
+-6.5,
+5004
+],
+[
+-3.5,
+5008
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 57,
+"name": "forecourts, and the lane 1671 behind them",
+"side": "R",
+"s": [
+5050,
+5119
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 55,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+5052,
+5117,
+3,
+16
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 58,
+"name": "large paved square with parking, and street 1668",
+"side": "R",
+"s": [
+5138,
+5252
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 90,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+5141,
+5252,
+3,
+22
+]
+],
+"sure": 1,
+"note": "flat building at u 10-22, s 5163-5170; green strip u 8-13, s 5175-5210"
+},
+{
+"n": 59,
+"name": "street and parking",
+"side": "L",
+"s": [
+5166,
+5206
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 110,
+"cad": 1,
+"photo": [
+[
+5168,
+5203,
+-20,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 60,
+"name": "yard 1678",
+"side": "L",
+"s": [
+5238,
+5274
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 15,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+5240,
+5272,
+-20,
+-4
+]
+],
+"sure": 1,
+"note": "a path joins from below at s 5243-5250, not traced"
+},
+{
+"n": 61,
+"name": "Fuchshaldenstrasse (name hard to read on the map)",
+"side": "R",
+"s": [
+5333,
+5356
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 14,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 62,
+"name": "street 742",
+"side": "L",
+"s": [
+5356,
+5378
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 95,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 63,
+"name": "turnout",
+"side": "R",
+"s": [
+5592,
+5621
+],
+"kind": "turnout",
+"surf": "asphalt",
+"w": 4,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+3.4,
+5593
+],
+[
+5,
+5596
+],
+[
+7,
+5603
+],
+[
+7.3,
+5610
+],
+[
+5.8,
+5616
+],
+[
+3.4,
+5620
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 64,
+"name": "turnout",
+"side": "L",
+"s": [
+5630,
+5670
+],
+"kind": "turnout",
+"surf": "asphalt",
+"w": 4,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-3.8,
+5631
+],
+[
+-6,
+5634
+],
+[
+-8,
+5640
+],
+[
+-7.5,
+5655
+],
+[
+-6,
+5664
+],
+[
+-3.8,
+5669
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 65,
+"name": "parking place",
+"side": "R",
+"s": [
+6030,
+6071
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 35,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+3.4,
+6031
+],
+[
+4.5,
+6035
+],
+[
+8,
+6040.5
+],
+[
+13,
+6053
+],
+[
+20,
+6056
+],
+[
+20,
+6067
+],
+[
+4,
+6067.5
+],
+[
+3.4,
+6070
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 66,
+"name": "drive to a farm",
+"side": "R",
+"s": [
+6112,
+6124
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 25,
+"cad": 1,
+"poly": [
+[
+3.3,
+6114
+],
+[
+5.5,
+6115.5
+],
+[
+9.5,
+6120
+],
+[
+12.5,
+6127
+],
+[
+15,
+6135
+],
+[
+18,
+6145
+],
+[
+14.5,
+6146
+],
+[
+11,
+6136
+],
+[
+8.5,
+6127
+],
+[
+6,
+6121.5
+],
+[
+3.3,
+6121.5
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 67,
+"name": "bus bay and street",
+"side": "R",
+"s": [
+6262,
+6316
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+6264,
+6300,
+3.4,
+9
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 68,
+"name": "forecourt and widening",
+"side": "L",
+"s": [
+6272,
+6314
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 10,
+"angle": 90,
+"cad": 1,
+"photo": [
+[
+6274,
+6312,
+-14,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 69,
+"name": "access",
+"side": "L",
+"s": [
+6459,
+6478
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 6,
+"angle": 50,
+"cad": 0,
+"poly": [
+[
+-3.7,
+6461
+],
+[
+-6,
+6465
+],
+[
+-10,
+6470
+],
+[
+-13,
+6476
+],
+[
+-14,
+6482
+],
+[
+-24,
+6484
+],
+[
+-24,
+6497
+],
+[
+-14,
+6497
+],
+[
+-10.5,
+6488
+],
+[
+-10,
+6479
+],
+[
+-8,
+6474
+],
+[
+-3.7,
+6476
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 70,
+"name": "access",
+"side": "L",
+"s": [
+6541,
+6561
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3.5,
+"angle": 50,
+"cad": 0,
+"poly": [
+[
+-3.6,
+6543
+],
+[
+-6,
+6546
+],
+[
+-9.5,
+6549
+],
+[
+-12.5,
+6558
+],
+[
+-16,
+6566
+],
+[
+-12,
+6566
+],
+[
+-9,
+6557
+],
+[
+-3.6,
+6559
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 71,
+"name": "drive and forecourt",
+"side": "R",
+"s": [
+6663,
+6694
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3,
+"angle": 150,
+"cad": 0,
+"poly": [
+[
+2.7,
+6664
+],
+[
+4,
+6667.5
+],
+[
+8,
+6663
+],
+[
+11.5,
+6658
+],
+[
+15,
+6650
+],
+[
+17.5,
+6640
+],
+[
+20,
+6636
+],
+[
+20.5,
+6640
+],
+[
+18.5,
+6648
+],
+[
+15,
+6658
+],
+[
+11,
+6664.5
+],
+[
+7,
+6669
+],
+[
+5.6,
+6672
+],
+[
+5.6,
+6692
+],
+[
+2.7,
+6695
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 72,
+"name": "street",
+"side": "L",
+"s": [
+6709,
+6726
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 28,
+"cad": 1,
+"photo": [
+[
+6712,
+6726,
+-14,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 73,
+"name": "lane",
+"side": "R",
+"s": [
+6796,
+6812
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 2.8,
+"angle": 140,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 74,
+"name": "farmyard",
+"side": "L",
+"s": [
+6843,
+6859
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 11,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-4,
+6845.5
+],
+[
+-10,
+6848
+],
+[
+-16,
+6849
+],
+[
+-24,
+6846
+],
+[
+-24,
+6886
+],
+[
+-10,
+6886
+],
+[
+-10,
+6868
+],
+[
+-8.5,
+6857
+],
+[
+-6,
+6855
+],
+[
+-4,
+6857
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 75,
+"name": "street",
+"side": "L",
+"s": [
+6968,
+6990
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 85,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 76,
+"name": "drive",
+"side": "R",
+"s": [
+7104,
+7121
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 5,
+"angle": 120,
+"cad": 0,
+"poly": [
+[
+2.9,
+7106
+],
+[
+2.9,
+7119
+],
+[
+5,
+7115
+],
+[
+7,
+7110
+],
+[
+9,
+7103
+],
+[
+12,
+7101
+],
+[
+20,
+7100
+],
+[
+22,
+7096
+],
+[
+20,
+7090
+],
+[
+16,
+7094
+],
+[
+11,
+7090
+],
+[
+8,
+7092
+],
+[
+7.5,
+7099
+],
+[
+5,
+7106
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 77,
+"name": "street and yard of the barn",
+"side": "L",
+"s": [
+7152,
+7182
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4,
+"angle": 110,
+"cad": 1,
+"photo": [
+[
+7155,
+7181,
+-11,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 78,
+"name": "forecourt",
+"side": "R",
+"s": [
+7160,
+7190
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 22,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+7162,
+7188,
+2.5,
+9
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 79,
+"name": "yards",
+"side": "R",
+"s": [
+7298,
+7380
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 70,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+7299,
+7336,
+3,
+14
+],
+[
+7336,
+7380,
+3,
+20
+]
+],
+"sure": 1,
+"note": "house 1227 at u 5-15, s 7336-7347; a tree at (5,7363)"
+},
+{
+"n": 80,
+"name": "lane round a barn",
+"side": "L",
+"s": [
+7319,
+7332
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 75,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 81,
+"name": "street to the middle of Luzein",
+"side": "R",
+"s": [
+7364,
+7383
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 4.5,
+"angle": 120,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 82,
+"name": "parking strip and forecourt",
+"side": "L",
+"s": [
+7370,
+7418
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 45,
+"angle": 0,
+"cad": 0,
+"photo": [
+[
+7371,
+7408,
+-8,
+-4
+],
+[
+7408,
+7417,
+-15,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 83,
+"name": "RATHAUSGASSE, top end",
+"side": "R",
+"s": [
+7420,
+7450
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 15,
+"cad": 1,
+"sure": 1,
+"note": "see HANDOFF.md"
+},
+{
+"n": 84,
+"name": "outer side of the hairpin, a lane at s 7654, and the street to the left at s 7676-7686 (its name is cut off on my crop: ...astrasse)",
+"side": "L",
+"s": [
+7642,
+7690
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 8,
+"angle": 95,
+"cad": 1,
+"photo": [
+[
+7643,
+7670,
+-7,
+-4
+],
+[
+7669,
+7684,
+-22,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 85,
+"name": "forecourt inside the hairpin",
+"side": "R",
+"s": [
+7643,
+7692
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 45,
+"angle": 90,
+"cad": 0,
+"photo": [
+[
+7645,
+7690,
+3,
+12
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 86,
+"name": "RATHAUSGASSE, bottom end",
+"side": "R",
+"s": [
+7700,
+7729
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3.2,
+"angle": 80,
+"cad": 1,
+"sure": 1,
+"note": "see HANDOFF.md"
+},
+{
+"n": 87,
+"name": "yard of a farm and its drive",
+"side": "L",
+"s": [
+7782,
+7822
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 5,
+"angle": 150,
+"cad": 0,
+"photo": [
+[
+7784,
+7797,
+-9,
+-4
+],
+[
+7797,
+7820,
+-14,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 88,
+"name": "Quergasse",
+"side": "L",
+"s": [
+7943,
+7959
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3.5,
+"angle": 150,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 89,
+"name": "turnout",
+"side": "R",
+"s": [
+7938,
+7965
+],
+"kind": "turnout",
+"surf": "gravel",
+"w": 3.5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+2.7,
+7938
+],
+[
+4.5,
+7941
+],
+[
+5.5,
+7950
+],
+[
+6.3,
+7958
+],
+[
+4.5,
+7962
+],
+[
+2.7,
+7965
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 90,
+"name": "field track",
+"side": "R",
+"s": [
+8064,
+8090
+],
+"kind": "track",
+"surf": "gravel",
+"w": 3,
+"angle": 25,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 91,
+"name": "lane",
+"side": "L",
+"s": [
+8215,
+8234
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3,
+"angle": 155,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 92,
+"name": "lane, joins twice round a small island",
+"side": "R",
+"s": [
+8221,
+8256
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 4,
+"angle": 30,
+"cad": 1,
+"photo": [
+[
+8221,
+8256,
+3,
+12
+]
+],
+"sure": 1,
+"note": "a tree on the island at (5,8236)"
+},
+{
+"n": 93,
+"name": "path",
+"side": "R",
+"s": [
+8427,
+8438
+],
+"kind": "path",
+"surf": "gravel",
+"w": 1.8,
+"angle": 130,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 94,
+"name": "strip before a house",
+"side": "L",
+"s": [
+8519,
+8539
+],
+"kind": "yard",
+"surf": "gravel",
+"w": 3,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-3.9,
+8521
+],
+[
+-6.6,
+8523
+],
+[
+-6.6,
+8534
+],
+[
+-3.9,
+8537
+]
+],
+"sure": 0.5,
+"note": ""
+},
+{
+"n": 95,
+"name": "Barguaserstrasse (name hard to read on the map)",
+"side": "L",
+"s": [
+8680,
+8698
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 3.5,
+"angle": 40,
+"cad": 1,
+"photo": [
+[
+8682,
+8700,
+-12,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 96,
+"name": "lane to house 2064",
+"side": "L",
+"s": [
+8772,
+8787
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 2.8,
+"angle": 25,
+"cad": 0,
+"poly": [
+[
+-3.9,
+8773
+],
+[
+-6,
+8777
+],
+[
+-9.5,
+8783
+],
+[
+-8,
+8787
+],
+[
+-5.5,
+8784
+],
+[
+-3.9,
+8786
+]
+],
+"line": [
+[
+7221,
+8741
+],
+[
+7227,
+8745
+],
+[
+7235,
+8747
+],
+[
+7245,
+8748
+],
+[
+7252,
+8751
+],
+[
+7258,
+8755
+],
+[
+7262,
+8758
+],
+[
+7262,
+8766
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 97,
+"name": "drive to house 716",
+"side": "L",
+"s": [
+8899,
+8921
+],
+"kind": "lane",
+"surf": "gravel",
+"w": 3.5,
+"angle": 140,
+"cad": 0,
+"poly": [
+[
+-3.9,
+8900
+],
+[
+-6,
+8901.5
+],
+[
+-9,
+8899
+],
+[
+-11,
+8894
+],
+[
+-11,
+8886
+],
+[
+-17,
+8887
+],
+[
+-19,
+8893
+],
+[
+-13,
+8900.5
+],
+[
+-8,
+8908
+],
+[
+-5.5,
+8915
+],
+[
+-3.9,
+8920
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 98,
+"name": "strip",
+"side": "L",
+"s": [
+9012,
+9037
+],
+"kind": "turnout",
+"surf": "gravel",
+"w": 3.5,
+"angle": 0,
+"cad": 0,
+"poly": [
+[
+-3.8,
+9013
+],
+[
+-7,
+9014
+],
+[
+-8,
+9020
+],
+[
+-6.5,
+9030
+],
+[
+-5.5,
+9035
+],
+[
+-3.8,
+9036
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 99,
+"name": "farmyard",
+"side": "R",
+"s": [
+9048,
+9101
+],
+"kind": "yard",
+"surf": "asphalt",
+"w": 50,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+3.4,
+9049.5
+],
+[
+12,
+9051
+],
+[
+22,
+9054
+],
+[
+22,
+9060
+],
+[
+10,
+9061
+],
+[
+8,
+9066
+],
+[
+9,
+9078
+],
+[
+11,
+9090
+],
+[
+10,
+9098
+],
+[
+3.4,
+9100
+]
+],
+"sure": 1,
+"note": "barn at u 9-23, s 9062-9092"
+},
+{
+"n": 100,
+"name": "street to a hall",
+"side": "R",
+"s": [
+9264,
+9291
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 110,
+"cad": 0,
+"poly": [
+[
+3.2,
+9266
+],
+[
+5,
+9270
+],
+[
+8,
+9266
+],
+[
+9,
+9255
+],
+[
+9,
+9247
+],
+[
+13,
+9247
+],
+[
+13,
+9258
+],
+[
+15,
+9262
+],
+[
+24,
+9262
+],
+[
+24,
+9268.5
+],
+[
+15,
+9269
+],
+[
+10,
+9272
+],
+[
+6,
+9278
+],
+[
+4,
+9284
+],
+[
+3.2,
+9290
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 101,
+"name": "street",
+"side": "L",
+"s": [
+9296,
+9320
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 90,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 102,
+"name": "path to a house",
+"side": "L",
+"s": [
+9357,
+9364
+],
+"kind": "path",
+"surf": "asphalt",
+"w": 2,
+"angle": 90,
+"cad": 0,
+"poly": [
+[
+-3.9,
+9358
+],
+[
+-24,
+9360
+],
+[
+-24,
+9362
+],
+[
+-3.9,
+9364
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 103,
+"name": "lane 2071 beside the road, to the railway",
+"side": "L",
+"s": [
+9366,
+9400
+],
+"kind": "lane",
+"surf": "asphalt",
+"w": 3,
+"angle": 20,
+"cad": 1,
+"photo": [
+[
+9366,
+9400,
+-10,
+-4
+]
+],
+"sure": 1,
+"note": ""
+},
+{
+"n": 104,
+"name": "street behind the finish",
+"side": "R",
+"s": [
+9530,
+9556
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 7,
+"angle": 90,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 105,
+"name": "bus bay behind the finish",
+"side": "L",
+"s": [
+9515,
+9575
+],
+"kind": "turnout",
+"surf": "asphalt",
+"w": 6,
+"angle": 0,
+"cad": 1,
+"sure": 1,
+"note": ""
+},
+{
+"n": 106,
+"name": "street behind the finish",
+"side": "L",
+"s": [
+9598,
+9620
+],
+"kind": "street",
+"surf": "asphalt",
+"w": 5,
+"angle": 90,
+"cad": 1,
+"sure": 1,
+"note": ""
+}
+]
+}

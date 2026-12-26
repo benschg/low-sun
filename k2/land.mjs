@@ -1,0 +1,77 @@
+// the real terrain round the road, and the light on it. heights, woods, houses and streams come from real/ (swisstopo, land register)
+import fs from 'fs';import * as W from '/home/claude/site/world.js';import run,{TURN,HALF} from '/home/claude/site/run-kueblis.js';
+W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/site/lane.js';export {W,run,HALF};const DIR='/home/claude/k/real/',BASE=690;
+export const path=new W.Path(),FIN=W.FINISH,lane=laneOf(path);const D=Math.PI/180,cT=Math.cos(TURN*D),sT=Math.sin(TURN*D),X0=0,Y0=0,C0=JSON.parse(fs.readFileSync(DIR+'course.json')),OE=C0.e,ON=C0.n;
+// e, n: Swiss grid
+export const TURN_=TURN;export const toEN=(x,y)=>{x-=X0;y-=Y0;return[OE+x*cT-y*sT,ON+y*cT+x*sT]},toXY=(e,n)=>{e-=OE;n-=ON;return[X0+e*cT+n*sT,Y0+n*cT-e*sT]};
+export const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const f32=n=>{const b=fs.readFileSync(DIR+n);return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))},u8=n=>fs.readFileSync(DIR+n);
+const NEAR=f32('near.f32'),FAR=f32('far12.f32'),CVR=u8('cover.u8'),RDS=u8('roads.u8'),bil=(A,w,h,f,g)=>{f=clamp(f,0,w-1.001);g=clamp(g,0,h-1.001);const i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,q=j*w+i;return mix(mix(A[q],A[q+1],u),mix(A[q+w],A[q+w+1],u),v)};
+export function macro(e,n){const f=(e-2774300)/2.5,g=(n-1197300)/2.5,k=clamp(Math.min(f,g,1819-f,2239-g)/60,0,1),a=k<1?bil(FAR,2369,2369,(e-2762250)/12.5,(n-1184700)/12.5):0;return(k>0?mix(a,bil(NEAR,1820,2240,f,g),k):a)-BASE}
+export const roadAt=(x,y)=>{const[e,n]=toEN(x,y),i=Math.floor(e-2774700),j=Math.floor(1202755-n);return i>=0&&j>=0&&i<3600&&j<4455?RDS[j*3600+i]:0};
+export const CELL=2.5;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<path.n;i++){x0=Math.min(x0,path.X[i]);x1=Math.max(x1,path.X[i]);y0=Math.min(y0,path.Y[i]);y1=Math.max(y1,path.Y[i])}
+export const PAD=230,GX=Math.floor(x0-PAD),GY=Math.floor(y0-PAD),NX=Math.ceil((x1-x0+2*PAD)/CELL/8)*8+1,NY=Math.ceil((y1-y0+2*PAD)/CELL/8)*8+1,MX=(x0+x1)/2,MY=(y0+y1)/2;
+export const dist=new Float32Array(NX*NY).fill(1e3),near=new Float32Array(NX*NY);
+{const R=Math.ceil(70/CELL);for(let i=0;i<path.n;i+=2){const s=i*.5,X=path.X[i],Y=path.Y[i],ci=Math.round((X-GX)/CELL),cj=Math.round((Y-GY)/CELL);for(let j=cj-R;j<=cj+R;j++)for(let k=ci-R;k<=ci+R;k++){if(j<0||k<0||j>=NY||k>=NX)continue;const dx=GX+k*CELL-X,dy=GY+j*CELL-Y,d=Math.hypot(dx,dy),q=j*NX+k;if(d<dist[q]){dist[q]=d;near[q]=s}}}}
+// the same for the lane: d2 metres from its middle, n2 which metre of it
+export const d2=new Float32Array(NX*NY).fill(1e3),n2=new Float32Array(NX*NY);
+if(lane){const R=Math.ceil(16/CELL);for(let s=lane.a+8;s<lane.a+lane.L-8;s+=.5){const p=lane.at(s),ci=Math.round((p.x-GX)/CELL),cj=Math.round((p.y-GY)/CELL);for(let j=cj-R;j<=cj+R;j++)for(let k=ci-R;k<=ci+R;k++){const d=Math.hypot(GX+k*CELL-p.x,GY+j*CELL-p.y),q=j*NX+k;if(d<d2[q]){d2[q]=d;n2[q]=s}}}}
+// where a point lies beside the lane, or null
+export const onLane=(x,y)=>{if(!lane||!inside(x,y))return null;const q=Math.round((y-GY)/CELL)*NX+Math.round((x-GX)/CELL);if(d2[q]>13)return null;let[s,u]=project(lane,x,y,n2[q]),p=lane.at(s);if(Math.abs(Math.hypot(x-p.x,y-p.y)-Math.abs(u))>.15||Math.abs(s-n2[q])>5){s=n2[q];let b=1e9;for(let k=-4;k<=4;k+=.5){const o=lane.at(n2[q]+k),e=Math.hypot(x-o.x,y-o.y);if(e<b){b=e;s=n2[q]+k}}p=lane.at(s);u=b*Math.sign((x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h)||1)}return s>lane.a+2&&s<lane.a+lane.L-2?{s,u,d:Math.abs(u)}:null}
+// how far its asphalt goes to either side. where it leaves the road the two are one surface, until the gap between them is wide enough for grass
+const MOUTH=[];export const laneW=(s,o=1)=>{const w=1.55;if(o>0||!lane)return w;const i=Math.round(s-lane.a);if(i<0||i>70)return w;if(!MOUTH.length)for(let k=0;k<=70;k++){const p=lane.at(lane.a+k),f=foot(p.x,p.y),g=f.u-edge(f.s);MOUTH.push(Math.max(w,mix(g+.4,w,Math.max(sst(2.3,3.3,g-w),sst(.55,1.0,path.at(f.s).z-p.z)))))}return MOUTH[i]};
+export const laneZ=(s,u)=>{const p=lane.at(s),w=laneW(s,-1);if(u>-1.2||w<1.7)return p.z;const f=foot(p.x,p.y);return mix(p.z,path.at(f.s).z-.02,clamp((-1.35-u)/(w-1.5),0,1))};
+export const M=new Float32Array(NX*NY),H=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)M[j*NX+i]=macro(...toEN(GX+i*CELL,GY+j*CELL));
+{let C=null;for(const f of[8,4,2,1]){const nx=(NX-1)/f+1,ny=(NY-1)/f+1,c=new Float32Array(nx*ny),pin=new Uint8Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(C){const x=i/2,y=j/2,a=Math.min(Math.floor(x),C.nx-2),b=Math.min(Math.floor(y),C.ny-2),u=x-a,v=y-b,g=(p,r)=>C.c[r*C.nx+p];c[q]=mix(mix(g(a,b),g(a+1,b),u),mix(g(a,b+1),g(a+1,b+1),u),v)}const o=j*f*NX+i*f;if(dist[o]<Math.max(4.2,f*CELL*.75)){c[q]=path.at(near[o]).z-.1-M[o];pin[q]=1}else if(d2[o]<Math.max(2.1,f*CELL*.6)){c[q]=lane.at(n2[o]).z-.1-M[o];pin[q]=1}else if(!i||!j||i===nx-1||j===ny-1){c[q]=0;pin[q]=1}}
+  const k=(f*CELL/26)**2;for(let it=0;it<(f===8?1500:260);it++)for(let par=0;par<2;par++)for(let j=1;j<ny-1;j++)for(let i=1+((j+par)&1);i<nx-1;i+=2){const q=j*nx+i;if(!pin[q])c[q]+=1.72*((c[q-1]+c[q+1]+c[q-nx]+c[q+nx])/(4+k)-c[q])}C={c,nx,ny}}
+ for(let q=0;q<H.length;q++)H[q]=M[q]+C.c[q]}
+{const T=new Float32Array(H);for(let it=0;it<1;it++){for(let j=1;j<NY-1;j++)for(let i=1;i<NX-1;i++){const q=j*NX+i;if(dist[q]>7)T[q]=(H[q]*4+H[q-1]+H[q+1]+H[q-NX]+H[q+NX])/8}H.set(T)}}
+export const grid=(G,x,y)=>{const f=clamp((x-GX)/CELL,0,NX-1.001),g=clamp((y-GY)/CELL,0,NY-1.001),i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,q=j*NX+i;return mix(mix(G[q],G[q+1],u),mix(G[q+NX],G[q+NX+1],u),v)};
+export const inside=(x,y)=>x>GX+2*CELL&&y>GY+2*CELL&&x<GX+(NX-3)*CELL&&y<GY+(NY-3)*CELL;
+const cub=(G,x,y)=>{const f=clamp((x-GX)/CELL,1,NX-3.001),g=clamp((y-GY)/CELL,1,NY-3.001),i=Math.floor(f),j=Math.floor(g),w=t=>{const a=1-t;return[a*a*a/6,(3*t*t*t-6*t*t+4)/6,(3*a*a*a-6*a*a+4)/6,t*t*t/6]},U=w(f-i),V=w(g-j);let s=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)s+=U[a]*V[b]*G[(j+b-1)*NX+i+a-1];return s};
+// how high the ground lies. d: how far from the middle of the road, s: which metre of it. both are looked up when left out
+export const edge=s=>HALF(s)+.35;
+export function ground(x,y,d,s){if(!inside(x,y))return macro(...toEN(x,y));if(d===undefined){d=grid(dist,x,y);if(d<16){const q=foot(x,y);d=q.d;s=q.s}}
+  const b=cub(H,x,y)+fbm(x*.085,y*.085,3)*.28*sst(6,16,d);let z=b;if(d<=13){const p=path.at(s),w=edge(s),zr=p.z;if(d<w)return zr-.07;z=mix(zr-.07-.10*Math.exp(-(((d-w-1.2)/.5)**2))+.06*sst(w,w+.5,d),b,sst(w+.9,w+6.2,d))}
+  const l=onLane(x,y);if(l){const w=laneW(l.s,l.u)+.35,zl=laneZ(l.s,l.u);z=l.d<w?zl-.13:mix(zl-.10,z,sst(w,w+2.6,l.d))}return z}
+export function foot(x,y,s){if(s===undefined){const i=clamp(Math.round((x-GX)/CELL),0,NX-1),j=clamp(Math.round((y-GY)/CELL),0,NY-1);s=near[j*NX+i]}let p;for(let k=0;k<5;k++){p=path.at(s);s=clamp(s+(x-p.x)*Math.sin(p.h)+(y-p.y)*Math.cos(p.h),0,path.len-1)}p=path.at(s);const u=(x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h);return{s,u,d:Math.hypot(x-p.x,y-p.y)}}
+// ---------- what covers it: how much wood, 0 to 1. near the road as surveyed, farther off after height and slope
+export const known=(e,n)=>n>1200482&&e<2777096?e>2774702&&n<1202456:e<2775900?e>2774702&&n>1199790:e<2778298&&n<1200773&&n>1197807+(e<2776500||e>2777700?990:0);   // where the trees are counted
+export function wood(x,y){const[e,n]=toEN(x,y),i=Math.floor(e-2774700),j=Math.floor(1202755-n);let c=known(e,n)?CVR[j*3600+i]/255:null;const lim=c===null?1:0;if(!lim)return c;
+  const h=macro(e,n)+BASE,E=60,gx=(macro(e+E,n)-macro(e-E,n))/(2*E),gy=(macro(e,n+E)-macro(e,n-E))/(2*E),sl=Math.hypot(gx,gy),north=clamp(gy/Math.max(.05,sl),-1,1),p=fbm(e/420+5,n/420+2,4)+.4*fbm(e/110,n/110,2);
+  return sst(-.10,.25,p+.62*north+.9*(sl-.42))*sst(1960,1760,h+190*p)*sst(.10,.24,sl)}
+// ---------- light. sunE: the sun, sky(d): the evening sky without it
+export const sun=[.5114150437472745,.8511375642739817,.11840396830650095],sunE=[12.890317735892717,6.66041619334272,2.1780894764591467];
+const sl=Math.hypot(sun[0],sun[1]),sh=[sun[0]/sl,sun[1]/sl],mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));let NORM=[1,1,1];
+export function sky(d){const z=Math.max(d[2],0),el=Math.asin(Math.min(1,z)),h=Math.hypot(d[0],d[1])||1e-6,ca=(d[0]*sh[0]+d[1]*sh[1])/h,to=.5+.5*ca,cs=d[0]*sun[0]+d[1]*sun[1]+Math.max(d[2],0)*sun[2],g=Math.acos(clamp(cs,-1,1));
+  const hor=mix3([.50,.47,.56],[1.55,1.12,.70],to**2.2),low=mix3([.36,.44,.66],[.95,.86,.76],to**2),top=[.105,.225,.50];let c=mix3(hor,low,sst(0,.20,el));c=mix3(c,top,1-Math.exp(-Math.max(0,el-.03)*2.3));
+  const m=[1,.80,.50].map(k=>k*(5.2*Math.exp(-g/.062)+1.5*Math.exp(-g/.20)+.42*Math.exp(-g/.62)));return c.map((v,i)=>(v+m[i])*NORM[i])}
+{let E=[0,0,0];const n=64;for(let j=0;j<n;j++)for(let i=0;i<4*n;i++){const u=(j+.5)/n,z=Math.sqrt(u),r=Math.sqrt(1-u),a=(i+.5)/(4*n)*2*Math.PI,c=sky([r*Math.cos(a),r*Math.sin(a),z]);for(let k=0;k<3;k++)E[k]+=c[k]*Math.PI/(4*n*n)}NORM=[.585,.720,.965].map((v,k)=>v/E[k]);console.log('sky norm',NORM)}
+// two nets to look along: the near one and the whole valley
+export const FC=40,FN=440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=new Float32Array(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
+export const G2=new Float32Array(NX*NY),TREE=new Float32Array(NX*NY),COV=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
+const FCOV=new Float32Array(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FCOV[j*FN+i]=wood(FX+i*FC,FY+j*FC);
+const farAt=(A,x,y)=>{const f=clamp((x-FX)/FC,0,FN-1.001),g=clamp((y-FY)/FC,0,FN-1.001),i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,q=j*FN+i;return mix(mix(A[q],A[q+1],u),mix(A[q+FN],A[q+FN+1],u),v)};
+export const hAt=(x,y)=>inside(x,y)?grid(G2,x,y):farAt(FH,x,y);
+// slabs in the air, such as a railway bridge: x, y the middle, d along, e across, hl, hw half as long and wide, z its underside
+export const decks=[];const DECK={n:0};
+const roofed=(x,y,z,d)=>{for(const k of decks){if(Math.abs(x-k.x)>70||Math.abs(y-k.y)>70||z>k.z-.05||d[2]<=.01)continue;const t=(k.z-z)/d[2],X=x+d[0]*t-k.x,Y=y+d[1]*t-k.y;if(Math.abs(X*k.d[0]+Y*k.d[1])<k.hl&&Math.abs(X*k.e[0]+Y*k.e[1])<k.hw)return true}return false};
+const HIT={x:0,y:0,z:0,t:0,tr:1};
+// follows a line of sight. answers how much of it gets through (the crowns of trees are thin), HIT: where it ends
+export function look(x,y,z,d,far=8500,jit=.5){let t=1.2+jit*1.5,st=1.5,tr=1;const top=2300;HIT.t=0;while(t<far){const X=x+d[0]*t,Y=y+d[1]*t,Z=z+d[2]*t;if(Z>top)break;const near_=inside(X,Y);if(!near_&&(X<FX||Y<FY||X>FX+(FN-1)*FC||Y>FY+(FN-1)*FC))break;const h=near_?grid(G2,X,Y):farAt(FH,X,Y);if(Z<h){HIT.x=X;HIT.y=Y;HIT.z=h;HIT.t=t;break}
+   if(near_){const T=grid(TREE,X,Y);if(T>.4&&Z<h+T*1.0){tr*=Math.exp(-st*.115*sst(1,.35,(Z-h)/T));if(tr<.03){HIT.x=X;HIT.y=Y;HIT.z=h;HIT.t=t;break}}}else if(Z<h+9&&farAt(FCOV,X,Y)>.4)tr*=Math.exp(-st*.03);
+   st=near_?Math.max(1.5,Math.min(9,.35*(Z-h)+t*.02)):Math.max(14,Math.min(160,.45*(Z-h)));t+=st}HIT.tr=tr;return HIT.t?0:tr}
+export const sunAt=(x,y,z)=>{let s=0;for(let k=0;k<3;k++){const d=[sun[0]+(k-1)*.0045*sh[1],sun[1]-(k-1)*.0045*sh[0],sun[2]+(k-1)*.004];s+=roofed(x,y,z,d)?0:look(x,y,z,d,8500,k/3)}return s/3};
+// what the ground gives back
+export const nrmAt=(x,y)=>{const e=inside(x,y)?CELL:FC,a=hAt(x+e,y)-hAt(x-e,y),b=hAt(x,y+e)-hAt(x,y-e),l=Math.hypot(a,b,2*e);return[-a/l,-b/l,2*e/l]};
+const LIT={n:null,f:null};export function relight(){const f=(x,y,cov)=>{const h=hAt(x,y),n=nrmAt(x,y),nl=Math.max(0,n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2]),v=nl>0?sunAt(x,y,h+1+cov*8):0,up=h+690,sn=sst(2350,2650,up)*sst(.5,.75,n[2]),al=mix3(mix3([.135,.175,.050],[.030,.043,.018],cov),[.70,.72,.78],sn),o=.5+.5*n[2];return al.map((a,i)=>a/Math.PI*(sunE[i]*Math.max(nl,.02+.35*cov*sst(0,.05,nl))*v+[.585,.72,.965][i]*o*.85))};
+  const n2=Math.ceil(NX/4)*Math.ceil(NY/4);LIT.nx=Math.ceil(NX/4);LIT.ny=Math.ceil(NY/4);LIT.n=new Float32Array(n2*3);for(let j=0;j<LIT.ny;j++)for(let i=0;i<LIT.nx;i++){const q=Math.min(j*4,NY-1)*NX+Math.min(i*4,NX-1);LIT.n.set(f(GX+i*4*CELL,GY+j*4*CELL,COV[q]),(j*LIT.nx+i)*3)}
+  LIT.f=new Float32Array(FN*FN*3);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)LIT.f.set(f(FX+i*FC,FY+j*FC,FCOV[j*FN+i]),(j*FN+i)*3)}
+const give=(x,y,o)=>{let q,A;if(inside(x,y)){q=(clamp(Math.round((y-GY)/CELL/4),0,LIT.ny-1)*LIT.nx+clamp(Math.round((x-GX)/CELL/4),0,LIT.nx-1))*3;A=LIT.n}else{q=(clamp(Math.round((y-FY)/FC),0,FN-1)*FN+clamp(Math.round((x-FX)/FC),0,FN-1))*3;A=LIT.f}o[0]=A[q];o[1]=A[q+1];o[2]=A[q+2];return o};
+const O=[0,0,0];export const AIR=c=>c;
+export function seen(x,y,z,d,jit){if(roofed(x,y,z,d))return[.045,.043,.036];const t=look(x,y,z,d,8500,jit),s=HIT.t&&HIT.tr>=.03?null:sky(d),o=[0,0,0];const g=d[2]<=0||HIT.t?give(HIT.t?HIT.x:x+d[0]*900,HIT.t?HIT.y:y+d[1]*900,O):[.02,.026,.012];const a=HIT.tr;
+  // haze over the far slopes
+  const hz=HIT.t?1-Math.exp(-HIT.t*.00016):0;for(let i=0;i<3;i++){let gi=g[i];const k=HIT.t?HIT.tr:HIT.tr;o[i]=HIT.t?(gi*k+[.040,.054,.024][i]*(1-k)):s[i]*k+[.048,.062,.029][i]*(1-k)}if(hz>.02){const q=sky([d[0],d[1],.02]);for(let i=0;i<3;i++)o[i]=mix(o[i],q[i]*.7,hz)}return o}
+const basis=n=>{const a=Math.abs(n[2])>.9?[1,0,0]:[0,0,1],t=W.nrm(W.cross(a,n)),b=W.cross(n,t);return[t,b]};
+export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return o}   // light over pi

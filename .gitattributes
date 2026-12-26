@@ -1,0 +1,44 @@
+*.png filter=lfs diff=lfs merge=lfs -text
+*.jpg filter=lfs diff=lfs merge=lfs -text
+*.webp filter=lfs diff=lfs merge=lfs -text
+*.mp3 filter=lfs diff=lfs merge=lfs -text
+*.f32 filter=lfs diff=lfs merge=lfs -text
+*.u8 filter=lfs diff=lfs merge=lfs -text
+*.u32 filter=lfs diff=lfs merge=lfs -text
+*.npy filter=lfs diff=lfs merge=lfs -text
+*.npz filter=lfs diff=lfs merge=lfs -text
+leaf/*.i filter=lfs diff=lfs merge=lfs -text
+leaf/*.v filter=lfs diff=lfs merge=lfs -text
+# scripts carry the absolute path of the folder (setup.mjs): the repository keeps the neutral /home/claude/
+k2/**/*.mjs filter=root
+k2/**/*.py filter=root
+k2/**/*.sh filter=root
+k2/**/*.md filter=root
+k2/**/*.html filter=root
+k/**/*.mjs filter=root
+k/**/*.py filter=root
+k/**/*.sh filter=root
+k/**/*.md filter=root
+k/**/*.html filter=root
+fork/**/*.mjs filter=root
+fork/**/*.py filter=root
+fork/**/*.sh filter=root
+fork/**/*.md filter=root
+fork/**/*.html filter=root
+streets/**/*.mjs filter=root
+streets/**/*.py filter=root
+streets/**/*.sh filter=root
+streets/**/*.md filter=root
+streets/**/*.html filter=root
+schiers/**/*.mjs filter=root
+schiers/**/*.py filter=root
+schiers/**/*.sh filter=root
+schiers/**/*.md filter=root
+schiers/**/*.html filter=root
+leaf/**/*.mjs filter=root
+leaf/**/*.py filter=root
+leaf/**/*.sh filter=root
+leaf/**/*.md filter=root
+leaf/**/*.html filter=root
+/HANDOFF.md filter=root
+/CLAUDE.md filter=root

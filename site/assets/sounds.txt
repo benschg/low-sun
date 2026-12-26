@@ -1,0 +1,12 @@
+Horns and breaking bones: where they come from. All were cut, cleaned of rumble, brought to one level and turned into mp3 for this game.
+
+horn_a  "claxon.wav" by han1, freesound.org/people/han1/sounds/19026 - CC BY 3.0 (creativecommons.org/licenses/by/3.0)
+horn_b  "120216_02 car horn with vehicle noise (4).wav" by toiletrolltube, freesound.org/people/toiletrolltube/sounds/175856 - CC0
+horn_c  "car-horn.wav" by krissyeliot, freesound.org/people/krissyeliot/sounds/125520 - CC0
+horn_d  "120218_01 car horn (2).wav" by toiletrolltube, freesound.org/people/toiletrolltube/sounds/175855 - CC0
+horn_e  "honk2.mp3" by genel, freesound.org/people/genel/sounds/178402 - CC0
+        (all five taken from the clips of the ESC-50 collection by Karol J. Piczak, github.com/karolpiczak/ESC-50)
+
+bone_a, bone_b, bone_c, snap_a, snap_b, snap_c, snap_d
+        layered from bone_break1 to 7 of CM-SS13 (github.com/cmss13-devs/cmss13) and bonebreak1, 3 and 4 of Baystation 12 (github.com/Baystation12/Baystation12)
+        CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). These seven files may be used further under the same licence

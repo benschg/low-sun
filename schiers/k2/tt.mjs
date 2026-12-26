@@ -1,0 +1,6 @@
+const T=await import('./town.mjs'),L=await import('./land.mjs');const{V,I}=T.m.done;let bad=0;for(const v of V)if(!Number.isFinite(v))bad++;console.log('houses',T.houses,'pts',V.length/10,'tris',I.length/3,'NaN',bad);
+// which houses reach into the road
+let n=0;for(const b of T.boxes){let d=1e9,q;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const u=b[4]*i/4*.95,v=b[5]*j/4*.95,x=b[0]+b[2]*u-b[3]*v,y=b[1]+b[3]*u+b[2]*v,f=L.foot(x,y);if(L.inside(x,y)&&f.d-L.HALF(f.s)<d){d=f.d-L.HALF(f.s);q=f}}if(d<.3){n++;console.log('in the road',q.s|0,d.toFixed(1))}}
+const o=T.list.filter(([b])=>b.d<60).slice(0,3).map(([b,q])=>b.s+' '+L.foot(...q).s.toFixed(0)+' '+b.d.toFixed(0)+' '+L.foot(...q).d.toFixed(0));console.log(o)
+
+import fs from 'fs';fs.writeFileSync('/tmp/boxes.json',JSON.stringify({b:T.boxes.map(b=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>L.toEN(b[0]+b[2]*b[4]*i-b[3]*b[5]*j,b[1]+b[3]*b[4]*i+b[2]*b[5]*j))),l:Array.from({length:1300},(_,i)=>{const p=L.path.at(i*5);return L.toEN(p.x,p.y)})}))

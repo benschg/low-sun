@@ -1,0 +1,4 @@
+import * as W from '/home/claude/schiers/site/world.js';const run=(await import('/home/claude/schiers/site/run-coast.js')).default;W.use(run);const G=await import('/home/claude/schiers/site/game.js');G.begin(run);const L=await import('/home/claude/schiers/site/looks.js');
+const f=()=>{const g=new G.Ride();g.reset(...run.START);const o=[];for(let i=0;i<1500;i++){g.step(1/60,G.autopilot(g));const v=g.view();o.push(v)}return o};
+const a=f();L.looks[0][5]=1;const b=f();let bad=0;const A=a[700],B=b[700];console.log(a.map((v,i)=>v.r.s-b[i].r.s).reduce((x,y)=>Math.max(x,Math.abs(y)),0),A.cur,B.cur,A.lean.toFixed(3),B.lean.toFixed(3),A.life.side,B.life.side,[...A.r.m].slice(0,3).map(x=>x.toFixed(2)),[...B.r.m].slice(0,3).map(x=>x.toFixed(2)));
+const i=a.findIndex(v=>v.depth>.9);console.log(i,a[i].cur,b[i].cur,a[i].life.side,b[i].life.side,a[i].lean,b[i].lean,b.every(v=>JSON.stringify(v.life).indexOf('null')<0))

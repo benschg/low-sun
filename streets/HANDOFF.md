@@ -1,0 +1,235 @@
+> **Added when this was packed.** `streets/site`, `streets/base` and the general scripts of `streets/k2` are not in the package: they were copies. Use `site/` and `k2/` at the top; the scripts in `streets/k2/j/` already point there. `site/` has since got the foot push and the help in the first bend, so line numbers in `game.js`, `motion.js`, `race.js` can be off by a few. Section 5: the choice of the way at the fork is written, see `HANDOFF.md` at the top, section 7.
+
+# Streets of the Küblis course: handoff
+
+**State: nothing in the game has been changed yet.** The js files and `index.html` in `/home/claude/streets/site` are byte for byte those in `/home/claude/streets/base` (checked with `cmp`), no build was run, no asset was written. What exists: a list of the places where something paved meets the course, found by going over all of it on map and photograph (106, with shapes), the causes of the faults with their places in the code, exact numbers for the shortcut, small tools, a worked-out plan, and eight pictures of how it looks now. Every junction below is **open**.
+
+## 1. The task
+
+The owner's words: "check the streets again. when another street comes in (from pany schwimmbad, St antoenien, etc.) the street should be there, and I want to be able to race onto that without falling so in these cuves I have more space. Also the little connection (shortcut) is not really connected at the bottom"
+
+What that was spelled out to:
+1. Every side street, square or forecourt that meets the course in reality is there: asphalt, or gravel where it really is gravel, flush with the road, with a widening mouth, no gap, step, grass or earth between, nothing standing in it, the white edge line interrupted or turning in, and going on as far as one can see.
+2. The rider can ride onto it without falling: room = what is really paved; he stands on the surface that is drawn; no edge shake, dust or steering help there; never a crash on clean asphalt at an invisible line; too far up a side street he is braked softly and led back or set back without it counting as a fall; coming back is smooth. Other riders, Nico and traffic must not break.
+3. The shortcut (Rathausgasse in Luzein) joined properly at its bottom end; top end checked too.
+4. Added later: the junction at Börtji (s about 2230, right) matters most, see section 5.
+
+Bounds: coast, forest and canyon must behave as before (new code does nothing without the new data); small local changes in `game.js`, `main.js`, `motion.js`, `world.js`, because others changed `game.js` (pushing, about lines 318-330, `hold()`), `motion.js`, `push.js`, `sound.js`, `play.js`, `duo.js`, `race.js` at the same time and it is merged with `git merge-file` against `base/`; `world_0..3.png` keep their names and stay under 16 MB each (`world_3.png` is 14.8 MB now); `TOTAL` in `main.js` line 29 follows the sizes; no new libraries or network requests.
+
+## 2. What is wrong now, and where it comes from
+
+Course: `s` = metres along it, `u` = metres to the right of its middle (left is negative), start 75, finish 9501, path length 9632. `HALF(s)` = half width of the asphalt, `edge(s)` in the build = `HALF+.35`.
+
+- **He falls everywhere 0.2 m beyond the road's edge.** `game.js` 351: `e=abs(this.u)-halfAt(this.s); if(e>.20) tumble()`, shake from `e>-.28`. No side knows of anything paved beside it.
+- **Side streets are drawn only where the land register map is grey**, by nets from `real/surf.json` (kind 9), laid on the ground at `town.mjs` 102-103. `prep.py` 156 cleans the mask with a 2.5 m ellipse, which eats narrow streets altogether (e.g. s 1320 R, 1592 R, 2757 L, 8432 R). Forecourts, squares, parking places, turnouts and private drives are white on that map, so there is meadow instead.
+- **Between net and road lies a strip of earth and grass.** The nets lie at road height -0.05 to +0.02 m at the edge; the ground strip beside it is lifted over the rim by `main.js` 110-116 (`tongue`), and `main.js` 126 (`spill`) moves stones and tufts onto the rim. The white line (`run-kueblis-look.js` 129, `wl=stripe(ae-3.46,...)`) and the broken rim of the road shader run on across every mouth.
+- **Nets float or sink**: their points take the height from a 2.5 m grid (`hAt`), the ground strips from `ground()`, so they cut through each other. The ground is not lowered under them, only under the shortcut (`land.mjs` 37).
+- **A falling body does not know the nets**: `landOf` in `land.js` 28 takes the ground strips, the road and the far land, not the mesh `tunnel` in which the nets are.
+- The yellow signpost of the hikers (`town.mjs` 118, s 101, right) stands at the corner of junction 2.
+
+## 3. All junctions
+
+The data is in `k2/j/contacts.json` (shapes: corners in `[u,s]`, rectangles for the photo, further course in Swiss grid; its header explains every field). Edit `k2/j/contacts_make.py` and run it to change it. Read off by eye from map and photograph, about +-0.5 m; I drew eight stretches back over the map (56 m each round s 2205, 2590, 3100, 3545, 4650, 4765, 5180, 7715) and the shapes fit there; the rest is not checked that way.
+
+Columns: angle = way it leads off, 0 ahead, 90 square, 180 back. Width: of the street, or length of a yard along the road, m. "In the game": what `surf.json` draws there now, tested against the triangles within 12 m. Everything called "drawn" still has the faults of section 2. "Shape": where the shape in `contacts.json` comes from (map = grey area of `cad.png`, photo = what `paved.py` finds inside the rectangles, poly = corners given).
+
+| no | s | side | what | kind, surface, width | angle | in a bend | in the game now | shape |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 6-19 | L | track to the huts, behind the start | track, gravel, 2.5 | 100 |  | street drawn | map |
+| 2 | 82-101 | R | Tratza, track to houses 1306-1309 | track, gravel, 2.6 | 80 | left R 20, outer side | missing | poly |
+| 3 | 838-866 | L | forest road | track, gravel, 3 | 100 | right R 33, outer side | street drawn; yard missing | poly |
+| 4 | 836-862 | R | turnout opposite the forest road | turnout, gravel, 5 | 0 | right R 33, inner side | missing | poly (sure 0.5) |
+| 5 | 1312-1332 | R | track into the meadow | track, gravel, 2.8 | 95 |  | street missing; yard missing | poly |
+| 6 | 1584-1600 | R | track | track, gravel, 2.8 | 70 |  | street missing | map |
+| 7 | 1866-1889 | L | yard of the barn | yard, gravel, 17 | 90 | right R 45, outer side | in pieces | poly |
+| 8 | 1946-1956 | R | drive to house 490 | yard, gravel, 3 | 100 |  | missing | poly |
+| 9 | 2006-2050 | R | Gaschneidastrasse, dead-end lane (two arms round a grass island, parcel 497) | lane, gravel, 3.5 | 45 | left R 13, outer side | street in pieces | map |
+| 10 | 2160-2224 | R | parking strip | yard, asphalt, 5.5 | 0 |  | missing | poly |
+| 11 | 2204-2242 | R | NUOISERSTRASSE, the way to Buchen and Schiers (fork at Boertji) | street, asphalt, 3.4 | 160 |  | street drawn | map |
+| 12 | 2360-2374 | R | drive to house 504 | lane, asphalt, 2.8 | 140 |  | missing | poly |
+| 13 | 2545-2568 | L | parking of the garages | yard, asphalt, 22 | 0 |  | missing | poly |
+| 14 | 2543-2558 | R | forecourt | yard, asphalt, 11 | 90 |  | missing | poly |
+| 15 | 2564-2609 | L | forecourts of parcel 1360 and the next house | yard, asphalt, 40 | 90 |  | missing | poly |
+| 16 | 2578-2598 | R | street 1351, turns back under the road | street, asphalt, 3.5 | 170 |  | street drawn | map |
+| 17 | 2586-2606 | R | parking strip | yard, asphalt, 4.5 | 0 |  | missing | poly |
+| 18 | 2750-2766 | L | lane | lane, asphalt, 3 | 100 |  | street missing | map |
+| 19 | 2874-2891 | L | street between houses 912 and 2136 | street, asphalt, 4 | 80 |  | street drawn | map |
+| 20 | 2909-2921 | R | drive to barn 945 | track, gravel, 2.5 | 110 | right R 29, inner side | missing | poly (sure 0.5) |
+| 21 | 2918-2927 | L | lane past parcel 918 | lane, gravel, 3 | 60 | right R 28, outer side | street drawn | map |
+| 22 | 2974-2993 | R | forecourt | yard, gravel, 12 | 90 |  | missing | poly |
+| 23 | 3078-3124 | L | forecourt of house 2092 | yard, asphalt, 18 | 90 |  | missing | poly |
+| 24 | 3096-3118 | R | street 952/955 | street, asphalt, 4.5 | 140 |  | street in pieces | map |
+| 25 | 3104-3143 | R | parking strip | yard, asphalt, 4.5 | 0 |  | missing | poly |
+| 26 | 3204-3222 | R | drive to the farm | track, gravel, 3 | 150 |  | missing | not traced (sure 0.3) |
+| 27 | 3232-3263 | L | forecourt of house 917 | yard, asphalt, 25 | 0 |  | missing | poly |
+| 28 | 3352-3395 | R | drive of parcel 1014, beside the road | yard, gravel, 6 | 170 |  | missing | poly |
+| 29 | 3430-3457 | L | street 981/982 | street, asphalt, 4 | 20 |  | street drawn; yard missing | poly |
+| 30 | 3466-3484 | L | drive of house 983 | lane, asphalt, 3 | 30 |  | missing | poly |
+| 31 | 3524-3547 | L | street to 1318 and 1320 | street, asphalt, 5 | 20 |  | missing | poly |
+| 32 | 3564-3586 | L | turnout | turnout, gravel, 5 | 0 |  | missing | poly |
+| 33 | 3607-3628 | L | access of 987 and 989 | lane, asphalt, 5 | 30 |  | missing | poly |
+| 34 | 3712-3738 | R | street 410 | street, asphalt, 4 | 150 | left R 31, outer side | street drawn; yard missing | poly |
+| 35 | 3811-3826 | R | yard 1004 | yard, asphalt, 6 | 160 | left R 46, outer side | street drawn | map |
+| 36 | 3982-3998 | L | lane to building 994 | lane, asphalt, 3.5 | 40 |  | street drawn | map |
+| 37 | 4055-4084 | L | road from the swimming pool above Pany (my guess from where it goes: no name on the map crop) | street, asphalt, 5.5 | 45 | right R 36, outer side | street drawn; yard missing | poly |
+| 38 | 4169-4185 | R | street to 1526 and 1527 | street, asphalt, 4 | 95 |  | street drawn | map |
+| 39 | 4293-4316 | R | parking plots | yard, gravel, 15 | 90 |  | missing | poly (sure 0.5) |
+| 40 | 4338-4358 | L | street 1569 | street, asphalt, 4.5 | 80 | right R 18, outer side | street drawn | map |
+| 41 | 4503-4529 | L | real road wider than the course in the S bend, with two lanes to the left | street, asphalt, 4 | 85 | right R 10, outer side | street drawn | map |
+| 42 | 4520-4543 | R | real road wider than the course in the S bend | turnout, asphalt, 2.5 | 0 | right R 10, inner side | street missing | map |
+| 43 | 4531-4543 | L | forecourt | yard, asphalt, 7 | 90 | right R 10, outer side | missing | poly |
+| 44 | 4557-4573 | L | forecourt | yard, asphalt, 13 | 90 | right R 59, outer side | missing | poly |
+| 45 | 4588-4647 | R | village square of Pany, lower part | yard, asphalt, 40 | 90 | left R 23, outer side | missing | photo |
+| 46 | 4598-4647 | L | forecourts opposite the square | yard, asphalt, 12 | 90 | left R 23, inner side | missing | photo |
+| 47 | 4652-4666 | R | lane 1563 | lane, asphalt, 3 | 110 | left R 42, outer side | street drawn | map |
+| 48 | 4664-4680 | R | Parzgasse | street, asphalt, 3.5 | 40 | right R 30, inner side | street drawn | map |
+| 49 | 4666-4705 | L | street 1558 and forecourts | street, asphalt, 7 | 90 | right R 30, outer side | street drawn; yard missing | photo |
+| 50 | 4711-4737 | R | street 1517 in the bend, with a square | street, asphalt, 7 | 90 | left R 10, outer side | street drawn; yard missing | photo |
+| 51 | 4741-4792 | L | Panyerstrasse, the ROAD TO ST. ANTOENIEN, and the square before it | street, asphalt, 7 | 90 | right R 10, outer side | street in pieces; yard missing | photo |
+| 52 | 4844-4862 | L | Pischastrasse | street, asphalt, 4 | 150 |  | street drawn | map |
+| 53 | 4864-4876 | L | steep lane 1969 | lane, gravel, 3 | 30 |  | street drawn | map |
+| 54 | 4846-4866 | R | forecourt | yard, asphalt, 12 | 90 |  | missing | poly |
+| 55 | 4877-4909 | R | Tonegasstrasse (name hard to read on the map) | street, asphalt, 4.5 | 35 | left R 38, outer side | street drawn; yard in pieces | photo |
+| 56 | 4979-5010 | L | bus bay | turnout, asphalt, 5 | 0 | left R 27, inner side | in pieces | poly |
+| 57 | 5050-5119 | R | forecourts, and the lane 1671 behind them | yard, asphalt, 55 | 90 |  | street drawn; yard missing | photo |
+| 58 | 5138-5252 | R | large paved square with parking, and street 1668 | yard, asphalt, 90 | 90 | right R 35, inner side | street in pieces; yard missing | photo |
+| 59 | 5166-5206 | L | street and parking | street, asphalt, 5 | 110 | right R 35, outer side | street in pieces; yard missing | photo |
+| 60 | 5238-5274 | L | yard 1678 | yard, asphalt, 15 | 90 |  | missing | photo |
+| 61 | 5333-5356 | R | Fuchshaldenstrasse (name hard to read on the map) | street, asphalt, 3.5 | 14 |  | street drawn | map |
+| 62 | 5356-5378 | L | street 742 | street, asphalt, 5 | 95 |  | street drawn | map |
+| 63 | 5592-5621 | R | turnout | turnout, asphalt, 4 | 0 | left R 51, outer side | missing | poly |
+| 64 | 5630-5670 | L | turnout | turnout, asphalt, 4 | 0 |  | missing | poly |
+| 65 | 6030-6071 | R | parking place | yard, asphalt, 35 | 90 |  | missing | poly |
+| 66 | 6112-6124 | R | drive to a farm | lane, asphalt, 3 | 25 |  | street drawn; yard missing | poly |
+| 67 | 6262-6316 | R | bus bay and street | street, asphalt, 4 | 90 | left R 12, outer side | street drawn; yard missing | photo |
+| 68 | 6272-6314 | L | forecourt and widening | yard, asphalt, 10 | 90 | left R 12, inner side | street drawn; yard missing | photo |
+| 69 | 6459-6478 | L | access | yard, asphalt, 6 | 50 |  | missing | poly |
+| 70 | 6541-6561 | L | access | lane, gravel, 3.5 | 50 |  | missing | poly |
+| 71 | 6663-6694 | R | drive and forecourt | lane, gravel, 3 | 150 | right R 55, inner side | in pieces | poly |
+| 72 | 6709-6726 | L | street | street, asphalt, 3.5 | 28 |  | street drawn; yard missing | photo |
+| 73 | 6796-6812 | R | lane | lane, gravel, 2.8 | 140 | right R 54, inner side | street drawn | map |
+| 74 | 6843-6859 | L | farmyard | yard, asphalt, 11 | 90 | left R 49, inner side | missing | poly |
+| 75 | 6968-6990 | L | street | street, asphalt, 4 | 85 |  | street drawn | map |
+| 76 | 7104-7121 | R | drive | yard, asphalt, 5 | 120 |  | missing | poly |
+| 77 | 7152-7182 | L | street and yard of the barn | street, asphalt, 4 | 110 |  | street drawn; yard missing | photo |
+| 78 | 7160-7190 | R | forecourt | yard, asphalt, 22 | 90 |  | missing | photo |
+| 79 | 7298-7380 | R | yards | yard, asphalt, 70 | 90 | left R 29, outer side | missing | photo |
+| 80 | 7319-7332 | L | lane round a barn | lane, asphalt, 3.5 | 75 | right R 58, outer side | street drawn | map |
+| 81 | 7364-7383 | R | street to the middle of Luzein | street, asphalt, 4.5 | 120 | left R 29, outer side | street drawn | map |
+| 82 | 7370-7418 | L | parking strip and forecourt | yard, asphalt, 45 | 0 | right R 17, outer side | in pieces | photo |
+| 83 | 7420-7450 | R | RATHAUSGASSE, top end | lane, asphalt, 3 | 15 | left R 25, outer side | street drawn | map |
+| 84 | 7642-7690 | L | outer side of the hairpin, a lane at s 7654, and the street to the left at s 7676-7686 (its name is cut off on my crop: ...astrasse) | street, asphalt, 8 | 95 | right R 11, outer side | street drawn; yard missing | photo |
+| 85 | 7643-7692 | R | forecourt inside the hairpin | yard, asphalt, 45 | 90 | right R 11, inner side | missing | photo |
+| 86 | 7700-7729 | R | RATHAUSGASSE, bottom end | lane, asphalt, 3.2 | 80 | left R 25, outer side | street drawn | map |
+| 87 | 7782-7822 | L | yard of a farm and its drive | yard, asphalt, 5 | 150 | right R 46, outer side | missing | photo |
+| 88 | 7943-7959 | L | Quergasse | lane, gravel, 3.5 | 150 | right R 42, outer side | street drawn | map |
+| 89 | 7938-7965 | R | turnout | turnout, gravel, 3.5 | 0 | right R 42, inner side | missing | poly |
+| 90 | 8064-8090 | R | field track | track, gravel, 3 | 25 |  | street drawn | map |
+| 91 | 8215-8234 | L | lane | lane, gravel, 3 | 155 |  | street drawn | map |
+| 92 | 8221-8256 | R | lane, joins twice round a small island | lane, gravel, 4 | 30 |  | street drawn; yard missing | photo |
+| 93 | 8427-8438 | R | path | path, gravel, 1.8 | 130 | left R 41, outer side | street missing | map |
+| 94 | 8519-8539 | L | strip before a house | yard, gravel, 3 | 0 | right R 46, outer side | missing | poly (sure 0.5) |
+| 95 | 8680-8698 | L | Barguaserstrasse (name hard to read on the map) | street, asphalt, 3.5 | 40 |  | street drawn; yard missing | photo |
+| 96 | 8772-8787 | L | lane to house 2064 | lane, gravel, 2.8 | 25 |  | missing | poly |
+| 97 | 8899-8921 | L | drive to house 716 | lane, gravel, 3.5 | 140 | right R 48, outer side | missing | poly |
+| 98 | 9012-9037 | L | strip | turnout, gravel, 3.5 | 0 | left R 41, inner side | missing | poly |
+| 99 | 9048-9101 | R | farmyard | yard, asphalt, 50 | 90 | right R 40, inner side | missing | poly |
+| 100 | 9264-9291 | R | street to a hall | street, asphalt, 5 | 110 | right R 33, inner side | missing | poly |
+| 101 | 9296-9320 | L | street | street, asphalt, 5 | 90 | right R 22, outer side | street drawn | map |
+| 102 | 9357-9364 | L | path to a house | path, asphalt, 2 | 90 |  | missing | poly |
+| 103 | 9366-9400 | L | lane 2071 beside the road, to the railway | lane, asphalt, 3 | 20 | right R 28, outer side | street drawn; yard missing | photo |
+| 104 | 9530-9556 | R | street behind the finish | street, asphalt, 7 | 90 | left R 10, outer side | street drawn | map |
+| 105 | 9515-9575 | L | bus bay behind the finish | turnout, asphalt, 6 | 0 | left R 10, inner side | street drawn | map |
+| 106 | 9598-9620 | L | street behind the finish | street, asphalt, 5 | 90 |  | street drawn | map |
+
+Not on the list because they are footpaths or not paved: s 136 L (trodden path), 1110 (bare earth on both sides), 1279 L (path to a hut), 4246-4263 R (path behind a hedge), 4311 R, 6640 L and 7610 L (footpaths), 8565 L and 8692 R (building site in the photograph), 8855 R. The names Tonegasstrasse, Fuchshaldenstrasse and Barguaserstrasse are my reading of blurred lettering. No room in metres is given, because none exists yet.
+
+I looked at the game itself only at s 4060-4085 L and at both ends of the shortcut. For all others "in the game now" is computed from the data, not seen.
+
+## 4. The shortcut (Rathausgasse)
+
+`run-kueblis-cut.js`: FROM 7416.5, TO 7770, written by `k2/cut.mjs`. On the lane places are counted on from the fork: lane s 7416.5 to 7649.
+
+**Bottom, exact:** the lane's line comes down square to the road and crosses its right edge at lane s 7593.9 = road s 7717.2 (u = +2.87). There it lies **0.50 m above the road** (0.65 m two metres before, 0.87 m four metres before). It then swings across the road (u = -1.83 at road s 7723, bend radius 6.3 to 7.5 m, heading against the road from -94 to +13 degrees) and **stays 0.31 to 0.34 m above the road from road s 7719 to 7736**, sinks slowly and is down on the road only at s 7754. So the rider floats over the road for some 35 m. The ground under the lane's asphalt stands 0.43 to 0.51 m above the middle of the road just outside the edge, while the ribbon's own points within 0.6 m of the edge are pulled down to 3 cm below the road (`town.mjs` 121): its end disappears under earth and grass, which is the gap one sees.
+
+Cause: `cut.mjs` 12 takes the lane's heights from the terrain model and corrects them only over the last 40 m of the line (`d1`), although the line already runs on the road from s 7717. Fix: wherever the lane's middle is within `HALF` of the road, its height is the road's height; smooth only the stretch between.
+
+**Bottom, shape:** in the land register the lane's mouth is about 9 m wide at the road's edge (road s about 7710 to 7719, opening to the upstream side), and the photograph shows pavement as far as s 7725 round the inner corner. The game draws 3.1 m there: its widening (`town.mjs` 121, `sst(b-26,b-6,s)`) begins only at lane s 7622, when the lane already runs on the road. The house's wooden annex (1216, u 6-9, s 7721-7727) stands right at the inner corner. Shards of the old net lie beside it.
+
+**Top:** the line is up to 0.23 m above the road while it is still on it (lane s 7431, u 1), at road height at the edge (lane s 7441) and then goes down beside the road (-1.9 m at lane s 7476). Same cause (`d0`). The asphalt there is torn: old net and ribbon overlap in shards (picture `lane_top_up.jpg`).
+
+**Riding it today** (`node lane.mjs`, starts at 9, 13, 17, 21 m/s): no fall, back on the road at 7779, 26.7 to 27.9 s from s 7326 to 7830 against 32.5 s by the road, but the camera at times moves 11.8 to 16.6 m/s faster than he does (the test's "camera beyond him"). Tightest radius of the line 6.3 m.
+
+Nothing of this is repaired.
+
+## 5. The fork at Börtji, s about 2230, right: Nuoiserstrasse
+
+Wanted by the coordinator: this road becomes a second course (to Buchen, Lunden, Schiers). The leading rider will turn into it and the game then changes to another world. Its mouth and first 250-300 m are to be as good as the main road there (asphalt, one lane about 3 m wide, no lines), flush, with a mouth wide enough to turn in at 8-10 m/s, and the rider's room must reach into it.
+
+**In the game now:** only the old net from `surf.json` (junction 11), with the faults of section 2. Beyond 46 m from the course the ground is the coarse net (5 and 10 m cells), without dense grass.
+
+**Its line is ready** in `/home/claude/schiers/site/run-schiers-course.js` and `run-schiers.js` (see `/home/claude/schiers/out/PROGRESS.md`, "LINE READY"). To use it: `W.use(schiers); const arm=new W.Path(); W.use(kueblis)`, with `HALF` exported by `run-schiers.js`. Same world coordinates and same s as Küblis; identical as far as s = 2204, half width differs from 2200.25. It swings 1.7 m to the left at 2216, crosses the Küblis middle at 2224, and turns right with radius 9 m through 177 degrees between 2216 and 2240, falling 10 %. Half width 1.90 at 2200, 2.12 at 2220, 2.90 at 2240, 2.35 at 2260, then 1.70 to 2.45. I had not connected it to anything: there is no line of my own to exchange.
+
+My plan for it: its own strip with the road shader (a mesh `road2`; `main.js` 121 maps names to shaders), its own ground strips from about s' = 2236 on (`terrR2/terrL2`, the pattern `STRIP` in line 120 must know them), the ground strips of either road ending where the other road is nearer (`lim`, `build.mjs` 6), the far net cut there (`covered`), and grass and stones along its edge. A rider cannot turn in within the coordinates of the main road: there his sideways speed ends at about 6.3 m/s and he can only move forward. He has to be moved over to the arm's path at the fork, as `Ride.lane()` does for the shortcut.
+
+## 6. The plan (nothing of it is written yet)
+
+One picture of what is paved, from which ground, meshes and game data all come, so that he rides exactly on what is drawn:
+
+1. **Raster** (python, new script): 0.5 m cells in Swiss grid, within about 60 m of the course. Paved = grey of the map grown by 0.5 m (the black border lines are not grey) + the shapes in `contacts.json` + corridor of the road, minus houses. Outside the `s` windows of the contacts drop slivers narrower than about 2.5 m beside the road, where the real road is merely wider. Closing with a disc of about 2 m rounds the inner corners into widening mouths. Store the signed distance to the edge and the kind (asphalt, gravel).
+2. **Heights** (in `land.mjs`, after `H` exists): along each street the terrain, averaged over its width; blended over the first 9-10 m into the height of the road's edge (`path z + crown(HALF)`), measured along the pavement, not straight across, so that a lane running beside the road keeps its own height. Lane corridor: height of the lane's line.
+3. **Ground**: `ground()` 0.13 m below the paved surface, blended to the land over 2.6 m, as `onLane` does now; `onLane`, `laneW`, `laneZ` and the ribbon in `town.mjs` 121-122 can then go.
+4. **Meshes** (`town.mjs`): replace the nets of kind 9 within 60 m of the course; start 0.30 m outside `HALF`, 5 cm under the road strip, which ends at +0.35; edge value (first attribute) = distance to the edge of everything paved, so that nothing crumbles at the seam; fourth attribute 0.15 = asphalt, a new value for gravel (needs its look in `street()`, `run-kueblis-look.js` 80).
+5. **Nothing standing in it**: `BAD` in `build.mjs` 10, the trees (line 17), posts, barriers, boards, the signpost ask the raster.
+6. **White line and rim**: put a widening of 0 to 1.2 m into the length of the road strip's normals (`build.mjs` 43; `fin()` hands them on unnormalized), read it in `fsRoad` beside `HWv`, and subtract it from `ae`: the line then swings out into the mouth and ends, and the rim stays clean. Skip the `tongue` of `main.js` 110-116 where there is room. Take the new meshes into `landOf`.
+7. **Game data**, a new `run-kueblis-sides.js`, a row every 0.5 m and side, for the road and for the lane's own path: how far the pavement goes on without a break (0.05 m steps, up to about 12 m), up to where he may go before he is led back, a second stretch behind the island of a fork, and heights on a 1 m grid.
+8. **Riding** (small functions in `world.js`: room and height at `s,u`, used by `Ride`): fall and shake measured from the edge of the pavement; the bite in `game.js` 340 shifted out by the room; height and tilt from the table in `root()` 442, `aloft` (`motion.js` 110) and `light.js` 22; `tail()` 147 and `stay()` 172 likewise. Beyond the limit: brake softly, push back sideways, no fall while being led. The limit also comes from ahead: `L(s) = min over s' >= s of (end(s') + 0.4*(s'-s))` for walls, islands of forks and the 10 m cap; a corner of real grass stays a real edge. On the inner side of bends no farther than 0.55 R from the middle, since the coordinates fold up there.
+9. **Camera**: it is held to `RHW+.3` = 4.05 m from the middle (`game.js` 383, 425, 452). It has to follow him part of the way out, and stay above the ground beside the road.
+
+## 7. Scripts
+
+Mine, in `k2/j/` (run them from there; nothing else in `k2` was changed). They carry absolute paths `/home/claude/...` that must be adapted on the Mac.
+
+| script | command | reads -> writes | time |
+|---|---|---|---|
+| `dump.mjs` | `node j/dump.mjs` from `k2` (**first**, the python scripts need it) | game files -> `out/course.json` (s, E, N, heading, half width, bend, grade, z every metre; the lane) | 0.2 s |
+| `contacts_make.py` | `python3 contacts_make.py` | the list in it -> `contacts.json` | 0.1 s |
+| `contacts.py` | `python3 contacts.py` | `cad.png` -> `out/road_cad.npy` (grey mask, 0.5 m), `out/ext.npy`, prints contacts (noisy) | 2 s |
+| `contacts_table.py` | `python3 contacts_table.py` (after the three above) | `contacts.json`, `surf.json` -> the table above | 8 s |
+| `contacts_draw.py` | `python3 contacts_draw.py out=x s=2205,2590` or `n=11,12` | shapes over map and photograph -> `out/x.jpg` | 1 s |
+| `strip2.py` | `python3 strip2.py s0=2000 n=8 L=250 k=4 W=28 src=cad out=x` (`src=air`) | the course pulled straight -> `out/x.png`. The best overview there is | 1 s |
+| `zoom.py`, `paved.py` | `python3 zoom.py out=z s=4085,4780`; `paved.py` the same, with pavement marked | 56 m pieces, 5 m grid in s and u -> `out/z.jpg` | 1-3 s |
+| `crop.py`, `sheet.py` | `python3 crop.py s=4780 r=95 size=1100 grid=20 out=x` | north up, Swiss grid -> `out/x_4780.jpg` | 1 s |
+| `tone.py` | `python3 tone.py` | colour of side streets against the road (does not settle gravel or asphalt) | 0.5 s |
+| `laneat.mjs` | `node j/laneat.mjs` from `k2` | numbers of section 4 | 1-2 min |
+| `shots.py`, `snap.sh` | `snap.sh <prefix> name@s:u:up:yaw:pitch:fov[:frames[:1 = on the lane]] ...` | pictures of the real game. **This short form has never been run**, only its long-running forerunner | here 30 s to load, 35-90 s a picture |
+
+The build itself, as I was told, not run by me: `node cut.mjs` (writes `run-kueblis-cut.js`, 1 s), then `node build.mjs` (`quick` for rough light; whole build 8-9 minutes; writes `world_*.png`, `world.json`, `packed.json`, `probes.json`, `run-kueblis-ground.js`, `k2/world.bin`), then `TOTAL` in `main.js`. `k/real/prep.py` made `surf.json`, `roads.u8`, `near.f32` and the rest. On this shared machine every browser run and build goes through `flock /tmp/browser.lock`; that and the switches for the software GPU in `shots.py`/`shot.py` are of no use on a Mac.
+
+Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.json`, `near.f32`, `far12.f32`, `cover.u8`, `roads.u8`, `surf.json`, `houses.json`, `trees.json`, `range_*`. Needed from `/home/claude/schiers/site/`: `run-schiers.js`, `run-schiers-course.js`, `run-schiers-ground.js`, `roads.js`.
+
+## 8. Tested and not tested
+
+- Tested: syntax of all 46 js files in `site` (good, unchanged). `node lane.mjs` on the untouched game (section 4). Pictures of the untouched game in `out/before/`: `s4060`, `s4076` (approach to the road at s 4078 L), `s4085_up`, `lane_bot_road`, `lane_bot_lane`, `lane_bot_up`, `lane_top_road`, `lane_top_up`. Table and shapes as said in section 3.
+- **Not tested, not run:** the build, `sim.mjs`, `race.mjs`, `race4.mjs`, `pace.mjs`, `pushgame.mjs`, the other courses, any ride onto a side street. No simulation for the junctions is written. Whether posts, barriers, trees or houses stand in the mouths was not checked, except the signpost.
+
+## 9. Traps
+
+- The top edge of `air.png` is N 1202755, the same as `cad.png`, not 1203070 as the task said: with 1203070 the photograph lies 315 m off. `relief.py` adds the 315 rows itself.
+- The course is a smoothed line. In the S bend at s 4505-4540 the real road lies up to 4 m beside it, elsewhere the real road is 1-2 m wider for long stretches (s 9370-9480 R): that is not a side street.
+- Roofs in the photograph lean away from their houses. The pale blue area at s 4765-4808 R (u 5-17) is a flat roof, not pavement, though `paved.py` marks it. Shade hides pavement, so `paved.py` misses some.
+- `crown(u)` is made for a half width of 3.75 m and falls off fast outside: -0.25 m at u = 10. It must not be used for side streets.
+- The bite at the edge (`game.js` 340) works on fixed 1.5-3.3 m from the middle, whatever the width.
+- Above s 2026 the road shader draws concrete slabs with gravel at the rim (`PLE`), so side tracks there should be gravel.
+- `main.js` moves the first three columns of the ground strips after loading. What the build writes there is not what is drawn.
+- `node --check` takes the game files for scripts: use `node --input-type=module --check < file`.
+
+## 10. Next steps, in this order
+
+1. Shortcut heights in `cut.mjs` (section 4). It is the smallest fix and removes the step and the floating rider; then `node cut.mjs`, `node lane.mjs`.
+2. Raster and heights (section 6, 1-3); check them with `contacts_draw.py`, first at 11 (Börtji), 37 (swimming pool), 51 (St. Antönien), 86 and 83 (shortcut).
+3. Meshes, plants, posts, line, gravel look (4-6). `node build.mjs quick`, pictures from above and from the rider's view.
+4. The arm at Börtji with its own strips (section 5).
+5. Game data and riding (7-9), then a simulation for every junction: 8, 13, 18 m/s, out to 90 % of the room and back, height ridden against mesh, camera; straight up every side street at 15 m/s.
+6. The tests named in section 8, for all four courses, two to four riders.
+7. Full build, `TOTAL`, pictures of every junction before and after.

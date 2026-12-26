@@ -1,0 +1,3 @@
+import * as W from '/home/claude/site/world.js';const old=await import('/tmp/bak6/run-kueblis.js');const nw=await import('/home/claude/site/run-kueblis.js');
+W.use(old.default);const A=new W.Path();const a=[];for(let s=0;s<A.len;s+=1){const p=A.at(s);a.push([p.x,p.y,p.z])}W.use(nw.default);const B=new W.Path();console.log('old',A.len,'new',B.len);let l=2200;
+for(let s=20;s<a.length;s+=300){let m=[1e9];for(let t=s+2100;t<Math.min(B.len,s+2400);t+=.25){const p=B.at(t),d=Math.hypot(p.x-a[s][0],p.y-a[s][1]);if(d<m[0])m=[d,t,p.z-a[s][2]]}console.log(s,(m[1]-s).toFixed(1),m[0].toFixed(2),m[2].toFixed(2))}

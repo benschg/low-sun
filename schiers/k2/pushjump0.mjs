@@ -1,0 +1,15 @@
+// looks for jumps: keys at random at pushing speed, every joint followed from picture to picture
+import {fig,J,ix,STAND,TUCK,N} from './push.mjs';
+const S=process.env.SITE||'/home/claude/schiers/site',{xf}=await import(S+'/motion.js'),W=await import(S+'/world.js'),run=(await import(`${S}/run-${process.argv[2]||'kueblis'}.js`)).default;W.use(run);const G=await import(S+'/game.js');G.begin?.(run);
+const A=STAND(),B=TUCK(),n=A.length,bq=new Float32Array(4*n*4),bt=new Float32Array(4*n*3);[B,B,A,A].forEach((P,f)=>P.forEach((q,b)=>{for(let k=0;k<4;k++)bq[(f*n+b)*4+k]=q[k];for(let k=0;k<3;k++)bt[(f*n+b)*3+k]=q[4+k]}));
+let seed=+(process.argv[3]||1);const rnd=()=>{seed=(seed*48271)%2147483647;return seed/2147483647};
+const names=['pelvis','spine_03','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r'];
+const top={},jerk={};let worst=[],modes={},bad=0,low=9,frames=0,through=0;const dt=1/120;
+for(let trial=0;trial<40;trial++){const g=new G.Ride();g.reset(...(run.START||[]));g.traffic.list=[];g.traffic.step=()=>{};g.s=200+rnd()*7000;g.v=3+rnd()*4;g.moves.up=1;g.moves.key=1;let tuck=true,slide=false,st=0,next=.6,prev=null,pv=null;
+  for(let t=0;t<9;t+=dt){if(t>next){tuck=rnd()<.7;slide=rnd()<.18;st=rnd()<.4?0:(rnd()*2-1);next=t+.1+rnd()*1.1}if(g.v>8.5&&!slide)g.v=4+rnd()*3;if(g.crash)break;
+    g.step(dt,{steer:G.autopilot(g).steer+.0*st,tuck,slide});if(g.crash)break;const v=g.view();fig.mix([{i:0,f:0,w:1-g.moves.up},{i:2,f:0,w:g.moves.up}].filter(q=>q.w>1e-4),bq,bt);const Q=fig.pose(v,v.r.on||g.path);frames++;const m=g.kick.mode||'-';modes[m]=(modes[m]||0)+1;
+    const p={};for(const k of names){p[k]=xf(Q[ix(k)],J[ix(k)]);if(p[k].some(x=>!(Math.abs(x)<5)))bad++}
+    // the sole of the foot that pushes: into the road or into the board
+    if(m!=='-'){const f=Q[ix('foot_r')],b=Q[ix('ball_r')];for(const q of[xf(f,[-.2,.055,0]),xf(b,[-.193,-.2,0]),xf(f,[-.165,-.03,0]),xf(f,[-.235,-.03,0])]){if(q[2]<low)low=q[2];if(Math.abs(q[0])<.115&&Math.abs(q[1])<.42&&q[2]<.105)through++}}
+    if(prev){const now={};for(const k of names){const d=[0,1,2].map(i=>(p[k][i]-prev[k][i])/dt),s=Math.hypot(...d);now[k]=d;if(m==='-'&&s>(top[k]||0))top[k]=s;if(pv&&m==='-'){const a=Math.hypot(...[0,1,2].map(i=>d[i]-pv[k][i]));if(a>(jerk[k]||0))jerk[k]=a;if(a>2.2)worst.push([a.toFixed(1),k,m,g.kick.road?'road':'air',g.kick.x.toFixed(2),'i'+g.kick.i.toFixed(2),'o'+g.kick.o.toFixed(2),'t'+t.toFixed(2),'trial'+trial,'v'+g.v.toFixed(1),g.slideW.toFixed(2)].join(' '))}}pv=now}prev=p}}
+const f=o=>Object.entries(o).map(([k,x])=>k+' '+x.toFixed(1)).join(', ');console.log('pictures',frames,JSON.stringify(modes),'broken',bad);console.log('fastest m/s:',f(top));console.log('biggest change of speed between two pictures m/s:',f(jerk));console.log('lowest point of the sole',low.toFixed(3),'inside the board',through);console.log(worst.length,'sudden:',worst.sort((a,b)=>parseFloat(b)-parseFloat(a)).slice(0,14).join('\n  '))

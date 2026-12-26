@@ -1,0 +1,6 @@
+import * as W from '/home/claude/site/world.js';const run=(await import('/home/claude/site/run-'+(process.argv[2]||'kueblis')+'.js')).default;W.use(run);const G=await import('/home/claude/site/game.js');G.begin(run);const{Race}=await import('/home/claude/site/race.js');
+const R=new Race();for(const gap of[0,120,300,600]){R.reset(7);const{a,b,traffic}=R;const met=[new Set,new Set],vanish=[],seen=new Map();let hold=gap>0;let most=0,mid=0,n=0,pop=[];
+ for(let i=0;i<60*400;i++){const slow=a.s-b.s<gap;R.step(1/60,null,slow&&i>200?{...G.autopilot(b),tuck:false,slide:b.v>7}:null);const now=new Set();for(const q of traffic.list){now.add(q);if(!seen.has(q)){pop.push([a,b].map(r=>Math.round(q.s-r.s)).join('/'))}[a,b].forEach((r,k)=>{if(Math.abs(q.s-r.s)<3&&!q.parked)met[k].add(q)});seen.set(q,q.s)}
+  for(const[q,s]of seen)if(!now.has(q)&&!q.gone){q.gone=1;const d=[a,b].map(r=>Math.round(s-r.s));if(d.some(x=>x>-14))vanish.push(d.join('/'))}
+  if(i%60===0&&i>1200){n++;mid+=traffic.list.filter(q=>q.s<a.s&&q.s>b.s).length;most=Math.max(most,traffic.list.length)}if(a.done&&b.done)break}
+ console.log('gap',gap,'really',Math.round(a.way-b.way),'met',met.map(m=>m.size),'most',most,'between',(mid/n).toFixed(1),'gone too early',vanish.length,vanish.slice(0,6),'new at',pop.slice(0,6),'t',a.time.toFixed(0),b.time.toFixed(0))}

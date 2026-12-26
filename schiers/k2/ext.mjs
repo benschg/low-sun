@@ -1,0 +1,4 @@
+import * as W from '/home/claude/schiers/site/world.js';const run=(await import('/home/claude/schiers/site/run-kueblis.js')).default;W.use(run);const P=new W.Path();let a=[9e9,-9e9,9e9,-9e9,9e9,-9e9];for(let s=0;s<P.len;s+=2){const p=P.at(s);a=[Math.min(a[0],p.x),Math.max(a[1],p.x),Math.min(a[2],p.y),Math.max(a[3],p.y),Math.min(a[4],p.z),Math.max(a[5],p.z)]}
+console.log('len',P.len,'x',a[0].toFixed(0),a[1].toFixed(0),'y',a[2].toFixed(0),a[3].toFixed(0),'z',a[4].toFixed(0),a[5].toFixed(0),'w',(a[1]-a[0]).toFixed(0),'h',(a[3]-a[2]).toFixed(0));
+for(const H of[130,170,210,265])for(const q of[1,2]){const k=H/243,w=Math.ceil((a[1]-a[0]+40)*k*q),h=Math.ceil((a[3]-a[2]+40)*k*q);console.log('map',H,'dpr',q,w,'x',h,(w*h/1e6).toFixed(1)+' MP')}
+console.log(run.START,W.FINISH);for(const s of[0,95,500,1000,1500,2026,2320,3000,3500,4000,5000,6000,7000,8000,9000,W.FINISH]){const p=P.at(s);console.log(s,p.x.toFixed(0),p.y.toFixed(0),p.z.toFixed(0))}

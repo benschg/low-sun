@@ -1,0 +1,1 @@
+import('/home/claude/k2/land.mjs').then(async L=>{const{path,macro,toEN}=L,fs=await import('fs');let m=[];const o=[];for(let s=0;s<path.len-1;s+=50){const p=path.at(s);m.push((p.z-macro(...toEN(p.x,p.y))).toFixed(1))}for(let s=0;s<path.len-1;s+=5){const p=path.at(s);o.push(toEN(p.x,p.y))}fs.writeFileSync('/tmp/p.json',JSON.stringify(o));console.log(L.NX,L.NY,m.join(' '))})
