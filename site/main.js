@@ -26,7 +26,7 @@ const camMat=({c,R,U,F},fx,fy,jx=0,jy=0)=>{const d=v=>-dot(v,c),r=[...R,d(R)],u=
 const ortho=(c,L,half,back,front,hv=half)=>{const Z=mul(L,-1),X=nrm(cross(Z,Math.abs(Z[2])>.95?[1,0,0]:[0,0,1])),Y=cross(X,Z),d=v=>-dot(v,c);return m4([...mul(X,1/half),d(X)/half],[...mul(Y,1/hv),d(Y)/hv],[...mul(Z,1/(back+front)),(d(Z)+back)/(back+front)],[0,0,0,1])};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 // everything the page needs, with a percentage on screen. a file that stops arriving is asked for again, and only the third failure is an error
-const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112154605};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
+const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112153973};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
 // what belongs to one place lies in a folder of its own
 const dirOf=n=>RUN.own?.test(n)?RUN.dir:'assets/';
 const bytes=async n=>{for(let t=1;;t++){const ac=new AbortController();let clock,got=0;const wait=()=>{clearTimeout(clock);clock=setTimeout(()=>ac.abort(),2e4)};
@@ -109,8 +109,10 @@ async function boot(){
   // earth and gravel spill over the rim of the asphalt in tongues, instead of ending along a ruler-straight line. the first points of the ground are moved for it, a few centimetres high and never as far as the wheels may go
   const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})(); // how far one reaches at a place, and how high it is
   {
+   // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs)
+   const rd=RUN.CUT&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;return Math.hypot(RV[o],RV[o+1],RV[o+2])>1.3};
    for(const[k,sg]of[['terrR',1],['terrL',-1]]){const{off,grid:{rows,cols}}=WJ.mesh[k],V=new Float32Array(WB,off,rows*cols*12),at=(r,c)=>(r*cols+c)*12;
-    for(let r=0;r<rows;r++){const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);
+    for(let r=0;r<rows;r++){const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg))continue;
      [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
      for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape
     for(let r=0;r<rows;r++)for(let c=0;c<4;c++){const A=at(Math.max(r-1,0),c),B=at(Math.min(r+1,rows-1),c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),a=[0,1,2].map(i=>V[B+i]-V[A+i]),b=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(a,b));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}

@@ -45,3 +45,5 @@ _*.html
 /schiers/real/t14.npy
 /schiers/real/trees.json
 /schiers/real/wtrace.py
+# the raw world that k2/build.mjs leaves beside the packed one
+/k2/world.bin

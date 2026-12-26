@@ -33,7 +33,7 @@ class Hd(http.server.SimpleHTTPRequestHandler):
             else:print('missing',p)
         if body is None:return super().do_GET()
         s.send_response(200);s.send_header('Content-Length',str(len(body)));s.end_headers();s.wfile.write(body)
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 
 import time,glob
 JOBS='/home/claude/streets/out/jobs/'
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         if g:g.close()
         t=time.time();g=b.new_page();g.on('console',lambda m:print('>',m.text[:600],flush=True) if m.type in('error','warning') else None);g.on('pageerror',lambda e:print('!',str(e)[:900],flush=True))
         g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}&{args.get("q","")}')
-        try:g.wait_for_function('window.GAME||window.GPUERR',timeout=600000)
+        try:g.wait_for_function('window.GAME||window.GPUERR',timeout=60000)
         except Exception as e:print('timeout',g.inner_text('#msg'),flush=True)
         print('loaded in %.0f s'%(time.time()-t),(g.evaluate('window.GPUERR')or'')[:1500],flush=True)
     fresh()
