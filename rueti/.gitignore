@@ -1,0 +1,5 @@
+# windows of the height models as they came, and what the scripts put together from raw/ in seconds
+/real/cog/
+/real/*.npy
+# the game with this road in it, copied together by k2/mix.mjs
+/play/

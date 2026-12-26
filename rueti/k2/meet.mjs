@@ -1,0 +1,9 @@
+// where between Buchen and the fork a car may come up: for each place how many seconds before they meet the car comes into view and stays there, and whether the autopilot gets past it. node meet.mjs [step] [wild]   reads ../real/sight.json (sight.py)
+import fs from 'fs';
+const S=process.env.SITE||'/home/claude/rueti/play/',W=await import(S+'world.js'),run=(await import(S+'run-rueti.js')).default;W.use(run);const G=await import(S+'game.js');G.begin(run);
+const V=JSON.parse(fs.readFileSync('/home/claude/rueti/real/sight.json')),sees=(s,d)=>{const r=V.rows[Math.round((s-V.start)/V.step)];return!r?null:d<V.step?true:r[Math.min(r.length,Math.round(d/V.step))-1]==='1'},wild=process.argv.includes('wild'),P=new W.Path(),out=[];
+for(let at=6780;at<=7740;at+=+(process.argv[2]||10)){let hit=0,n=0,seen=9,gap=9,from=0,sum=0;const vs=[];
+  for(const v of wild?[21.5,23,24.5]:[12,13.5,16])for(const u of[-.5,0,.5]){const g=new G.Ride(new W.Path(),true);g.reset(6560,13,u);const T=new G.Traffic(g.path);g.traffic=T;T.cars=[{at,dir:-1,v,wild:wild?1:0,col:[0,0,0]}];let t=0,blind=0,first=null,met=null;
+    for(let i=0;i<140*120;i++){g.step(1/120,G.autopilot(g));t+=1/120;const c=T.list.find(q=>!q.parked);if(c&&!met){if(first===null)first=t;const d=c.s-g.s;if(!sees(g.s,d)&&d>0)blind=t;if(d<=0){met=t;gap=Math.min(gap,Math.abs(c.u-g.u)-1.13);vs.push(g.v)}}if(g.crash){if(g.fall?.by)hit++;break}if(met&&t>met+.3)break}
+    n++;if(met){const x=met-Math.max(blind,first);seen=Math.min(seen,x);sum+=x}else if(!g.crash)from++}
+  out.push([at,seen,sum/n,hit,gap]);console.log(at,'R',(1/Math.max(1e-4,Math.abs(P.at(at).k))).toFixed(0).slice(0,5),P.at(at).k>0?'right':'left ','half',W.halfAt(at).toFixed(2),'in view at least',seen.toFixed(1),'s, mean',(sum/n).toFixed(1),'| hit by it',hit,'of',n,'| gap',gap.toFixed(2),'v',vs.length?(vs.reduce((a,b)=>a+b)/vs.length).toFixed(0):'-',from?'did not meet '+from:'',seen>=2.5&&!hit?'<<':'')}
