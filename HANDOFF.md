@@ -47,7 +47,7 @@ The test scripts do without: they put a jointed mannequin in the rider's place. 
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen: the mountains, the model with its roads, their data; clothes), `sound.js`.
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `sound.js`.
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
@@ -59,7 +59,7 @@ Every file starts with a comment that says what it is for. The main ones: `world
 
 ## 5. Ready to go online: 1 to 4 players and the push (`site/`)
 
-17 files differ from what is online (`node k2/changed.mjs`): duo, fitting, fx, game, index.html, light, looks, main, map, motion, play, push (new), race, shaders, sound, start, wardrobe. No pictures or worlds.
+24 files differ from what is online (`node k2/changed.mjs`). For players and push 17: duo, fitting, fx, game, index.html, light, looks, main, map, motion, play, push (new), race, shaders, sound, start, wardrobe. For the start screen (section 14) also roads, plan (new), mountains (new) and the four pictures `assets/model_*` (new). No worlds. `lines.js` is still online, but nothing asks for it any more.
 
 **Players.** Chosen on the start screen, or `players=N`. `main.js`: `PEOPLE`, `MANY` (more than two), `SLOTS` (2 or 4); with more than two, `crowd()` widens the arrays in the shaders. `race.js` runs 2 to 4 riders and the contact between every two of them, `duo.js` draws halves or quarters, with a board of standings in the free quarter for three, gamepads first, then shares of the keyboard. The race ends when all are down, or two minutes after the first.
 
@@ -181,3 +181,27 @@ Scripts that are not in this list are older and may no longer run.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
 - More of them in the two other handoffs, in the section "Traps".
+
+## 14. The start screen: mountains and roads
+
+Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau, real; Above the sea, imagined), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
+
+| | |
+|---|---|
+| `site/start.js` | page one, players, keys, gamepad, and what `main.js` calls while it loads |
+| `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
+| `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
+| `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?all=1` shows it, to look at only |
+| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 4.2 MB for both mountains. They do not count in `TOTAL` |
+| `k2/model.mjs`, `modelsea.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
+
+**A further road** (a third way down to Rüti, for example): once its `run-<name>.js` and its entry in `roads.js` are there, add one entry to `roads` of its mountain in `MOUNTAINS` in `k2/model.mjs`: name, level, folder of the run file. Then build. If it leaves the block, widen `box` there. The page needs no change: list, numbers, view and profile follow the data. When the world of Schiers is in `site/`, change its `from` to `site/` and build once more.
+
+**Building:** `node k2/model.mjs`, then `.venv/bin/python k2/model.py` (needs the network the first time, for the maps; keeps them in `k2/model/`). `.venv/bin/python k2/modelsee.py <folder>` reads the files back and draws them from above. The facts of a road are measured on the course from START to FINISH; only `level` is a judgement.
+
+**Looking at it:** `k2/st.py q=all=1` photographs both pages with every road, on a desktop and a phone.
+
+- The Prättigau must keep the line "Maps: © swisstopo".
+- An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading.
+- The model gives its graphics memory back as soon as somebody presses Ride; what is seen while loading is a still picture.
+- The models are fetched before the files for the ride (`start.seen`), or 100 MB would stand in their way.

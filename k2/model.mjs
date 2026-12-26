@@ -8,7 +8,7 @@ const c1=Math.cos(119*D),s1=Math.sin(119*D),c2=Math.cos(162*D),s2=Math.sin(162*D
 const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690],sea=(x,y,z)=>[x*c2-y*s2,x*s2+y*c2,z+150];
 // box: what is shown of the mountain. cell: metres between two heights. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
-  {name:'praettigau',title:'Prättigau',say:'Real roads in the Swiss Alps, metre for metre',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
+  {name:'praettigau',title:'Prättigau',say:'A real valley in the Swiss Alps',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'fork/site/'}]},
   {name:'sea',title:'Above the sea',say:'One road in three parts, from old trees down to the coast',real:false,picture:'start_coast.webp',frame:sea,box:[-1680,-1140,720,2460],cell:6,beyond:[[[-770,2230],[-800,2330],[-775,2490]],[[-880,-640],[-1000,-650],[-1130,-690],[-1280,-800],[-1450,-870],[-1710,-890]]],
     roads:[{name:'forest',level:2,from:'site/'},{name:'canyon',level:2,from:'site/'},{name:'coast',level:1,from:'site/'}]}];

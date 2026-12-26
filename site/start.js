@@ -24,7 +24,7 @@ const set=i=>{at=i;const{m}=here();$('s_name').textContent=m.title;$('s_say').te
 const step=d=>{if(page==='plan')return plan.step(d);const i=clamp(at+d,0,M.length-1);if(i===at)return;const had=$('s_side').contains(document.activeElement);set(i);if(had)rows[i].focus()};
 // ---------- from one page to the other. players and style go along
 const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_style'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
-const ready=()=>{$('s_ride').disabled=!can(road())};   // a road that is still being built can only be looked at
+const ready=()=>{$('s_ride').disabled=$('p_keys').firstElementChild.hidden=!can(road())};   // a road that is still being built can only be looked at
 const on=()=>{if(mode!=='pick'||page==='plan')return;page='plan';kit();$('s_page').inert=true;const q=here();ready();plan.show(q.m,q.R,q.i)};
 const back=()=>{if(mode!=='pick'||page!=='plan')return;page='pick';kit();plan.back();$('s_page').inert=false;$('s_page').focus({preventScroll:true});sums()};
 // ---------- how many ride, one to four, and what each of them will steer with
@@ -54,11 +54,11 @@ const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filt
   views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
   list();hide($('msg'));show($('start'));set(at)};
 
-export const start={on:false,picked:false,players:1,seen:null,   // seen: the pictures and the lit mountain's model are there, or have taken too long
+export const start={on:false,picked:false,players:1,seen:null,   // seen: the pictures and the models are there, the one of the lit mountain first, or they have taken too long
   get road(){return M.length?road().name:''},   // the one that is chosen
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){open(name);mode='pick';addEventListener('keydown',keys);$('s_next').onclick=on;$('s_ride').onclick=ride;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;pads();if(rides(Q.get('pick')))on();
-    start.seen=Promise.race([Promise.allSettled([...views.map(v=>v.decode()),...Object.values(files(here().m))]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
+    const all=l=>Promise.allSettled(l.flatMap(q=>Object.values(files(q.m))));start.seen=Promise.race([Promise.all([...views.map(v=>v.decode().catch(()=>{})),all([here()]).then(()=>mode==='pick'&&all(M))]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
   // the same without a choice, for an address that names the road
   only(name){open(name,true);mode='pick';on();wait()},
   fill(x){if(mode==='load')this.share(clamp(x,0,1)*FILES)},
