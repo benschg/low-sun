@@ -1,6 +1,5 @@
-# DRAFT, never run. the course as points a metre apart in the Swiss grid (index = metre of the course), its half widths, and the arm to Castanna beyond the fork
+# the course as points a metre apart in the Swiss grid (index = metre of the course), its half widths, and the arm to Castanna beyond the fork
 import json,sys
-sys.path.insert(0,__file__.rsplit('/',2)[0])
 from load import *
 from kpath import course,path,toEN
 from scipy.spatial import cKDTree
