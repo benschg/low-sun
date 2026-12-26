@@ -12,7 +12,7 @@ export class See{
   // f: seven numbers for each, x y z size, then turn, lean and light. shapes: the points of its versions, from near to far, ten numbers each
   // long lists are worked out in pieces: whoever has time runs through at once (balls), whoever hasn't goes on with the next piece in the next picture (each)
   static balls(f,shapes,grass){const g=See.each(f,shapes,grass);for(;;){const r=g.next();if(r.done)return r.value}}
-  static*each(f,shapes,grass){const n=f.length/7,b=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),o=new Float32Array(n*4);let r=0,lo=0,hi=0;for(const v of shapes)for(let i=0;i<v.length;i+=10){r=max(r,hypot(v[i],v[i+1],0));lo=min(lo,v[i+2]);hi=max(hi,v[i+2])}
+  static*each(f,shapes,grass){const n=f.length/7,b=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),o=new Float32Array(n*4);let r=0,lo=0,hi=0;for(const v of shapes)for(let i=0;i<v.length;i+=10){if(!(i%163840))yield;r=max(r,hypot(v[i],v[i+1],0));lo=min(lo,v[i+2]);hi=max(hi,v[i+2])}
     for(let i=0;i<n;i++){if(!(i&8191))yield;const s=f[i*7+3],w=grass?1.36:1,t=hi*s*w,l=lo*s*w,k=max(t,0),lean=abs(b[i*28+19]/255-.50196)*k*(.6+.05*k)*.95,R=r*s*(grass?1.32:1)+lean+k*.02+(grass?k*(.8+.2*k)+.05:.02)+(grass===0?s*.2:0);o[i*4]=f[i*7];o[i*4+1]=f[i*7+1];o[i*4+2]=f[i*7+2]+(t+l)/2;o[i*4+3]=hypot(R,(t-l)/2)}return o}
   // copies those between the places i and j in the list that can be seen, in the same order. they lie from .at on, and as many as it answers
   pick(raw,B,i,j){const P=this.P,o=this.out;this.at=this.n;if(this.n+j-i>CAP)return -1;
@@ -25,7 +25,10 @@ export class See{
     for(let k=i;k<j;k++){const q=k*4,x=B[q],y=B[q+1],z=B[q+2],r=-B[q+3];let o=0;for(;o<20;o+=4)if(P[o]*x+P[o+1]*y+P[o+2]*z+P[o+3]<r)break;if(o<20)continue;const d=hypot(x-C[0],y-C[1],z-C[2]);let l=0;for(;l<at.length;l++){const[a,w]=at[l];if(d<a-w){T[l].push(k,0);m++;break}if(d<a+w){const c=max(1,min(32,Math.round((d-a+w)/(2*w)*33)));T[l].push(k,32+c);T[l+1].push(k,c);m+=2;break}}if(l===at.length){T[l].push(k,0);m++}}
     if(this.n+m>CAP)return null;const o=this.out,A=[];let n=this.n*7;for(let l=0;l<L;l++){const t=T[l];A.push([t.length/2,n/7]);for(let e=0;e<t.length;e+=2){const s=t[e]*7;o[n]=raw[s];o[n+1]=raw[s+1];o[n+2]=raw[s+2];f[n+3]=F[s+3]+8*t[e+1];o[n+4]=raw[s+4];o[n+5]=raw[s+5];o[n+6]=raw[s+6];n+=7}}this.n=n/7;return A}
   // far things, too many to go through one by one and too small to be worth copying: put in order by compass direction as seen from the middle of the course (RUN.MIDDLE), so that those in view lie side by side in the list
-  static round(raw,x0,y0){const n=raw.length/7,f=new Float32Array(raw.buffer,raw.byteOffset,raw.length),A=Float64Array.from({length:n},(_,i)=>Math.atan2(f[i*7+1]-y0,f[i*7]-x0)),o=new Uint32Array(raw.length);Array.from({length:n},(_,i)=>i).sort((a,b)=>A[a]-A[b]).forEach((q,i)=>o.set(raw.subarray(q*7,q*7+7),i*7));return new Float32Array(o.buffer)}
+  static*round(raw,x0,y0){const n=raw.length/7,f=new Float32Array(raw.buffer,raw.byteOffset,raw.length),A=new Float64Array(n),o=new Uint32Array(raw.length),L=2048;let I=new Uint32Array(n),to=new Uint32Array(n);for(let i=0;i<n;i++){if(!(i&8191))yield;A[i]=Math.atan2(f[i*7+1]-y0,f[i*7]-x0);I[i]=i}
+    // put in order piece by piece, then two pieces into one until there is one. of two in the same direction the one that came first stays first
+    for(let a=0;a<n;a+=L){I.subarray(a,min(n,a+L)).sort((p,q)=>A[p]-A[q]||p-q);yield}for(let l=L;l<n;l*=2){let k=0;for(let a=0;a<n;a+=2*l){let i=a,j=min(n,a+l);const e=j,g=min(n,a+2*l);while(k<g){to[k++]=j>=g||i<e&&A[I[i]]<=A[I[j]]?I[i++]:I[j++];if(!(k&16383))yield}}[I,to]=[to,I]}
+    for(let i=0;i<n;i++){if(!(i&8191))yield;const s=I[i]*7,t=i*7;for(let j=0;j<7;j++)o[t+j]=raw[s+j]}return new Float32Array(o.buffer)}
   // the stretches of the list with something in view
   runs(B,n,draw){const C=32;let a=-1,b=0;for(let q=0;q<n;q+=C){const e=min(n,q+C);let i=q;while(i<e&&!this.ball(B[i*4],B[i*4+1],B[i*4+2],B[i*4+3]))i++;if(i===e)continue;if(a<0)a=q;else if(q-b>C){draw(a,b);a=q}b=e}if(a>=0)draw(a,b)}
   send(){if(this.n)this.D.queue.writeBuffer(this.vb,0,this.out,0,this.n*7);this.n=0}
