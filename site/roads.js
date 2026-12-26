@@ -6,8 +6,10 @@ export const ROADS=[{name:'coast',title:'Coast',say:'Fast, open bends above the 
 export const keyOf=n=>'low-sun-best-2'+(n==='coast'?'':'-'+n+(n==='kueblis'?'-3':''));
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
 export const best=n=>read(keyOf(n))?.t;
+// whether a road can be ridden: it is in the list, and not hidden there because its world is not finished
+export const rides=n=>ROADS.some(r=>r.name===n&&!r.hidden);
 // the road the start screen opens on: the one the address asks for (#pick=, for browsers that keep nothing), else the one ridden last
-export const chosen=pick=>[pick,read(PICK)].find(n=>ROADS.some(r=>r.name===n))||ROADS[0].name;
+export const chosen=pick=>[pick,read(PICK)].find(rides)||ROADS[0].name;
 export const remember=n=>{try{localStorage.setItem(PICK,JSON.stringify(n))}catch(e){}};
 // back to the start screen, with road n picked
 export const back=n=>{remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};

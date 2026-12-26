@@ -47,7 +47,7 @@ The test scripts do without: they put a jointed mannequin in the rider's place. 
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js` and `wardrobe.js` (start screen, clothes), `sound.js`.
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen: the mountains, the model with its roads, their data; clothes), `sound.js`.
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
@@ -111,7 +111,9 @@ Read `streets/HANDOFF.md`: table of the 106 junctions, causes with line numbers,
 1. **He falls when he turns into the Schiers road**, at s 2230, just off the right edge of the Küblis road. Between the two roads is a wedge that counts as grass there. The curve has a radius of 9 m, so everybody runs wide into it. The mouth must be asphalt and must count as room, which is junction 11 in the streets plan.
 2. **The wrong one chooses.** Whoever passes s 2262 first on the straight decides, so somebody right behind overtakes the first rider, who has to brake for the needle curve. The first rider should be fixed as the one who chooses when he passes the fork (`AT`), and be let go only if he falls or stands still. Then somebody else may already be beyond the fork on the wrong road: `Ride.over()` would throw him far off the new one. He has to be set back to the fork, as after a fall but without counting one.
 
-**Still to write:** the world of Schiers (section 8); the overview on the start screen with both ways (`lines-schiers.js`); `TOTAL.schiers`; no second world on phones, because of the memory; what happens at a restart after Schiers was ridden (meant: the world stays until the fork and is swapped again there); Nico choosing (`fork.toss`, written, not run on screen); the third place to load pictures from (`schiers/HANDOFF.md`, section 8).
+**The start screen is newer in `site/` than here:** two pages, and `mountains.js` instead of `lines.js`. When this folder is copied over `site/`, `index.html` and `start.js` stay as they are in `site/`, `lines.js` stays away, and in `duo.js` and `roads.js` the changes of both are brought together. Schiers then shows there by itself once its entry in `roads.js` is no longer `hidden`; until then `?all=1` shows it, to look at only.
+
+**Still to write:** the world of Schiers (section 8); `TOTAL.schiers`; no second world on phones, because of the memory; what happens at a restart after Schiers was ridden (meant: the world stays until the fork and is swapped again there); Nico choosing (`fork.toss`, written, not run on screen); the third place to load pictures from (`schiers/HANDOFF.md`, section 8).
 
 ## 8. The world of Schiers
 
@@ -164,7 +166,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
 | `snd.py` | do all sounds play |
-| `build.mjs`, `cut.mjs`, `course.py`, `lines3.mjs` | the Küblis world, its shortcut, its line, its overview |
+| `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared (on `fork/site`) |
 
