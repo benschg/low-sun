@@ -313,7 +313,12 @@ export class Ride{
   // goes over to another line through the place where he is. x: where on it that is, at: from where on it the camera is looked for
   onto(Q,x,at){const P=this.path,s=this.s,h=P.at(s).h,[s1,u1]=x,q=Q.at(s1),b=this.slip+h-q.h,slip=b-2*PI*round(b/2/PI),c=this.cam,p=place(P,c.s,c.u),[cs,cu]=project(Q,p[0],p[1],at-(s-c.s));this.path=Q;this.s=s1;this.u=u1;this.ps+=s1-s;this.slip=slip;this.vu=this.v*Math.tan(clamp(slip,-1.2,1.2));c.s=cs;c.u=cu;this.s0_=0}
   // the road forks at F, and whoever came first has taken the other way: from now on that is the road (fork.js). up to F the two are the same, metre for metre, so only somebody who is past it has to be looked for on the new one
-  over(Q,F){const P=this.path.main||this.path;if(P===Q)return;this.rocks=new Rocks(Q);this.cones=new Cones(this.rocks);this.parts=[];if(this.fall||this.s<F&&!this.path.main){this.path=Q;return}const p=place(this.path,this.s,this.u),x=project(Q,p[0],p[1],this.way);this.onto(Q,x,x[0])}
+  over(Q,F){const P=this.path.main||this.path,f=this.fall,on=(s,u)=>{const p=place(this.path,s,u);return project(Q,p[0],p[1],s)};if(P===Q)return;this.rocks=new Rocks(Q);this.cones=new Cones(this.rocks);this.parts=[];
+    // whoever lies there stays where he is, and so does the camera. he gets up on the new road, or at the fork if he came off beyond it
+    if(f){const c=this.cam,x=f.s>F?on(f.s,f.u):[f.s,f.u];[f.s,f.u]=abs(x[1])<RUN.HALF(x[0])+1?x:[F-6,0];if(this.s>F)[this.s,this.u]=on(this.s,this.u);if(c.at)c.s=project(Q,c.at[0],c.at[1],c.s)[0];this.path=Q;return}
+    if(this.s<F&&!this.path.main){this.path=Q;return}const x=on(this.s,this.u);this.onto(Q,x,x[0])}
+  // set back to a place he has been past already, through no fault of his own: as after a fall, but none is counted
+  setBack(s,u=0){if(this.alone){this.reset(s,4,u);this.pose=null;return}const n=this.falls;this.fall=null;this.s=s;this.getUp();this.falls=n;this.u=u;this.cam.u=u*.8}
   lane(){const P=this.path,C=P.main?P:laneOf(P);if(!C)return;const s=this.s,to=(Q,x,at)=>this.onto(Q,x,at);
     if(P.main){if(s>P.a+P.L+9){const d=P.skip;this.path=P.main;this.s+=d;this.ps+=d;this.cam.s+=d;return}
       if(s>P.a&&s<P.a+P.L&&abs(this.u)>P.half(s)-.05){const p=place(P,s,this.u);for(const g of s<P.a+60?[P.a+(s-P.a)]:s>P.a+P.L-45?[P.b-(P.a+P.L-s),P.b-20,P.b-32]:[]){const x=project(P.main,p[0],p[1],g);if(abs(x[1])<RUN.HALF(x[0])+.05){to(P.main,x,g);return}}}return}
