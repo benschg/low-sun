@@ -107,7 +107,7 @@ export const part=(e,n)=>{const k=dot(e,n);return nrm([e[0]-n[0]*k,e[1]-n[1]*k,e
 // the turn that takes direction a to b and, with it, the hinge of the joint from g to h: a knee bends in one plane only
 export const hinged=(a,g,b,h)=>{a=nrm(a);b=nrm(b);const q=arc(a,b),c=part(rotv(q,g),b),e=part(h,b);return qm(spin(b,atan2(dot(cross(c,e),b),dot(c,e))),q)};
 // how high a point of the rider is over the road, which slopes to both sides
-const aloft=(r,path,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);let s=r.at??r.s,u=r.u;for(let i=0;i<3;i++){const H=path.at(s).h,q=place(path,s,u,0),x=P[0]-q[0],y=P[1]-q[1];s+=x*sin(H)+y*cos(H);u+=x*cos(H)-y*sin(H)}return P[2]-place(path,s,u,crown(u))[2]};
+const aloft=(r,path,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);if(r.floor)return P[2]-r.floor(P[0],P[1]);let s=r.at??r.s,u=r.u;for(let i=0;i<3;i++){const H=path.at(s).h,q=place(path,s,u,0),x=P[0]-q[0],y=P[1]-q[1];s+=x*sin(H)+y*cos(H);u+=x*cos(H)-y*sin(H)}return P[2]-place(path,s,u,crown(u))[2]};
 const NEAR=.526; // the shoulder is this far above the road at most while the hand is on it, else the hand comes off
 const TURN=[.663,.122,.6]; // the back turns freely this far, then ever less, and never by the second number more. what is left over: this share of it the hips turn along, the rest the shoulder blades
 const PV=.118;   // the lean of a carve turns about the travel axis at this height, that of the deck
