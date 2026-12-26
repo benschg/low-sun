@@ -1,6 +1,6 @@
 # the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp. needs clips.mjs before, as man2.py does
 # the second world is a copy of the one of Kueblis that goes by the name of Schiers, as in swap.py, but the line that is ridden there is the real one: whoever turns right rides out over the meadow. so it shows the changing over, the messages, the map and the camera, not the road to Schiers
-# way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone
+# way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
 sys_root='/home/claude/fork/site'
 import sys;sys.argv+=[f'root={sys_root}'] if not any(a.startswith('root=') for a in sys.argv) else []
 from man2 import *
@@ -26,13 +26,22 @@ SET='''async([at,gap,way,nico,slow])=>{const W=await import('./world.js'),G=awai
   const o=fork.ways.find(r=>r.name===(way==='right'?'schiers':'kueblis')),pilot=q=>{const L=fork.line(o),p=W.place(q.path,q.s,q.u,0),x=project(L,p[0],p[1],q.s),t=q.path.at(q.s).h+q.slip-L.at(x[0]).h,slip=t-2*Math.PI*Math.round(t/2/Math.PI),was=W.RUN;W.use(o);const a=G.autopilot(Object.create(q,{path:{value:L},s:{value:x[0]},u:{value:x[1]},slip:{value:slip},vu:{value:q.v*Math.sin(slip)}}));W.use(was);return a};
   window.PILOT=q=>{const near=!fork.way&&!nico&&q.way>W.RUN.FORK.AT-60&&fork.ready;if(near&&slow&&q===A[0])return{...G.autopilot(q),slide:q.v>5.6,tuck:false};return near&&q===A[slow?1:0]&&W.RUN!==o?pilot(q):G.autopilot(q)}}'''
 STATE='''()=>ALL().map(q=>[q.s.toFixed(1),q.u.toFixed(2),"v"+q.v.toFixed(1),q.crash?"FALLEN "+q.why:"",q.falls?q.falls+" falls":""].join(" ")).join(" | ")+"  "+RUN_()+(FK.first?" first "+(FK.first.no??"")+(FK.first===ALL()[0]?"(his)":""):"")+(FK.way?" chosen "+FK.way.name+" sent "+FK.sent.length:"")'''
+TIME='''async()=>{const G=await import('./game.js');window.PILOT=q=>G.autopilot(q);const F=(RIDE.race||RIDE).fork,T=()=>RIDE.race?RIDE.race.a.time:RIDE.g.time,wait=f=>new Promise(r=>{const l=()=>f()?r():requestAnimationFrame(l);l()});
+  // the times between the pictures that are really drawn: with each of them his clock goes on
+  const ride=stop=>new Promise(r=>{const o=[];let t=T(),last=0,t0=performance.now();const l=()=>{const n=performance.now();if(T()!==t){t=T();if(last)o.push([n-last,n-t0]);last=n}stop(n-t0)?r(o):requestAnimationFrame(l)};requestAnimationFrame(l)});
+  await wait(()=>F.asked);const t0=performance.now(),a=await ride(()=>F.ready),took=performance.now()-t0;RIDE.again?RIDE.again():dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}));await wait(()=>T()<.2);const b=await ride(t=>t>took);
+  return{took,scale:RIDE.scale,rate:RIDE.rate,rides:[a,b].map(l=>{const s=l.map(x=>x[0]).sort((x,y)=>x-y),q=x=>s[Math.floor((s.length-1)*x)]?.toFixed(1);return`${l.length} pictures, usual ${q(.5)}, 1 in 20 over ${q(.95)}, 1 in 100 over ${q(.99)}, longest ${l.slice().sort((x,y)=>y[0]-x[0]).slice(0,8).map(x=>x[0].toFixed(0)+' at '+(x[1]/1000).toFixed(1)+' s').join(', ')}`})}}'''
 PIC='''async()=>{const u=await GAME.read(.9);let m=document.getElementById('_p');if(!m){m=new Image();m.id='_p';m.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:fill';document.getElementById('c').after(m)}m.src=u;m.style.display='';await m.decode();return u}'''
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     c=b.new_context(viewport={'width':VW,'height':VH},**({'has_touch':True,'is_mobile':True,'user_agent':'Mozilla/5.0 (Linux; Android 14) Mobile'} if args.get('phone') else {}));g=c.new_page()
     g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run=kueblis&players={N}&warm=0&slow=1&scale={args.get("scale",".6")}&off=1&cloth={args.get("cloth","0" if MAN else "1")}')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run=kueblis&players={N}{"" if args.get("ride") else "&warm=0&slow=1"}{"" if args.get("ride") and "scale" not in args else "&scale="+args.get("scale",".6")}&off=1&cloth={args.get("cloth","0" if MAN else "1")}')
     g.wait_for_function('window.RIDE||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
+    if args.get('ride'):
+        r=g.evaluate(TIME);print(f"the second world took {r['took']/1000:.1f} s, size of the picture {r['scale']}, aiming for {r['rate']} a second")
+        for n,x in zip(('while it is made','the same ride once more, with nothing to make'),r['rides']):print(f'{n}: {x}')
+        print('err',g.evaluate('window.GPUERR'));b.close();sys.exit()
     if args.get('phone'):g.wait_for_timeout(4000);print('fork',g.evaluate('({ready:(RIDE.fork||RIDE.race.fork)?.ready,asked:(RIDE.fork||RIDE.race.fork)?.asked,worlds:Object.keys(GAME.places)})'));b.close();sys.exit()
     try:g.wait_for_function('(RIDE.race?RIDE.race.fork:RIDE.fork).ready',timeout=200000)
     except Exception:print('THE SECOND WORLD IS NOT READY')
