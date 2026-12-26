@@ -175,6 +175,9 @@ Not checked: anything in a browser; `pace.mjs`, `race4.mjs` and rides with traff
 
 ## 9. Next steps, in order
 
+**Done so far**
+- Step 1. The three scripts run on the Mac in about 15 seconds. With scipy 1.13 instead of 1.18 the fitted line comes out slightly different (widths by up to 12 cm), so the course files that were received stay as they are: do not commit a rebuilt `run-schiers-course.js`, `course.json`, `bends.npz`, `profile.npz` or `trace.npz`. `same.mjs` finds no difference up to s 2204. `run-schiers.js` has the `FORK` object of `fork/site/`.
+
 1. Set up as in section 6; run `road.py`, `line.py 367`, `course.py 10586`, and compare `site/run-schiers-course.js` with the copy you received (`cmp`): it must not change. Run `same.mjs`.
 2. Survey layers for the new area, into `real/schiers/`: finish and run the drafts (`drafts/houses.py`), then a sibling of `prep.py` for near heights (keep the 2.5 m lattice of Küblis: E 2774300 + 2.5 i, N 1197300 + 2.5 j), cover, roads, trees and side roads. Near the shared stretch and the fork take over the trees and houses of Küblis unchanged; add new ones only beyond. Include the arm to Castanna for 300 m after the fork.
 3. Take over the side-street work from the other agent, if finished.

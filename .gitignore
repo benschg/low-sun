@@ -1,6 +1,6 @@
 # tools and environments of this computer
 .tools
-.venv
+.venv*
 __pycache__/
 .DS_Store
 .root
@@ -45,3 +45,10 @@ _*.html
 /schiers/real/t14.npy
 /schiers/real/trees.json
 /schiers/real/wtrace.py
+# mosaics and rasters that the scripts of the second road put together from schiers/real/schiers/raw/ in a minute
+/schiers/real/schiers/*.npy
+!/schiers/real/schiers/osrm.npy
+/schiers/real/schiers/*.f32
+/schiers/real/schiers/*.u8
+# but what is new for the second road is kept
+!/schiers/site/assets-schiers/
