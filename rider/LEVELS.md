@@ -18,7 +18,7 @@ Made by `node rider/levels.mjs` (20 s) from the dressed figures and their cloth 
 - `site/assets/own/levels.json`: where everything stands in the files.
 - `site/assets/own/levels.bin`: what all builds share, and `strong`. L1, L2 and L3 together.
 - `site/assets/own/slim_levels.bin`, `heavy_levels.bin`: only the places of the points of that build.
-- `site/assets/own/<build>_folds.bin`: the three shapes of the clothes for the full rider (`site/own.js`), made in the same run.
+- `site/assets/own/<build>_folds.bin`: the five shapes of the clothes (tuck, stand, toe and heel slide, loose) for the full rider (`site/own.js`), made in the same run.
 - No pictures are fetched. Each level's picture is drawn on the card from the materials of the full rider (`site/own.js`) the first time a set of looks is asked for. So the levels always wear what L0 wears, with all shirts, trousers, shoes, helmets and skins of the wardrobe (`site/looks.js`). Number 0 is our own design, with the print. Of the trousers only the colour is taken, not camouflage or stripes.
 
 ## Use
@@ -37,7 +37,7 @@ r.level=Riders.fit(distance,r.level);   // 0 to 3. one number for each rider and
 riders.drop(r);            // when he leaves
 ```
 
-Which folds he wears between tuck and standing goes by the lie of his chest, so nothing has to be sent for it. Whoever knows better sets `r.upright` (0 in the tuck, 1 standing).
+Which folds he wears goes by his posture, so nothing has to be sent for it. Whoever knows better sets `r.upright` (0 in the tuck, 1 standing).
 
 Twelve of them are twelve times `add` and twelve times these six lines. They are drawn with one call for each level that occurs, whatever their builds and looks. There is room for 32 (`MOST`) and for 16 different sets of looks at once (`LOOKS`).
 
@@ -54,7 +54,7 @@ What `main.js` calls, in this order: `riders.pack(soft,sun,dt)` once a picture, 
 ## What is plainer
 
 - **Surface**: colour and roughness come from the picture. The light is that of L0 (sun, shade of trees, soft light of the place, helmet gloss), without weave, seams in relief, creases and glowing fuzz.
-- **Cloth**: three stored shapes for each build: tuck and standing, taken from the cloth trial, and loose for falls, and a small flutter that grows with speed and towards the hems. Nothing is worked out while riding.
+- **Cloth**: five stored shapes for each build: tuck, standing, toe slide, heel slide, and loose for falls, mixed by posture (`site/wear.js`), and a small flutter that grows with speed and towards the hems. Nothing is worked out while riding.
 - **Shade**: all of them stand in one map of 2048 dots along the sun, laid as tightly round them as it goes, and it falls on road, meadow, themselves and the full riders. With more than four L1 their shade is drawn from L2. Under each board lies a soft dark patch, so nobody floats.
 - **Movement blur**: L1 knows where each bone was in the picture before, L2 and L3 only where the whole rider was.
 
@@ -105,6 +105,7 @@ At 1280 x 720: nobody 10.1, himself 13.2, sixteen (as above) 14.9.
 ## Not done yet
 
 - The far shade map of the world does not know them: a rider under a tree is shaded, but his own shade is only in the map of the riders.
-- Slides, punches and pushing wear the folds of tuck or standing: seen for the full rider only.
+- Punches and pushing have no shape of their own.
+- Times, sizes and memory above were measured with three shapes. With five the files are larger (`levels.bin` 3.6 MB, 2.3 MB for each further build, folds 1.09 MB each); the times were not measured again.
 - Getting up after a fall was not looked at in the levels.
 - Not tried on a phone.
