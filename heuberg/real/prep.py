@@ -154,3 +154,5 @@ if __name__=='__main__':
     for q in tm('water'):
         if q[0]==101:cv2.fillPoly(K,[P2(q[2])],10)
     K[cv2.resize(RD,K.shape[::-1],interpolation=cv2.INTER_AREA)>0]=11;K[cv2.resize(BM,K.shape[::-1],interpolation=cv2.INTER_AREA)>0]=12;K.tofile(HERE+'land.u8');print('land',{LAND[k]:round(float((K==k).mean()*100),1) for k in LAND})
+# where the middle of this world lies in the Swiss grid, in the form k2/land.mjs reads. the turn stands in frame.json
+json.dump(dict(e=FRAME['OE'],n=FRAME['ON'],shift=0,N0=0,end=len(WAY)),open(HERE+'course.json','w'))

@@ -2,7 +2,7 @@
 
 Written on 27 December 2026 for a Claude that has not seen the earlier conversation. The owner asked for "the route from fideris heuberge down", on the other side of the valley, "in the same quality" as the road to Küblis. It is a course of its own, name `heuberg`, title "Heuberge", without a fork and without a shortcut.
 
-**Finished: the survey of the road, the course (line, heights, widths), the run file with cars, Nico and everything else, and rides on it by the computer. Not begun: the whole visible world.** Everything here was only simulated. Nothing was seen on a graphics card, because there is no world yet; the one thing that ran in a browser is the map in the corner.
+**Finished: the survey of the road, the course (line, heights, widths), the run file with cars, Nico and everything else, rides on it by the computer, and the survey of the surroundings (sections 9 to 11). Not begun: the visible world itself; section 12 says what its builder must learn, section 13 how large it will be.** Everything here was only simulated or looked at over aerial pictures. Nothing was seen on a graphics card, because there is no world yet; the one thing that ran in a browser is the map in the corner.
 
 `real/overview.jpg` shows the whole road on the aerial picture, with its metres.
 
@@ -58,7 +58,7 @@ Parts: 75 to 2166 concrete, 10.5 %; to 7560 alp and meadows, 9.6 %; to 11,060 wo
 - The land register does not show the road on 0 to 45, and lies 2 to 5 m west of the real one between 3590 and 4480 (an old survey). There the aerial picture, the ground model and swissTLM3D decide.
 - Every metre was looked at over the aerial picture and the register (`strips.py`), and every needle curve, start and finish from above as well (`draw.py`).
 
-Surface: slabs of concrete 58 to 2166 (in truth as well), a patch of asphalt 2167 to 2172, **gravel with cross drains about 3140 to 3450**, asphalt everywhere else. White lines along the edges from 11,130 down, none in the middle. `real/places.json` lists side roads, tracks, lay-bys, yards and names along the way, read by eye to about 5 m.
+Surface: slabs of concrete 58 to 2166 (in truth as well), a patch of asphalt 2167 to 2172, **gravel with cross drains about 3140 to 3417**, asphalt everywhere else. White lines along the edges from 11,280 down, none in the middle (`real/paint.json`; what looks like a line from 11,060 to 11,280 is a pale kerb). `real/places.json` lists side roads, tracks, lay-bys, yards and names along the way, read by eye to about 5 m.
 
 ## 3. Coordinates
 
@@ -70,6 +70,8 @@ As in `schiers/HANDOFF.md`, section 4, with other numbers. They stand in `real/f
 - Format of the course as on the other roads: 6 m pieces after a lead-in of 2 m, `SEGS` (bend at the end of the piece in 1e-5 1/m, + right; grade in 1e-4, + down), `HW` half width in cm every 20 m from 0.
 
 **The turn is a liberty.** The sun of these worlds stands at one place of the sky, 6.8° high. With 63° that is north-north-west (328° on the compass), and 71 % of the road lies in its light (Küblis 86 %). In truth it never stands there at that height: in June it gets as far as 297°, and then 40 % of the road is lit. The first 2.1 km lie in the shade of the ridge either way. Whoever wants the true evening sun sets `TURN` to 94 in `frame.json` and runs `course.py`, before the world is built.
+
+**It also decides how the mountains look.** The rider looks north to north-east, at the south sides of the Rätikon. With 63° the sun stands behind them: of the mountains in view between 3.5 and 14 km it reaches 10 to 22 %. With 94° it is 30 to 48 % on most of the road (11 % at the finish), so the summits would glow (`real/horizon.py sun`). Lit road or lit mountains: the owner should choose before the world is built. Changing it later means `course.py`, `heights.py range`, `relief.py` and the world once more; the rest of the survey is in the Swiss grid and stays.
 
 ## 4. The run file, `site/run-heuberg.js`
 
@@ -110,11 +112,10 @@ What else 13 km ask for:
 
 ## 7. What comes next
 
-1. The world: near heights, woods, meadows, streams, houses, side roads, as for Schiers. `real/raw/` has the land register and the aerial picture for 300 m to each side, `real/fetch.py heights` the ground and surface models.
-2. A look file of its own. `run-kueblis-look.js` carries the turn of 119°, the places of Küblis' aerial pictures and the end of its slabs.
-3. The gravel piece at 3140 to 3450, the white parapet at 3300, the bridge at 7560, the embankments in the needle curves.
-4. The real ground file, then the entry in `roads.js` (as in `mix.mjs`, `hidden:true` until it is done) and in `lines.js`.
-5. Then all of section 5 once more, and a look at it on a real graphics card.
+1. The owner's choice of the turn (section 3).
+2. The builder, in the order of section 12, then the world.
+3. The real ground file and the paved squares (`run-heuberg-ground.js`, `run-heuberg-sides.js`, the builder writes both), then the entry in `roads.js` (as in `mix.mjs`, `hidden:true` until it is done) and in `lines.js`.
+4. All of section 5 once more, `real/clear.py`, and a look at it on a real graphics card.
 
 Seen on the way, not part of this road: on Schiers the autopilot falls at 7132 in about every second ride with cars, with or without the corrections above.
 
@@ -135,9 +136,141 @@ Python: `.venv-geo/bin/python` in the worktree, not in git; elsewhere `python3 -
 
 In this order everything from `road.py` on can be made again in less than a minute; it was, and gave the same bytes.
 
+**The surroundings**, in this order (all together about five minutes; what they need from outside: `k/real/` and `schiers/real/raw-kueblis/` of this repository for the far ranges):
+
+| In `real/` | writes | |
+|---|---|---|
+| `fetch_land.py` | `land/` (not in git, 137 MB), `raw/` | pictures, woods, land cover, heights beyond 300 m, lifts, streams, power lines. Everything once |
+| `heights.py` | `near.f32`, `far12.f32`, `range_v.f32`, `range_i.u32` (not in git) | heights near and far, the ranges out to 48 km |
+| `houses.py` | `houses.json` | |
+| `trees.py` | `trees.json`, `bushes.json` | |
+| `prep.py` | `cover.u8`, `roads.u8`, `land.u8` (not in git), `surf.json`, `brooks.json`, `crossings.json`, `course.json` | woods, land cover, side streets, yards, streams |
+| `paint.py` | `paint.json`; `near/` (not in git, 7 MB) | everything painted, from the 10 cm picture |
+| `things.py` | `things.json` | walls, rails, posts, poles, lifts, cars and so on |
+| `sides.py` | `../k2/sides-heuberg.bin` | what is paved beside the road |
+| `relief.py` | `../site/assets-heuberg/pd_*.jpg`, `pn_*.jpg`, `relief.json` | aerial pictures as the far ground, 9.1 MB |
+| `horizon.py [sun]` | `horizon.json`, `horizon.jpg` | the skyline with names |
+| `clear.py` | | how much room everything leaves beside the road |
+| `check.py` | | all of it drawn over the aerial picture, from above or along the road |
+
+`way.py` holds what the others share: the course, its bridge, and lanes and yards read off by eye. **When the line moves:** what was read off by eye is written as metre and distance from the line of `read.npz`, the one it was read against, so it stays where it was seen. After every change of the course run `houses.py`, `trees.py`, `prep.py`, `paint.py`, `things.py`, `sides.py`, `clear.py`.
+
 | In `k2/` | |
 |---|---|
 | `mix.mjs` | makes `play/`; run it first and after every change. `GAME=<folder>`: another game than `fork/site` |
 | `facts.mjs`, `tune.mjs`, `nico.mjs`, `meet.mjs` | numbers of the road, brakes of the autopilot, times of Nico, places for cars (`LIST=1`: those of the run file) |
 | `sim.mjs`, `pace.mjs`, `race4.mjs` | the rides of section 5 |
 | `same.mjs`, `map.py`, `lines.mjs` | the other roads unchanged, the map in the browser, the outline |
+
+## 9. The surroundings
+
+Counts for a box of 5.2 x 10 km (E 2772500 to 2777700, N 1191200 to 1201200). Within 300 m of the road they come from data at half a metre, beyond from coarser ones.
+
+| | |
+|---|---|
+| houses | 1170, 168 of them within 70 m of the road, 271 plain huts on the alp. 426 dwellings, 265 barns, 174 sheds, 234 half barn, half dwelling. 30 are missing in the register and were found in the pictures, 5 of the register no longer stand (`real:0`). For 475 the true roof was measured (`r`: gable 385, pent 62, flat 28; pitch 0.36 in the middle) |
+| trees | 24,526 single ones within 285 m, 61,823 beyond. Leafy or needles right in 91 % of 10,695 sure cases |
+| bushes | 3563 within 130 m: 2468 green alder and other leafy scrub, 1071 young spruce, 24 low growth |
+| paved | 81 nets, 3.4 ha beside the road, half of it gravel |
+| streams | 138, 23 km. 16 pass below the road: 309, 372, 672, 899, 901, 975, 1074, 1365, 1573, 1774, 1854, 2047, 2902, 3298, 3299, 11,764 (`crossings.json`; `down`: how far below) |
+| painted | 33 lines along the edges, 17 strokes in the two mouths and "ZONE 30" at 11,140 to 11,144 for whoever comes up |
+| beside the road | 19 walls (650 m), 4 guard rails (229 m, all from 11,963 on), 10 fences, 75 guide posts from 11,195 on, 30 steel drains across the road, 54 banks (1.2 km: steps in the ground of 1.3 to 4 m), 15 wooden poles, 59 parked cars, 3 ski lifts with masts (3 km), a power line, troughs, benches, hay bales |
+
+The largest bank is the wall on the right from 12,514 to 12,654: the road runs 4 to 6 m above the slope, with a rail. In the heights at 2.5 m it is a slope; `things.json` has it as `bank`, `wall` and `rail`.
+
+Colours of the road in the aerial picture (sRGB): concrete 230/236/237, nearly white, with a grey seam in the middle and half a metre of gravel beside it; gravel 176/174/165; asphalt 150 to 170, all channels alike; the newest from about 12,700 to 13,116 much darker, 101/102/102. The asphalt below 2172 has a dark seam along the middle (seen at 2300 to 2400).
+
+**Looked at:** the whole road, metre 0 to 13,118, twice in strips pulled straight, 45 m and 26 m to each side; everything paved at 20 places from above; from 11,000 on at 10 cm. After the line moved on 27 December: the village and three more places.
+
+**Room beside the road** (`clear.py`): on the present line nothing that is drawn stands in the road, and nothing nearer than 0.3 m to its edge: no house, wall, fence, rail, post, tree (nearest 0.38 m), bush or parked car. For that nine house boxes were cut back (`cut`: square metres; most reached beyond the outline in the register) and 60 things stepped back (`back`: metres, at most 1.1), mostly where the course is wider than the road. The outlines of the register themselves: one reaches 6 cm into the road, four more leave less than 0.3 m.
+
+| metre | side | E / N | room to the outline |
+|---|---|---|---|
+| 10,974 | left | 2775467.1 / 1198521.7 | -0.06 m |
+| 10,928 | right | 2775502.9 / 1198514.3 | 0.02 m |
+| 10,887 | right | 2775538.2 / 1198491.8 | 0.06 m |
+| 11,000 | left | 2775437.5 / 1198532.4 | 0.27 m |
+| 10,945 | left | 2775486.9 / 1198509.2 | 0.29 m |
+
+They are true: in the village the walls stand at the asphalt. Three parked cars on the forecourt stood in the road itself (12, 15, 35) and were left out.
+
+**Not certain:** heights of rails and wires are guessed; where the second pole of the wires crossing at 12,885 stands, in the wood on the right; some scrub on the left at 640 to 660 (the surface model is older than the picture); the hut roof at 9275 on the left lies 6 m beside its outline, under trees; a shed at 10,868 on the right without an outline; lay-bys on the right at 7203 to 7245 and 9497 to 9515. A building site at 13,050 to 13,110 on the left was left out.
+
+## 10. What it looks like up there
+
+The first 2.2 km lie above the closed wood, and this is what the two other mountain roads do not have.
+
+- **A wide, open bowl**, not rock: mown meadows and alp grass up to the ridge, the summits round it 300 to 450 m higher and grassy, with pale scree only on the ridges and west faces. Rock is 0.1 % of the box, scree 2.4 %.
+- **Where the trees end:** closed wood to about 1700 m; from 1700 to 1850 groups, half as high (12 m in the middle, not 25); from 1850 to 2000 single spruces of 5 to 6 m; above that hardly any, the last at 2200. Along the road there are 42 trees within 120 m on the first 500 m, 200 to 300 on each 500 m after that, 880 at metre 3000. **Do not plant woods by formula here** where the counted ones end.
+- **Green alder** is the plant of this alp: dense, dark, even bushes of 2 to 4 m along every stream and in long belts beside the road (left at 1450 to 1560), up to 10 % of the ground between 1700 and 1850 m. Round, not pointed.
+- **Dwarf shrubs** (bilberry, alpine rose, juniper): dark, brownish patches, 5 to 9 % of the ground, on humps and shaded slopes. **Fens** 3 to 4 %, 16 % beside the road between 1850 and 2000 m: brownish, wet, with small dark threads of water.
+- **Mown meadows go up beyond 2000 m** near the road, some with the tracks of the mower in close parallel lines, greener where they are manured. Pale stones, a hand to half a metre wide, lie in the pasture, some five to ten on a hectare.
+- **Huts:** small, single, of dark brown wood, roofs brown or grey; no fences beside the upper road, no guide posts, no lines. A strip of concrete three metres wide, nearly white, with nothing beside it but half a metre of gravel. Three drag lifts with single masts of 9 m stand in the slope.
+- **No snow** in the pictures (late summer) on this side. The look of Küblis lets it begin at about 2450 m: Mattjisch Horn (2461) would just touch it, everything round the start stays green.
+
+Colours in the aerial picture (sRGB, median, sun of midday). `land.u8` says which kind lies where:
+
+| height, m | mown meadow | alp grass | dwarf shrubs | alder scrub | fen | wood |
+|---|---|---|---|---|---|---|
+| to 1000 | 78/108/62 | 90/105/71 | | | | 54/70/51 |
+| 1300 to 1500 | 96/117/73 | 91/108/75 | 69/89/51 | 72/84/59 | 88/101/60 | 55/65/51 |
+| 1500 to 1700 | 96/120/76 | 105/117/85 | 56/62/49 | 63/71/55 | | 54/61/50 |
+| 1700 to 1850 | 105/117/78 | 105/115/81 | 68/74/55 | 68/75/56 | 107/113/77 | 57/64/52 |
+| 1850 to 2000 | 103/110/72 | 103/110/76 | 77/80/56 | 61/67/50 | 101/104/69 | 61/69/52 |
+| 2000 to 2200 | 108/112/73 | 110/113/79 | 79/81/53 | 53/63/42 | 104/104/71 | |
+| over 2200 | | 127/129/95 | 81/83/56 | | | |
+
+Put briefly: green over red falls from 1.38 in the valley to 1.03 at 2000 m. The look of Küblis starts to brown its meadows at 1670 m, which fits.
+
+## 11. The mountains on the horizon
+
+`real/horizon.jpg` shows four places, `real/horizon.json` nine, with bearing, distance and height of every summit (ground only, without trees). A direction of the world is the bearing + 63°. From this side one looks across the valley at the Rätikon and the Madrisa, which the other two roads have beside or behind them:
+
+- **From the start:** left (274 to 295°) the ridge of Hinder Egg and Glattwang (2377 m), behind (186°) Mattjisch Horn (2461), right (73 to 130°) Höch Stelli and Zenji; between them, straight ahead in a gap from 5 to 55°, Drusenfluh (18°), Sulzfluh (26°), Schijenflue (34°) and Rätschahorn (49°), 12 to 19 km away and only 2 to 3° high.
+- **From 1300 and 2500** Madrisahorn (58 to 60°) joins them, and from 2500 Schesaplana (351°, 19 km).
+- **In the meadows, 6450:** the widest view. Vilan (318°), Naafkopf, Tschingel, Schesaplana, then Chrüz (27°, 6.4 km, 7.5° high) with its meadows and villages in front, Rätschahorn (66°, 8° high). Here one sees the slope of the road to Küblis.
+- **Below the village** the wooded hill across the river fills the middle; Rätschahorn and Jägglisch Hora (69 to 78°, 11.5° high) on the right.
+- **At the finish** only the near slopes, 10 to 25° high.
+
+Names, in the spelling of the national map, were asked from swissNAMES3D; "?" had none there. The aerial picture ends 14.4 km north of the middle, just before the crest of the Rätikon: beyond it, as on Küblis, the ranges have no picture and need colours by formula.
+
+## 12. What the builder must learn, in this order
+
+The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells its two roads apart by one flag, `NEW`, on 63 lines. All survey files here have the form it reads for Schiers, and one or two fields more.
+
+1. **`place.mjs`: a table with one entry a road** in place of `NEW`, which today means three different things: survey files in the newer form (yes here), forks off from another road (no), takes its first 2150 m from the finished world of Küblis (no). For this road:
+   `NEAR {e:2772500,n:1191200,w:2080,h:4000}`, `MAP {e:2772500,n:1201200,w:5200,h:10000,hr:10000}`, `SIDES {file:'k2/sides-heuberg.bin',e:2773900,n:1192900,w:2100,h:6700}`, `DIR` = `heuberg/real/`, origin from `course.json`, `BASE` 690, turn from `frame.json`.
+   Line by line, newer form (on): `land.mjs` 23, 70, 77, 78; `town.mjs` 72, 75, 102, 110, 137, 171; `build.mjs` 10 and 19 (without `SAME` and `side`), 42 to 46, 72, 82, 85, 86, 114; `sides.mjs` 8, 10, 16, 52. Fork or first stretch (off): `land.mjs` 6, 18, 44, 45, 62; `town.mjs` 74, 113, 114, 142, 147, 159, 160, 174; `build.mjs` 15, 27, 35, 37, 65, 69, 89, 94, 98, 110, 116, 118; `sides.mjs` 25 and what comes from `SIDES0`; all of `base.mjs`, `lane.mjs` and `mouth.js`. With `!NEW` stand things of Küblis alone: `town.mjs` 76, 92, 96, 151, 181.
+2. **Fixed places.** Turn 119 (`land.mjs` 2). The far heights begin at 2760200 / 1181450 (`land.mjs` 15 has 2762250 / 1184700; the size, 2369 x 2369 at 12.5 m, is the same). The middle of the ranges is 2775000 / 1196250 and the wide net ends 13,300 m from it on all sides (`build.mjs` 93 and 96 have 2777050 / 1199500). The two bridges over the Landquart (`town.mjs` 174) and the boards (159, 160) belong to Schiers and Küblis.
+3. **The run file** needs `BRIDGES:[[7552,7563]]` (a track passes 4 m below) and `PAINT:{FROM:0,LINES:<lines of paint.json>}`. `FROM` must be 0: before it the builder draws lines along both edges, and here there are none as far as 11,280. The true lines lie 0.6 m inside the edge of the course. `paint` of the same file has the form of Schiers' `paint.json`.
+4. **The surface of the road:** `PANZER` 2166 is no steel-framed slab here but smooth, nearly white concrete, 58 to 2166; the shader has concrete for Schiers (`CONC`), use that. New: **gravel from 3140 to 3417**, and the 30 steel drains (`things.json`, `drain`).
+5. **Woods:** `cover.u8` has no 255 (unknown), so the woods by formula must stay off inside the box, and outside it the tree line must be 1850 to 1650 m, not 1960 to 1760. `trees.json` has a sixth field (reach of the branches) near the road. `bushes.json` is new: alder and young spruce, two or three shapes.
+6. **Houses:** skip `real:0`. New kinds: I (inn), L (station of a lift), P (round summer house, once, at metre 20). `r` gives each box its true roof: gable, pent or flat, which way, pitch, eave and ridge in metres above the sea; without it the builder guesses as before. `t` counts anticlockwise from the east, as at Schiers, although the comment in `town.mjs` says clockwise.
+7. **Streams** as at Schiers, only 22 times as long: `brooks.json` 23 km, beds in `surf.json` (kind 8 with `bed`). Draw the thread of water only within some 300 m of the road. Pipes below the road at 16 places (`crossings.json`), with heads of concrete at 7 (`culvert`).
+8. **`things.json`:** walls and rails from the list, not by the rule for steep slopes (`steep`), which would put barriers along the whole alp where there are none; guide posts from the list, not every 25 m; `bank` as a steep face in the ground or a wall; poles, lifts with cable and masts, wires, cars, troughs, bales.
+9. **The look file** `run-heuberg-look.js`, from `run-kueblis-look.js`: turn 63° and the middle 2775000 / 1196250 in `swiss()`; places of the pictures from `relief.json` (19 upper half, 28 lower half, 20 to 23, 24 to 27; there is no 29); colours by `land.u8` or by the pictures, so that heath, fen and alder do not all turn into the same green; the snow line as it is.
+10. **Light probes** `ENV:52` (section 6), and the probes of the builder at the same distance: it has 40 written in (`build.mjs` 107 and 109).
+11. **Seven parts** in place of 4 or 6 (`build.mjs` 123).
+12. `slits.mjs`, `holes.mjs`, `clear.py`, then the rides.
+
+## 13. How large the world will be
+
+Worked out, not built. The nets were counted by the rules of `build.mjs` over this course; the same count for Schiers and Küblis leaves 5.3 and 3.7 points a metre for the fine nets beside the road, which was taken for here as well. How well each part packs was fitted to the finished files of Schiers.
+
+| | Küblis | Schiers | Heuberge, expected |
+|---|---|---|---|
+| path | 9632 m | 10,586 m | 13,118 m |
+| cells of the near net | 1.6 million | 2.4 million | 3.1 million |
+| strips beside the road, points | 914,888 | 1,005,480 | 1,246,000 |
+| road, points | 173,367 | 190,539 | 236,000 |
+| wide nets, points | 298,555 | 360,569 | 407,000 to 428,000 |
+| houses, streets, streams, points | 458,739 | 414,514 | 440,000 to 540,000 |
+| trees far away | 113,000 | 182,000 | 80,000 to 95,000 |
+| tufts of grass | 913,000 | 960,000 | 1.15 to 1.25 million |
+| unpacked | 126 MB | 154 MB | **174 to 185 MB** |
+| `world_*.png` | 30.8 MB | 33.3 MB | **37 to 40 MB** |
+
+- In seven parts the largest will have about 12 MB, in six about 13; the limit is 16.
+- With it come 9.1 MB of pictures of its own (Küblis 11.2) and about 1 MB of `probes.json` and `world.json`. The whole download is then about 116 to 120 MB, Küblis 112.
+- To get below Küblis: grass is a third of the packed size. On the alp it is short and mown; half as many tufts on the first 2.2 km save about 1.2 MB, probes every 64 m about 1 MB, eight of the 38 columns fewer in the strips beside the road about 1.4 MB.
+- On the graphics card it is a fifth more than Schiers. Whether that runs smoothly was not tried.
