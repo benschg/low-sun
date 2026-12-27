@@ -1,4 +1,4 @@
-import fs from 'fs';import zlib from 'zlib';import * as L from './land.mjs';import * as T from './town.mjs';import * as S from './shapes.mjs';
+import fs from 'fs';import zlib from 'zlib';import {execFileSync} from 'child_process';import * as L from './land.mjs';import * as T from './town.mjs';import * as S from './shapes.mjs';
 const{edge,HALF,roadAt,MX,MY,path,W,run,FIN,CELL,NX,NY,GX,GY,rng,ground,foot,hAt,nrmAt,wood,inside,grid}=L,{mix,clamp,sst,nrm,cross,crown,noise,fbm}=W,OUT='/home/claude/site/assets-kueblis/',t0=Date.now(),log=(...a)=>console.log(((Date.now()-t0)/1e3).toFixed(0)+'s',...a),QUICK=process.argv.includes('quick');
 const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer),half=v=>{f32[0]=clamp(v,-6e4,6e4);const x=u32[0],s=x>>>16&0x8000,e=(x>>>23&255)-112,m=x>>>13&1023;return e<=0?s|(e<-9?0:(m|1024)>>1-e):s|e<<10|m};
 const e9=(r,g,b)=>{const m=Math.max(r,g,b,1e-9);let e=Math.max(-15,Math.floor(Math.log2(m)))+1;let k=2**(9-e);if(Math.round(m*k)>511){e++;k/=2}const q=v=>Math.min(511,Math.max(0,Math.round(v*k)));return(q(r)|q(g)<<9|q(b)<<18|(e+15)<<27)>>>0};
@@ -80,6 +80,8 @@ log('probes');
 // ---------- the heights beside the road, for the game
 {const US=[.35,.85,1.45,2.2,3.2,4.7,6.7,9.3,13,18,26,36],rows=Math.floor(path.len/4)+1,T_=new Int16Array(rows*24);for(let r=0;r<rows;r++){const s=Math.min(r*4,path.len-1),p=path.at(s);[1,-1].forEach((o,k)=>US.forEach((u,c)=>{const e=Math.min(u+HALF(s),limAt(s,o)),x=p.x+Math.cos(p.h)*e*o,y=p.y-Math.sin(p.h)*e*o;T_[r*24+k*12+c]=clamp(Math.round((ground(x,y,e,s)-p.z)*200),-32000,32000)}))}fs.writeFileSync('/home/claude/site/run-kueblis-ground.js',`// How high the ground lies beside the road, above the road's middle: a row every STEP metres, for the places US metres from the edge of the asphalt to the right and then to the left, in half centimetres. Written by the build of this road\nexport const STEP=4,US=${JSON.stringify(US)},TAB='${Buffer.from(T_.buffer).toString('base64')}';\n`)}
 log('squares for the game',L.SD.give('/home/claude/site/run-kueblis-sides.js'));
+// the houses for the camera, in a process of its own: it has to read the squares that were written just now
+log(execFileSync(process.execPath,['/home/claude/k2/walls.mjs']).toString().trim().split('\n').pop());
 // ---------- packing: columns apart, only differences kept, then as pictures. main.js and unpack.js put them back
 align();const total=off,raw=new Uint8Array(total);let at=0;for(const p of parts){raw.set(p,at);at+=p.length}fs.writeFileSync('/home/claude/k2/world.bin',raw);
 {const u8=raw,F=new Float32Array(u8.buffer),U_=new Uint32Array(u8.buffer),H=new Uint16Array(u8.buffer);for(const[o,n,stride,cols]of plan){const out=new Uint8Array(n*stride),x=new Int32Array(n);let p=0;for(const[a,w,k,g]of cols){for(let i=0;i<n;i++){const q=o+i*stride+a;x[i]=w===4?(k===null?U_[q>>2]|0:Math.round(F[q>>2]*2**k)):w===2?H[q>>1]:u8[q]}

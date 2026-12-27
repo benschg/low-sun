@@ -5,8 +5,8 @@ import {STEP,US,TAB} from './run-kueblis-ground.js';
 import {X0,Y0,SHIFT,PANZER,LEN,HEAD,TOPZ,HW,SEGS} from './run-kueblis-course.js';
 import {alpine} from './run-kueblis-look.js';
 import {FROM,TO,HALFW,LINE} from './run-kueblis-cut.js';
-import PAVED from './run-kueblis-sides.js';
-import {Sides,bytes} from './sides.js';
+import PAVED from './run-kueblis-sides.js';import HOUSES from './run-kueblis-walls.js';
+import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=6590+SHIFT,NARROW=1130+SHIFT;
@@ -18,7 +18,7 @@ const D_=SHIFT-665,at_=l=>l.map(x=>x+D_);
 const part=x=>Math.round(START+x*(FINISH-START));
 const RIGHT=[1.95,1.08,2.6],LEFT=[-1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 export const TURN=119;   // how far this world is turned against the compass, degrees: the sun of these roads then stands in the west, over the valley, as on a summer evening
-export default{FORK:{AT:2204,TO:'schiers',NAME:'Küblis',SAY:'straight on',PAST:2240,SHUT:2256},name:'kueblis',title:'Low Sun',dir:'assets-kueblis/',own:ROADS.find(r=>r.name==='kueblis').own,sheets:7,LAYERS:29,ROAD:BEND,HALF,PLATES_TO:PANZER,CUT:{FROM,TO,HALFW,LINE,NAME:'Rathausgasse, closed to traffic'},SIDES:new Sides(PAVED),ENV:40,PACE:60,
+export default{FORK:{AT:2204,TO:'schiers',NAME:'Küblis',SAY:'straight on',PAST:2240,SHUT:2256},name:'kueblis',title:'Low Sun',dir:'assets-kueblis/',own:ROADS.find(r=>r.name==='kueblis').own,sheets:7,LAYERS:29,ROAD:BEND,HALF,PLATES_TO:PANZER,CUT:{FROM,TO,HALFW,LINE,NAME:'Rathausgasse, closed to traffic'},SIDES:new Sides(PAVED),WALLS:new Walls(HOUSES),ENV:40,PACE:60,
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
