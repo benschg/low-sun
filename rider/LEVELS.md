@@ -20,7 +20,7 @@ Made by `node rider/levels.mjs` (20 s) from the dressed figures and their cloth 
 - `site/assets/own/slim_levels.bin`, `heavy_levels.bin`: only the places of the points of that build.
 - `site/assets/own/<build>_folds.bin`: the five shapes of the clothes (tuck, stand, toe and heel slide, loose) for the full rider (`site/own.js`), made in the same run.
 - No pictures are fetched. Each level's picture is drawn on the card from the materials of the full rider (`site/own.js`) the first time a set of looks is asked for. So the levels always wear what L0 wears, with all shirts, trousers, shoes, helmets and skins of the wardrobe (`site/looks.js`). Number 0 is our own design, with the print. Of the trousers only the colour is taken, not camouflage or stripes, unless he has pictures.
-- A figure with pictures (`meta.pictures`, rider/FORM.md): the levels' files have one more list, `pics`, where each point lies in them. The colour goes into the level's own picture as above; the relief is read straight from `body_n` on L1 and L2, for L3 it is too fine. No edge of the pictures is joined with another when points are taken out.
+- A figure with pictures (`meta.pictures`, rider/FORM.md): the levels' files have two more lists: `pics`, where each point lies in them, and `cloth`, where a point of the shirt lies in the cloth (rider/FORM.md), for the patterns of the colour bake. The colour goes into the level's own picture as above; the relief is read straight from `body_n` on L1 and L2, for L3 it is too fine. No edge of the pictures is joined with another when points are taken out.
 
 ## Use
 
