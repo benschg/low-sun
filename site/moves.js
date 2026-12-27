@@ -101,6 +101,8 @@ const HEEL2={...HEEL,board:[.055,.125,-29,2],front:[.038,.26,32,0],rear:[.046,-.
   upL:[.32,-.4,-.91],foreL:[.32,.05,-.94],upR:[.7,.55,.12],foreR:[.24,.95,.22],roadL:[1,-.516,-.043,-73],bladeL:[-15,17],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
 const HEEL4={...HEEL,hips:[.036,-.215,.374],pelvis:[-10,-20,-30],chest:[-4,30,-37],
   upR:[.62,.72,0],foreR:[.16,.96,.08],bladeL:[-6,0],board:[.132,.288,-64,0],front:[.028,.26,39,0],rear:[.033,-.12,68,0],head:[2,12,-4],kneeF:[-.11,.97,.24],kneeR:[.23,1,.25],upL:[.3,-.35,-.88],foreL:[.3,.05,-.95],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
+// ball of the foot and which way the toes point as he stands upright, front and rear: from there rest.js takes over
+export const STANCE=[STAND.front,STAND.rear].map(f=>f.slice(0,3));
 export const POSES={TUCK,STAND,WIDE,TOE,HEEL,RISE1,RISE2,STAND2,STAND3,WIDE2,TOE1,TOE2,TOE4,HEEL1,HEEL2,HEEL4};
 // ---------- movements
 const TUCK2={...TUCK,hips:[-.052,-.130,.663],chest:[9,74,3],head:[1,25,0],pelvis:[27,31,-4]};

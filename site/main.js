@@ -7,7 +7,7 @@ import {COMMON,SKIN,NORM,RIDER,WORLD,POST,FX} from './shaders.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
-import {Figure,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';
+import {Figure,MOVES,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';import {clips} from './moves.js';
 import {NOISE} from './noise.js';
 import {See,Sheet,Heap} from './see.js';
 import {Loose,cone,dead,shape,FLOATS} from './loose.js';
@@ -17,7 +17,7 @@ import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
 import {ROADS,chosen,rides} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
 import {start} from './start.js';import {packed} from './looks.js';
 import {landOf,thingsOf} from './land.js';
-const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
+const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');MOVES.own=Q.get('moves')==='own';const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
 for(const n of[0,1,2])if(Q.get('cam')===String(n)||Q.has('cam'+n))HAND.k=n;   // ?cam=2, or #cam2 where nothing with = gets through
 const cv=document.getElementById('c'),say=(t,bad)=>{if(start.on){if(!bad)return start.tell(t);start.close()}const e=document.getElementById('msg');if(e&&(bad||!e.classList.contains('bad'))){e.textContent=t;e.hidden=!t;if(bad)e.classList.add('bad')}};
 const NEAR=.05,BU=globalThis.GPUBufferUsage??{},TU=globalThis.GPUTextureUsage??{};
@@ -97,9 +97,11 @@ async function boot(){
   const bodies=[{ib:B.tri,n:tri.length,to:2.8},{...fewer(0),to:6},{...fewer(1),to:14},{...thin(.018),to:1e9}];
   // all riders have the same body, worked out for each of them in his own pose
   const skin=Array.from({length:SLOTS},()=>({pos:[0,1].map(()=>D.createBuffer({size:NV*16,usage:ST})),nor:D.createBuffer({size:NV*16,usage:ST}),prt:D.createBuffer({size:(NV+2*ncl)*16,usage:ST})}));
-  const HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array((HANG+cage.N*2)*4);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,CLOTH?cage.n:0,0,0]),BU.UNIFORM),cP=get('coefP'),cL=get('coefL'),cW=get('coefW'),bq=get('boneQ'),bt=get('boneT');
+  const HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array((HANG+cage.N*2)*4);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,CLOTH?cage.n:0,0,0]),BU.UNIFORM),cP=get('coefP'),cL=get('coefL'),cW=get('coefW');
   // resting centres of the wheels and the hand pucks, so dust and marks start where they touch
   const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5]),at:[]}}),dust=new Fx(),fxP=D.createBuffer({size:NP*PS*4,usage:BU.VERTEX|BU.COPY_DST}),fxM=D.createBuffer({size:NM*MS*4,usage:BU.VERTEX|BU.COPY_DST});
+  const own_={};   // the movements: the stored ones, or those reckoned by moves.js (?moves=own). the shirt and the trousers of this mesh keep their stored folds, picture by picture
+  if(MOVES.own)Object.assign(own_,clips(M.bones,M.joints,spots,NC));const bq=own_.boneQ||get('boneQ'),bt=own_.boneT||get('boneT');
   // ---------- textures
   const img=async(n,pre)=>createImageBitmap(await load(n,'blob'),{colorSpaceConversion:'none',premultiplyAlpha:pre?'premultiply':'none'}),tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l)=>{if(RUN.shaders)c=tried(c=>RUN.shaders(l,c),c);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},mod=(c,l)=>D.createShaderModule({code:(MANY?crowd:c=>c)(dress(c,l)).replace('const GLOOM=.084;',`const GLOOM=${(RUN.GLOOM||.084).toFixed(3)};`),label:l}),line=s=>s.replace('const DEEP=false;',`const DEEP=${!!RUN.SHADE};`);
   const mipM=mod(`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var s:sampler;struct O{@builtin(position) p:vec4f,@location(0) u:vec2f};@vertex fn vs(@builtin(vertex_index) i:u32)->O{var o:O;let q=vec2f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.);o.p=vec4f(q,0.,1.);o.u=q*vec2f(.5,-.5)+.5;return o;}@fragment fn fs(o:O)->@location(0) vec4f{return textureSampleLevel(t,s,o.u,0.);}`,'mip');

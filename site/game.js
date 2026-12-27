@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';
-import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy} from './looks.js';import {Rest,around,leave} from './rest.js';
+import {Feel,STYLES,MOVES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy} from './looks.js';import {Rest,around,leave} from './rest.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -20,7 +20,7 @@ const backIn=t=>t<3.72?mix(HOLD0,1.98,clamp((t-OFF)/.34,0,1)):t<4.12?mix(1.98,1.
 // clip 2 is the way up on the board: out of the tuck from UP0 to UP1, upright with the arms to the wind until UP2, then the arms go wide, which is for the end of a ride
 const UP0=.20,UP1=1.10,UP2=3.05,WIDE=4.02,END=5.1;
 // how much of that clip has gone by after each sixteenth of the way up. half of the way lies between .2 and .4 of it: played evenly, his head would shoot up in the middle. measured on head, back, hips, arms and knees together, with both ends a little softer
-const PACE=[0,.097,.142,.183,.221,.26,.302,.344,.392,.451,.526,.598,.663,.724,.783,.85,1],even=x=>{const q=clamp(x,0,1)*(PACE.length-1),i=min(PACE.length-2,Math.floor(q));return mix(PACE[i],PACE[i+1],q-i)};
+const PACE=[0,.097,.142,.183,.221,.26,.302,.344,.392,.451,.526,.598,.663,.724,.783,.85,1],even=x=>{if(MOVES.own)return clamp(x,0,1);const q=clamp(x,0,1)*(PACE.length-1),i=min(PACE.length-2,Math.floor(q));return mix(PACE[i],PACE[i+1],q-i)};
 export class Moves{
   constructor(){this.idle=.2;this.uv=0;this.key=0;this.t=T0;this.clip=0;this.w=0;this.state='tuck';this.old=[];this.show=0;this.sv=0;this.up=0;this.from=0;this.hold=1.4;this.sway=1;this.struck=false}
   jump(t,fade=.13){this.old.unshift({t:this.t,clip:this.clip,w:1,fade});this.t=t} // what he was doing fades out in an eighth of a second, also when the next change comes sooner than that. straight into another slide it takes longer
