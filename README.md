@@ -15,6 +15,8 @@ python3 k2/serve.py
 
 Then open http://localhost:8000 in Chrome.
 
+Races over the network need the room server as well: `npx wrangler dev` in `room/`.
+
 `HANDOFF.md` describes the code, the tools and what is left to do. `TRACKS.md` is the guide to building a further road.
 
 ## Sources

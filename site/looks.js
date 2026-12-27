@@ -23,7 +23,9 @@ export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch
 export const plain=i=>{looks[i].splice(0,7,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
 // mirror: 1 while he is drawn the other way round, which is how somebody goofy rides
-export const packed=(i,mirror)=>[...looks[i].slice(0,5),mirror?1:0,0,0],goofy=i=>looks[i][5]===1;
+// guests: riders of others in a race over the network, each in what he chose himself. they are never kept here
+const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{guests[i]=l?WARDROBE.slice(0,6).map((w,k)=>Math.abs(l[k]|0)%w.list.length):null};
+export const packed=(i,mirror)=>[...worn(i).slice(0,5),mirror?1:0,0,0],goofy=i=>worn(i)[5]===1;
 // which build player i at this page has chosen, as long as that can be done (builds.js), and which body stands in front of the mirror: slim, strong or heavy. what is no number of a build is strong. it is asked once, when his ride is made (Ride, Race). after that the ride knows it (ride.build, view().build), and so does that of somebody at another computer
 export const build=i=>{const k=looks[i]?.[6];return shown.on&&Number.isInteger(k)&&BUILDS[k]||STRONG},figure=i=>build(i).key;
 const v3=c=>`vec3f(${c.map(x=>x.toFixed(4)).join()})`,table=(name,k)=>`fn ${name}(k:i32)->vec3f{switch(${k<4?`i32(F.free[0].${'xyzw'[k]}+.5)`:'i32(F.free[1].x+.5)'}*8+k){${WARDROBE[k].list.flatMap((q,i)=>q.c.map((c,j)=>`case ${i*8+j}:{return ${v3(c)};}`)).join('')}default:{return vec3f(.2);}}}`;
