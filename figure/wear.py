@@ -25,7 +25,12 @@ P[:,2]+=.026*sst(.34,.03,z)
 if b!='strong':
     D=B['P']-BS['P'];r=f.Around(len(P),PA['T'],False);S=f.load('fit_strong')['pants'];P=S+r.smooth(field(PA['P'],PA['Wg'],D),25)
 under=f.Surface(*f.join(legs,(SP,ST)));z=P[:,2]
-room=np.where(z>.90,.0045,.0045+.005*sst(.90,.70,z)+.003*sst(.45,.25,z));room=np.where(z<.13,.004,room);print(b,'trousers');P=f.fit(P,PA['T'],under,room);r=f.Around(len(P),PA['T']);P=P+.5*(r.smooth(P,2)-P);pants=P
+room=np.where(z>.90,.0045,.0045+.005*sst(.90,.70,z)+.003*sst(.45,.25,z));room=np.where(z<.13,.004,room)
+# a relaxed cut: more room at the seat and round the thighs, not between them
+N0=f.normals(P,PA['T']);inner=np.clip(-N0[:,0]*np.sign(P[:,0])*1.6,0,1);room=room+(1-inner)*(.010*sst(.52,.66,z)*sst(.90,.76,z)+.006*sst(.16,.26,z)*sst(.62,.46,z))+.008*sst(.80,.88,z)*sst(1.0,.93,z)*np.clip(N0[:,1],0,1);print(b,'trousers');P=f.fit(P,PA['T'],under,room);r=f.Around(len(P),PA['T']);P=P+.5*(r.smooth(P,2)-P)
+if b=='heavy':                                                      # thicker legs, other creases below the knee: those of the source go, a few broad ones of his own come
+    k=sst(.52,.42,P[:,2])*sst(.075,.11,P[:,2]);P=P+(r.smooth(P,24)-P)*k[:,None]*.85;N0=f.normals(P,PA['T']);z=P[:,2];s=np.sign(P[:,0]);a=np.arctan2(P[:,1]+.02,(P[:,0]-s*(.198-.12*(z-.07)))*s);g=np.sin(2*np.pi*z/.071+1.4*np.sin(a+.8+s*.5)+s*1.1)*(.55+.45*np.sin(a*1+2.2+s))+.6*np.sin(2*np.pi*z/.112+1.1*np.sin(a-1.5*s)+.4);P+=N0*(.0042*g*k*sst(.46,.24,z))[:,None];d,N,_=under.front(P);P+=N*np.clip(.004-d,0,.02)[:,None]
+pants=P
 # ---------- shirt: over the body and the trousers. the trunk of our joints is shorter than that of the source: given back at the hem
 LONGER=.062
 trunk=some((head<.4)&(hand<.05)&(leg<.75)&(B['P'][:,2]>.80));P=SH['P'].copy();P[:,2]-=LONGER*sst(1.27,.93,P[:,2])*(1-np.clip(SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r')]].sum(1)*2,0,1));PT=PA['T'];PT=PT[(pants[PT][:,:,2]>.72).all(1)]
@@ -35,6 +40,27 @@ hem=np.where(SH['rim']==[str(x) for x in SH['rims']].index('hem'))[0];ro=lambda 
 def level(P):                                                       # the source hangs 3 cm lower on one side: both sides alike, one soft line all round
     a=ro(P[hem]);A=np.stack([np.ones(len(a)),np.cos(a),np.cos(2*a)],1);c=np.linalg.lstsq(A,P[hem,2],rcond=None)[0];o=np.argsort(a);way=A@c-P[hem,2];d=np.interp(ro(P),a[o],way[o],period=2*np.pi);print('   hem, mm up or down at most',round(float(np.abs(way).max()*1e3)));Q=P.copy();Q[:,2]+=d*sst(1.12,.90,P[:,2])*(1-np.clip(SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r')]].sum(1)*3,0,1));return Q
 if b=='strong':P=level(P)
+# ---------- the cut: loose. from chest and shoulder blades (or the belly) the cloth hangs straight down, the sides do not go in at the waist. the shoulder seam lies a little over the shoulder, the sleeve is wide
+up0=SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r')]].sum(1);YC=-.035 if b!='heavy' else -.055
+def curtain():
+    q=np.unique(trunk[1]);Q=np.concatenate([B['P'][q[arm[q]<.15]],pants[pants[:,2]>.78]]);th=np.arctan2(Q[:,0],-(Q[:,1]-YC));ra=np.hypot(Q[:,0],Q[:,1]-YC);ZG=np.arange(1.33,.779,-.01);n=72;G=np.zeros((len(ZG),n));i=np.round((1.33-Q[:,2])/.01).astype(int);ok=(i>=0)&(i<len(ZG));j=np.floor((th/(2*np.pi)+1)*n).astype(int)%n;np.maximum.at(G,(i[ok],j[ok]),ra[ok])
+    for _ in range(4):G=np.where(G>0,G,np.maximum(np.roll(G,1,1),np.roll(G,-1,1)))
+    k=np.exp(-.5*(np.arange(-6,7)/2.4)**2);k/=k.sum();sm=lambda A:sum(w*np.roll(A,o,1) for w,o in zip(k,range(-6,7)));E=sm(G)
+    fall=.035 if b!='heavy' else .06                                # how far it comes in on its way down, metres each metre
+    ft=np.clip(np.cos((np.arange(n)+.5)/n*2*np.pi)*1.6,0,1)
+    for a in range(1,len(ZG)):E[a]=np.maximum(E[a],E[a-1]-(fall+(b=='heavy')*(.75*ft+.12)*float(sst(1.03,.95,ZG[a])))*.01)   # under the belly it falls back in, so that one sees the belly
+    e=int(round((1.33-.855)/.01))
+    for a in range(e+1,len(ZG)):E[a]=E[e]                           # below the hem nothing counts
+    for a in range(e-1,-1,-1):E[a]=np.maximum(E[a],E[a+1]-(.055+.25*max(0,ZG[a]-1.16)+(.9 if b=='heavy' else .15)*np.clip(np.cos((np.arange(n)+.5)/n*2*np.pi)*1.3,0,1))*.01)   # and what is wide at the hem is so further up too: no flare
+    for _ in range(3):E=np.maximum(sm(E),G*(np.arange(len(ZG))<=e)[:,None]+.002)
+    def at(P):
+        u=np.clip((1.33-P[:,2])/.01,0,len(ZG)-1.001);v=(np.arctan2(P[:,0],-(P[:,1]-YC))/(2*np.pi)+1)*n-.5;a=u.astype(int);c=np.floor(v).astype(int);fu,fv=u-a,v-c;g=lambda x,y:E[x,y%n];return (1-fu)*((1-fv)*g(a,c)+fv*g(a,c+1))+fu*((1-fv)*g(a+1,c)+fv*g(a+1,c+1))
+    return at
+E_=curtain();r=f.Around(len(P),SH['T'],False);sgn=np.sign(P[:,0]);u=np.stack([.657*sgn,0*sgn,-.754*np.ones(len(P))],1);S0=np.stack([.198*sgn,-.018+0*sgn,1.387+0*sgn],1);al0=((P-S0)*u).sum(1);D=np.zeros_like(P)
+if b=='strong':                                                     # (slim and heavy start from it and have this already)
+    way=.030*np.clip(1-al0/.165,0,1)*sst(-.13,-.01,al0)*np.where(up0>.02,1,sst(.10,.17,np.abs(P[:,0])))*sst(1.18,1.27,P[:,2]);D+=r.smooth(u*way[:,None],6);P=P+D
+    al1=((P-S0)*u).sum(1);R_=P-S0-u*al1[:,None];dn=f.unit(np.array([0,0,-1.])-u*(np.array([0,0,-1.])*u).sum(1)[:,None]);k=np.clip(up0*1.6,0,1)*sst(.0,.14,al1);P=P+r.smooth((R_*.16+dn*.010)*k[:,None],4)
+P0=P.copy();ra=np.hypot(P[:,0],P[:,1]-YC);wide=.010+.010*sst(1.22,.95,P[:,2])+(.004 if b=='heavy' else 0);k=(1-np.clip(up0*2.5,0,1))*sst(1.335,1.235,P[:,2]);fine=ra-r.smooth(ra[:,None],30)[:,0];new=E_(P)+wide+.7*fine;dr=r.smooth(((new-ra)*k)[:,None],10)[:,0];th=np.arctan2(P[:,0],-(P[:,1]-YC));P=P+np.stack([np.sin(th)*dr,-np.cos(th)*dr,0*dr],1);print('   sides moved out, mm at most',round(float(dr.max()*1e3)))
 under=f.Surface(*f.join(trunk,(pants,PT)));up=SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r'),f.bone('lowerarm_l'),f.bone('lowerarm_r')]].sum(1);z=P[:,2]
 al=(np.abs(P[:,0])-.198)*.657-(z-1.387)*.754                        # metres down the sleeve
 room=.0055+.012*sst(1.22,1.0,z)*(1-up)+.004*sst(1.0,.90,z)*(1-up)+.008*sst(.06,.17,al)*np.clip(up*1.5,0,1);print(b,'shirt');P=f.fit(P,SH['T'],under,room);r=f.Around(len(P),SH['T']);P=P+.6*(r.smooth(P,3)-P);

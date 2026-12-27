@@ -82,10 +82,21 @@ def spot(p,r):                                                      # round a pl
     q=np.linalg.norm(P-np.array(p),axis=1);i=np.where(q<r*2.2)[0];o=np.zeros((S,S),np.float32)
     for j in i:x,y=int(U[j,0]),int(U[j,1]);o[max(y-1,0):y+2,max(x-1,0):x+2]=np.exp(-(q[j]/r)**2)
     w=blur((o>0).astype(np.float32),9);return blur(o,9)/np.maximum(w,1e-3)*np.clip(w*60,0,1)
-for s in(1,-1):e=spot((s*.405,.028,1.172),.040);base*=1+np.stack([.05*e,-.10*e,-.11*e],2)
+for s in(1,-1):e=spot((s*.405,.028,1.172),.040);base*=1+np.stack([.07*e,-.13*e,-.14*e],2)
+for s in(1,-1):e=spot((s*.497,-.165,1.085),.035);base*=1+np.stack([.03*e,-.06*e,-.05*e],2)
 col[m,:3]=enc(np.clip(base*lin(np.float32(128/255)),0,1))[m];col[m,3]=1
+# a few veins, low and soft: along the forearm and up over the upper arm. (degrees round the arm, 0 in front; how far down, 1 elbow, 2 wrist), as skin.py lays the arm out
+VE=[[(58,1.90),(44,1.74),(50,1.58),(30,1.42),(16,1.26),(8,1.12),(-4,.98),(6,.82),(-2,.66),(10,.52)],[(-38,1.88),(-46,1.70),(-34,1.52),(-40,1.36),(-22,1.20),(-4,1.08)],[(50,1.58),(18,1.66),(-12,1.62),(-40,1.62)],[(112,1.88),(96,1.72),(104,1.54),(88,1.38),(92,1.26)],[(96,1.72),(76,1.66),(47,1.67)]]
+vn=np.zeros((S,S),np.float32)
+from PIL import ImageDraw
+for x0,x1,mir in((1490,2030,0),(18,558,1)):
+    for w_,l in zip((7,6,5,6,4),VE):
+        q=np.array(l,float);t=np.linspace(0,1,90);ti=np.linspace(0,1,len(q));q=np.stack([np.interp(t,ti,q[:,0]),np.interp(t,ti,q[:,1])],1)
+        for _ in range(5):q[1:-1]=(q[:-2]+2*q[1:-1]+q[2:])/4
+        q[:,0]+=(3.0 if mir else 2.2)*np.sin(t*23+w_+mir);uu=((q[:,0]/360+.31)%1);uu=1-uu if mir else uu;xy=np.stack([x0+uu*(x1-x0),1186+(q[:,1]-.16)/(1.95-.16)*844],1);im_=Image.new('L',(S,S));ImageDraw.Draw(im_).line([tuple(z) for z in xy],fill=255,width=w_,joint='curve');fade=np.zeros((S,S),np.float32);fade=blur((np.asarray(im_)>0).astype(np.float32),2.6);vn=np.maximum(vn,fade*(.75+.05*w_))
+vn*=sk;low=np.clip(blur(rng.randn(S,S).astype(np.float32),30)*60*.5+.75,.35,1);vn*=low;col[...,0]*=1-.030*np.where(sk,vn,0);col[...,1]*=1-.010*np.where(sk,vn,0);vx,vy=np.gradient(vn,axis=1),-np.gradient(vn,axis=0)
 # pores and fine lines on top of the sculpted relief
-ph=noise(1.1)*.35+noise(2.6)*.5;gx,gy=np.gradient(ph,axis=1),-np.gradient(ph,axis=0);kn=sk&(R[...,2]>.3);rx,ry=np.where(m,R[...,0],0),np.where(m,R[...,1],0);rel[m,0]=(rx-gx*.05)[m];rel[m,1]=(ry-gy*.05)[m];rel[m,2]=(.58+.05*np.clip(b,-2,2)+.03*np.clip(c,-2,2))[m];rel[m,3]=1
+ph=noise(1.1)*.35+noise(2.6)*.5;gx,gy=np.gradient(ph,axis=1),-np.gradient(ph,axis=0);kn=sk&(R[...,2]>.3);rx,ry=np.where(m,R[...,0],0),np.where(m,R[...,1],0);rel[m,0]=(rx-gx*.06-vx*.95)[m];rel[m,1]=(ry-gy*.06-vy*.95)[m];rel[m,2]=(.58+.05*np.clip(b,-2,2)+.045*np.clip(c,-2,2)-.03*np.clip(d,-2,2)*.5)[m];rel[m,3]=1
 # ---------- the owner's shoes: one tile for each flat colour
 B=open(shoe,'rb').read();n=int.from_bytes(B[12:16],'little');J=json.loads(B[20:20+n]);tiles={};Z=48
 for i,mt in enumerate(J['materials']):
