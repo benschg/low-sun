@@ -13,7 +13,7 @@ import {Loose,cone,dead,shape,FLOATS} from './loose.js';
 import {KINDS} from './rocks.js';
 import {Cage,Shirt} from './cloth.js';
 import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
-import {ROADS,chosen} from './roads.js';
+import {ROADS,chosen,rides} from './roads.js';
 import {start} from './start.js';import {packed} from './looks.js';
 import {landOf,thingsOf} from './land.js';
 const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
@@ -26,9 +26,9 @@ const camMat=({c,R,U,F},fx,fy,jx=0,jy=0)=>{const d=v=>-dot(v,c),r=[...R,d(R)],u=
 const ortho=(c,L,half,back,front,hv=half)=>{const Z=mul(L,-1),X=nrm(cross(Z,Math.abs(Z[2])>.95?[1,0,0]:[0,0,1])),Y=cross(X,Z),d=v=>-dot(v,c);return m4([...mul(X,1/half),d(X)/half],[...mul(Y,1/hv),d(Y)/hv],[...mul(Z,1/(back+front)),(d(Z)+back)/(back+front)],[0,0,0,1])};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 // everything the page needs, with a percentage on screen. a file that stops arriving is asked for again, and only the third failure is an error
-const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112255915};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
+const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112733470,"schiers":115331261};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
 // what belongs to one place lies in a folder of its own
-const dirOf=(n,run=RUN)=>run.own?.test(n)?run.dir:'assets/';
+const dirOf=(n,run=RUN)=>{if(run.own?.test(n))return run.dir;const w=ROADS.find(r=>r.name===run.WITH);return w?.own.test(n)?`assets-${w.name}/`:'assets/'};   // WITH: the road whose pictures it shares
 const bytes=async n=>{for(let t=1;;t++){const ac=new AbortController();let clock,got=0;const wait=()=>{clearTimeout(clock);clock=setTimeout(()=>ac.abort(),2e4)};
     try{wait();const r=await fetch(n.includes('/')?n:dirOf(n)+n,{signal:ac.signal,cache:t>1?'reload':'default'});if(!r.ok)throw new Error('answer '+r.status);const parts=[],R=r.body.getReader();for(;;){const{done,value}=await R.read();if(done)break;wait();parts.push(value);got+=value.length;if(/rider_/.test(n))rider.got+=value.length;progress(value.length)}
       const o=new Uint8Array(got);let at=0;for(const p of parts){o.set(p,at);at+=p.length;const w=breath();if(w)await w}return o}
@@ -56,7 +56,7 @@ const rider=()=>rider.p??=Promise.all([load('rider.json','json'),load('rider.bin
 const load=async(n,k,run)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace('.bin',''),run);const b=await fetched(n.includes('/')?n:dirOf(n,run)+n);return k==='json'?JSON.parse(new TextDecoder().decode(b)):k==='blob'?new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?'image/webp':'image/jpeg'}):b.buffer};
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
-{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
+{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||rides(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
   if(!quiet&&asked)start.only(asked);else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false}
   if(road!==RUN.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
@@ -107,6 +107,7 @@ async function boot(){
     im.forEach((b,z)=>{D.queue.copyExternalImageToTexture({source:b},{texture:t,origin:[0,0,z],premultipliedAlpha:pre},[w,h]);for(let i=1;i<l;i++){const v=m=>t.createView({dimension:'2d',baseMipLevel:m,mipLevelCount:1,baseArrayLayer:z,arrayLayerCount:1}),r=e.beginRenderPass({colorAttachments:[{view:v(i),loadOp:'clear',storeOp:'store'}]});r.setPipeline(p);r.setBindGroup(0,D.createBindGroup({layout:p.getBindGroupLayout(0),entries:[{binding:0,resource:v(i-1)},{binding:1,resource:sL}]}));r.draw(3);r.end()}});D.queue.submit([e.finish()]);return t}
   phase('Loading the road');const nP=RUN.LAYERS||PJ._layers.length,nC=PJ._big.length;
   const nS=RUN.sheets||PJ._sheets,[tTree,tTreeN,tArt,tG,tGN,tSky,tCl,tClN,tProp,tPropN]=await Promise.all([tex(seq('ta',nS,'webp'),1),tex(seq('tn',nS)),tex(['print','denim_s','denim_c','canvas_s','canvas_c','arm_s','arm_c'].map((n,i)=>n+(i?'.jpg':'.png')),0,true),tex(GL.map(n=>n+'_d.jpg'),1),tex([...GL.map(n=>n+'_n.jpg'),'waves.png','shore.png']),tex(['sky.jpg']),tex(seq('cd',nC),1),tex(seq('cn',nC)),tex(seq('pd',nP),1),tex(seq('pn',nP))]);
+  const aloft=s=>!!RUN.BRIDGES?.some(([a,b])=>s>a-.5&&s<b+.5);   // on a bridge the ground beside the road lies far below, and nothing comes over its rim
   const e9=(WB,o,w,h,n,dim)=>{const t=D.createTexture({size:[w,h,n],format:'rgb9e5ufloat',usage:TU.TEXTURE_BINDING|TU.COPY_DST});D.queue.writeTexture({texture:t},new Uint8Array(WB,o,w*h*n*4),{bytesPerRow:w*4,rowsPerImage:h},[w,h,n]);return t.createView({dimension:dim})};
   // ---------- the still world. a road that forks has a second one, which is made while the first is ridden, a little of it in every picture: every yield is a place where that may stop for now
   stage='';say('Setting the road');mark('Setting the road');const sun=here[1].sun,see=new See(D,BU),pts=(b,m)=>new Float32Array(b,m.off,m.n*10);let slow=false;
@@ -116,9 +117,9 @@ async function boot(){
   const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})(); // how far one reaches at a place, and how high it is
   {
    // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs)
-   const rd=RUN.SIDES&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;return Math.hypot(RV[o],RV[o+1],RV[o+2])>1.3};
+   const rd=RUN.SIDES&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;const l=Math.hypot(RV[o],RV[o+1],RV[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};   // from 2.3 on: a road whose lines come one by one (PAINT)
    for(const[k,sg]of[['terrR',1],['terrL',-1]]){const{off,grid:{rows,cols}}=WJ.mesh[k],V=new Float32Array(WB,off,rows*cols*12),at=(r,c)=>(r*cols+c)*12;
-    for(let r=0;r<rows;r++){if(!(r&511))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg))continue;
+    for(let r=0;r<rows;r++){if(!(r&511))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;
      [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
      for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape
     for(let r=0;r<rows;r++)for(let c=0;c<4;c++){if(!(r&511)&&!c)yield;const A=at(Math.max(r-1,0),c),B=at(Math.min(r+1,rows-1),c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),a=[0,1,2].map(i=>V[B+i]-V[A+i]),b=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(a,b));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
@@ -133,7 +134,7 @@ async function boot(){
   // small stones and tufts of grass lie over the rim as well: copies of those on the verge, moved in to where the asphalt breaks off. they keep their light, and their place in the list, which runs along the road
   const spill={};for(const[k,keep,lo,hi,z0,z1,dirt]of[['stoneA',.8,3.70,4.20,.30,.80],['stoneB',.8,3.66,4.20,.30,.75],['stoneC',.8,3.68,4.20,.30,.75],['gC',.45,.05,.34,.35,.62,1],['gE',.45,.07,.34,.35,.60,1]]){const q=WJ.inst[k];if(!q)continue;const F=new Float32Array(WB,q.off,q.n*7),I=new Int32Array(WB,q.off,q.n*7),out=[],from=[],h=x=>{const v=Math.sin(x*91.7)*43758.5453;return v-Math.floor(v)};let b=0;
     for(let i=0;i<q.n;i++){if(!(i&1023))yield;while(b<q.bins.length-1&&q.bins[b+1]<=i)b++;out.push(i*7,0);from.push(i);const x=F[i*7],y=F[i*7+1];let s=b*4+2,u=0;for(let j=0;j<2;j++){const p=path.at(s),dx=x-p.x,dy=y-p.y;s=clamp(s+dx*Math.sin(p.h)+dy*Math.cos(p.h),0,path.len-2);u=dx*Math.cos(p.h)-dy*Math.sin(p.h)}
-      const wd=RHW-halfAt(s),a=Math.abs(u)+wd;if(a<4||a>5.3||h(i+.3)>keep)continue;const[far,up]=dirt?tongue(s,Math.sign(u)):[0,0];if(dirt&&far<.17)continue; // grass stands in earth, so only where a tongue of it lies there, and behind its tip
+      const wd=RHW-halfAt(s),a=Math.abs(u)+wd,own=place(path,s,u);if(a<4||a>5.3||Math.hypot(own[0]-x,own[1]-y)>.3||h(i+.3)>keep||aloft(s))continue;const[far,up]=dirt?tongue(s,Math.sign(u)):[0,0];if(dirt&&far<.17)continue; // grass stands in earth, so only where a tongue of it lies there, and behind its tip
       const w=(dirt?4.07-far:0)+lo+(hi-lo)*h(i+.7)**.7,c=F[i*7+3]*(z0+(z1-z0)*h(i+.9)),t=place(path,s,Math.sign(u)*(w-wd),crown(Math.min(w,4.1))-.006+up*.6);out.push(i*7,[t[0],t[1],t[2],c]);from.push(i)}
     const n=from.length,D_=new Float32Array(n*7),E=new Int32Array(D_.buffer);for(let j=0;j<n;j++){const o=out[j*2],r=out[j*2+1];for(let c=0;c<7;c++)E[j*7+c]=I[o+c];if(r)D_.set(r,j*7)}
     const at=new Uint32Array(q.n+1).fill(n);for(let j=n-1;j>=0;j--)at[from[j]]=j;spill[k]={n,data:D_,bins:q.bins.map(i=>at[i])}}

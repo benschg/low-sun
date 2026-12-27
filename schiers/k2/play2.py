@@ -14,7 +14,7 @@ w=4096;rows=-(-size//(w*3));buf=np.zeros(rows*w*3,np.uint8);buf[:size]=raw
 def png(d,h):
     r=np.zeros((h,w*3+1),np.uint8);r[:,1:]=d.reshape(h,w*3);z=zlib.compress(r.tobytes(),1);c=lambda t,x:struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x));return b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',z)+c(b'IEND',b'')
 rp=png(buf,rows);pk=json.load(open(ROOT+'/assets/packed.json'));pk['rider']={'size':size,'w':w,'parts':[[rows,0]]};pk=json.dumps(pk)
-flat={};
+flat={};FAKE=not os.path.exists(ROOT+'/assets/rider_0.png')   # the mannequin only stands in where the real rider's files are missing
 def pic(n,s,col):
     if n not in flat:b_=io.BytesIO();Image.new('RGB',s,col).save(b_,'JPEG' if n.endswith('jpg') else 'WEBP');flat[n]=b_.getvalue()
     return flat[n]
@@ -23,8 +23,8 @@ class Hd(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         p=s.path.split('?')[0].lstrip('/')
         body=None
-        if p=='assets/rider_0.png':body=rp
-        elif p=='assets/packed.json':body=pk.encode()
+        if FAKE and p=='assets/rider_0.png':body=rp
+        elif FAKE and p=='assets/packed.json':body=pk.encode()
         elif not os.path.exists(ROOT+'/'+p):
             m=os.path.basename(p)
             if re.match(r'(pn|tn)_',m):body=pic(m,(2048,2048) if m[0]=='t' else (1024,1024),(128,128,255))
@@ -33,7 +33,7 @@ class Hd(http.server.SimpleHTTPRequestHandler):
             
         if body is None:return super().do_GET()
         s.send_response(200);s.send_header('Content-Length',str(len(body)));s.end_headers();s.wfile.write(body)
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     g=b.new_page(viewport={'width':960,'height':540});g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
