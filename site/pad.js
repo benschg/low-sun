@@ -9,8 +9,10 @@ export const label=(i=0)=>names[i],strikes=()=>body().contains('pad')?names[3]:'
 export const spoken=t=>body().contains('pad')?t.replace(/\bspace\b/g,names[0]).replace(/\bR(?=:)/g,names[2]):t;
 // each gamepad by itself, in the order they were connected
 const list=()=>{try{return[...navigator.getGamepads?.()||[]].filter(p=>p?.connected)}catch(e){return[]}};
-export const pads=()=>list().length,one=(i,was)=>{const p=list()[i];return p&&merge([p],was)};
-export const read=was=>merge(list(),was);
+// quiet: while a name is written (board.js) nobody else hears what is pressed. mine: whoever writes it does
+let still=false;export const quiet=on=>{still=on};
+export const pads=()=>list().length,one=(i,was,mine)=>{const p=list()[i];return p&&merge(still&&!mine?[]:[p],was)};
+export const read=(was,mine)=>merge(still&&!mine?[]:list(),was);
 const merge=(l,was)=>{const o={x:0,y:0,lx:0,ly:0,turn:false,slide:false,tuck:false,again:false,leave:false,pause:false,jab:false};
   for(const p of l){const b=n=>!!p.buttons[n]?.pressed||p.buttons[n]?.value>.3,ax=p.axes[0]||0,ay=p.axes[1]||0,soft=v=>Math.abs(v)>DEAD?Math.sign(v)*Math.min(1,(Math.abs(v)-DEAD)/(.95-DEAD)):0;
     if(p.buttons.some(q=>q.pressed))used(p.id);
