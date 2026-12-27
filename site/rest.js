@@ -38,7 +38,7 @@ export class Rest{
   get crew(){return this.g.crew.filter(q=>q.rest&&q.rest!==this).map(q=>q.rest)}
   get rolls(){return this.phase==='roll'}
   // a place of his own: past those who stand already, but before one who still rolls ahead of him
-  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.7&&(!o.rolls||o.s<this.s-.5||S<o.S-1.5));
+  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.7&&(!o.rolls||S<o.S-1.5||(o.S-this.s)/max(4,this.v)*1.3>1.7*(o.S-o.s)/max(1,o.v)-.7&&o.s>this.s+1.2));   // whoever still rolls is passed only if he will have stopped by then
     const l=PLACES.map(x=>FINISH+first+x),S=l.find(free)??l.find(S=>crew.every(o=>abs(o.S-S)>1.7))??l[0];this.S=S;this.slot=l.indexOf(S);this.stand=[S-.05+.10*this.own(2),halfAt(S)-BESIDE+.06*this.own(3)]}
   // how high the ground is at a place in the world. it is looked for beginning at the metre where he is
   ground(x,y){const P=this.path;let s=this.s,p=P.at(s),u=0;for(let i=0;i<2;i++){s+=(x-p.x)*sin(p.h)+(y-p.y)*cos(p.h);p=P.at(s)}u=(x-p.x)*cos(p.h)-(y-p.y)*sin(p.h);return p.z+this.soil(s,u)}
@@ -65,7 +65,7 @@ export class Rest{
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
   roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=halfAt(this.S)-ASIDE;let U=W;
     // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
-    for(const o of this.crew){const a=o.at_;if(a[0]>this.s-1.2&&a[0]<this.S+.9&&(!o.rolls||o.u>this.u+(o.no>this.no?-.05:.05)))U=min(U,(o.rolls?o.u:min(a[1],halfAt(a[0])+.3))-PASS)}
+    for(const o of this.crew){const a=o.at_;if(a[0]>this.s-1.2&&a[0]<this.S+.9&&(!o.rolls||a[0]>this.s+1.4&&o.S<this.S||o.u>this.u+(o.no>this.no?-.05:.05)))U=min(U,(o.rolls?o.u:min(a[1],halfAt(a[0])+.3))-PASS)}
     U=max(U,-halfAt(this.S)+1);this.U=U;
     let a=0,full=v*v/(2*D);
     // a hand down and the board across takes the speed off first, if there is a lot of it
@@ -95,9 +95,9 @@ export class Rest{
   // steps from where he stands to another place and another way round. every step takes the feet a part of the way, both turned out a little. from: seconds on his own clock
   turnTo(from,to,first=null){const st=this.steps,f=i=>{const l=st.filter(s=>s.f===i).at(-1);return l?{x:l.to[0],y:l.to[1],a:l.to[2]}:{x:this.feet[i].x,y:this.feet[i].y,a:this.feet[i].yaw}},A=f(this.In),O=f(this.Ou),x0=first===0?O.x-this.e*.09:(A.x+O.x)/2,y0=first===0?O.y-.10:(A.y+O.y)/2,a0=first===0?-14*this.e:(A.a+O.a)/2,way=hypot(to.x-x0,to.y-y0),ang=to.a-a0,n=max(first===0?4:2,Math.ceil(way/.34)+1,Math.ceil(abs(ang)/48)+1);
     let k=first===0?0:(ang*this.e<0?0:1),t=from;const T=.43*this.pace,D=.385*this.pace;
-    for(let i=0;i<n;i++){const p=min(1,(i+1)/(n-1)),q=p,a=(a0+ang*q)*DEG,X=mix(x0,to.x,p),Y=mix(y0,to.y,p),ft=k?this.Ou:this.In,s=(k?1:-1)*this.e,w=.105+.012*this.own(7),toe=(i>=n-2?11:7)*s;
+    for(let i=0;i<n;i++){const p=min(1,(i+1)/(n-1)),q=p,a=(a0+ang*q)*DEG,X=mix(x0,to.x,p),Y=mix(y0,to.y,p),ft=k?this.Ou:this.In,s=(k?1:-1)*this.e,last=i>=n-2,w=last?.142+.02*this.own(7):.108,toe=(last?15+7*this.own(k?22:23):7)*s;
       // his right hand side is (cos a, -sin a)
-      const dx=s*w*cos(a),dy=-s*w*sin(a),ahead=i>=n-2?(k?-.035:.035)*(1+.6*this.own(8)):0,q0=min(1,i/(n-1)),lead=0;st.push({f:ft,t0:t,t1:t+D,to:[X+dx+(ahead+lead)*sin(a)-.055*sin(a)*0,Y+dy+(ahead+lead)*cos(a),(a0+ang*q)+toe],up:.065+.02*min(1,way)});
+      const dx=s*w*cos(a),dy=-s*w*sin(a),ahead=last?(k?-.045:.045)*this.own(8)-.02:0;st.push({f:ft,t0:t,t1:t+D,to:[X+dx+ahead*sin(a),Y+dy+ahead*cos(a),a0+ang*q+toe],up:.065+.02*min(1,way)});
       this.load.push([t-.13,this.load.at(-1)[1]],[t+.07,k?.05:.95]);t+=T;k=1-k}
     this.load.push([t-.02,this.load.at(-1)[1]],[t+.32,.5]);this.busy=t;this.face=to.a}
   // the feet go where the steps say
@@ -140,24 +140,26 @@ export class Rest{
     to('fx',.010+.030*press+.004*(1-still)+.004*still*(1+drift(t*.23,31)),9);
     const seen=this.gaze();
     if(off){const near=sst(-.1,.5,q);to('h',-15*e*near,7);to('hp',6+3*press,8);to('hr',e*(-3*near+3*press),8);to('c',-19*e*near,6.5);to('cp',9+9*near+3*press,6.5);to('cr',-e*5*near,6)}
-    else{to('h',ya+4*own(9)*still,8.5);const hr=(l-.5)*2*this.M;to('hp',3.5+1.5*own(10),6);to('hr',this.roll_=-hr*4.6*still,5);
-      const turn=clamp(turn_((seen.a-c.h.x)*DEG)/DEG,-150,150),go=sign(turn)*max(0,abs(turn)-14);to('c',c.h.x+clamp(go*.42,-44,44),5.2);to('cp',5+1.2*own(11)+1.4*this.breath+1.6*drift(t*.19,32)*still,5);to('cr',.55*hr*4.6*still+1.5*drift(t*.21,33),4.5)}
+    else{to('h',ya+4*own(9)*still,8.5);const hr=(l-.5)*2*this.M;to('hp',3.5+1.5*own(10),6);to('hr',-hr*8.5*still,4);
+      const turn=clamp(turn_((seen.a-c.h.x)*DEG)/DEG,-150,150),go=sign(turn)*max(0,abs(turn)-14);to('c',c.h.x+clamp(go*.42,-44,44),5.2);to('cp',5+1.2*own(11)+1.4*this.breath+1.6*drift(t*.19,32)*still,5);to('cr',.45*hr*8.5*still+1.5*drift(t*.21,33),4.5)}
     // the head: goes ahead of the shoulders when he looks round, but never farther round than a neck turns
     {const a=turn_((seen.a-c.c.x)*DEG)/DEG,w=seen.w;c.n.x=c.c.x+clamp(turn_((c.n.x-c.c.x)*DEG)/DEG,-74,74);to('n',c.c.x+clamp(a,-68,68),w);to('np',clamp(seen.b,-22,42),w);to('nr',clamp(a,-60,60)*-.045+2.2*drift(t*.17,34),5)}
     // the arm without the board hangs and swings a little with the steps
     const g_=this.In,h_=this.Ou,moving=1-still,sw=moving*9*sin(this.q*7.4);
-    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[1+5*own(12)+sw+2.2*drift(t*.27,35),9.5+3*own(13)+1.6*this.breath*.3,15+7*own(14)+4*drift(t*.21,36)]:[-16,12,52]).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:[-16,12,52]).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
   // how high the hips are: as high as the legs that carry him reach, with the knees a little soft. load: how much stands on each foot
   height(dt,load){const c=this.c,q=qm(spin(UPW,PI-c.h.x*DEG),qm(spin(AX,c.hp.x*DEG),spin(AY,-c.hr.x*DEG)));let z=0;for(let i=0;i<2;i++){const f=this.feet[i],s=this.sole(f),o=i?-1:1,S=rotv(q,[o*.109,-.025,-.007]),A=rotv(qm(spin(UPW,PI-f.yaw*DEG),spin(AX,s.p*DEG)),[o*.0033,.1362,.0519]),L=.862*(1-c.fx.x*(.4+.6*sst(0,.4,load[i]))),d=hypot(s.x+A[0]-c.hx.x-S[0],s.y+A[1]-c.hy.x-S[1]);z+=exp(-(s.z+A[2]-this.B.z+sqrt(max(.2,L*L-d*d))-S[2]+.07*(1-sst(0,.35,load[i])))/.008)}
     z=-.008*Math.log(z);if(this.tall===undefined){this.tall=1;c.hz.x=z}c.hz.to(z,17,dt)}
   // ---------- waiting. nothing of it comes to a beat, and nobody does it in time with another
-  wait(dt){const t=this.t,own=this.own;this.still=this.phase==='wait'?sst(this.busy,this.busy+.8,this.q):0;this.breath=sin(6.2832*(.235+.03*own(15))*t+own(16)*3);
+  wait(dt){const t=this.t,own=this.own;const calm=this.phase==='wait'&&this.q>this.busy;this.st=clamp((this.st||0)+(calm?dt/.8:-dt/.35),0,1);this.still=sst(0,1,this.st);this.set=clamp(this.set+(calm||this.q<this.begun?dt/.36:-dt/.26)*(this.phase==='wait'?1:0),0,1);this.breath=sin(6.2832*(.235+.03*own(15))*t+own(16)*3);
     if(this.phase!=='wait')return;this.next??=this.q+1.2+own(17)*.5;
     // the weight goes over to the other leg every few seconds
-    if(this.q>this.next&&this.q>this.busy+.6){this.want=(this.want>0?-1:1)*(.20+.09*abs(own(floor(this.q*3))));this.next=this.q+4.2+2.4*own(floor(this.q*7))}
+    if(this.q>this.next&&this.q>this.busy+.6){this.want=(this.want>0?-1:1)*(.30+.08*abs(own(floor(this.q*3))));this.next=this.q+5+2.6*own(floor(this.q*7))}
+    // and now and then the free hand goes to the hip for a while
+    if(this.q>(this.idle??=this.busy+2.6+1.6*own(24))){this.hip=!this.hip&&own(floor(this.q*5))>-.55;this.idle=this.q+(this.hip?7:4)+2.5*own(floor(this.q*9))}this.akimbo=(this.ak??=new Go(0)).to(this.hip&&calm?1:0,4.6,dt);
     this.sh??=new Go(0);this.shift=this.sh.to(this.want||0,2.7,dt);
     // when all of them are there they turn to each other a little
-    const crew=this.crew,all=crew.length>=this.g.crew.length&&crew.every(o=>o.phase==='wait'&&o.q>o.busy);if(all&&!this.met&&this.q>this.busy+.7+.5*own(18)&&crew.length){this.met=1;const c=crew.reduce((p,o)=>{const a=this.in_(...o.pos);return[p[0]+a[0]/crew.length,p[1]+a[1]/crew.length]},[0,0]),a=atan2(c[0]-this.c.hx.x,c[1]-this.c.hy.x)/DEG,d=turn_((a-this.face)*DEG)/DEG,to=this.face+clamp(abs(d)>150?-this.M*abs(d):d,-58,58)*.8;if(abs(to-this.face)>12){const f=this.feet,x=(f[0].x+f[1].x)/2,y=(f[0].y+f[1].y)/2;this.load=[[this.q,line(this.load,this.q)]];this.turnTo(this.q+.18,{x,y,a:to})}}}
+    const crew=this.crew,all=crew.length>=this.g.crew.length&&crew.every(o=>o.phase==='wait'&&o.q>o.busy);if(all&&!this.met&&this.q>this.busy+.7+.5*own(18)&&crew.length){this.met=1;const c=crew.reduce((p,o)=>{const a=this.in_(...o.pos);return[p[0]+a[0]/crew.length,p[1]+a[1]/crew.length]},[0,0]),a=atan2(c[0]-this.c.hx.x,c[1]-this.c.hy.x)/DEG,d=turn_((a-this.face)*DEG)/DEG,to=this.face+clamp(abs(d)>150?-this.M*abs(d):d,-32,32)*.85;if(abs(to-this.face)>12){const f=this.feet,x=(f[0].x+f[1].x)/2,y=(f[0].y+f[1].y)/2;this.load=[[this.q,line(this.load,this.q)]];this.begun=this.q+.12;this.turnTo(this.q+.18,{x,y,a:to})}}}
   // where he looks: [round, down] as the body has it. w: how fast the head goes there
   gaze(){const q=this.q,own=this.own,c=this.c,hd=[c.hx.x,c.hy.x],Z=this.B.z+1.62,to=(X,Y,z)=>{const[x,y]=this.in_(X,Y),d=hypot(x-hd[0],y-hd[1]);return{a:atan2(x-hd[0],y-hd[1])/DEG,b:-atan2(z-Z,d)/DEG}};
     // at the board while it comes up into his hand
@@ -181,8 +183,8 @@ export class Rest{
     // where it hangs beside him: from the shoulder down, a little ahead, the tail in front of the nose
     const A=(c.h.x*.6+c.c.x*.4)*DEG,R=[cos(A),-sin(A)],F=[sin(A),cos(A)],o=-e;   // R: his right hand side as the body has it. o: on which side of him the board is
     const swing=this.sw??=[new Go(0),new Go(0)],vx=c.hx.v,vy=c.hy.v,s0=swing[0].to(-(vx*R[0]+vy*R[1])*.09,6,dt),s1=swing[1].to(-(vx*F[0]+vy*F[1])*.09,6,dt);
-    const down=this.set=this.phase==='wait'?sst(this.busy+.05,this.busy+.42,q)*(1-(this.load.at(-1)[0]>q&&this.met?1-sst(this.busy+.05,this.busy+.42,q):0)):0,side=.335+.012*this.own(20),tail=[c.hx.x+R[0]*o*(side+.02)+F[0]*(.17+.03*this.own(21)+s1)+R[0]*s0,c.hy.x+R[1]*o*(side+.02)+F[1]*(.17+.03*this.own(21)+s1)+R[1]*s0];
-    if(down>0&&!this.foot_){this.foot_=[...tail];}if(down<=0)this.foot_=null;if(down>.98&&!this.put_){this.put_=1;this.g.events.push(['knock',.12])}
+    const down=sst(0,1,this.set),side=.335+.012*this.own(20),tail=[c.hx.x+R[0]*o*(side+.02)+F[0]*(.17+.03*this.own(21)+s1)+R[0]*s0,c.hy.x+R[1]*o*(side+.02)+F[1]*(.17+.03*this.own(21)+s1)+R[1]*s0];
+    if(down>0&&!this.foot_){this.foot_=[...tail];}if(down<=0)this.foot_=this.put_=null;if(down>.98&&!this.put_){this.put_=1;this.g.events.push(['knock',.12])}
     const T=this.foot_?[mix(tail[0],this.foot_[0],down),mix(tail[1],this.foot_[1],down)]:tail,up=(1-down)*.062,gz=this.high(T[0],T[1])-this.B.z,top=[c.hx.x+R[0]*o*side+F[0]*.005,c.hy.x+R[1]*o*side+F[1]*.005],z0=gz+up+.004;
     const dx=top[0]-T[0],dy=top[1]-T[1],l=hypot(dx,dy),a1=nrm([dx,dy,sqrt(max(.2,.8*.8-l*l))]),n1=part([-o*R[0],-o*R[1],0],a1);
     this.carry={a:a1,n:n1,tail:[T[0],T[1],z0]};}
@@ -260,5 +262,7 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
     put(g.th,hinged(sub(g.E,g.S),h0,sub(E,S),m),S);put(g.ca,hinged(sub(g.W,g.E),h0,sub(W,E),m),E)});
   // the hand closes round the front truck
   const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,BAR[0]),mul(n,BAR[1]))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
-    fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):.30))});
+    // the other one at the hip: its heel on the bone, the fingers ahead
+    else if(R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
+    fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):mix(.30,.12,R.akimbo||0)))});
   return Q}
