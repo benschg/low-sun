@@ -1,12 +1,20 @@
 // The body of the new rider: the base mesh of MakeHuman (CC0, see SOURCES.md) with a mix of its targets, moved on to the joints the game goes by, with weights for the game's bones.
-// node body.mjs <folder with base.obj, default.mhskel, default_weights.mhw and the targets>. writes body.json/.bin into OUT, and a picture
+// node body.mjs <folders with base.obj, default.mhskel, default_weights.mhw and the targets, parted by a comma> <strong|slim|heavy>. writes body_<build>.json/.bin into OUT, and a picture. all builds have the same points in the same order
 import fs from 'fs';import * as L from './lib.mjs';const {sub,add,mul,dot,cross,len,nrm,lerp,mix,sst,clamp,qm,rot,arc,hypot}=L;
-const D=process.argv[2],txt=n=>fs.readFileSync(D+'/'+n,'utf8').split('\n');
+const DIR=process.argv[2].split(','),BUILD=process.argv[3]||'strong',raw=n=>fs.readFileSync(DIR.map(d=>d+'/'+n).find(f=>fs.existsSync(f)),'utf8'),txt=n=>raw(n).split('\n');
 // ---------- the mesh and its shape
 const V=[],Q=[];let g='';for(const l of txt('base.obj')){const w=l.trim().split(/\s+/);if(w[0]==='v')V.push(w.slice(1,4).map(Number));else if(w[0]==='g')g=w[1];else if(w[0]==='f'&&g==='body')Q.push(w.slice(1).map(x=>parseInt(x)-1))}
-const MIX=[['caucasian-male-young',.36],['african-male-young',.32],['asian-male-young',.32],['universal-male-young-averagemuscle-averageweight',.45],['universal-male-young-maxmuscle-averageweight',.40],['universal-male-young-averagemuscle-minweight',.15]];
+const uni='universal-male-young-',both=(n,k)=>[['l-'+n+'-muscle-incr',k],['r-'+n+'-muscle-incr',k]],fat=(n,w,k)=>[['l-'+n+'-fat-'+w,k],['r-'+n+'-fat-'+w,k]],ideal=k=>['male-young-maxmuscle-averageweight-idealproportions',k];
+const BUILDS={
+  // trained: broad shoulders and back, slim waist and joints
+  strong:[[uni+'averagemuscle-averageweight',.10],[uni+'maxmuscle-averageweight',.90],ideal(.45),...both('upperarm',1.80),...both('upperarm-shoulder',.85),...both('lowerarm',1.20),...both('upperleg',.45),...both('lowerleg',.55),['torso-muscle-dorsi-incr',.60],['torso-muscle-pectoral-incr',.60],['torso-vshape-incr',.35],['neck-scale-horiz-incr',.25],['neck-scale-depth-incr',.20]],
+  // lean and wiry
+  slim:[[uni+'averagemuscle-minweight',.62],[uni+'minmuscle-minweight',.13],[uni+'averagemuscle-averageweight',.25],...both('upperarm',.15),...fat('upperarm','decr',.25),...fat('upperleg','decr',.20)],
+  // big and at home in his body: a belly, a broad back, thick arms and legs
+  heavy:[[uni+'averagemuscle-maxweight',.75],[uni+'maxmuscle-maxweight',.35],...both('upperarm',.25),...both('lowerarm',.30),...fat('upperarm','incr',.55),...fat('lowerarm','incr',.45),...fat('upperleg','incr',.55),...fat('lowerleg','incr',.55),['stomach-pregnant-incr',.62],['stomach-tone-decr',.55],['torso-scale-depth-incr',.35],['torso-scale-horiz-incr',.18],['torso-muscle-dorsi-incr',.35],['hip-scale-depth-incr',.25],['hip-scale-horiz-incr',.25],['buttocks-volume-incr',.35],['neck-scale-horiz-incr',.70],['neck-scale-depth-incr',.50]]};
+const MIX=[['caucasian-male-young',.36],['african-male-young',.32],['asian-male-young',.32],...BUILDS[BUILD]];
 for(const[n,k]of MIX)for(const l of txt(n+'.target')){if(!l||l[0]==='#')continue;const w=l.trim().split(/\s+/).map(Number);if(w.length<4)continue;for(let i=0;i<3;i++)V[w[0]][i]+=k*w[i+1]}
-const B=V.map(([x,y,z])=>[x/10,-z/10,y/10]),SK=JSON.parse(fs.readFileSync(D+'/default.mhskel')),at=n=>{const l=SK.joints[n];return mul(l.reduce((s,i)=>add(s,B[i]),[0,0,0]),1/l.length)},head=b=>at(SK.bones[b].head),tail=b=>at(SK.bones[b].tail);
+const B=V.map(([x,y,z])=>[x/10,-z/10,y/10]),SK=JSON.parse(raw('default.mhskel')),at=n=>{const l=SK.joints[n];return mul(l.reduce((s,i)=>add(s,B[i]),[0,0,0]),1/l.length)},head=b=>at(SK.bones[b].head),tail=b=>at(SK.bones[b].tail);
 // ---------- the joints of the game (rider.json), and those it does not name (skeleton.js)
 const RJ=JSON.parse(fs.readFileSync(L.ROOT+'site/assets/rider.json')).meta,J=RJ.joints,BN=RJ.bones,LEFT={clavicle:[.0229,-.0231,1.4163],ball:[.1947,-.1502,.0201],index_01:[.541,-.2985,1.0125],index_02:[.5443,-.3205,.9979],index_03:[.5438,-.3381,.9817],middle_01:[.5569,-.2821,1.0014],middle_02:[.5646,-.3038,.9755],middle_03:[.5673,-.3222,.9543],ring_01:[.5658,-.2626,.992],ring_02:[.5748,-.2795,.9681],ring_03:[.5796,-.2925,.9467],pinky_01:[.5672,-.2427,.9823],pinky_02:[.5729,-.2528,.9636],pinky_03:[.575,-.2581,.9487],thumb_01:[.5134,-.2458,1.0448],thumb_02:[.4921,-.2677,1.0368],thumb_03:[.4793,-.3004,1.0237]};
 const hip=head('upperleg01.L'),neck=head('neck01'),skull=head('head'),G=(J.neck_01[2]-J.thigh_l[2])/(neck[2]-hip[2]);console.log('scale',G.toFixed(3),'height of the figure as it comes',(Math.max(...Q.flat().map(i=>B[i][2]))-Math.min(...Q.flat().map(i=>B[i][2]))).toFixed(3));
@@ -28,7 +36,7 @@ const MOVE={},I=[1,0,0,0];for(const s of['L','R']){const m=s==='L'?1:-1,k=s==='L
   const c0=h('clavicle'),c1=trunk(S),d=sub(game('upperarm'),c1);const col=p=>add(trunk(p),mul(d,clamp((Math.abs(p[0])-Math.abs(c0[0]))/(Math.abs(S[0])-Math.abs(c0[0])),0,1.15)));MOVE['clavicle.'+s]=col;MOVE['shoulder01.'+s]=col}
 // ---------- weights: every bone of MakeHuman to one of the game's
 const own=b=>{const k=b.endsWith('.L')?'_l':b.endsWith('.R')?'_r':'',n=b.replace(/\.[LR].*$/,''),f=/^finger(\d)-(\d)/.exec(n);if(f)return['thumb','index','middle','ring','pinky'][f[1]-1]+'_0'+f[2]+k;return/^(root|pelvis|spine05)/.test(n)?'pelvis':n==='spine04'?'spine_01':n==='spine03'?'spine_02':/^(spine|breast)/.test(n)?'spine_03':/^(clavicle|shoulder)/.test(n)?'clavicle'+k:/^upperarm/.test(n)?'upperarm'+k:/^lowerarm/.test(n)?'lowerarm'+k:/^(wrist|metacarpal)/.test(n)?'hand'+k:/^neck/.test(n)?'neck_01':/^upperleg/.test(n)?'thigh'+k:/^lowerleg/.test(n)?'calf'+k:n==='foot'?'foot'+k:/^toe/.test(n)?'ball'+k:'head'};
-const WT=JSON.parse(fs.readFileSync(D+'/default_weights.mhw')).weights,by=B.map(()=>[]);for(const b in WT)for(const[i,w]of WT[b])by[i].push([b,w]);
+const WT=JSON.parse(raw('default_weights.mhw')).weights,by=B.map(()=>[]);for(const b in WT)for(const[i,w]of WT[b])by[i].push([b,w]);
 const n=V.length,P=new Float32Array(n*3),bi=new Uint8Array(n*4),bw=new Uint8Array(n*4),used=new Uint8Array(n);for(const q of Q)for(const i of q)used[i]=1;
 for(let i=0;i<n;i++){if(!used[i])continue;const l=by[i].length?by[i]:[['head',1]],W=l.reduce((s,x)=>s+x[1],0);let p=[0,0,0];for(const[b,w]of l)p=add(p,mul((MOVE[b]||trunk)(B[i]),w/W));P.set(p,i*3);
   const m={};for(const[b,w]of l){const o=own(b);m[o]=(m[o]||0)+w/W}
@@ -36,5 +44,5 @@ for(let i=0;i<n;i++){if(!used[i])continue;const l=by[i].length?by[i]:[['head',1]
   for(const k of['_l','_r'])if(m['lowerarm'+k]){const A=J['lowerarm'+k],C=J['hand'+k],d=sub(C,A),t=dot(sub(p,A),d)/dot(d,d),w=m['lowerarm'+k],a=clamp(t/.46),b=clamp((t-.46)/.48);m['lowerarm'+k]=w*(1-a);m['lowerarm_twist1'+k]=w*(a-b);m['lowerarm_twist2'+k]=w*b}
   const s=Object.entries(m).filter(x=>x[1]>.004).sort((a,b)=>b[1]-a[1]).slice(0,4),t=s.reduce((q,x)=>q+x[1],0);let r=255;s.forEach(([b,w],j)=>{const v=j===s.length-1?r:Math.min(r,Math.round(w/t*255));r-=v;bi[i*4+j]=BN.indexOf(b);bw[i*4+j]=v})}
 const T=[];for(const q of Q){T.push(q[0],q[1],q[2]);if(q.length>3)T.push(q[0],q[2],q[3])}
-const o=L.tidy(P,T,{bi,bw},{bi:4,bw:4});L.save(L.OUT+'body',{P:o.P,T:o.T,bi:o.bi,bw:o.bw});console.log('points',o.P.length/3,'triangles',o.T.length/3,'top',Math.max(...Array.from({length:o.P.length/3},(_,i)=>o.P[i*3+2])).toFixed(3),'soles',Math.min(...Array.from({length:o.P.length/3},(_,i)=>o.P[i*3+2])).toFixed(3));
-const H=i=>{const b=o.bi[i*4]*.618;return[.35+.5*(b%1),.35+.5*((b*1.7)%1),.35+.5*((b*2.3)%1)]};L.draw(L.OUT+'body.png',[{P:o.P,T:o.T,col:H}],[[0,5,[0,0,.88],.95],[60,5,[0,0,.88],.95],[180,5,[0,0,.88],.95],[50,20,[.52,-.23,1.02],.17]],700,520);
+const o=L.tidy(P,T,{bi,bw},{bi:4,bw:4});L.save(L.OUT+'body_'+BUILD,{P:o.P,T:o.T,bi:o.bi,bw:o.bw});console.log('points',o.P.length/3,'triangles',o.T.length/3,'top',Math.max(...Array.from({length:o.P.length/3},(_,i)=>o.P[i*3+2])).toFixed(3),'soles',Math.min(...Array.from({length:o.P.length/3},(_,i)=>o.P[i*3+2])).toFixed(3));
+const H=i=>{const b=o.bi[i*4]*.618;return[.35+.5*(b%1),.35+.5*((b*1.7)%1),.35+.5*((b*2.3)%1)]};L.draw(L.OUT+`body_${BUILD}.png`,[{P:o.P,T:o.T,col:H}],[[0,5,[0,0,.88],.95],[60,5,[0,0,.88],.95],[180,5,[0,0,.88],.95],[50,20,[.52,-.23,1.02],.17]],700,520);
