@@ -189,13 +189,13 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 **Seen on the graphics card** in this folder: Schiers chosen on the start screen (he rides after 13 s), and turning right at the fork with Nico, 150 m on. **Simulated:** empty road 664.5 s, with traffic 665.4 s, four rides against Nico 662 to 665 s, no falls; races of 3 and 4 all arrive.
 
-**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10. In the low sun a thin bright line shows along some of their corners (seen at s 8170 and 8697).
+**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10.
 
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own (below): branches `rider` (figure, clothes, cloth) and `moves` (movements).
-3. Small things: the bright line along house corners in the low sun; gardens along the road to Schiers.
+2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements) and `builds` (how the builds ride, and the choice in the wardrobe).
+3. Small things: gardens along the road to Schiers.
 4. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
 ### Planned: a rider of our own, with better shirts
