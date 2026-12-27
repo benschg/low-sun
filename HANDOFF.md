@@ -199,6 +199,15 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 - Afterwards list its files, compare the checksums, and write the new list into `live/files.json` (path: [size, sha256]), so that `changed.mjs` stays right.
 - No scratch files in `site/`: the tests write `_*.html` there while they run.
 
+### Vercel, by way of GitHub
+
+Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
+
+- `vercel.sh` runs before that and stops where one of the seven files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
+- It is open to everybody who has the address, unlike the artifact.
+
 ## 11. What the owner has asked for so far
 
 In his order, so that nothing is undone by accident. All online except the points of section 1.
