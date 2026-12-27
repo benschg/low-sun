@@ -26,7 +26,7 @@ const camMat=({c,R,U,F},fx,fy,jx=0,jy=0)=>{const d=v=>-dot(v,c),r=[...R,d(R)],u=
 const ortho=(c,L,half,back,front,hv=half)=>{const Z=mul(L,-1),X=nrm(cross(Z,Math.abs(Z[2])>.95?[1,0,0]:[0,0,1])),Y=cross(X,Z),d=v=>-dot(v,c);return m4([...mul(X,1/half),d(X)/half],[...mul(Y,1/hv),d(Y)/hv],[...mul(Z,1/(back+front)),(d(Z)+back)/(back+front)],[0,0,0,1])};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 // everything the page needs, with a percentage on screen. a file that stops arriving is asked for again, and only the third failure is an error
-const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112255486};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
+const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":112255915};let stage='',come=0;const progress=n=>{come+=n;const all=TOTAL[RUN.name];if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
 // what belongs to one place lies in a folder of its own
 const dirOf=(n,run=RUN)=>run.own?.test(n)?run.dir:'assets/';
 const bytes=async n=>{for(let t=1;;t++){const ac=new AbortController();let clock,got=0;const wait=()=>{clearTimeout(clock);clock=setTimeout(()=>ac.abort(),2e4)};
