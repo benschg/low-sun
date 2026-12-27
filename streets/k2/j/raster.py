@@ -1,4 +1,4 @@
-# one picture of what is paved beside the course, from which the ground, the drawn asphalt and the room to ride all come. python3 raster.py on=45-59 [show=45,51]
+# one picture of what is paved beside the course, from which the ground, the drawn asphalt and the room to ride all come. python3 raster.py on=45-59 [show=45,51] [exact=45,51]
 # reads contacts.json, the land register map (cad.png), what paved.py finds in the photograph, houses.json and out/course.json (dump.mjs). writes k2/sides.bin: for a grid of 1 m in the Swiss grid
 # (128 more where the paving ends only because it is FAR metres away and the old nets go on)
 # how far each point lies from the edge of everything paved, the road itself included (+ inside), how far from the edge of what lies beside the road, both in 1/16 m, and which junction it belongs to. node dump.mjs, python3 paved.py s=30 and this, in that order
@@ -12,6 +12,8 @@ def span(t):
     return o
 C=json.load(open(O+'course.json'));P=np.array(C['p']);J=[c for c in json.load(open(B+'streets/k2/j/contacts.json'))['list'] if c['n'] in span(A.get('on','1-106'))]
 cad=cv2.imread(R+'cad.png').astype(np.int16);sp=cad.max(2)-cad.min(2);m=cad.mean(2);GREY=((sp<14)&(m>205)&(m<236)).astype(np.uint8);PHOTO=np.load(O+'paved.npy').astype(np.uint8)
+# the black lines of the map and its lettering have blurred rims of the same grey. exact: only grey that is wider than those counts there, as far as the middle of the black line round it, which is the border of the street. everywhere else the rims are taken for street as well, and it comes out up to a metre too wide on either side
+CORE=cv2.dilate(cv2.erode(GREY,np.ones((2,2),np.uint8),anchor=(0,0)),np.ones((2,2),np.uint8),anchor=(1,1));EXACT=span(A['exact']) if 'exact' in A else set()
 K=4              # cells a metre while the shapes are worked out
 FAR=46           # so far along the paving a side street goes on, metres from the edge of the road. beyond it the old nets take over
 disc=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*round(r*K)+1,)*2)
@@ -49,11 +51,11 @@ for G in groups:
         if x0-20<x<x1+20 and y0-20<y<y1+20:
             c,s=math.cos(t),-math.sin(t);fill(house,[(x+c*i*a/2-s*j*l/2,y+s*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
     # grey on the map. its black border lines are half a metre wide, and names stand in it
-    grey=(look(GREY*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8);dark=(look((m<150).astype(np.uint8)*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8)
+    exact=any(c['n'] in EXACT or c.get('exact') for c in G);grey=(look((CORE if exact else GREY)*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8);dark=(look((m<150).astype(np.uint8)*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8)
     # a street is grey with its border lines, and with the letters that have grey on both sides
-    grey=cv2.morphologyEx(grey|(dark&cv2.morphologyEx(grey,cv2.MORPH_CLOSE,disc(1.3))),cv2.MORPH_CLOSE,disc(.8));grey=cv2.dilate(grey,disc(.45));old=np.zeros((h,w),np.uint8)
+    grey=cv2.morphologyEx(grey|(dark&cv2.morphologyEx(grey,cv2.MORPH_CLOSE,disc(1.3))),cv2.MORPH_CLOSE,disc(.8));grey=cv2.dilate(grey,disc(.75 if exact else .45));old=np.zeros((h,w),np.uint8)
     for q in NET[(NET[:,:,0].max(1)>x0)&(NET[:,:,0].min(1)<x1)&(NET[:,:,1].max(1)>y0)&(NET[:,:,1].min(1)<y1)]:fill(old,q)
-    grey|=cv2.dilate(old,disc(.3))
+    if not exact:grey|=cv2.dilate(old,disc(.3))
     # where the real road is only a little wider than the course, that is no side street
     street=cv2.morphologyEx(grey&(1-cv2.dilate(given,disc(.3))),cv2.MORPH_OPEN,disc(1))
     photo=(look(PHOTO*255,1,cv2.INTER_LINEAR)>127).astype(np.uint8)

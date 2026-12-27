@@ -1,10 +1,11 @@
 # writes contacts.json: every place where something paved touches the course, as read off the land register map and the photograph by eye.
 # u: metres to the right of the middle of the course (left is negative), s: metre of the course. E, N: Swiss grid, 2770000 and 1190000 taken off
 # no: [s0,s1,u0,u1] rectangles that stay as they are although the map shows them paved, since something stands there in the game (the wall of the railway bridge)
+# exact: the street exactly as wide as on the map, see raster.py
 import json
 L=[]
-def c(name,side,s0,s1,kind,surf,w,angle,poly=None,cad=0,photo=None,line=None,sure=1,note='',no=None):
-    L.append(dict(n=len(L)+1,name=name,side=side,s=[s0,s1],kind=kind,surf=surf,w=w,angle=angle,cad=cad,**({'poly':poly} if poly else {}),**({'photo':photo} if photo else {}),**({'line':line} if line else {}),**({'not':no} if no else {}),sure=sure,note=note))
+def c(name,side,s0,s1,kind,surf,w,angle,poly=None,cad=0,photo=None,line=None,sure=1,note='',no=None,exact=0):
+    L.append(dict(n=len(L)+1,name=name,side=side,s=[s0,s1],kind=kind,surf=surf,w=w,angle=angle,cad=cad,**({'poly':poly} if poly else {}),**({'photo':photo} if photo else {}),**({'line':line} if line else {}),**({'not':no} if no else {}),**({'exact':1} if exact else {}),sure=sure,note=note))
 c('track to the huts, behind the start','L',6,19,'track','gravel',2.5,100,cad=1)
 c('Tratza, track to houses 1306-1309','R',82,101,'track','gravel',2.6,80,[(1.7,83.5),(3,86),(5,87.5),(8,88),(12,89.5),(16,91),(23,93.2),(23,95.8),(16,93.2),(11,91.8),(7,91.6),(5,92.5),(3.2,95),(1.7,99)],line=[(5914,12023.5),(5909,12021.5),(5900,12017),(5890,12007),(5880,12000),(5870,11990),(5862,11980),(5850,11977),(5835,11981)],note='on the map only a thin line. the yellow signpost of the hikers (town.mjs, s0=101, right side) stands at its lower corner: move it')
 c('forest road','L',838,866,'track','gravel',3,100,[(-1.9,864),(-4,860),(-6,856),(-10,853),(-16,849),(-16,844.5),(-10,846),(-6,846),(-4,842),(-1.9,838)],cad=1)
@@ -13,7 +14,7 @@ c('track into the meadow','R',1312,1332,'track','gravel',2.8,95,[(1.8,1314),(3,1
 c('track','R',1584,1600,'track','gravel',2.8,70,cad=1)
 c('yard of the barn','L',1866,1889,'yard','gravel',17,90,[(-1.9,1868.5),(-4.4,1869.3),(-11.2,1878.3),(-10,1882.5),(-5,1885),(-1.9,1887)],note='pale concrete or gravel')
 c('drive to house 490','R',1946,1956,'yard','gravel',3,100,[(1.8,1954),(4.5,1953),(8,1950),(11,1946.5),(13,1942.5),(13.2,1939),(11,1936.5),(8,1936.2),(6.2,1938),(6.5,1941),(8.5,1943.5),(8.5,1946),(6,1948.5),(1.8,1949.5)])
-c('Gaschneidastrasse, dead-end lane (two arms round a grass island, parcel 497)','R',2006,2050,'lane','gravel',3.5,45,[(1.7,2019),(9,2022),(9,2036),(1.7,2041)],cad=1,note='outer side of the 130 degree left bend (R 12): the lower arm goes straight on. in reality a tree stands on the island, u 2-15, s 2026-2036. poly: here the island is paved as well, for the room in the bend')
+c('Gaschneidastrasse, dead-end lane (two arms round a grass island, parcel 497)','R',2006,2050,'lane','gravel',3.5,45,cad=1,exact=1,note='outer side of the 130 degree left bend (R 12): the lower arm goes straight on. a tree stands on the island (build.mjs, MORE), its shade covers u 2-15, s 2026-2036')
 c('parking strip','R',2160,2224,'yard','asphalt',5.5,0,[(1.8,2161),(2.5,2163),(7.4,2165),(7.6,2205),(6.5,2213),(4,2220),(1.8,2226)])
 c('NUOISERSTRASSE, the way to Buchen and Schiers (fork at Boertji)','R',2204,2242,'street','asphalt',3.4,160,cad=1,note='the second road (schiers/site/run-schiers-course.js) turns off here, see HANDOFF.md, section 5')
 c('drive to house 504','R',2360,2374,'lane','asphalt',2.8,140,[(1.7,2364),(4,2361.5),(9,2355.5),(15,2349),(24,2339.5),(24.5,2343.5),(16,2352.5),(10,2359),(5,2365),(3,2369),(1.7,2372.5)],line=[(5597,10552),(5580,10548.5),(5560,10544.5),(5545,10541),(5535,10540),(5525,10540.5),(5517,10541)],note='may be gravel')

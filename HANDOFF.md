@@ -89,6 +89,7 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - One grid of what is paved beside the road (`k2/sides.bin`) gives the drawn asphalt, the ground under it, the heights and the room to ride (`site/run-kueblis-sides.js`, read by `site/sides.js`). So there is no edge that cannot be seen. He falls where the paving ends, not at the edge of the road.
 - All junctions but 11 are in it. The fork at Börtji needs the second road; `streets/HANDOFF.md`, section 5, says what is missing.
 - The shortcut in Luzein is joined at both ends.
+- Room is what is really paved: at junction 9 (s 2006-2050) the grass island with its tree stays between the two arms of the lane. Many other side streets are still 1 to 3 m wider than on the map; section 0 there says how to change that.
 - Nico, the cars and the other three courses ride as before.
 - Not tried yet: riding there by hand, three or four players on screen there, a phone.
 
@@ -179,5 +180,5 @@ Scripts that are not in this list are older and may no longer run.
 - WGSL wants brackets where `&&` and `||` are mixed.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
-- **The real rider on a real graphics card:** when he leans far, a few stray bright pixels flash at his belt, and the motion blur smears a box of tiles around him. Not repaired. It comes from how he is drawn: it was there before the side streets, the version online has the pixels too, and it stays with `cloth=0`. To see it: `streets/k2/j/shots.py js=streets/k2/j/out.js arg='[["x",5180,2.4,9,0.2,0.7]]'`.
+- **The real rider on a real graphics card:** when he leans far, a few stray bright pixels flash at his belt, and the motion blur smears a box of tiles around him. It was there before the side streets, and the version online has the pixels too. Found on the branch `look`: the cause is the material of his waistband, and it is repaired there (take this line out when that is merged). To see it: `streets/k2/j/shots.py js=streets/k2/j/out.js arg='[["x",5180,2.4,9,0.2,0.7]]'`.
 - More of them in the two other handoffs, in the section "Traps".

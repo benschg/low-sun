@@ -416,26 +416,9 @@
 "w": 3.5,
 "angle": 45,
 "cad": 1,
-"poly": [
-[
-1.7,
-2019
-],
-[
-9,
-2022
-],
-[
-9,
-2036
-],
-[
-1.7,
-2041
-]
-],
+"exact": 1,
 "sure": 1,
-"note": "outer side of the 130 degree left bend (R 12): the lower arm goes straight on. in reality a tree stands on the island, u 2-15, s 2026-2036. poly: here the island is paved as well, for the room in the bend"
+"note": "outer side of the 130 degree left bend (R 12): the lower arm goes straight on. a tree stands on the island (build.mjs, MORE), its shade covers u 2-15, s 2026-2036"
 },
 {
 "n": 10,
