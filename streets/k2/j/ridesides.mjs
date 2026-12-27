@@ -2,7 +2,7 @@
 // out: as far out as the paving and the speed let him, and back to the road, at 8, 13 and 18 m/s. up: as far up the side street as somebody comes who looks where he goes, at 11 m/s, then back. wild: so many rides with keys pressed at random
 import fs from 'fs';const B='/home/claude/',arg=Object.fromEntries(process.argv.slice(2).map(a=>a.split('=')));
 const W=await import(B+'site/world.js'),run=(await import(B+'site/run-kueblis.js')).default;W.use(run);const G=await import(B+'site/game.js'),{over,lift,reach,bound,widthOf}=await import(B+'site/sides.js');G.begin?.(run);const{project}=await import(B+'site/lane.js');
-const on=new Set();for(const q of(arg.on||'1-106').split(',')){const[a,b]=q.split('-').map(Number);for(let i=a;i<=(b||a);i++)on.add(i)}
+const on=new Set();for(const q of(arg.on||'1-107').split(',')){const[a,b]=q.split('-').map(Number);for(let i=a;i<=(b||a);i++)on.add(i)}
 const J=JSON.parse(fs.readFileSync(B+'streets/k2/j/contacts.json')).list.filter(c=>on.has(c.n)),path=new W.Path(),clamp=W.clamp;
 let seed=1;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
 const mk=(s,v)=>{const r=new G.Ride(path);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.reset(s,v);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.mine=true;r.alone=true;r.parts=[];r.mate=null;r.u=0;r.vu=0;return r};
