@@ -9,7 +9,7 @@ const H=JSON.parse(fs.readFileSync(new URL('rider.json',A))),M=H.meta,raw=(()=>{
 const arr=n=>{const h=H[n],T={float32:Float32Array,uint8:Uint8Array,int8:Int8Array,uint32:Uint32Array,int32:Int32Array}[h.type];return new T(raw,h.off,h.len/T.BYTES_PER_ELEMENT)},bnd=arr('bind'),bi=arr('bi'),bw=arr('bw'),N=M.bones,ix=n=>N.indexOf(n);
 const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:ix(n[0]==='w'?n:'hand_'+n[5])}}),
   // with his own movements (own.mjs): those, and the build in MOVES.build
-  {fig,boneQ:bq,boneT:bt}=MOVES.own?(await import(S+'moves.js')).rig(M,spots,MOVES.build[0],M.clip):{fig:new Figure(N,M.joints,spots),boneQ:arr('boneQ'),boneT:arr('boneT')},J=fig.skel.J;
+  {fig,boneQ:bq,boneT:bt}=MOVES.own?(await import(S+'moves.js')).rig({...M,builds:(await import('./limits.mjs')).M.builds},spots,MOVES.build[0],M.clip):{fig:new Figure(N,M.joints,spots),boneQ:arr('boneQ'),boneT:arr('boneT')},J=fig.skel.J;
 const list=cur=>cur.map(c=>{const k=c.clip*M.clip+min(M.clip-1.001,max(0,c.t*60)),i=floor(k);return{i,f:k-i,w:c.w}});
 // the skin that must stay clear of the board: trousers, shirt, bare skin, but neither shoes nor the arms, one point of every few
 const own=N.map(n=>/^(thigh|calf|pelvis|spine)/.test(n)),skin=[];for(const p of M.parts)if(!/deck|wheel|truck|grip|puck/.test(p.name))for(let i=p.off;i<p.off+p.n;i+=5){let w=0;for(let k=0;k<4;k++)if(own[bi[i*4+k]])w+=bw[i*4+k];let t=0;for(let k=0;k<4;k++)t+=bw[i*4+k];if(w>.9*t)skin.push(i)}
