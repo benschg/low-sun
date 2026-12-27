@@ -236,7 +236,7 @@ Checks of a finished world, each a few seconds: `node holes.mjs [schiers]` (hole
 
 **Left, the largest first**
 1. **Ridden by hand:** nobody has. All rides are the autopilot's.
-2. **Houses of the place itself.** Küblis has the church of Luzein, the Rathaus and other houses built after photographs. Here every house stands where it stands, with its size, roof, storeys and age, but its front is one of the general kinds.
+2. **More houses of the place itself.** 22 entries in `looks.json` say what is known of single houses (section 10); all other fronts follow from rules. A photograph of a house along the road is worth one line there.
 3. **From Buchen down the road lies in evening shade**, as the terrain has it for the sun of this game (6.8 degrees). True, but darker than Küblis. A brighter evening would need another sun for this road.
 4. Guessed and easy to correct with photographs: width of the brooks, crash barriers (by a rule: steep below and nothing at the edge), which woods are leafy.
 5. Small things seen in the pictures: slivers of water near s 8583; straight edges of the gravel in the beds of the streams; grey patches of rock at 7598 and 9600; a mark on the left lane at 7268 to 7273 that cannot be read in the picture and is left out; the south arm of the last junction is 0.7 to 1 m wider than its white lines.
@@ -257,4 +257,56 @@ Checks of a finished world, each a few seconds: `node holes.mjs [schiers]` (hole
 
 *Surveyed:* the line, heights and widths of the road; bridges; outlines of houses, woods, water and railway; height of the vegetation and so of every tree; year, kind and storeys of the houses in the register; colours of the roofs and fields; white lines and concrete.
 *Read off the aerial picture by eye or by colour:* side streets, yards and tracks; which woods are leafy.
-*Guessed:* the look of house walls, windows and balconies; how wide the brooks are; barriers and walls where the picture does not show them; the words on the direction signs beyond the names; the height of the Landquart bridges' railings.
+*Guessed:* the look of house walls, windows and balconies, but for the few in section 10; how wide the brooks are; barriers and walls where the picture does not show them; the words on the direction signs beyond the names; the height of the Landquart bridges' railings.
+
+## 10. Houses
+
+Every building within 700 m of the roads to Schiers and Rüti stands in its true shape, with a front that a house of its kind, age and size has in this valley. Küblis is not touched: its world does not load `k2/fronts.mjs`, and a world without a `forms.json` keeps the houses of `town.mjs`.
+
+**How it is made**
+
+| File | What |
+|---|---|
+| `real/forms/forms.py` | `python3 forms.py <houses.json> <forms.json> [within=700] [cache=folder]`: fetches swissBUILDINGS3D 2.0, the register and SWISSIMAGE for any road in Switzerland and writes walls, roofs with their overhang, and the colour of every roof slope. The downloads stay in `raw-forms/`, not in git |
+| `real/schiers/forms.json` | the result, 1712 bodies. It holds the houses of Rüti as well, since both roads are one world |
+| `real/schiers/looks.json` | what is known of single houses. `at`: the middle of the body, `c` in `forms.json`; `src`: where it is known from; then any of `kind year type wood plaster up gable base shut frame door balcony frieze verse shield split garage gate gcol flowers plinth pile solar chimney roof cover` |
+| `k2/fronts.mjs` | builds the houses. `town.mjs` calls `all()` in one line and leaves out of its own houses those that stand then |
+| `site/fronts.js` | what they are made of, drawn by the shader (kind 12 in `fsTun`): no picture is loaded. `join.mjs` copies it |
+| `k2/seen.mjs` | ranks the buildings by how large they stand in the rider's picture, and for how long |
+
+**Another road** gets them with its own `forms.json` (and, if anything is known, a `looks.json`) in `real/<road>/`. Nothing in the code names a place. The rules (`type`, `WOOD`, `PLASTER`, `SHUT` in `fronts.mjs`) are those of the Prättigau.
+
+**True:** place, outline, height, roof and overhang of every body (swissBUILDINGS3D); kind, year and storeys where the register has them; colour of the roofs (SWISSIMAGE). A house that stood on the asphalt gives way to the road with all that touches it: 30 groups did, five of them by more than 1.5 m (the most, 3.7 m, at s 6759).
+
+**Known of single houses**, and from where. Photographs were looked at only; none is in the repository and none is used as a texture.
+- Wikimedia Commons, "Milestone Lundenstrasse km 1.5" (01) and (02): Lundnerstrasse 62, 65, 70 (garage and store), 72, the timber hall and the garage of number 64. "km 1" (02) and (03): Lundnerstrasse 25 with its stable, a yellow house, the shed at the bus stop. Which house the yellow one is follows only from the direction of the picture.
+- Register: the schools of Lunden and Buchen, Buchnerstrasse 24, Lundnerstrasse 86 (1769) and 100 (2015), the stable Josäbodenstrasse 2.1. It gives year, use and flats, not colours: those are guessed.
+- SWISSIMAGE: new roofs on two stables, panels on three roofs.
+
+**Guessed by rule:** all other walls, windows, doors, shutters, balconies, colours, garages, chimneys and wood piles. The rules come from photographs of other houses in the valley (Jenaz, Fanas, Buchen) and from the register: knitted timber on a white base before 1946, plaster with a boarded gable or timber above it after that, boards and render from 2002. Timber is dark and red towards south and west and grey towards north. No two houses within 48 m have the same timber, plaster or shutters, as long as the list has another one. The same place gives the same house in every build.
+
+Sources: © swisstopo (swissBUILDINGS3D 2.0, SWISSIMAGE); Federal Register of Buildings and Dwellings, Federal Statistical Office.
+
+**What has to be built.** The light is stored for every point of the houses, so all three lights of this world are void with the houses. `node schiers/k2/full.mjs` builds the shape and all three lights, with `run-schiers-sides.js` and `run-schiers-walls.js`. Küblis need not be built. What is committed here is code and data only: the world in `site/assets-schiers/` still has the old houses.
+
+**Checked** on quick builds (thin plants, evening light only)
+
+Seen on the real graphics card (Mac, Metal, with the real rider), in single pictures:
+- the 62 buildings that stand largest in the rider's picture, from the road (`seen.mjs`), before the last small changes; about ten places again after them;
+- no errors of the card, and the shaders of all three roads compile (`wgsl.py`).
+
+Measured on it, 1600 x 900, five places in the villages, against the same world with the old houses, other jobs running beside it:
+- one rider, seven runs: +1.6, +1.1, +4.6, +1.7, +1.5, +2.1, +1.1 % (about 19.7 ms before). In the run with +4.6 % the old houses were slower than usual too. Single places lie between -1 and +4 % in the other runs, and up to +12 % in that one;
+- four riders, two runs on this state: +1.6 and +0.9 % (about 39.2 ms before).
+
+Worked out without a picture:
+- whoever loads the road loads 2.9 MB more: shape 18.83 MB for 17.08, evening light 17.12 for 15.99. The full build has thick plants and other sizes, the difference should stay about the same;
+- largest net 709 342 triangles, all houses and streets together 467 000 (limit of a net: 1 048 576);
+- no house within 15 cm of the asphalt, none on paving; what is drawn as paving and what can be ridden agree as before (`samesides.mjs`, both roads);
+- holes 21 places and 5.3 m2 as before, in the paving of side streets 33 places (35 before), slits 59 as before;
+- falls against houses (`k2/fallhouse.py`): of 31 none gets deeper than 6 cm into a house and none ends in one;
+- Küblis, built twice in quick quality, with the builder of `join` and with this one: world, light and the tables of ground, sides and walls are the same to the last byte. Its pictures with the old and the new look file, at four places on the card, do not differ more than two of the same do.
+
+**Not checked:** the full build, the houses by morning and noon light, a ride by hand, a phone.
+
+**Changed on the way:** the strip of grass at the edge of the concrete is as dark as the meadow beside it where it lies in shade, after the first fork and on the lane to Rüti (`VERv` in `run-kueblis-look.js`, from the stored share of sun; seen on the card by evening light only). A board looks for grass to stand on (`town.mjs`; "Schiers" is at s 10400 now).
