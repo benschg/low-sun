@@ -6,7 +6,7 @@ import {COMMON,SKIN,NORM,RIDER,WORLD,POST,FX} from './shaders.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
-import {Figure,rotv,xf,qm,arc,about} from './motion.js';
+import {Figure,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';
 import {NOISE} from './noise.js';
 import {See,Sheet,Heap} from './see.js';
 import {Loose,cone,dead,shape,FLOATS} from './loose.js';
@@ -260,7 +260,7 @@ async function boot(){
   // ---------- one frame
   const HEM=Math.min(...Array.from({length:M.parts[0].n},(_,i)=>bnd[(M.parts[0].off+i)*3+2])),EXPO=+(Q.get('exp')||1)*1.15/(WJ.sunE[1]*sun[2]+WJ.Es[1]);
   // BUILD: the other rider is drawn 6 in 100 broader and 3 taller than the first, a third one a little smaller, a fourth one broader. he grows from where his board stands. in a fall his frame stays behind at the place where it began, so there he grows from the ground he lies on: grown from that place he would be drawn 6 cm farther on for every metre he slides, soon outside his own shade map, and a body without shade of its own glows as if the sun went right through it
-  const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]],stout=(v,[b,h])=>{const m=v.r.m.map((x,i)=>i<8?x*b:i<12?x*h:x),P=v.fall?.P,o=v.r.m;if(P){const z=v.fall.sim?.N?.hl?.g?.z,g=[P[0]-o[12],P[1]-o[13],Math.max(z??-1e9,P[2]-.9)-o[14]];for(let i=0;i<3;i++)m[12+i]+=g[i]-[0,4,8].reduce((t,j)=>t+m[j+i]*(o[j]*g[0]+o[j+1]*g[1]+o[j+2]*g[2]),0)}return m};
+  const stout=(v,[b,h])=>{const m=v.r.m.map((x,i)=>i<8?x*b:i<12?x*h:x),P=v.fall?.P,o=v.r.m;if(P){const z=v.fall.sim?.N?.hl?.g?.z,g=[P[0]-o[12],P[1]-o[13],Math.max(z??-1e9,P[2]-.9)-o[14]];for(let i=0;i<3;i++)m[12+i]+=g[i]-[0,4,8].reduce((t,j)=>t+m[j+i]*(o[j]*g[0]+o[j+1]*g[1]+o[j+2]*g[2]),0)}return m};
   const ZERO=new Float32Array(16),fO=new Float32Array(FL),views4=new Float32Array(64),stood=skin.map(()=>({was:null,now:null,last:null}));   // views4: the light's view of each rider, when there are many. stood: where each of the others stands, and stood in the picture before, if he was drawn in it
   let fr=0,flip=0;const WH=80,WV=34,NH=19,NVv=7,AO=Q.get('ao')!=='0',NS=Q.get('ns')!=='0',CUT=STEP&&Q.get('cut')?.split(',').map(Number),ALL=+(Q.get('all')||0);
   // keeps a shadow map's grid still while its centre moves, so edges don't crawl when it is redrawn
