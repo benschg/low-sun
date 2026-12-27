@@ -24,14 +24,129 @@ To change a junction, edit `contacts_make.py`, then in `k2/j`:
 
 ```
 python3 contacts_make.py && node dump.mjs
-python3 raster.py on=1-10,12-106 show=9        # wants opencv-python and scipy; show draws out/raster_9.jpg over map and photograph
+python3 raster.py on=1-10,12-107 show=9        # wants opencv-python and scipy; show draws out/raster_9.jpg over map and photograph
 cd ../../../k2 && node build.mjs               # or quick; then TOTAL in main.js, see changed.mjs
-cd ../streets/k2/j && node samesides.mjs && node ridesides.mjs on=1-10,12-106 && node inway.mjs
+cd ../streets/k2/j && node samesides.mjs && node ridesides.mjs on=1-10,12-107 && node inway.mjs
 ```
 
-**Left:** junction 11 (section 5). The world has to be published. Small things: the street that runs beside the road at s 4246-4270 R is drawn but not joined, as in reality; the roof of the house at s 3354 R reaches 0.3 m over its forecourt, 1.8 m up.
+**Left:** junction 11 (section 5). The world has to be published. Small things: the street that runs beside the road at s 4246-4270 R is drawn but not joined, as in reality.
 
-**Too wide:** many streets taken from the map come out 1 to 3 m wider than they are there, since `raster.py` takes the blurred rims of the map's black lines for street too. Measured 9 to 26 m from the road, map width -> built: 16: 3.5 -> 7.8, 21: 3 -> 4.9, 38: 4 -> 6, 40: 4.5 -> 6.7, 41: 4 -> 6.5, 51: 7 -> 11.7, 53: 3 -> 5.4, 55: 4.5 -> 7.8, 75: 4 -> 7, 88: 3.5 -> 5.1, 91: 3 -> 5, 101: 5 -> 9.5. `exact=1` at a junction in `contacts_make.py` takes the middle of the black line, which is the border; only 9 has it. `raster.py exact=1-106 show=16` tries it without the list, but writes `k2/sides.bin`. It suits most of them (16: 3.2, 21: 3.5, 38: 3.9, 40: 3.9, 88: 4, 91: 4); 49, 77, 81 and 95 shrink to nothing or nearly so, 41 and 55 come out too narrow. So it wants a look at each.
+**True width.** The side streets are as wide as on the map. `raster.py` takes the middle of the black line round a street for its border (the map is drawn that way); before, it took the blurred rim outside the line too, and many streets came out 1 to 5 m too wide. Where a name or the lines themselves cover the grey, the street is traced by hand (`line` in `contacts_make.py`), and what is paved in its mouth or before a house beyond the lines of the map comes from the photograph (`area`). `no` cuts off what the reading takes by mistake.
+
+The boxes that keep the paving off the houses were mirrored in `raster.py` until then (the sign of one sine); they cut into seven streets (36, 48, 51, 72, 77, 99, 100) and are right now. With them went the roof at s 3354, which seemed to hang over a forecourt.
+
+`widths.py` measures the table below. Width in metres: the median of cross-sections 9 to 30 m from the road (4 m on where it is shorter). Room: how many metres along the road he can ride at 3, 6 and 9 m from its edge. "-": a yard or turnout without a width, or nothing there. p: no border on the map, measured in the photograph. a: only where no lettering disturbs. Two numbers: two streets. Before: commit 8a76b6a.
+
+| No. | s, side | map | before | now | room before 3 / 6 / 9 m | room now 3 / 6 / 9 m |
+|---|---|---|---|---|---|---|
+| 1 | 6-19 L | 3.0 | 4.5 | 3.2 | 6 / 5 / 6 | 4 / 3 / 3 |
+| 2 | 82-101 R | 2.7 p | 3.9 | 2.7 | 7 / 5 / 4 | 7 / 5 / 4 |
+| 3 | 838-866 L | 3.0 | 4.6 | 3.2 | 18 / 11 / 9 | 10 / 6 / 5 |
+| 4 | 836-862 R | - | - | - | 10 / 0 / 0 | 10 / 0 / 0 |
+| 5 | 1312-1332 R | 3.1 | 3.4 | 3.3 | 6 / 3 / 3 | 6 / 4 / 3 |
+| 6 | 1584-1600 R | 3.0 | 3.4 | 3.2 | 4 / 4 / 4 | 4 / 4 / 3 |
+| 7 | 1878-1889 L | 4.3 | 13.6 | 4.2 | 16 / 11 / 2 | 6 / 5 / 2 |
+| 8 | 1946-1956 R | 2.3 | 3.0 | 3.2 | 4 / 9 / 10 | 4 / 8 / 12 |
+| 9 | 2006-2050 R | 4.5 | 4.5 | 4.6 | 12 / 10 / 10 | 12 / 10 / 10 |
+| 10 | 2160-2224 R | - | - | - | 54 / 0 / 0 | 54 / 0 / 0 |
+| 12 | 2360-2374 R | 2.8 | 3.4 | 2.7 | 6 / 5 / 5 | 5 / 4 / 4 |
+| 13 | 2545-2568 L | - | - | - | 20 / 0 / 0 | 20 / 0 / 0 |
+| 14 | 2543-2558 R | - | - | - | 11 / 0 / 0 | 11 / 0 / 0 |
+| 15 | 2564-2609 L | - | - | - | 17 / 16 / 10 | 29 / 27 / 18 |
+| 16 | 2578-2598 R | 2.9 | 5.6 | 3.1 | 15 / 15 / 12 | 10 / 6 / 5 |
+| 17 | 2586-2606 R | - | - | - | 19 / 0 / 0 | 17 / 0 / 0 |
+| 18 | 2750-2766 L | 2.5 | 4.3 | 2.7 | 4 / 5 / 4 | 4 / 3 / 3 |
+| 19 | 2874-2891 L | 4.2 a | 5.2 | 4.4 | 7 / 5 / 5 | 17 / 7 / 7 |
+| 20 | 2909-2921 R | 3.0 p | 3.0 | 3.0 | 5 / 4 / 4 | 5 / 4 / 4 |
+| 21 | 2918-2927 L | 2.8 | 4.0 | 3.0 | 6 / 5 / 5 | 5 / 4 / 4 |
+| 22 | 2974-2993 R | - | - | - | 14 / 9 / 4 | 14 / 9 / 4 |
+| 23 | 3078-3124 L | - | - | - | 41 / 17 / 15 | 41 / 16 / 15 |
+| 24 | 3096-3118 R | 3.4 | 3.0 | 3.8 | 8 / 8 / 5 | 6 / 9 / 6 |
+| 25 | 3104-3143 R | - | - | - | 31 / 0 / 0 | 31 / 0 / 0 |
+| 26 | 3194-3222 R | - | - | - | 15 / 8 / 0 | 15 / 8 / 0 |
+| 27 | 3232-3263 L | - | - | - | 24 / 2 / 0 | 24 / 2 / 0 |
+| 28 | 3352-3395 R | - | - | - | 28 / 13 / 0 | 28 / 13 / 0 |
+| 29 | 3430-3457 L | 3.6 | 5.3 | 3.9 | 25 / 29 / 20 | 11 / 23 / 9 |
+| 30 | 3466-3484 L | 4.2 | 3.8 | 4.7 | 16 / 21 / 5 | 16 / 20 / 4 |
+| 31 | 3524-3547 L | 6.5 | 8.5 | 8.0 | 16 / 16 / 18 | 10 / 14 / 17 |
+| 32 | 3564-3586 L | - | - | - | 15 / 0 / 0 | 15 / 0 / 0 |
+| 33 | 3607-3628 L | 7.0 | 5.1 | 7.0 | 15 / 21 / 8 | 13 / 20 / 7 |
+| 34 | 3712-3738 R | 3.2 | 4.1 | 3.3 | 19 / 15 / 11 | 18 / 14 / 9 |
+| 35 | 3811-3826 R | 3.3 | 6.5 | 3.3 | 16 / 17 / 12 | 9 / 13 / 9 |
+| 36 | 3982-3998 L | 4.9 | 5.8 | 4.8 | 12 / 24 / 9 | 5 / 24 / 4 |
+| 37 | 4055-4084 L | 6.9 | 8.4 | 7.2 | 27 / 27 / 25 | 24 / 24 / 17 |
+| 38 | 4169-4185 R | 4.0 | 5.8 | 4.2 | 10 / 7 / 6 | 10 / 9 / 4 |
+| 39 | 4293-4316 R | - | - | - | 15 / 14 / 14 | 15 / 14 / 14 |
+| 40 | 4338-4358 L | 4.2 | 6.8 | 4.4 | 11 / 9 / 6 | 11 / 6 / 4 |
+| 41 | 4503-4529 L | 2.0 / 3.9 | 4.0 / 8.0 | 2.2 / 4.2 | 30 / 19 / 15 | 27 / 14 / 9 |
+| 42 | 4520-4543 R | - | - | - | 3 / 0 / 0 | 0 / 0 / 0 |
+| 43 | 4531-4543 L | - | - | - | 6 / 1 / 0 | 6 / 1 / 0 |
+| 44 | 4557-4573 L | - | - | - | 12 / 0 / 0 | 12 / 0 / 0 |
+| 45 | 4588-4647 R | - | - | - | 23 / 20 / 15 | 24 / 21 / 15 |
+| 46 | 4598-4647 L | - | - | - | 18 / 0 / 0 | 18 / 0 / 0 |
+| 47 | 4652-4666 R | 2.9 | 2.6 | 3.2 | 5 / 5 / 4 | 5 / 5 / 4 |
+| 48 | 4664-4680 R | 2.8 | 4.0 | 3.0 | 6 / 4 / 7 | 5 / 5 / 4 |
+| 49 | 4666-4705 L | 3.6 a | 6.8 | 3.6 | 30 / 23 / 13 | 27 / 14 / 5 |
+| 50 | 4711-4737 R | 4.0 | 4.0 | 4.2 | 35 / 34 / 16 | 28 / 30 / 24 |
+| 51 | 4741-4792 L | 5.3 | 8.4 | 5.5 | 42 / 44 / 28 | 43 / 43 / 27 |
+| 52 | 4844-4862 L | 2.7 | 4.1 | 3.4 | 20 / 8 / 0 | 15 / 9 / 0 |
+| 53 | 4864-4876 L | 2.6 | 3.6 | 2.5 | 10 / 6 / 0 | 6 / 5 / 0 |
+| 54 | 4846-4866 R | - | - | - | 11 / 10 / 0 | 11 / 10 / 0 |
+| 55 | 4877-4909 R | 2.7 | 6.0 | 3.2 | 26 / 22 / 0 | 19 / 18 / 0 |
+| 56 | 4979-5010 L | - | - | - | 17 / 0 / 0 | 17 / 0 / 0 |
+| 57 | 5050-5119 R | 2.9 | 4.7 | 3.1 | 61 / 52 / 0 | 61 / 49 / 0 |
+| 58 | 5138-5252 R | 4.6 | 7.0 | 5.0 | 98 / 63 / 0 | 98 / 62 / 0 |
+| 59 | 5166-5206 L | 3.4 | 4.5 | 4.0 | 30 / 31 / 0 | 33 / 31 / 0 |
+| 60 | 5238-5274 L | - | - | - | 17 / 4 / 0 | 17 / 4 / 0 |
+| 61 | 5333-5356 R | 2.6 | 3.6 | 2.8 | 19 / 20 / 10 | 14 / 17 / 5 |
+| 62 | 5356-5378 L | 5.1 | 7.0 | 5.2 | 11 / 9 / 13 | 9 / 8 / 10 |
+| 63 | 5592-5621 R | - | - | - | 12 / 0 / 0 | 12 / 0 / 0 |
+| 64 | 5630-5670 L | - | - | - | 26 / 0 / 0 | 26 / 0 / 0 |
+| 65 | 6030-6071 R | - | - | - | 31 / 25 / 17 | 31 / 25 / 17 |
+| 66 | 6112-6124 R | 3.1 | 5.7 | 3.4 | 13 / 17 / 12 | 6 / 11 / 8 |
+| 67 | 6262-6316 R | 6.2 | 6.7 | 6.3 | 51 / 8 / 0 | 50 / 8 / 0 |
+| 68 | 6272-6314 L | - | - | - | 26 / 13 / 0 | 9 / 13 / 0 |
+| 69 | 6459-6478 L | - | - | - | 10 / 8 / 19 | 10 / 8 / 19 |
+| 70 | 6541-6561 L | 3.5 | 3.5 | 4.1 | 12 / 10 / 9 | 12 / 9 / 10 |
+| 71 | 6663-6694 R | 3.0 | 3.0 | 3.1 | 9 / 5 / 6 | 8 / 5 / 5 |
+| 72 | 6709-6726 L | 2.5 | 4.1 | 2.7 | 9 / 10 / 9 | 8 / 10 / 8 |
+| 73 | 6796-6812 R | 2.9 | 4.5 | 3.1 | 8 / 6 / 7 | 5 / 4 / 4 |
+| 74 | 6843-6859 L | - | - | - | 9 / 14 / 0 | 9 / 20 / 0 |
+| 75 | 6968-6990 L | 4.8 | 6.8 | 4.8 | 9 / 8 / 7 | 8 / 6 / 5 |
+| 76 | 7104-7121 R | - | - | - | 10 / 12 / 0 | 24 / 35 / 14 |
+| 77 | 7152-7182 L | 3.1 | 3.0 | 2.8 | 23 / 11 / 7 | 22 / 10 / 4 |
+| 78 | 7160-7190 R | - | - | - | 9 / 0 / 0 | 9 / 0 / 0 |
+| 79 | 7298-7380 R | - | - | - | 51 / 49 / 49 | 51 / 50 / 50 |
+| 80 | 7319-7332 L | 2.8 | 5.9 | 3.0 | 7 / 6 / 6 | 5 / 4 / 3 |
+| 81 | 7364-7383 R | 3.4 | 4.1 | 3.6 | 7 / 6 / 1 | 6 / 5 / 1 |
+| 82 | 7370-7418 L | - | - | - | 6 / 5 / 1 | 6 / 5 / 1 |
+| 84 | 7642-7690 L | 3.1 / 5.5 | - / 7.1 | 3.2 / 5.6 | 45 / 22 / 0 | 34 / 20 / 0 |
+| 85 | 7643-7692 R | - | - | - | 14 / 0 / 0 | 13 / 2 / 0 |
+| 87 | 7782-7822 L | 5.0 | 1.4 | 3.7 | 8 / 7 / 0 | 13 / 7 / 0 |
+| 88 | 7943-7959 L | 2.7 | 5.6 | 2.7 | 10 / 12 / 11 | 7 / 7 / 7 |
+| 89 | 7938-7965 R | - | - | - | 5 / 0 / 0 | 5 / 0 / 0 |
+| 90 | 8064-8090 R | 2.9 | 3.8 | 3.1 | 15 / 11 / 0 | 11 / 10 / 0 |
+| 91 | 8215-8234 L | 3.1 | 5.3 | 3.3 | 20 / 11 / 2 | 17 / 6 / 1 |
+| 92 | 8221-8256 R | 3.0 | 4.4 | 3.3 | 42 / 34 / 0 | 34 / 27 / 0 |
+| 93 | 8427-8438 R | 2.0 | 2.8 | 2.0 | 6 / 6 / 6 | 5 / 4 / 3 |
+| 94 | 8519-8539 L | - | - | - | 6 / 0 / 0 | 12 / 0 / 0 |
+| 95 | 8680-8698 L | 2.7 | 2.5 | 2.7 | 16 / 22 / 0 | 13 / 20 / 2 |
+| 96 | 8772-8787 L | 2.8 p | 3.2 | 2.9 | 8 / 11 / 0 | 6 / 11 / 0 |
+| 97 | 8899-8921 L | - | - | - | 12 / 10 / 0 | 8 / 14 / 0 |
+| 98 | 9012-9037 L | - | - | - | 13 / 0 / 0 | 13 / 0 / 0 |
+| 99 | 9048-9101 R | - | - | - | 32 / 23 / 12 | 49 / 26 / 12 |
+| 100 | 9264-9291 R | 7.0 | 6.1 | 6.9 | 10 / 15 / 12 | 8 / 23 / 20 |
+| 101 | 9296-9320 L | 5.5 | 9.7 | 7.3 | 51 / 15 / 0 | 20 / 13 / 0 |
+| 102 | 9357-9364 L | 2.0 p | 3.1 | 1.9 | 6 / 5 / 0 | 2 / 2 / 0 |
+| 103 | 9366-9400 L | 2.7 | 4.0 | 3.0 | 36 / 25 / 0 | 32 / 15 / 0 |
+| 104 | 9530-9556 R | 9.2 | 10.7 | 9.4 | 21 / 16 / 11 | 15 / 12 / 10 |
+| 105 | 9515-9575 L | - | - | - | 52 / 18 / 6 | 49 / 0 / 0 |
+| 106 | 9598-9620 L | 4.3 | 4.7 | 4.5 | 14 / 8 / 0 | 9 / 6 / 0 |
+| 107 | 5242-5250 L | 2.0 p | - | 1.9 | 0 / 0 / 0 | 6 / 5 / 4 |
+
+Wider than the map by more than half a metre: 8, 52, 55 and 59 (thick or double border lines, the outer one counts), 31 (with its yard), 70 (a drive that widens toward the house), 101 (the strip between the two border lines is paved in the photograph). Narrower: 87, where the house of the game stands farther out than the real one. The mouths of 19, 38, 50, 59, 77 and 101 got the paving that only the photograph shows.
+
+Streets that are in no old net end 46 m from the road, in the meadow, most of them as before: 1, 2, 3, 6, 12, 18, 21, 31, 35, 47, 48, 49, 51 (one arm), 55, 59, 61, 71, 76, 77, 84 (the lane), 88, 90-93, 95-97, 100, 107. Farther out the ground is the coarse net, so they would have to be laid on it like the old nets (`town.mjs`).
 
 ## 1. The task
 
@@ -174,6 +289,7 @@ Columns: angle = way it leads off, 0 ahead, 90 square, 180 back. Width: of the s
 | 104 | 9530-9556 | R | street behind the finish | street, asphalt, 7 | 90 | left R 10, outer side | street drawn | map |
 | 105 | 9515-9575 | L | bus bay behind the finish | turnout, asphalt, 6 | 0 | left R 10, inner side | street drawn | map |
 | 106 | 9598-9620 | L | street behind the finish | street, asphalt, 5 | 90 |  | street drawn | map |
+| 107 | 5242-5250 | L | path down into the meadows, found later | path, gravel, 2 | 45 |  | missing | photo |
 
 Not on the list because they are footpaths or not paved: s 136 L (trodden path), 1110 (bare earth on both sides), 1279 L (path to a hut), 4246-4263 R (path behind a hedge), 4311 R, 6640 L and 7610 L (footpaths), 8565 L and 8692 R (building site in the photograph), 8855 R. The names Tonegasstrasse, Fuchshaldenstrasse and Barguaserstrasse are my reading of blurred lettering. No room in metres is given, because none exists yet.
 
@@ -255,7 +371,8 @@ The build itself, as I was told, not run by me: `node cut.mjs` (writes `run-kueb
 
 Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.json`, `near.f32`, `far12.f32`, `cover.u8`, `roads.u8`, `surf.json`, `houses.json`, `trees.json`, `range_*`. Needed from `/home/claude/schiers/site/`: `run-schiers.js`, `run-schiers-course.js`, `run-schiers-ground.js`, `roads.js`.
 
-| `raster.py` | see section 0 | `contacts.json`, map, photograph, `houses.json`, `surf.json`, `out/course.json`, `out/paved.npy` (`paved.py s=30` makes it) -> `k2/sides.bin` | 15 s |
+| `raster.py` | see section 0 | `contacts.json`, map, photograph, `houses.json`, `out/course.json`, `out/paved.npy` (`paved.py s=30` makes it) -> `k2/sides.bin` | 15 s |
+| `widths.py` | `python3 widths.py [on=16] [was=older sides.bin] [v=1]` | width of each side street on the map and as built, room beside the road | 15 s |
 | `samesides.mjs` | `node samesides.mjs [from] [to]` | drawn asphalt against room and height, every half metre of the course | 20 s |
 | `ridesides.mjs` | `node ridesides.mjs on=45-59 wild=20` | rides out onto each side street and back at 8, 13 and 18 m/s, up it at 11 m/s, and with random keys | 15 s |
 | `inway.mjs` | `node inway.mjs` | what stands on the paving | 20 s |
@@ -267,10 +384,10 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 
 **After the work:**
 
-- `samesides.mjs`, whole course: 114,928 places on asphalt in both. Nowhere can he ride with nothing drawn, and nowhere but at junction 11 is something drawn and joined that he cannot ride on. Heights agree within 4.5 cm, except at the top of the shortcut (up to 10 cm at s 7448-7453, 7 cm at s 7463-7467).
-- `ridesides.mjs`, 105 junctions, 420 rides: 41 falls, each beyond a drawn edge, most of them at 13 and 18 m/s off the far end of a bend with a radius of 10 m. At junction 9 the grass island takes room away again: up to 10 m/s he can still ride out onto the lane and is led back, faster only the mouth of the lower arm is left, about 5 m; at 18 m/s he falls on the island. Hardest knock 5.0 m/s, over the tip of the grass between road and lane at the top of the shortcut (s 7454), where the lane lies 0.6 m lower. 600 random rides there: 5.6 m/s at most, and 10.6 before that tip was made blunt. Camera never lower than 0.78 m over the ground.
+- `samesides.mjs`, whole course: 106,564 places on asphalt in both. Nowhere can he ride with nothing drawn, and nowhere but at junction 11 is something drawn and joined that he cannot ride on. Heights agree within 4.5 cm, except at the top of the shortcut (up to 10 cm at s 7448-7453, 7 cm at s 7463-7467).
+- `ridesides.mjs`, 106 junctions, 424 rides: 58 falls (43 on the way out and back, 15 on the way up a side street), each beyond a drawn edge, most of them at 13 and 18 m/s off the far end of a bend with a radius of 10 m. With the streets 1 to 5 m too wide it was 59 of 420 (41 and 18). At junction 9 he can ride out onto the lane up to 10 m/s and is led back, faster only the mouth of the lower arm is left, about 5 m; at 18 m/s he falls on the island. Hardest knock 2.5 m/s, at s 7657. Camera never lower than 0.72 m over the ground.
 - `sim.mjs kueblis`: 507.4 s and no fall on the empty road, one fall at s 5506 with traffic, both as before. Coast, forest and canyon: the same output as before. `race4.mjs kueblis`: everybody finishes, bad 0.
-- Nico knocked out sideways 900 times at the junctions: 81 falls, each beyond a drawn edge, no jump greater than the 0.25 m he always made at the road's edge.
+- Nico knocked out sideways 909 times at the junctions: 91 falls (81 of 900 before), each beyond a drawn edge, no jump greater than the 0.25 m he always made at the road's edge.
 - Seen on a graphics card (Mac, with the real rider): both ends of the shortcut, the junctions 3, 9 (again with its island, from above beside the photograph too), 22, 26, 82, 90 and 105, rides out onto a dozen side streets with the game's own camera, a fall at the end of the square at 51. The real page with keys pressed by a script, out over the square of junction 51 and back, with one player (120 pictures a second) and with two (118).
 - Seen in a quick build only: all junctions from above.
 - **Not seen:** a ride by hand, three or four players beside the road, a phone.
@@ -301,4 +418,3 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 1. Ride it by hand, at Pany first (s 4588-5274), then the shortcut from both ends.
 2. Publish: the changed files of `node changed.mjs`, the four world files among them.
 3. Junction 11 with the second road (section 5).
-4. The streets that are too wide (section 0), one by one with `exact=1`.
