@@ -58,6 +58,7 @@ def data():
         return o
     save('ways.json',ways)
     save('moor.json',lambda:{'fen':features('ch.bafu.bundesinventare-flachmoore',BOX,lambda f:p(f,'name')+[g(f)]),'dry':features('ch.bafu.bundesinventare-trockenwiesen_trockenweiden',BOX,lambda f:p(f,'name')+[g(f)])})
+    save('wires.json',lambda:features('ch.bfe.elektrische-anlagen_ueber_36',BOX,lambda f:[f['geometry']['type'],{k:v for k,v in f['properties'].items() if k in('bezeichnung','spannung','stromnetztyp','anlagetyp','typ','label','nennspannung','voltage')} or sorted(f['properties'])[:12],g(f)]))
     save('use.json',lambda:features('ch.blw.landwirtschaftliche-nutzungsflaechen',BOX,lambda f:p(f,'lnf_code','nutzung_de')+[g(f)]))
 # places whose picture is wanted as fine as there is one, a tenth of a metre: metres of the course
 NEAR=[]
