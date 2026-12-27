@@ -1,5 +1,5 @@
 // the real terrain round the road, and the light on it. heights, woods, houses and streams come from real/ (swisstopo, land register)
-import fs from 'fs';import * as W from '/home/claude/schiers/site/world.js';import {LT} from './lights.mjs';import {run,first,second,third,DIR,REAL,NEAR as N_,MAP,NEW,FORK} from './place.mjs';import {line} from './pair.mjs';const TURN=119,HALF=run.HALF;
+import fs from 'fs';import * as W from '/home/claude/schiers/site/world.js';import {LT,lift} from './lights.mjs';import {run,first,second,third,DIR,REAL,NEAR as N_,MAP,NEW,FORK} from './place.mjs';import {line} from './pair.mjs';const TURN=119,HALF=run.HALF;
 W.use(first);export const PATH0=new W.Path();W.use(second);export const PATH1=new W.Path();W.use(third);const PATH2=new W.Path();W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/schiers/site/lane.js';import {Mouth,MOUTH,MOUTHS} from '/home/claude/schiers/site/mouth.js';import * as SD from './sides.mjs';export {W,run,HALF,SD};const BASE=690;
 export const path=line(W),FIN=W.FINISH,
  // the lane beside the road to Küblis, through Luzein. arm: from the fork on, the other one of the two roads, as far as one sees it from there
@@ -117,5 +117,6 @@ const O=[0,0,0];export const AIR=c=>c;
 export function seen(x,y,z,d,jit){if(roofed(x,y,z,d))return[.045,.043,.036];const t=look(x,y,z,d,8500,jit),s=HIT.t&&HIT.tr>=.03?null:sky(d),o=[0,0,0];const g=d[2]<=0||HIT.t?give(HIT.t?HIT.x:x+d[0]*900,HIT.t?HIT.y:y+d[1]*900,O):[.02,.026,.012];const a=HIT.tr;
   // haze over the far slopes
   const hz=HIT.t?1-Math.exp(-HIT.t*.00016):0;for(let i=0;i<3;i++){let gi=g[i];const k=HIT.t?HIT.tr:HIT.tr;o[i]=HIT.t?(gi*k+[.040,.054,.024][i]*(1-k)):s[i]*k+[.048,.062,.029][i]*(1-k)}if(hz>.02){const q=sky([d[0],d[1],.02]);for(let i=0;i<3;i++)o[i]=mix(o[i],q[i]*.7,hz)}return o}
+export const LIFT=lift?.(path,ES);   // a road whose evening gets brighter on the way (lights.mjs)
 const basis=n=>{const a=Math.abs(n[2])>.9?[1,0,0]:[0,0,1],t=W.nrm(W.cross(a,n)),b=W.cross(n,t);return[t,b]};
-export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return LT?LT.shade(o):o}   // light over pi
+export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return LT?LT.shade(o):LIFT?LIFT.shade(o,x,y):o}   // light over pi

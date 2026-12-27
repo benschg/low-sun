@@ -232,7 +232,7 @@ Checks of a finished world, each a few seconds: `node holes.mjs [schiers]` (hole
 
 **Putting it into the one game folder:** `node schiers/join.mjs <site folder>` copies 29 files there (both worlds, the look, the course) and changes single places in `main.js`, `roads.js` and `run-kueblis.js` word for word; it stops if one of them has changed. Tried on a copy of the branch `join` (27 files copied, all places changed; the change of worlds and a ride through the fork tested in it). It leaves `hidden:true` in `roads.js`: whether the start screen offers this road is for the owner to decide. `site/assets-kueblis/` must come along, since the two worlds were built together. The builder is not copied by it: `schiers/k2/` (with `schiers/real/`) takes the place of the first road's `k2/`, for it builds both and has the newer checks; from the branch `streets` it already has the gap at the end of the old street nets closed.
 
-**The third road (Rüti)** shares this one down to s 7790. Nothing here stands in the way of building it into the same world: the land net, the near aerial picture and the survey layers reach past its fork. `base.mjs` can take the shared stretch from `assets-schiers/` as it now takes it from `assets-kueblis/`.
+**The third road (Rüti)** shares this one down to s 7790 and is built into the same world, kept behind the end of this road: `rueti/HANDOFF.md`, section 4. The builder reads the survey of both, `rueti/real/world/`, which `rueti/real/join.py` puts together; run it again whenever the survey here has changed.
 
 **Left, the largest first**
 1. **Ridden by hand:** nobody has. All rides are the autopilot's.

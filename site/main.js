@@ -7,7 +7,7 @@ import {COMMON,SKIN,NORM,RIDER,WORLD,POST,FX} from './shaders.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
-import {Figure,rotv,xf,qm,arc,about} from './motion.js';
+import {Figure,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';
 import {NOISE} from './noise.js';
 import {See,Sheet,Heap} from './see.js';
 import {Loose,cone,dead,shape,FLOATS} from './loose.js';
@@ -27,7 +27,7 @@ const camMat=({c,R,U,F},fx,fy,jx=0,jy=0)=>{const d=v=>-dot(v,c),r=[...R,d(R)],u=
 const ortho=(c,L,half,back,front,hv=half)=>{const Z=mul(L,-1),X=nrm(cross(Z,Math.abs(Z[2])>.95?[1,0,0]:[0,0,1])),Y=cross(X,Z),d=v=>-dot(v,c);return m4([...mul(X,1/half),d(X)/half],[...mul(Y,1/hv),d(Y)/hv],[...mul(Z,1/(back+front)),(d(Z)+back)/(back+front)],[0,0,0,1])};
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
 // everything the page needs, with a percentage on screen. a file that stops arriving is asked for again, and only the third failure is an error
-const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":96146944,"schiers":100341172,"rueti":100341172,"kueblis/evening":16639737,"schiers/evening":18962001,"rueti/evening":18962001,"kueblis/morning":9211201,"kueblis/low":10285259};let stage='',come=0,LIGHT='';const progress=n=>{come+=n;const all=TOTAL[RUN.name]+(TOTAL[RUN.name+'/'+LIGHT]||0);if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
+const PACKED=true,TOTAL={"coast":83094581,"forest":84239163,"canyon":78295197,"kueblis":96146944,"schiers":100341172,"rueti":100341172,"kueblis/evening":16639737,"schiers/evening":18806096,"rueti/evening":18806096,"kueblis/morning":9216447,"kueblis/low":10285259,"schiers/morning":10658314,"schiers/low":13068958,"rueti/morning":10658314,"rueti/low":13068958};let stage='',come=0,LIGHT='';const progress=n=>{come+=n;const all=TOTAL[RUN.name]+(TOTAL[RUN.name+'/'+LIGHT]||0);if(start.on)start.fill(come/(all||1.8e8));else if(stage)say(all?`${stage}, ${Math.min(99,Math.floor(come/all*100))}%`:stage)},mark=t=>LOAD.push([t,performance.now()/1e3]),phase=t=>{stage=t;progress(0);mark(t)},LOAD=window.LOAD=[];
 // what belongs to one place lies in a folder of its own
 // LIGHT: the light one rides in (lights.js), nothing where the road has only the one in its world. its files lie in a folder of its name
 const litIn=(run=RUN)=>LIGHT&&LIGHTS[run.name]?.[LIGHT],dirOf=(n,run=RUN)=>{if(litIn(run)){if(/^(light|probes)[._]/.test(n))return`${run.dir}${LIGHT}/`;if(/^far_/.test(n))return dirOf('pn'+n.slice(3),run)+LIGHT+'/'}if(run.own?.test(n))return run.dir;const w=ROADS.find(r=>r.name===run.WITH);return w?.own.test(n)?`assets-${w.name}/`:'assets/'};   // WITH: the road whose pictures it shares
@@ -249,7 +249,7 @@ async function boot(){
     // once he lies there they settle on him, nearly as they hang when he stands. not quite, or the belt comes through
     if(v.fall){const LAID=.8,w=sst(0,.3,v.t-(v.fall.t0??v.t)),e=mix(.8,LAID,v.fall.sim?.rest||0),j=NC+129,i=2*NC+66,mixin=(at,n,c)=>{for(let k=0;k<n;k++)dyn[at+k]+=(c[j*n+k]+(c[i*n+k]-c[j*n+k])*e-dyn[at+k])*w};mixin(0,KP,cP);mixin(KP,KL,cL);mixin(O+NB*8,KW,cW)}
     const lane_=v.r.on||path,was_=along(lane_),Qb=fig.pose({...v,...(v.fall&&!v.fall.sim?{fall:null}:{}),...(v.goofy&&v.fall?{r:other_way(v.r)}:{})},lane_);if(v.goofy&&v.fall)turned(Qb);   // the crash begins with the very picture before it, hand on the road and all
-    if(v.fall){const f=v.fall;if(!f.sim){for(const q of spots)q.p=xf(Qb[q.b],q.c);f.sim=new Fall(Qb,v.r.m,M.joints,bone,spots.slice(0,4),lane_,f,{qm,rotv,xf,arc,about,names:M.bones,wall:WJ.wall,land,things:v.loose?.length?WJ.things.concat(v.loose.filter(q=>q.r>.12&&!q.up).map(q=>[q.P[0],q.P[1],q.r*.85,q.P[2]+q.r*.75,q.r])):WJ.things});f.t0=v.t}f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V;f.sim.put(Qb)}back_(was_);
+    if(v.fall){const f=v.fall;if(!f.sim){for(const q of spots)q.p=xf(Qb[q.b],q.c);f.sim=new Fall(Qb,v.r.m,M.joints,bone,spots.slice(0,4),lane_,f,{qm,rotv,xf,arc,about,names:M.bones,wall:WJ.wall,walls:RUN.WALLS,land,things:v.loose?.length?WJ.things.concat(v.loose.filter(q=>q.r>.12&&!q.up).map(q=>[q.P[0],q.P[1],q.r*.85,q.P[2]+q.r*.75,q.r])):WJ.things});f.t0=v.t}f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V;f.sim.put(Qb)}back_(was_);
     for(const q of spots){q.at[nr]=xf(Qb[q.b],q.c);if(!nr)q.p=q.at[0]}
     // the two signs a turn can have mean the same for one bone, but not for skin that hangs between two. in the ride the nearer one is right; in a fall the thighs come to stand so far apart
     // that the trousers between them went the long way round and stood out like a bag. there every bone takes the sign of the one it hangs on
@@ -261,7 +261,7 @@ async function boot(){
   // ---------- one frame
   const HEM=Math.min(...Array.from({length:M.parts[0].n},(_,i)=>bnd[(M.parts[0].off+i)*3+2])),EXPO=+(Q.get('exp')||1)*1.15/(WJ.sunE[1]*sun[2]+WJ.Es[1]);
   // BUILD: the other rider is drawn 6 in 100 broader and 3 taller than the first, a third one a little smaller, a fourth one broader. he grows from where his board stands. in a fall his frame stays behind at the place where it began, so there he grows from the ground he lies on: grown from that place he would be drawn 6 cm farther on for every metre he slides, soon outside his own shade map, and a body without shade of its own glows as if the sun went right through it
-  const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]],stout=(v,[b,h])=>{const m=v.r.m.map((x,i)=>i<8?x*b:i<12?x*h:x),P=v.fall?.P,o=v.r.m;if(P){const z=v.fall.sim?.N?.hl?.g?.z,g=[P[0]-o[12],P[1]-o[13],Math.max(z??-1e9,P[2]-.9)-o[14]];for(let i=0;i<3;i++)m[12+i]+=g[i]-[0,4,8].reduce((t,j)=>t+m[j+i]*(o[j]*g[0]+o[j+1]*g[1]+o[j+2]*g[2]),0)}return m};
+  const stout=(v,[b,h])=>{const m=v.r.m.map((x,i)=>i<8?x*b:i<12?x*h:x),P=v.fall?.P,o=v.r.m;if(P){const z=v.fall.sim?.N?.hl?.g?.z,g=[P[0]-o[12],P[1]-o[13],Math.max(z??-1e9,P[2]-.9)-o[14]];for(let i=0;i<3;i++)m[12+i]+=g[i]-[0,4,8].reduce((t,j)=>t+m[j+i]*(o[j]*g[0]+o[j+1]*g[1]+o[j+2]*g[2]),0)}return m};
   const ZERO=new Float32Array(16),fO=new Float32Array(FL),views4=new Float32Array(64),stood=skin.map(()=>({was:null,now:null,last:null}));   // views4: the light's view of each rider, when there are many. stood: where each of the others stands, and stood in the picture before, if he was drawn in it
   let fr=0,flip=0;const WH=80,WV=34,NH=19,NVv=7,AO=Q.get('ao')!=='0',NS=Q.get('ns')!=='0',CUT=STEP&&Q.get('cut')?.split(',').map(Number),ALL=+(Q.get('all')||0);
   // keeps a shadow map's grid still while its centre moves, so edges don't crawl when it is redrawn
