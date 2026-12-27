@@ -1,6 +1,6 @@
 // The line to a room of a race over the network (room/ is the other end): keeps it open, compares the clocks, and packs what is sent. Knows nothing of the page and has no timers of its own, tick() is called from outside: so the tests run it with a clock of their own (k2/net.mjs)
 // The messages travel over a WebSocket. That is one part, open(url): anything with send(text), close() and the four on… does it as well
-export const HOME='';   // where the rooms are online, wss://…workers.dev. empty: nowhere yet, and the page offers no race. nor does it on a page that is not the game's own: the rooms would not let it in (room/worker.js)
+export const HOME='wss://low-sun-rooms.praetigau-ride.workers.dev';   // where the rooms are online. empty: nowhere, and the page offers no race. nor does it on a page that is not the game's own: the rooms would not let it in (room/worker.js)
 const LOCAL=/^(localhost|127\.0\.0\.1)$/,OURS=/^low-sun[a-z0-9-]*\.vercel\.app$/;
 // on one's own computer the rooms are there too (npx wrangler dev, in room/). ?rooms=home asks those online
 export const rooms=(at=location,Q=new URLSearchParams(at.search))=>LOCAL.test(at.hostname)&&Q.get('rooms')!=='home'?`ws://${at.hostname}:${/^\d+$/.test(Q.get('rooms')||'')?Q.get('rooms'):8787}`:LOCAL.test(at.hostname)||OURS.test(at.hostname)?HOME:'';
