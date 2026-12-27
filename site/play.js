@@ -59,7 +59,7 @@ export async function play(kit){if(kit.people>1)return(await import('./duo.js'))
   const input=dt=>{let x=(down.has('r')||down.has('tr')?1:0)-(down.has('l')||down.has('tl')?1:0),sl=down.has('s')||down.has('ts')||down.has('ps'),up=down.has('u')||down.has('pu')||fingers&&!pts.size;x=clamp(x+px,-1,1);
     steer+=(x-steer)*(1-Math.exp(-dt*(x?9:14)));const h=jabs;jabs=false;return{steer,slide:sl,tuck:up,hit:h}};
   // the first bend of the very first ride: it steers by itself and keys only nudge it, but sliding and tucking already answer, as far as the bend allows
-  const guide=a=>{const q=autopilot(g),need=g.v*g.v*Math.abs(g.path.at(g.s+3).k),slide=a.slide||q.slide&&!(a.tuck&&need<8.5);return{...q,steer:clamp(q.steer+a.steer*.3,-1,1),slide,tuck:!slide&&(q.tuck||a.tuck&&need<5.8),hit:a.hit}};
+  const guide=a=>{const q=autopilot(g),need=g.v*g.v*Math.abs(g.path.at(g.s+3).k),slide=a.slide||q.slide;return{...q,steer:clamp(q.steer+a.steer*.3,-1,1),slide,tuck:!slide&&(q.tuck||a.tuck&&need<5.8&&q.free),hit:a.hit}};
   // ---------- start over: a white-out into the sun, then the top of the road again
   let fade=0,fadeTo=0,lastNear=-9,slid=false,tucked=false,whole=true;const bends=(RUN.BENDS||[]).map(b=>({...b,new:true}));const veil=$('veil');let anew=false;const restart=()=>{fadeTo=1;anew=true};   // anew: from the top. otherwise a fall ends with him back on his board, where he came off
   // what a new ride clears away
