@@ -71,8 +71,9 @@ export function church(x,y,a){const f=[Math.sin(a),Math.cos(a),0],r=[Math.cos(a)
 // ---------- the houses of Castanna, Pany and Luzein, each where it stands
 const S=DIR,SH=NEW?0:SHIFT,HS=listed('houses.json'),lin=v=>(v/255)**2.2,A=TURN_*PI/180;
 const packed=c=>{const q=c.map(v=>clamp(Math.round(Math.sqrt(v)*15),0,15));return q[0]*256+q[1]*16+q[2]+1};
+const OWN=OFF?(await import('./fronts.mjs')).all({m,box,blocks,boxes,walls,HS,side}):null;   // the houses of the roads after the first one: fronts.mjs. what follows draws what is left
 if(ALP)AL.init({m,face,box,K,PK,cell,house,blocks,boxes,walls});
-export const list=[];const kept_=()=>[m.v,m.i,blocks,boxes,list,walls].map(l=>[l,l.length]);let was_=null;for(const b of HS){if(was_){for(const[l,n]of was_)l.length=n;was_=null}if(b.out)was_=kept_();if(b.d>1500||b.real===0||NEW&&side(...toXY(b.p[0][0],b.p[0][1]))||b.area<60&&!b.r&&(!b.roof||b.roof[1]>b.roof[0]*1.04))continue;const g=b.g,big=b.area>330,kind=g?g[0]:b.area<26?'G':b.area>420?'W':b.area<95&&R()<.35?'B':'H',yr=g?.[2]||0,fl=g?.[1]||(kind==='G'?1:kind==='B'?2:2+(R()<.5)),old=yr&&yr<1945,rc=b.roof||[120,118,110],col=rc.map(v=>lin(v)*1.02);
+export const list=[];const kept_=()=>[m.v,m.i,blocks,boxes,list,walls].map(l=>[l,l.length]);let was_=null;for(const b of HS){if(was_){for(const[l,n]of was_)l.length=n;was_=null}if(b.out)was_=kept_();if(OWN?.has(b))continue;if(b.d>1500||b.real===0||NEW&&side(...toXY(b.p[0][0],b.p[0][1]))||b.area<60&&!b.r&&(!b.roof||b.roof[1]>b.roof[0]*1.04))continue;const g=b.g,big=b.area>330,kind=g?g[0]:b.area<26?'G':b.area>420?'W':b.area<95&&R()<.35?'B':'H',yr=g?.[2]||0,fl=g?.[1]||(kind==='G'?1:kind==='B'?2:2+(R()<.5)),old=yr&&yr<1945,rc=b.roof||[120,118,110],col=rc.map(v=>lin(v)*1.02);
   const alm=NEW?b.alm:b.s<2150,roof=packed(col);const tone=alm?.04+.12*R():kind==='B'||old?.05+.25*R():.35+.6*R(),near=b.d<150;
   if(!NEW&&kind==='C'&&yr===1487){const q=toXY(2777358.5,1199087.5),c=toXY(2777358.5+Math.cos(.32)*10,1199087.5-Math.sin(.32)*10);luzein(q[0],q[1],Math.atan2(c[0]-q[0],c[1]-q[1]));list.push([b,q]);continue}
   if(kind==='C'){const p=b.p[0],q=toXY(p[0],p[1]);const br=PI/2-b.t,lng=p[2]>=p[3]?br:br+PI/2;church(q[0],q[1],lng+A);boxes.push([q[0],q[1],Math.cos(lng+A),-Math.sin(lng+A),6,11]);list.push([b,q]);continue}
@@ -157,7 +158,7 @@ export const signpost=(x,y,h,list,w=1.25,H=.30)=>{const f=[Math.sin(h),Math.cos(
     // the tip, of the bare white of the sheet, and the back
     const c=[2.5,.97],T=[q(w,0),q(w+H*.62,H/2),q(w,H)].map(p=>m.p(p,n,[...c,K(4,.95),.3]));m.i.push(...(o>0?T:[T[0],T[2],T[1]]));face((o>0?[q(w,0,-.05),q(-.16,0,-.05),q(-.16,H,-.05),q(w,H,-.05)]:[q(-.16,0,-.05),q(w,0,-.05),q(w,H,-.05),q(-.16,H,-.05)]),[[0,0],[1,0],[1,1],[0,1]],5,.5)})};
 export const forkpost=(P0,s,HW)=>{const p=P0.at(s),u=-(HW+1.7);signpost(p.x+Math.cos(p.h)*u,p.y-Math.sin(p.h)*u,p.h+.05,[[0,-1],[1,-1],[2,1],[3,1]])};
-if(FORKED)forkpost(NEW?path:ARM,FORK+4,(NEW?HALF:armW)(FORK+4));if(OFF)for(const[s,i]of[[6640,4],[8120,5],[FIN-60,6],[LANE.from+960,9]])board(s,edge(s)+1.3,i,2,1);
+if(FORKED)forkpost(NEW?path:ARM,FORK+4,(NEW?HALF:armW)(FORK+4));if(OFF)for(const[s,i]of[[6640,4],[8120,5],[FIN-60,6],[LANE.from+960,9]]){let q=s;for(let k=0;k<50;k++){const c=[s-k,s+k].find(m=>{const g=P(m,edge(m)+1.3);return beside(g[0],g[1])>1.2});if(c!==undefined){q=c;break}}board(q,edge(q)+1.3,i,2,1);if(q!==s)console.log('a board stands on grass at s',q,'and not on paving at',s)}
 if(!NEW){board(1172+SH,edge(1172+SH)+1.3,2);board(4052+SH,edge(4052+SH)+1.3,1);board(FIN-70,edge(FIN-70)+1.3,0,2.2)}
 if(ALP){AL.init({m,face,box,K,PK,cell,house,blocks,boxes,walls,P,dirs,board,signpost,hit});AL.things();AL.signs()}
 // ---------- the lane between the houses of Luzein, closed to traffic: its asphalt, and the round sign where it leaves the road

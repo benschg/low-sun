@@ -69,3 +69,5 @@ _*.html
 !/schiers/site/assets-kueblis/low/
 # the unpacked world the builder leaves behind for the tests
 /schiers/k2/world.bin
+# the tiles of buildings that real/forms/forms.py fetches
+/schiers/real/forms/raw-forms/

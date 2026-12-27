@@ -59,9 +59,7 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
  if(su.x>${CONC[1].toFixed(1)}&&kg<1.&&HWv<2.4){m.a=mix(m.a,m.a*.42,stripe(su.y+.05*(vn2(vec2f(su.x*.21,3.))-.5),.018,e.y+.004)*.75*smoothstep(.30,.55,vn2(vec2f(su.x*.043,8.))));}m.a*=mix(1.,.78,smoothstep(12690.,12712.,su.x)*(1.-m.p));let E=F.sunE.rgb;let lh=`.replace('let E=F.sunE.rgb;let lh=',''));
   s=s.replace('struct Rd{a:vec3f,p:f32,k:f32};',()=>'struct Rd{a:vec3f,p:f32,k:f32};'+CONCRETE);
   // lacquer on parked cars: even, and it shines
-  swap('alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}','alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;if(r>.96){alb=col*col;rough=.24;}}');swap('select(select(.8,.22,kind>8),3.2,gls>.5)','select(select(select(.8,.22,kind>8),1.5,kind==11&&r>.96),3.2,gls>.5)');
-  // outside the map of the shade a plant has the sun that was worked out for it. the shaders ask for it in a place where the builder of the real roads writes a half for all of them, and trees in the shade of a mountain would shine
-  if(!s.includes(',o.sd.y)'))no(',o.sd.y)');s=s.replaceAll(',o.sd.y)',',o.l.w)');
+  swap('alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}','alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;if(r>.96){alb=col*col;rough=.24;}}');swap('select(select(.8,.22,kind>8),select(3.2,1.6,kind==12),gls>.5)','select(select(select(.8,.22,kind>8),1.5,kind==11&&r>.96),select(3.2,1.6,kind==12),gls>.5)');
   // beside the concrete the gravel is broader than beside asphalt
   swap('fn alp(P:vec3f','var<private> GVw:f32=0.;\nfn alp(P:vec3f');swap('let gv=1.-smoothstep(.04,.46,dr+(n3-.5)*.7+(n2-.5)*.5);','let gv=1.-smoothstep(.04,.46,dr-GVw+(n3-.5)*.7+(n2-.5)*.5);');swap('let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);',`GVw=.16*step(o.a.x,${CONC[1].toFixed(1)});let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);`);
   return s};
