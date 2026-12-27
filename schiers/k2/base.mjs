@@ -1,12 +1,13 @@
 // what the new road takes over from the finished world of the first one (site/assets-kueblis), so that nobody can tell the two apart before the fork: plants, houses, ground and light, to the last digit. after the first road was built again, build the new one again too
-import fs from 'fs';import zlib from 'zlib';import {path,PATH0,W,foot,inside} from './land.mjs';import {NEW,SITE,SAME,REAL} from './place.mjs';
-const{unpack}=await import(SITE+'unpack.js');
+import fs from 'fs';import {world} from './pack.mjs';import {LIGHT} from './lights.mjs';import {path,PATH0,W,foot,inside} from './land.mjs';import {NEW,SITE,SAME,REAL} from './place.mjs';
+// in the light that is worked out now, which has to be there already
+const first=NEW?world(SITE+'assets-kueblis/',LIGHT):{};export const LJ=first.LJ;
 // whose land a point is: 1 it lies nearest to the stretch both roads share, 2 to the first road beyond the fork, 0 to the new road. decided for squares of 8 m
 const pts=(p,a,b)=>{const o=[];for(let s=a;s<b;s+=8){const q=p.at(s);o.push(q.x,q.y)}return o},lines=to=>({L:NEW?[pts(path,to,path.len-1),pts(path,0,to),pts(PATH0,2260,PATH0.len-1)]:[],known:new Map()}),LAND=lines(SAME),GREEN=lines(SAME+50),look=(x,y,{L:LINES,known}=LAND)=>{const i=Math.floor(x/8),j=Math.floor(y/8),k=i*1e5+j;let v=known.get(k);if(v===undefined){const X=i*8+4,Y=j*8+4,d=LINES.map(L=>{let b=1e18;for(let n=0;n<L.length;n+=2){const e=(L[n]-X)**2+(L[n+1]-Y)**2;if(e<b)b=e}return b});v={side:d[0]<=d[1]&&d[0]<=d[2]?0:d[1]<=d[2]?1:2,d:Math.sqrt(Math.min(d[0],d[1]))};known.set(k,v)}return v};
 export const side=(x,y)=>NEW?look(x,y).side:0,away=(x,y)=>look(x,y).d,green=(x,y)=>NEW?look(x,y,GREEN).side:0;   // away: metres to the road that is built. green: the same as side for the plants, which go on 50 m farther as on the first road: in the game the worlds change where one sees that far ahead
-export const J=NEW&&JSON.parse(fs.readFileSync(SITE+'assets-kueblis/world.json'));
-const raw=NEW&&(()=>{const d=SITE+'assets-kueblis/',P=JSON.parse(fs.readFileSync(d+'packed.json')).world,o=new Uint8Array(P.size),row=P.w*3;P.parts.forEach(([h,at],i)=>{const f=fs.readFileSync(d+`world_${i}.png`),z=[];for(let p=8;p<f.length;){const l=f.readUInt32BE(p);if(f.toString('latin1',p+4,p+8)==='IDAT')z.push(f.subarray(p+8,p+8+l));p+=l+12}const b=zlib.inflateSync(Buffer.concat(z));for(let r=0;r<h;r++){const to=at+r*row;if(to<P.size)o.set(b.subarray(r*(row+1)+1,r*(row+1)+1+Math.min(row,P.size-to)),to)}});return unpack(o,P.plan)})();
-export const bytes=(off,n)=>raw.subarray(off,off+n),words=(off,n)=>new Uint32Array(raw.buffer,off,n);
+export const J=first.J;
+const raw=first.raw;
+export const words=(off,n)=>new Uint32Array(first.L.buffer,off,n);   // of its sky and surroundings
 const whole=h=>{const s=h&0x8000?-1:1,e=h>>>10&31,m=h&1023;return s*(e?2**(e-15)*(1+m/1024):2**-14*m/1024)};
 // a net as the builder has it before it is written: ten numbers a point, and four of light
 export const mesh=k=>{const m=J.mesh[k],F=new Float32Array(raw.buffer,m.off,m.n*12),H=new Uint16Array(raw.buffer,m.off,m.n*24),V=new Float32Array(m.n*10),l=new Float32Array(m.n*4);for(let i=0;i<m.n;i++){V.set(F.subarray(i*12,i*12+10),i*10);for(let c=0;c<4;c++)l[i*4+c]=whole(H[i*24+20+c])}return{V,l,n:m.n,grid:m.grid,I:m.ni?new Uint32Array(raw.buffer,m.ioff,m.ni):null}};

@@ -164,12 +164,14 @@ The caches are deleted; `course.py` needs `grey.npy`, so run `road.py` first. He
 |---|---|---|
 | `node build.mjs [quick]` | 5.5 min, quick 3 min | the road to Küblis: `site/assets-kueblis/world*`, `packed.json`, `probes.json`, `site/run-kueblis-ground.js`, `run-kueblis-sides.js`, `run-kueblis-walls.js` |
 | `node build.mjs [quick] schiers` | 4 to 6 min, quick 2 min | the same for Schiers. **Always after the one above**: it copies the shared stretch out of the finished world of Küblis |
+| `node walls.mjs paving [schiers]` | 5 s | only `run-<name>-sides.js`, the paving one rides on: it ends 20 cm before every wall |
 | `node walls.mjs [schiers]` | 5 s | only `run-<name>-walls.js`, the houses the camera has to know (`HANDOFF.md` at the top, section 6). `build.mjs` calls it. Küblis first |
 
 - Give Node memory: `node --max-old-space-size=6000 build.mjs`.
 - **Whenever Küblis is built again, Schiers has to be built again too.** Up to s 2150, and wherever the land lies nearer to the first road, `base.mjs` takes plants, houses, ground and light from `assets-kueblis/` to the last digit, plants even up to s 2200, and every tree within 300 m of the fork that stands in both worlds is the same one (`twins`), so that the change of worlds at the fork does not show. A quick Küblis under a full Schiers leaves thin grass on the shared stretch.
 - The strips of ground beside the road end in a hem (`HEM`), and the wide nets dip at their edges (`dip`), so that one goes in below the other. Before that one saw the sky through slits of up to 50 cm when looking up at them.
 - `place.mjs` says where the survey of a road lies and what differs between the two. `sides.mjs` holds what is paved beside the road (one grid of 1 m: `k2/sides.bin` for Küblis, `k2/sides-schiers.bin`), and from that come the ground below it, the drawn asphalt and the room to ride.
+- `SUNK` in `run-schiers.js`: there the strip of the road lies lower than its line, because it follows the mouth. Whoever rides Schiers without a fork (a phone, or the second world is late) goes by the grid there (`sides.js`), else the board would hang 13 cm in the air.
 - The mouth at the fork comes from `site/mouth.js` (branch `fork`) in both worlds: its outline is burnt into both grids, and the strip of the road to Schiers follows its height from s 2204 to 2246, up to 13 cm off the course.
 - Before the first build in a new copy, in `real/schiers/`: `python3 houses.py`, `prep.py` (1 min), `sides.py` (25 s), and only when the pictures are to be made again `relief.py` and `signs.py`. They need opencv, scipy, matplotlib.
 - Küblis' own survey chain in `real/`: `bld.py` house outlines → b0.json; `gwr.py`; `merge.py` → b1.json; `parts.py` → houses.json; `prep.py`; `range.py`; `relief.py`. `real/road.py`, `ext*.py`, `gwr.py` cannot be run again as they are: they need folders outside this one; their results are all here.
