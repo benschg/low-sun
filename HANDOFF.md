@@ -12,6 +12,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online since 27 December**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
+| A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **in the game folder, not online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
 | Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
 
@@ -188,7 +189,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
 2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
 3. The last kilometre of the road to Rüti goes into the world of Schiers (branch `rueti`), with a second fork.
-4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`).
+4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`): built, `heuberg/HANDOFF.md`. Its branch goes into `join`.
 5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
 
 ## 10. Publishing
@@ -344,7 +345,9 @@ Küblis can be ridden in three lights, chosen on page two of the start screen (m
 
 **Building:** `cd schiers/k2`, `node --max-old-space-size=6000 build.mjs [schiers] light=morning` writes that light and nothing else, neither the shape nor `run-*-ground.js`, `run-*-sides.js` or `world.bin`. Without `light=` it writes the shape and the evening. **After every change of the shape all lights have to be built again**, Küblis before Schiers, for Schiers takes the shared stretch from it in the same light. About 5 minutes each. `far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. Then `node schiers/join.mjs`, which also writes the sizes into `TOTAL` in `main.js`.
 
-**A further road:** an entry in `lights.js`. The points are taken from what the world holds, so a second lane gets its light by itself. A world that is turned otherwise than by 119 degrees needs its own `TURN` in `lights.mjs`, and `sky-morning.*` holds a sky for the sun at 113/8.5 in a world turned by 119: for another sun it has to be made anew.
+**The Heuberge** have three lights of the same names but with suns of their own (`HEU` in `site/lights.js`; why: `heuberg/HANDOFF.md`, section 7). The builder reads `lights.js` from the folder of the road's own `SITE`, so the entry of the Heuberge stands in `site/`, and `TURN` comes from the table in `place.mjs`. Their far pictures come from `heuberg/real/far.py`.
+
+**A further road:** an entry in `lights.js`. The points are taken from what the world holds, so a second lane gets its light by itself. A world that is turned otherwise than by 119 degrees says so in `place.mjs` (`TURN`). `sky-morning.*` holds a sky for the sun at 113/8.5 in a world turned by 119; `turn` in `lights.js` turns it, and `table` in `lights.mjs` lifts what lies round the sun to another height, by a few degrees at most.
 
 **Changed in shared files** (lines as they are now): `schiers/k2/build.mjs` 1-2, 96, 109, 111, 113-119; `land.mjs` 2, 82, 84, 87, 105, 114; `base.mjs` 2-4, 8-10; `place.mjs` 3, 7; `schiers/join.mjs` 3-31; `site/main.js` 2, 16, 29-32, 39, 41, 45, 62, 75, 106-113, 119; `start.js` 3, 29-35, 43, 51-59, 68; `pad.js` 2, 14, 18; `index.html` 28, 41, 98; `unpack.js` 15-16. New: `lights.js`, `schiers/k2/pack.mjs`, `lights.mjs`, `far.py`, `sun.py`, `contacts.json` (the junctions the stored worlds were built with; the list of the side streets has grown by one since).
 

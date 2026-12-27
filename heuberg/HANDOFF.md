@@ -2,7 +2,7 @@
 
 Written on 27 December 2026 for a Claude that has not seen the earlier conversation. The owner asked for "the route from fideris heuberge down", on the other side of the valley, "in the same quality" as the road to Küblis. It is a course of its own, name `heuberg`, title "Heuberge", without a fork and without a shortcut.
 
-**The world is built and the road can be ridden** (`index.html?run=heuberg`). Section 7 says how it is made, what was seen on a graphics card, what was only simulated and what is left. Sections 1 to 5 are the road and the rides, 8 to 11 the survey of road and surroundings, 12 and 13 what the builder had to learn and how large it became.
+**The world is built and the road can be ridden** (`index.html?run=heuberg`). Section 7 says how it is made, what was seen on a graphics card, what was only simulated and what is left. Sections 1 to 5 are the road and the rides, 8 to 11 the survey of road and surroundings, 12 what the builder had to learn, 13 how large it became.
 
 `real/overview.jpg` shows the whole road on the aerial picture, with its metres.
 
@@ -35,7 +35,7 @@ By the same measure as the other roads (`k2/facts.mjs`, start to finish):
 | longest straight (nowhere more than 1 m off the line between its ends) | 229 m, from 11,104 on | 251 m | 213 m |
 | steepest 50 m | 17.2 % at 187 | 18.3 % at 2042 | 18.3 % |
 
-**For the start screen** (`facts.mjs`, last line; for the other two roads it gives the same numbers as `mountains.js` on the branch `select`; metres from the start): km 12.8, down 1232, hairpins 15, straight 18, longest 229, nico 774, steep [112,17.2,50], tight [161,9.0]. A new entry goes into `MOUNTAINS` in `k2/model.mjs`. The box of the Prättigau there (N 1197800 to 1204200) does not hold this road (N 1193100 to 1199300): it needs a larger box or a picture of its own.
+**For the start screen** (`facts.mjs`, last line; for the other two roads it gives the same numbers as `mountains.js` on the branch `select`; metres from the start): km 12.8, down 1232, hairpins 15, straight 18, longest 229, nico 774, steep [112,17.2,50], tight [161,9.0]. The road has a mountain of its own there, `heuberge` in `MOUNTAINS` of `k2/model.mjs`: the box of the Prättigau (N 1197800 to 1204200) does not hold it (N 1193100 to 1199300).
 
 Parts: 75 to 2166 concrete, 10.5 %; to 7560 alp and meadows, 9.6 %; to 11,060 woods, 10.1 %; to the finish 7.5 %. Three needle curves and one more tight bend follow each other without a pause at 178 to 332, at the foot of the steepest piece of the whole road.
 
@@ -83,7 +83,7 @@ As in `schiers/HANDOFF.md`, section 4, with other numbers. They stand in `real/f
 
 ## 4. The run file, `site/run-heuberg.js`
 
-Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARROW` and `WIDE` (where cars may turn in between riders far apart, for the repair of `race.js` on the branch `look`).
+Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARROW` and `WIDE` (where cars may turn in between riders far apart, `race.js`).
 
 - **Newcomers** are guided to 335, through the first four tight bends; to let go before or between them would be to let them fall. The hint for sliding comes at 155, the one for tucking at 355, warnings before the bend at 596 and the needle curves at 2282 and 2440. **Without the correction of `play.js` (section 6) they fall as soon as they hold the key for tucking.**
 - **Cars only where two get past each other**, as on the other roads: 13 places below the village and six on the lane that have at least 4 m of asphalt for 20 m to each side (5176, 8606, 9310, 10,230, 10,590, 10,752). 8 to 10 cars a ride, two or three of them on the lane. Before, nine places of the lane were 3.0 to 3.9 m wide. Each is tried with the scatter of 18 m the game gives it, at three speeds of the car: none hit, the car in view for at least 2.5 s and mostly over 4. That is harder than what Schiers asks for (a standing car seen from 60 m): of 16 places on the lane that pass that test, 14 show the moving car for only 1.0 to 1.8 s. Two places for somebody in a hurry (11,780 and 12,425), both right-hand bends one sees into.
@@ -96,7 +96,7 @@ Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARR
 
 ## 5. Rides
 
-**Simulated only**, in steps of 1/120 s as the game does, with the game of the branch `look` (`join` and the repairs of 27 December) and the corrections of section 6.
+**Simulated only**, in steps of 1/120 s as the game does, with the game of `join` and the corrections of section 6.
 
 - Alone on the empty road: 702.6 s, **no falls**, mean 66 km/h, top 100 km/h at 10,298, never nearer than 0.46 m to the edge. Fastest places: 929 to 1142 (behind Nico), 3882 to 3955, 10,257 to 10,322, 10,750 to 10,958, 11,425 to 11,695, all over 90 km/h.
 - With cars and Nico at six goals, 60 rides: **no fall by a car.** Nico keeps every goal to 0.7 s, on the very first ride up to 7 s late, because he waits. With 720 s as his goal he and the autopilot, who are equally fast then, throw each other down at 3280 in every one of these rides; for the autopilot only, no person rides like it.
@@ -105,7 +105,7 @@ Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARR
 - **The start is the hardest place of the road.** Whoever brakes as late as he may on Küblis falls once or twice in the four tight bends at 178 to 332, below the steepest piece, every time. A good one who brakes as early as the autopilot does not fall there in 24 rides. A slower start (7 or 8 m/s) hardly helps a group.
 - One habit from top to bottom: upright and sliding where needed 760 s, no fall. Always tucked, sliding where needed: 28 falls, the first at 1009. Always tucked, never sliding: 95. Never sliding, upright: 25.
 - **Behind the finish:** alone the rider stands at 12,930, groups at 12,933 to 12,937, no falls, nobody over the edge in 240 crossings by people and autopilots. The path goes on for 218 m.
-- **The two known faults of the game hold here too, and the repairs of the branch `look` cure them.** Riders far apart: one who is 450 m behind met 108 to 122 cars a race, about 100 of them on the lane, and fell 41 to 44 times; now 6 cars and no fall. Touching behind the finish: 9 of 25 races with two riders and 23 of 25 with four rolled on, up to 210 of the 218 m; now none, 37 m at most.
+- **Two known faults of the game held here too, and the repairs in `race.js` cure them.** Riders far apart: one who is 450 m behind met 108 to 122 cars a race, about 100 of them on the lane, and fell 41 to 44 times; now 6 cars and no fall. Touching behind the finish: 9 of 25 races with two riders and 23 of 25 with four rolled on, up to 210 of the 218 m; now none, 37 m at most.
 
 ## 6. What this road needed of the game
 
@@ -119,19 +119,36 @@ What else 13 km ask for:
 
 ## 7. The world: how it is made, what was seen, what is left
 
-**Build it:** `nice -n 10 node --max-old-space-size=6000 schiers/k2/build.mjs heuberg` (about 25 minutes, `quick heuberg` 2 minutes with coarse light). It writes `site/assets-heuberg/world*.png`, `world.json`, `packed.json`, `probes.json`, `site/run-heuberg-ground.js` and `site/run-heuberg-sides.js`. The same input gives the same bytes. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
+**Build it:** `cd schiers/k2`, `nice -n 10 node --max-old-space-size=6000 build.mjs heuberg` (5 to 6 minutes, `quick heuberg` 2 to 3 with coarse light). It writes the shape (`site/assets-heuberg/world_*.png`, `world.json`, `packed.json`), the light `low`, `site/run-heuberg-ground.js`, `-sides.js` and `-walls.js`. Then `build.mjs heuberg light=morning` and `light=evening`, each writes only its folder. After every change of the shape all three again; `id` in the files refuses a light that belongs to another shape. The same input gives the same bytes. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
 
 **Where what is:**
 | | |
 |---|---|
-| `schiers/k2/place.mjs` | the table of the roads: where their survey lies, origin, turn, what is laid over what. This road is one entry in it |
-| `schiers/k2/alp.mjs` | everything that only this road has: true roofs, inn, lift stations, all of `things.json` (walls, rails, fences, cars, lifts, wires, posts, poles, culverts, troughs, benches, bales, drains), boards, alder and young spruce, heath, stones, short grass on the alp, narrow brooks. The shared files call it in some fifteen short lines behind `ALP` |
-| `site/run-heuberg-look.js` | the look: that of Küblis with other places of the far pictures, concrete 58 to 2166, gravel 3140 to 3417, colours of the alp, lacquer of the cars, the boards |
+| `schiers/k2/place.mjs` | the table of the roads: where their survey lies, origin, turn, what is laid over what, in how many parts it is packed. This road is one entry in it |
+| `schiers/k2/alp.mjs` | everything that only this road has: true roofs, inn, lift stations, all of `things.json` (walls, rails, fences, cars, lifts, wires, posts, poles, culverts, troughs, benches, bales, drains), boards, alder and young spruce, heath, stones, short grass on the alp, narrow brooks, how much of a tree a mountain shades. The shared files call it in some fifteen short lines behind `ALP` or `OFF` |
+| `site/run-heuberg-look.js` | the look: that of Küblis with other places of the far pictures, concrete 58 to 2166 with joints, stains and marks of tyres, gravel 3140 to 3417, colours of the alp, the floor of the wood across the gorge, lacquer of the cars, the boards |
+| `site/lights.js`, `HEU` | the three suns of this road and how bright its shade is |
 | `site/assets-heuberg/pd_*, pn_*` | far pictures 19 to 28 as on the other roads (`real/relief.py`), **29 the boards** (`real/signs.py`), **30 and 31 the open bowl round the first 2.3 km at 1.9 m a point** (`relief.py 30 31`), twice as fine as the rest, because there one sees far |
+| `site/assets-heuberg/<light>/far_*.jpg` | how much sun reaches the slopes one sees from afar (`real/far.py [light]`; only when a sun or the relief changes) |
+| `site/mountains.js`, `site/assets/model_heuberge_*` | the mountain on the start screen (`k2/model.mjs`, `k2/model.py`), `start_heuberg.webp` its picture (`k2/startpic.py run=heuberg`) |
+
+**The three suns** are not those of Küblis. The road lies in a valley that is open to the north only: the evening sun of Küblis (272°, 6.8° high) would not reach its first 4.5 km at all.
+
+| Light | bearing, height | how much of the road it reaches (ground only, without trees) |
+|---|---|---|
+| `low`, first choice | 336, 11.5 | 90 %, 87 % of the first 2.3 km |
+| `morning` | 70, 11.3 | 77 % |
+| `evening` | 286, 15.1 | about 60 %, nothing above 4500 |
+
+Morning and evening are true ones of a day in June, `low` is chosen for its light, as on Küblis. The sky of the morning is the one of Küblis with its sun lifted from 8.5 to 11.3° (`table` in `lights.mjs`), so no new photograph was needed. `turn` is how far the sky is turned; the world of this road is turned by 63°, not by 119.
 
 **Beside the lane** the kind of the ground stands in the fourth value of the net: 1 asphalt, 2 gravel, 3 concrete, and everything between (the other roads: .15, .35, .6). Where a concrete lane runs out into a gravel track, `loose_` in `sides.mjs` blurs the border.
 
+**A fault of the shared shaders, repaired here only:** outside the map of the shade (some 80 m round the rider) trees, stones and grass take their sun from `o.sd.y`, and `build.mjs` writes a half there for every plant of the real roads. So whole trees shine in the shade of a mountain, on Küblis and Schiers too (Küblis in `low`, metre 8000, left). The true value is `o.l.w`; `run-heuberg-look.js` puts it in place. One line in `run-kueblis-look.js` would cure the other two.
+
 **What is guessed:** heights of rails and wires, colours of houses and cars, what stands on the boards except the name of the village and the zone, the shape of the inn's windows. The belts of alder that the survey has only as single bushes (within 130 m) are closed after the land cover out to 420 m.
+
+**Checked on the finished world:** @@CHECKS@@
 
 ## 8. Data and scripts
 
@@ -165,6 +182,7 @@ In this order everything from `road.py` on can be made again in less than a minu
 | `relief.py` | `../../site/assets-heuberg/pd_*.jpg`, `pn_*.jpg`, `relief.json` | aerial pictures as the far ground, 10.5 MB. With numbers of layers behind it only those |
 | `signs.py` | `pd_29.jpg`, `pn_29.jpg` | the boards beside the road |
 | `horizon.py [sun]` | `horizon.json`, `horizon.jpg` | the skyline with names |
+| `far.py [light]` | `../../site/assets-heuberg/<light>/far_*.jpg` | how much sun reaches the far slopes. Needs node for `lights.js` |
 | `clear.py` | | how much room everything leaves beside the road |
 | `check.py` | | all of it drawn over the aerial picture, from above or along the road |
 
@@ -251,7 +269,9 @@ Put briefly: green over red falls from 1.38 in the valley to 1.03 at 2000 m. The
 
 Names, in the spelling of the national map, were asked from swissNAMES3D; "?" had none there. The aerial picture ends 14.4 km north of the middle, just before the crest of the Rätikon: beyond it, as on Küblis, the ranges have no picture and need colours by formula.
 
-## 12. What the builder must learn, in this order
+## 12. What the builder had to learn
+
+All of it is done; kept because it says why. The list was written before the work, the numbers of lines are those of 8de4147.
 
 The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells its two roads apart by one flag, `NEW`, on 63 lines. All survey files here have the form it reads for Schiers, and one or two fields more.
 
@@ -270,24 +290,18 @@ The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells 
 11. **Seven parts** in place of 4 or 6 (`build.mjs` 123).
 12. `slits.mjs`, `holes.mjs`, `clear.py`, then the rides.
 
-## 13. How large the world will be
+## 13. How large it became
 
-Worked out, not built. The nets were counted by the rules of `build.mjs` over this course; the same count for Schiers and Küblis leaves 5.3 and 3.7 points a metre for the fine nets beside the road, which was taken for here as well. How well each part packs was fitted to the finished files of Schiers.
-
-| | Küblis | Schiers | Heuberge, expected |
+| | Küblis | Schiers | Heuberge |
 |---|---|---|---|
 | path | 9632 m | 10,586 m | 13,118 m |
-| cells of the near net | 1.6 million | 2.4 million | 3.1 million |
-| strips beside the road, points | 914,888 | 1,005,480 | 1,246,000 |
-| road, points | 173,367 | 190,539 | 236,000 |
-| wide nets, points | 298,555 | 360,569 | 407,000 to 428,000 |
-| houses, streets, streams, points | 458,739 | 414,514 | 440,000 to 540,000 |
-| trees far away | 113,000 | 182,000 | 80,000 to 95,000 |
-| tufts of grass | 913,000 | 960,000 | 1.15 to 1.25 million |
-| unpacked | 126 MB | 154 MB | **174 to 185 MB** |
-| `world_*.png` | 30.8 MB | 33.3 MB | **37 to 40 MB** |
+| strips beside the road, points | 914,888 | 1,005,480 | 1,246,020 |
+| road, points | 173,367 | 190,539 | 236,115 |
+| far land, points | 298,307 | 360,569 | 413,758 (794,214 triangles) |
+| houses, streets, streams, points | 466,755 | 423,178 | 680,736 (655,354 triangles) |
+| trees far away | 113,361 | 182,168 | 81,127 |
+| tufts of grass | 914,829 | 961,875 | 1,104,881 |
+| shape, unpacked | 130 MB | 141 MB | 178 MB |
+| shape, `world_*.png` | 16.4 MB | 18.5 MB | 21.8 MB in five parts, the largest 10.6 |
+| one light, with sky and probes | 9 to 17 MB | 17 MB | @@LIGHTMB@@ |
 
-- In seven parts the largest will have about 12 MB, in six about 13; the limit is 16.
-- With it come 9.1 MB of pictures of its own (Küblis 11.2) and about 1 MB of `probes.json` and `world.json`. The whole download is then about 116 to 120 MB, Küblis 112.
-- To get below Küblis: grass is a third of the packed size. On the alp it is short and mown; half as many tufts on the first 2.2 km save about 1.2 MB, probes every 64 m about 1 MB, eight of the 38 columns fewer in the strips beside the road about 1.4 MB.
-- On the graphics card it is a fifth more than Schiers. Whether that runs smoothly was not tried.
