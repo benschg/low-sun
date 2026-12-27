@@ -91,6 +91,20 @@ fn street(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let px=max(length(ga),le
  let grit=smoothstep(1.0,.05,e+.45*c2.x+.35*c1.x)*.55;a=mix(a,vec3f(.205,.200,.188)*mix(vec3f(1.),det,.6),grit);
  let t5=gd(5,p/1.5,ga/1.5,gb/1.5);let l5=max(lum3(t5),.01);let b1=gn(6,p/vec2f(7.1,6.3)+.6,ga/6.7,gb/6.7);let cut=e-.16-.20*b1.x-.14*b1.z-.08*c2.z;let g5=smoothstep(.10+px,-.16-px,cut-(l5-.25)*.5);a*=1.-.28*smoothstep(.26,.08,cut)*(1.-g5);a=mix(a,mix(t5*min(1.,.42/l5)*vec3f(.80,.74,.62),vec3f(.190,.186,.172)*(.72+1.7*l5),.7),g5);let ge=smoothstep(.05,-.10,cut)*smoothstep(.42,.62,vn2(p*1.9)*.6+vn2(p*5.7+3.)*.4);a=mix(a,vec3f(.070,.105,.026)*(.6+.8*vn2(p*9.)),ge*.8);
  o.a=a;o.n=vec3f(rl.xy*smoothstep(.06,.01,px),1.);o.k=(1.+.7*trk)*(1.-.8*g5);return o;}
+// concrete: the road to Schiers from its mouth down to metre 3219, a patch at 5279, and the parking place above the fork, all read off the aerial picture. CA: a place on the straight line where it begins, and which way it lies from there; CO: round where that holds. in the mouth, the second, it begins at the tip of the meadow. -1: somewhere else
+const CA=array<vec4f,3>(vec4f(438.21,520.03,.809,.587),vec4f(425.8,510.14,-.7243,.6895),vec4f(591.51,996.44,-.4848,-.8746));const CO=array<vec3f,3>(vec3f(454.,531.,21.),vec3f(417.,508.2,14.),vec3f(577.,970.2,42.));
+fn conc_(p:vec2f)->f32{for(var i=0;i<3;i++){if(distance(p,CO[i].xy)<CO[i].z){let q=p-CA[i].xy;let e=dot(q,CA[i].zw);return sat(select(e,min(e,dot(q,vec2f(-.6895,-.7243))+1.2),i==1)/.04+.5);}}return -1.;}
+fn concAt(p:vec2f)->f32{return max(conc_(p),0.);}
+// its face, washed out pale: the grain of the pour, stains where water stands, hair cracks. what grows and lies beside it
+fn beton(p:vec2f,ga:vec2f,gb:vec2f,det:vec3f)->vec3f{let c1=gn(6,p/vec2f(7.3,6.1)+.3,ga/6.7,gb/6.7);let c2=gn(6,p/1.7+.7,ga/1.7,gb/1.7);let px=max(length(ga),length(gb));
+ var a=vec3f(.50,.49,.458)*mix(vec3f(1.),det,.50)*(.84+.30*fb2(p*.21+3.))*(1.+.10*c1.x+.06*c2.z);a*=1.-.11*smoothstep(-.25,.65,c1.z+.35*c2.x);let cz=smoothstep(.12,.42,c1.y+.4*c1.x)*smoothstep(.022,.006,px);if(cz>0.){let c=gn(6,p.yx/5.7,ga.yx/5.7,gb.yx/5.7).y*.032+.032;a*=1.-.5*cz*(1.-smoothstep(.001,.003+px*.5,c));}return a;}
+fn verge(p:vec2f,ga:vec2f,gb:vec2f)->vec3f{let n=vn2(p*1.9)*.5+vn2(p.yx*4.3+3.)*.3+vn2(vec2f(p.x+p.y,p.x-p.y)*7.1)*.2;let l=lum3(gd(5,p/1.3,ga/1.3,gb/1.3));return mix(vec3f(.235,.195,.130)*(.5+2.2*l),gdn(3,p/2.9,ga/2.9,gb/2.9,nt(p/2.9))*vec3f(2.3,2.0,1.7),smoothstep(.22,.42,n+.4*(l-.25)));}
+// on the road it is poured in lengths of five metres. dirt lies in the joints and along the middle, grass comes in from the sides
+fn concRoad(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f)->Rd{var o:Rd;let ay=abs(q.y);let ae=ay+3.75-HWv-WDv;let z=q.x/5.;let zb=round(z);let zd=(z-zb)*5.;let n1=vn2(q*vec2f(.35,2.3)+5.);let n2=vn2(q*vec2f(2.7,6.1));
+ var a=beton(q.yx,gx.yx+vec2f(0.,abs(ms.x)),gy.yx,det)*mix(.90+.20*h21(vec2f(zb-1.,7.)),.90+.20*h21(vec2f(zb,7.)),sat(.5+zd/(2.*e.x)));let tw=ay-min(HWv*.5,.95);a*=1.-.11*exp(-sq(tw/.34))*(.5+n1);
+ let r=h21(vec2f(zb,3.7));a*=1.-.22*exp(-sq(zd/(.07+e.x)))*(.4+n2)*.07/(.07+e.x)*2.;a=mix(a,vec3f(.050,.047,.038),stripe(zd+.010*sin(q.y*2.3+zb),.010+.008*r,e.x)*.85);a=mix(a,vec3f(.060,.062,.034),step(.62,r)*exp(-sq(zd/(.10+.18*n2+e.x)))*smoothstep(.45,.75,vn2(vec2f(q.y*2.9,zb*7.3)))*.75);
+ let mid=stripe(q.y+.05*(n1-.5),.045+.05*n1,e.y+.03)*smoothstep(2.15,1.8,HWv);a=mix(a,mix(vec3f(.165,.148,.112),vec3f(.070,.098,.030),smoothstep(.62,.82,n1)),mid*(.35+.45*n1));
+ let cut=ae-3.74+.10*(n2-.5)+.14*(n1-.5);a*=1.-.30*smoothstep(-.34,-.02,cut)*n1;let g=smoothstep(-.02-e.y,.02+e.y,cut);a=mix(a,verge(q.yx,gx.yx+vec2f(0.,abs(ms.x)),gy.yx),g);o.a=a;o.k=.75*(1.-g);return o;}
 // a track of gravel: pale where the wheels run, with grass coming in from its edges and along its middle
 fn gravel(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let k0=nt(p/.62);let t=gdn(5,p/.62,ga/.62,gb/.62,k0);let l=max(lum3(t),.01);let n1=fb2(p*.27+5.);let n2=vn2(p*1.9)*.6+vn2(p*5.3+3.)*.4;let trk=exp(-sq((e-.80)/.34));
  var a=mix(vec3f(mix(.24,l,.6)),t,.4)*min(1.,.26/l)*vec3f(1.16,1.09,.98)*(.72+.42*n1)*(1.+.22*trk);let g=max(smoothstep(.62,.05,e+.75*(n2-.5)),.75*smoothstep(.52,.72,n2+.25*n1)*smoothstep(1.05,1.4,e)*smoothstep(2.1,1.7,e));
@@ -111,15 +125,17 @@ fn gravel(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let k0=nt(p/.62);let t=g
   if(o.a.w>.5){let e=select(1.,o.a.w-2.,o.a.w>1.5);let a1=lum3(gd(5,P.xy/2.1,px_/2.1,py_/2.1));let a2=lum3(gd(5,P.yx/6.7+.37,px_.yx/6.7,py_.yx/6.7));let wt=1.-smoothstep(.40,.56,e+(vn2(P.xy*1.1)-.5)*.34+(vn2(P.xy*3.7)-.5)*.16);let bed=vec3f(1.24,1.19,1.09)*a1*mix(.75,1.65,sat(a2/.34))*mix(.55,1.,smoothstep(.52,.85,e))*(.8+.4*n1);alb=mix(bed,alb,wt);tn=mix(vec3f(gn(5,P.xy/2.1,px_/2.1,py_/2.1).xy,1.),tn,wt);rough=mix(.92,.12,wt);}}
  else if(kind==10){let g=gd(5,P.xy/1.7,px_/1.7,py_/1.7);alb=vec3f(lum3(g))*vec3f(1.05,.92,.80);}
  else if(kind==11){let k=i32(round(o.a.w))-1;let col=vec3f(f32(k/256),f32((k/16)%16),f32(k%16))/15.;let st=vn2(uv*3.1+r*17.+P.xy)*.5+vn2(uv*11.+P.z*3.)*.5;alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}
- else if(street_){var s:Sd;if(o.a.w>.25){s=gravel(P.xy,o.a.x,px_,py_);}else{s=street(P.xy,o.a.x,px_,py_);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;}
+ else if(street_){var s:Sd;var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}if(o.a.w>.25&&o.a.w<.5){s=gravel(P.xy,o.a.x,px_,py_);}else{if(cc<1.){s=street(P.xy,o.a.x,px_,py_);}if(cc>0.){let b=P.xy/2.1;let d=gdn(0,b,px_/2.1,py_/2.1,nt(b))/.16;let w=max(length(px_),length(py_))*.6+.001;let g=smoothstep(.02+w,-.02-w,o.a.x-.14*vn2(P.xy*2.3)-.03);let z=dot(P.xy,vec2f(.7243,-.6895))/5.;let ca=mix(mix(beton(P.xy,px_,py_,d),vec3f(.050,.047,.038),stripe((z-round(z))*5.,.012,w)*.7),verge(P.xy,px_,py_),g);if(cc<1.){s.a=mix(s.a,ca,cc);s.k=mix(s.k,.75,cc);}else{s.a=ca;s.k=.75*(1.-g);s.n=vec3f(gnn(0,b,px_/2.1,py_/2.1,nt(b)).xy*smoothstep(.06,.01,w)*.5,1.);}}}alb=s.a;tn=s.n;gls=-s.k;rough=.8;}
  else{alb=vec3f(.40,.39,.37)*(.75+.5*n1);}
  var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8){N=normalize(vec3f(tn.xy,1.));}
  let nl=dot(N,L);let sh=shadowW(P,G,noiseT(o.p.xy),6,o.l.w)*shadowR(P,G,o.p.xy).x*step(-.01,dot(G,L))*carS(P)*select(1.,bodS(P)*looS(P),street_);let nv=max(dot(N,V),.03);
- let bounce=vec3f(1.12,1.04,.84)*lum3(o.l.rgb)*(.75+.25*sat(-N.z+.4));var am=alb*mix(o.l.rgb,bounce,select(.45,.25,street_));if(kind==11){am=mix(am,alb*lum3(o.l.rgb)*vec3f(1.04,1.,.94),.65);}if(street_){let un=under(P,G);am*=mix(un,1.,.72*sh)*looAO(P,G);}if(gls>.0){rough=.06;f0=vec3f(.06);alb*=.35;}
+ let bounce=vec3f(1.12,1.04,.84)*lum3(o.l.rgb)*(.75+.25*sat(-N.z+.4));var am=alb*mix(o.l.rgb,bounce,select(.45,.25,street_));if(kind==11){am=mix(am,alb*lum3(o.l.rgb)*vec3f(1.04,1.,.94),.65);}if(street_){// in the shade the paving takes the same colour from the sky as the road it joins (fsRoad)
+  let big=smoothstep(.55,1.,1.-min(sh,1.))*(1.-o.l.w);am=alb*mix(o.l.rgb,lum3(o.l.rgb)*mix(vec3f(1.05,.99,.95),vec3f(1.12,.965,.93),big),.45+.17*big)*(1.+.50*big);let un=under(P,G);am*=mix(un,1.,.72*sh)*looAO(P,G);}if(gls>.0){rough=.06;f0=vec3f(.06);alb*=.35;}
  let rf=envR(reflect(-V,N),rough)*envB(f0,rough,nv)*select(select(.8,.22,kind>8),3.2,gls>.5)*select(1.,-gls,street_);let c=(alb/PI*sat(nl)*mix(vec3f(1.),vec3f(lum3(E))/max(E,vec3f(.001)),select(0.,.5,street_))+sunSpec(N,V,L,max(rough,.12),f0)*select(1.,-gls*.6,street_))*E*sh+am*(1.-.6*max(gls,0.))+rf;
  var fo:FO;fo.v=vel(o,1.,shr(am,c));fo.c=vec4f(fog(c,P),1.);return fo;}
 `;
-export const alpine=(name,s)=>{if(name!=='world')return s;const no=a=>{throw new Error('kueblis: not in the shaders: '+a)},swap=(a,b)=>{if(!s.includes(a))no(a);s=s.replace(a,()=>b)},between=(a,b,c)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0||s.indexOf(a,i+1)>=0)no(a);s=s.slice(0,i)+c+s.slice(j)};
+// concrete: whether from the fork on it is the road to Schiers, which is of concrete for its first kilometre
+export const alpine=(name,s,concrete)=>{if(name!=='world')return s;const no=a=>{throw new Error('kueblis: not in the shaders: '+a)},swap=(a,b)=>{if(!s.includes(a))no(a);s=s.replace(a,()=>b)},between=(a,b,c)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0||s.indexOf(a,i+1)>=0)no(a);s=s.slice(0,i)+c+s.slice(j)};
   between('@fragment fn fsTerr(','const SW3=',TERR);between('@fragment fn fsFar(','// gulls: thirteen triangles',FAR);swap('fn frameOf(',AIR+GROUND+'fn frameOf(');
   // grass that is green, with flowers in it, and light that comes through it
   between('let r=o.a.y;let dr=vn2(o.w.xy*.16+3.);','let N=normalize(mix(normalize(o.n),vec3f(0.,0.,1.),max(ff*.6,nf*.45)))',LEAF);between(' alb=mix(alb,mix(vec3f(lum3(alb)),alb,.4)*vec3f(1.22,1.,.68)',' let am=alb*lift(','');swap('let am=alb*lift(mix(o.l.rgb','let am=alb*keep(mix(o.l.rgb');swap('*mix(vec3f(1.),vec3f(1.38,1.10,.76),max(dim(o.l.rgb),1.-sh)*smoothstep(90.,30.,dc));',';');swap('let tr=alb*vec3f(1.0,.99,.93);','let tr=alb*vec3f(.92,1.18,.42);');
@@ -140,9 +156,11 @@ export const alpine=(name,s)=>{if(name!=='world')return s;const no=a=>{throw new
   // what has blown onto the edge is grey grit, not sand
   swap('a=mix(a,vec3f(.262,.232,.190)*mix(vec3f(1.),det,.6),du)','a=mix(a,vec3f(.205,.200,.188)*mix(vec3f(1.),det,.6),du)');swap('vec3f(.250,.226,.190)*(.72+1.7*l5)','vec3f(.190,.186,.172)*(.72+1.7*l5)');swap('*vec3f(1.55,1.36,1.10),rim*.9)','*vec3f(1.05,1.10,.86),rim*.9)');swap('t5*min(1.,.40/l5)*vec3f(1.05,.95,.82)','t5*min(1.,.32/l5)*vec3f(.98,.97,.92)');
   // Panzerplatten: slabs of concrete in frames of steel, two side by side and two metres long, laid on the gravel road from Tratza as far as PANZER. between and beside them gravel shows, with moss and grass in it
-  swap('let m=roadAt(su,e,ms,gx,gy,det,h,j);','var m=roadAt(su,e,ms,gx,gy,det,h,j);if(su.x<PLE){m=slabs(su,e,ms,gx,gy,det,j);rel*=.4;}');
+  swap('let m=roadAt(su,e,ms,gx,gy,det,h,j);','var m=roadAt(su,e,ms,gx,gy,det,h,j);if(su.x<PLE){m=slabs(su,e,ms,gx,gy,det,j);rel*=.4;}else if(CONC>.5&&su.x>2204.){let k=max(concAt(o.w.xy),max(stripe(su.x-2727.5,491.5,e.x),stripe(su.x-5279.1,6.6,e.x)));if(k>0.){let b=concRoad(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,k);m.k=mix(m.k,b.k,k);m.p*=1.-k;rel*=1.-.5*k;}}');
+  // beside the road the warm shade of the ground begins at the edge of the asphalt, and that lies farther out where a side street joins
+  swap('let wm=smoothstep(2.9,4.0,abs(su.y))','let wm=smoothstep(2.9,4.0,abs(su.y)-WDv)');
   swap('struct Rd{a:vec3f,p:f32,k:f32};',`struct Rd{a:vec3f,p:f32,k:f32};
-const PLE=${PANZER.toFixed(1)};
+const PLE=${PANZER.toFixed(1)};const CONC=${concrete?'1.':'0.'};
 fn slabs(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f,j:f32)->Rd{var o:Rd;let sd=sign(q.y);let ay=abs(q.y);let n1=fb2(q*.83+7.);let n2=fb2(q*3.1+sd*3.);
  // which slab, and where on it. those on the left lie half a slab further on
  let x=q.x*.5+select(0.,.5,sd>0.);let id=vec2f(floor(x),sd);let r1=h21(id*1.7+3.);let r2=h21(id*2.3+11.);let r3=h21(id*3.1+29.);let W=min(HWv,1.86)*.5-.035;var d=vec2f((fract(x)-.5)*2.,ay-W-.035)+(vec2f(r2,r3)-.5)*.022;d.x+=d.y*(r1-.5)*.016;
