@@ -1,0 +1,6 @@
+// two and four riders come in close together and touch: does everybody stand still behind the finish, before the road ends? node behind.mjs [road] [races]
+const S='../site/',n=process.argv[2]||'kueblis',N=+process.argv[3]||25,W=await import(S+'world.js'),run=(await import(S+`run-${n}.js`)).default;W.use(run);const G=await import(S+'game.js');G.begin(run);const{Race}=await import(S+'race.js'),{dice}=await import(S+'rocks.js'),DT=1/120,L=new W.Path().len;
+for(const P of[2,4]){let on=0,past=0,far=0;for(let k=0;k<N;k++){const R=new Race(new W.Path(),P),r=dice(k*11+P);R.reset(40+k*13);const A=R.all,st=A.map(()=>0);A.forEach((q,i)=>{q.reset(W.FINISH-200-i*(1+r()*6),12+r()*2,(i%2?-.6:.6)+(r()-.5)*.3);q.own=q.mine=true});let over=0,c=0;
+ for(let i=0;i<200*120&&over<60;i++){R.step(DT,...A.map((q,j)=>{if(q.crash)return{steer:0};const p=G.autopilot(q);if(i%24===0)st[j]=r()*2-1;p.steer=Math.max(-1,Math.min(1,p.steer+.2*st[j]));return p}));A.forEach(q=>{if(q.crash>2.6)R.up(q);q.events.length=0});if(R.over){over+=DT;c||=over>20&&A.some(q=>q.v>1)}}
+ on+=!!c;const m=Math.max(...A.map(q=>q.s));far=Math.max(far,m-W.FINISH);past+=m>L-2}
+ console.log(n,P,'riders',N,'races: still rolling',on,'| past the end',past,'| farthest',far.toFixed(0),'of',(L-W.FINISH).toFixed(0),'m')}
