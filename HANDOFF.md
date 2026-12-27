@@ -16,6 +16,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
+| Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **built for 4 riders in all, not online yet:** the room server still has to be put on Cloudflare. 16 need the lighter riders | section 19 |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -253,6 +254,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
+| `net.mjs <course> <computers> <riders each> <ms> [stall\|lost\|boss\|away] [seconds]` | whole races over a network that is thought up: how far off everybody is drawn, whether all have the same end |
+| `room.mjs` | the room by itself: who gets in, nonsense, too much at once, leaving and coming back |
+| `onlinepage.py <bots> <riders each> <players here> <seconds>`, `twopages.py`, `bots.mjs CODE <how many>` | races online on the real page with bots; two real pages; bots for any room (section 19) |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
@@ -448,3 +452,34 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 - Measured at full speed on an Apple M1 Pro, mean of three places of Küblis: computer (1920 x 1080 at 2) 32 ms on the first rung to 12 on the last; phone 14.0 before, 11.4 on the rung it starts on, 8.5 on the last.
 
 **Checked** in a simulated phone (headless Chromium, Apple M1 Pro): `phone.py` upright and sideways, buttons, tilt, without a sensor, and from the start screen by taps; the start by keys on a desktop with one and two players (`begin.py`). **Not seen: a real phone.** Whether 740 MB is little enough, how fast it runs there, and which way iPhones count the turned screen for tilting are open.
+
+## 19. Races over the network
+
+Friends race each other by a link. On the page with the model the button "Race online" opens a room for the road and light that are chosen, `?race=CODE` leads into it. 1 to 4 people sit at each computer, on its split screen, and all are in the same race. Decided by the owner: up to 16 riders, only friends with the link, bumps, punches and slipstream as at one screen, the room server on Cloudflare.
+
+**State.** Rooms hold 4 riders in all (`MOST` in `room/room.js`), because the shaders have room for four bodies. The network part is simulated with 16. What is missing for 16: drawing the others with the lighter riders (`rider/LEVELS.md`, branch `rider`), and lists of four that would have to grow: `looks`, `BUILD` and `PLACES` in `rest.js`, `players` in `board.js` and `k2/serve.py`. `Online` itself, `ORD`, `WORD` and the colours (`COLOURS` in `online.js`) are ready for 16.
+
+**Not online yet.** `HOME` in `site/net.js` is empty, and as long as it is, the button is only there on one's own computer. To put it online: the owner logs in once (`npx wrangler login`), then in `room/` `npx wrangler deploy`, the address it prints goes into `HOME` as `wss://…`, then `main`. The server lets in pages from `low-sun….vercel.app` and localhost only (`OURS` in `room/worker.js` and in `net.js`): another address of the game has to be added in both.
+
+**Trying it here.** `npx wrangler dev` in `room/`, and `python3 k2/serve.py`. Riders to race against: `node k2/bots.mjs CODE 3`. `?rooms=home` asks the rooms online instead of those here.
+
+| Part | What it does |
+|---|---|
+| `room/room.js` | one room: seats, riders, who has loaded, start, order, and what is passed on. Knows nothing of the road or of Cloudflare |
+| `room/worker.js` | the same as a Durable Object, one for each room. Sleeps between races |
+| `site/net.js` | the line: keeps it open, compares the clocks, packs a rider in eleven numbers |
+| `site/netrace.js` | `Online`, a `Race` in which some ride elsewhere, and `Party`, what a page has of a room |
+| `site/online.js` | the lobby and the result list |
+| `site/duo.js` | the ride on the screen, the same as for a split screen. One alone has the whole window |
+
+**How it rides.** Everybody's own riders are ridden at their own computer: no key ever waits. A change of keys goes out at once, and the others ride that rider on with the same keys by the same rules (`game.js` holds no chance, keep it so). 20 times a second the true place comes too: what differs from where he was *at that time* is blended in within a quarter of a second. Whoever is hit decides whether he falls, so nobody falls from a hit he did not see. A punch lands 0.16 s after the key and so usually arrives in time. One computer drives the cars; if it goes, the next one does. The race follows the clock of the room: whoever was too slow or looked away is put forward. Nothing can be paused, and the forks stay closed. Who has given no news for 3 s, or whose page is hidden, is not there and cannot be hit. A lost line keeps its seat for 20 s.
+
+**Key F** shows the way to the room and back, and for each of the others how old his news are, the longest silence, and how far he was off. If silences above 150 ms are common or riders close by jump, the next step would be a direct line between the computers (WebRTC), in the place of `open()` in `net.js`.
+
+**Simulated** (`k2/net.mjs`, whole races by restless autopilots that shove and punch): with 100 ms there and back, others are drawn 3 to 6 cm from where they are, 95 % within 13 cm, the worst 0.6 m. With 250 ms 14 cm, 95 % within 43 cm, the worst 3 m. The same order, times and falls on every computer, also with stalls of 0.2 to 0.35 s, a line that was lost for 6 s, and when the one who opened the room leaves. 16 riders for one minute, as 16 x 1 and 4 x 4: 5 cm, 95 % within 28 cm, 420 messages a second.
+
+**Seen on the real graphics card** (Apple M1 Pro, headless Chromium, room server and bots on the same computer, so hardly any delay): lobby, count, ride, finish, result, next race; 1, 2 and 4 players at the screen; a phone-sized page with buttons; somebody who comes late, loads the page again, or looks away. One at the screen and three others: 30 pictures a second. Two at the screen and two others: 24, at 76 % size, then 30. Two real pages in one race show each other within about 10 cm.
+
+**Not tried:** over the internet, by hand, with friends, on a real phone, with gamepads. 
+
+`fork.mjs all` says "1 WRONG" (Küblis, four riders, gap 10). It did so before these changes as well.

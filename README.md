@@ -15,6 +15,8 @@ python3 k2/serve.py
 
 Then open http://localhost:8000 in Chrome.
 
+Races over the network need the room server as well: `npx wrangler dev` in `room/`.
+
 **Seven files are still missing from this repository**, among them the rider (`site/assets/rider_0.png` to `rider_2.png`). Without them no course starts. `node setup.mjs` lists them. Until they are here, a mannequin can stand in on the Küblis course:
 
 ```
