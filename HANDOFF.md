@@ -203,7 +203,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
 
 1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it. The skeleton stays (owner, 27 December): same bones, names and structure, joints moved to fit the new body.
-2. **Movements** of our own: tuck, standing up, slide both ways, arms wide; today they come from the author's clips (`Moves` in `game.js`). Push, falls and the end of a ride are reckoned already and only need fitting.
+2. **Movements** of our own: **built, on branch `moves`, switched on with `?moves=own`** (`site/moves.js`, `rider/MOVES.md`): tuck, way up, both slides, arms wide, reckoned from poses in numbers, with nothing from the recorded ones, for three builds (`?build=slim`, `strong`, `heavy`, one for each rider with commas). Without it the recorded ones play as before. Push, falls and the end of a ride work with both. Seen with today's mesh on the graphics card; the new figure in them only drawn by the processor.
 3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
 4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
 
@@ -271,6 +271,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
 | `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
+| `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | our own movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
+| `node --import ./k2/own.mjs k2/rest.mjs` | any check with our own movements, from the main folder. `B=heavy`: that build |
+| `movepic.py at=tuck,toe,heel cmp=1 out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front; `cmp=1`: recorded left, ours right |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
