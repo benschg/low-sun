@@ -5,7 +5,7 @@ import {STEP,US,TAB} from './run-schiers-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-schiers-course.js';
 import {alpine} from './run-kueblis-look.js';
 import PAVED from './run-schiers-sides.js';
-import {Sides} from './sides.js';
+import {Sides,bytes} from './sides.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=10450;
@@ -17,8 +17,9 @@ const part=x=>Math.round(START+x*(FINISH-START));
 const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 export const TURN=119;   // how far this world is turned against the compass, degrees: as that of the road to Küblis
 export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='schiers').own,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),FORK:{AT:FORK,TO:'kueblis',NAME:'Schiers',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},
-// BARE: no lines are painted from here to there, neither along the edges nor down the middle. BRIDGES: from where to where the road is carried by a bridge, with a stream below it: at Mittellunden, over the Seebach, and two more below it. the model of the ground is cut out under each of them
-BARE:[FORK+2,10392],BRIDGES:[[8571,8596],[9019,9033],[9599,9615],[10135,10149]],ENV:40,PACE:60,
+// PAINT: the white lines as they lie on the real road, read off the aerial picture at a tenth of a metre (real/schiers/close.py). LINES: side, from, to, and where a line is broken how long a stroke and the gap behind it are. -1 is the left edge, 1 the right one, 0 the middle. nothing else is painted from the fork on
+// BRIDGES: from where to where the road is carried by a bridge, with a stream below it: at Mittellunden, over the Seebach, and two more below it. the model of the ground is cut out under each of them
+PAINT:{FROM:FORK+2,LINES:[[-1,7277.5,7282.5,.5,.5],[-1,7283,7308],[-1,7308.5,7314,.5,.5],[-1,7314.5,7365],[-1,7365.5,7374,.5,.5],[-1,7374.5,7465],[-1,7465.5,7472,.5,.5],[-1,7472.5,7630.5],[-1,7784.5,7794],[-1,7794.5,7803,.5,.5],[-1,7803.5,8034],[-1,10394,10586],[1,7277,7328.5],[1,7559.5,7850.5],[1,10398.5,10474],[1,10474.5,10480,.5,.5],[1,10480.5,10586],[0,10392.5,10426.5,4,2],[0,10432.5,10586,3,6]]},BRIDGES:[[8571,8596],[9019,9033],[9599,9615],[10135,10149]],ENV:40,PACE:60,
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
@@ -43,10 +44,10 @@ EVENTS:{rocks:[],works:[],slow:[{at:8400,v:8},{at:9540,v:8}],queue:[{at:7470,len
 FLY:[[0,BEHIND],[PANZER+40,BEHIND],[FORK+60,BEHIND],[NARROW,BEHIND],[6940,RIGHT],[7100,BEHIND],[7330,BEHIND],[7460,RIGHT],[7570,BEHIND],[7700,HIGH],[7840,BEHIND],[8040,RIGHT],[8290,HIGH],[8470,BEHIND],[8520,BEHIND],[8650,RIGHT],[8850,RIGHT],[8990,BEHIND],[9045,BEHIND],[9130,RIGHT],[9300,HIGH],[9530,RIGHT],[9760,BEHIND],[9980,RIGHT],[10230,HIGH],[10370,BEHIND],[FINISH,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,520,1040,1500,2040,2200,2700,3300,4100,4900,5500,6200,6750,7200,7800,8500,9200,9900,10300],SURVEY:[0,1040,3300,5500,7200,9200],STOP:FINISH+30,PAR:773,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
 NICO:{FIRST:679,FASTEST:560,SLOWEST:736,NEAR:[569,635],TIGHT:[564,622],DEMO:662,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:860},
-BRAKE:[8,5.6,3.2,2.1,1.0],shaders:alpine,
+BRAKE:[10,6.4,2,.6,.8],shaders:alpine,
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+22,-(HALF(FINISH+22)+1.62)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};
-const B=Uint8Array.from(atob(TAB),c=>c.charCodeAt(0)),T=new Int16Array(B.buffer),n=US.length*2,rows=T.length/n,hillAt=s=>0,ledgeAt=s=>0;
+const T=new Int16Array(bytes(TAB).buffer),n=US.length*2,rows=T.length/n,hillAt=s=>0,ledgeAt=s=>0;
 // how high the ground lies above the middle of the road, beside it. from a table with a row every STEP metres: first the places on the right, then those on the left. US: metres from the edge of the asphalt
 function profile(s,u){const a=Math.abs(u)-HALF(s);if(a<=US[0])return -.02-.05*clamp((a+.05)/.4,0,1);const f=clamp(s/STEP,0,rows-1.001),i=Math.floor(f),t=f-i,o=u>0?0:US.length;let j=0;while(j<US.length-2&&a>US[j+1])j++;const w=clamp((a-US[j])/(US[j+1]-US[j]),0,1.5),g=(r,c)=>T[r*n+o+c]*.005;return mix(mix(g(i,j),g(i,j+1),w),mix(g(i+1,j),g(i+1,j+1),w),t)}
 return{COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}}};

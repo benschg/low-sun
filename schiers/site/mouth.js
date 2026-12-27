@@ -1,10 +1,10 @@
 // The mouth of the road to Schiers at Börtji: what is paved where the two roads part, junction 11 in streets/HANDOFF.md. This is the only place that says how far it reaches and how high it lies. The riding takes its room from here, and whoever builds one of the two worlds draws the asphalt after the same corners and heights.
 // UNTIL THE WORLDS ARE BUILT WITH IT the wedge between the two roads can be ridden on, but it is still drawn as grass.
 // poly: corners as [u,s], metres to the right of the middle of the road ON and metre of that road: the form of streets/k2/j/contacts.json. Down to s 2236 it follows the land register, with its black border counted in. on the inner side it takes a corner of the parking strip (junction 10). it holds the asphalt of ON from 2210 to 2243 and the beginning of the road TO as well, so that it is one piece
-// from, to: between which metres of either road all this holds. apart: from this metre of either road on the two have only a corner of the mouth in common. fast: whoever is faster, m/s, does not get round
+// from, to: between which metres of either road all this holds. apart: from this metre of either road on the two have only a corner of the mouth in common. strip: as far as here somebody on the parking strip gets back onto either road. fast: whoever is faster, m/s, does not get round
 import {RUN,clamp,mix,sst,place,crown,RHW} from './world.js';
 const {abs,min,max,hypot,sin,cos}=Math;
-export const MOUTH={n:11,ON:'kueblis',TO:'schiers',from:2204,to:2246,apart:2232,fast:14,poly:[[-1.9,2210],[-1.9,2222],[-1.87,2228],[-1.84,2236],[-1.83,2243],[1.83,2243],[1.95,2239.5],[2.5,2237],[3.7,2234.8],[5.6,2232.8],[8,2231],[10.5,2229.2],[13.2,2226.9],[10.4,2222.6],[7.6,2223.2],[5.2,2222.3],[3.4,2220],[2,2217],[1.9,2213],[1.9,2210]]};
+export const MOUTH={n:11,ON:'kueblis',TO:'schiers',from:2204,to:2246,apart:2232,strip:2222,fast:14,poly:[[-1.9,2210],[-1.9,2222],[-1.87,2228],[-1.84,2236],[-1.83,2243],[1.83,2243],[1.95,2239.5],[2.5,2237],[3.7,2234.8],[5.6,2232.8],[8,2231],[10.5,2229.2],[13.2,2226.9],[10.4,2222.6],[7.6,2223.2],[5.2,2222.3],[3.4,2220],[2,2217],[1.9,2213],[1.9,2210]]};
 const SOFT=2.5;   // so many metres beside the road ON the ground goes over from its height to that of the road TO
 export class Mouth{
   // ways: the two roads, paths: their lines
@@ -22,6 +22,8 @@ export class Mouth{
   room(path,s,u){const own=RUN.name===MOUTH.ON;if(!this.near(s)||own&&u<0)return 0;const p=place(path,s,u);return max(0,abs(u)-RUN.HALF(s)-this.out(p[0],p[1]))}
   // how high the asphalt lies: on the road ON as that road, on the road TO as that one, and between them from the one to the other. flat: without the crown of the road
   high(x,y,flat){const[a,b]=[this.A,this.B].map(q=>{const[s,u]=this.on(q,x,y),p=q.path.at(s);return{z:p.z+(flat?0:crown(clamp(u,-RHW,RHW))),d:max(0,abs(u)-q.run.HALF(s))}});return a.d?mix(a.z,b.z,sst(0,SOFT,a.d)*a.d/(a.d+b.d)):a.z}
+  // the same for whoever rides or stands there. beside the outline, on the parking strip (junction 10), the asphalt lies up to 65 cm lower: as high as the grid of sides.js has it
+  ground(x,y,flat){const z=this.high(x,y,flat),o=this.out(x,y);if(!RUN.SIDES||o<=0)return z;const[s,u]=this.on(this.A,x,y),e=abs(u)-this.A.run.HALF(s),q=RUN.SIDES.find(x,y);return e<=0||q.high===null||q.room<-1?z:mix(z,q.high,sst(0,1,o)*sst(.1,.8,e))}
   // on which side of him the other road goes off, 1 right, for somebody who is where he could still take it. open: whether that is still undecided (fork.js)
   toward(q){return!this.open?0:RUN.name===MOUTH.ON?q.s>MOUTH.from+6&&q.s<MOUTH.to-6&&q.v<MOUTH.fast?1:0:q.s>MOUTH.from&&q.s<MOUTH.from+22?-1:0}
   // how much farther from the middle of the road than elsewhere the camera may be

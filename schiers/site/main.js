@@ -112,7 +112,7 @@ async function boot(){
   const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})(); // how far one reaches at a place, and how high it is
   {
    // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs)
-   const rd=RUN.SIDES&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;const l=Math.hypot(RV[o],RV[o+1],RV[o+2]);return(l<.75?(l-.3)*4:l-1)>.3};   // under .75: a road without lines
+   const rd=RUN.SIDES&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;const l=Math.hypot(RV[o],RV[o+1],RV[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};   // from 2.3 on: a road whose lines come one by one (PAINT)
    for(const[k,sg]of[['terrR',1],['terrL',-1]]){const{off,grid:{rows,cols}}=WJ.mesh[k],V=new Float32Array(WB,off,rows*cols*12),at=(r,c)=>(r*cols+c)*12;
     for(let r=0;r<rows;r++){const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;
      [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});

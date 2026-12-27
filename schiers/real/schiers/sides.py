@@ -24,7 +24,7 @@ for s in range(S0,L-1,100):
     road=strip(RL,RR);arm=strip(AL,AR)&(1-road);way=road|arm;net=np.zeros((h,w),np.uint8);house=net.copy()
     for q in NET[(NB[:,2]>x0)&(NB[:,0]<x1)&(NB[:,3]>y0)&(NB[:,1]<y1)]:fill(net,q)
     for x,y,a,l,t in HS:
-        if x0-20<x<x1+20 and y0-20<y<y1+20:c,q=math.cos(t),-math.sin(t);fill(house,[(x+c*i*a/2-q*j*l/2,y+q*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+        if x0-20<x<x1+20 and y0-20<y<y1+20:c,q=math.cos(t),math.sin(t);fill(house,[(x+c*i*a/2-q*j*l/2,y+q*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
     # a lane read off by eye is as wide as it says, not as the net has it
     lane=lambda M,l,wide,v:cv2.polylines(M,[np.int32(np.round((np.array(l)+[2770000-x0,1200000-y0])*K*16)).reshape(-1,1,2)],False,v,round(wide*K),cv2.LINE_8,4)
     for w_,_,l in LANES:lane(net,l,w_+3.4,0)
