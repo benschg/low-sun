@@ -121,7 +121,11 @@ Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degree
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal): the same moments of the same rides before and after, with 1, 2 and 4 players, on Küblis at junctions 19, 28, 50, 58 and 79, on Schiers at s 8490, 8674, 8719, 9331 and 10001. Before a wall fills the picture, after it one sees the rider, unless another one right behind him covers him (section 5). One picture each of coast, forest, canyon, Küblis and Schiers after 3, 12 and 30 s: before and after differ by at most 2 of 255, no more than two runs of the same version. **Not seen:** by hand, a phone, a fall beside a house.
 
-**Left as it is:** whoever falls beside a house can come to lie inside it, for the fall does not know the walls. When the slide is pressed again while the last one fades, the picture turns by 5 to 9 degrees at once (`slideW`, `fit()`), on side streets above all. The board "Schiers" at s 10390 stands on the paving of the last junction.
+**Falls and houses:** a falling body meets the walls and roofs of the houses in `run-<name>-walls.js` (`body.js`, `meet()`). `k2/fallhouse.py <folder> kueblis 60 <out>` throws riders at them: of 49 falls on Küblis 25 ended inside a house before and none does now, on Schiers 26 of 58 and none. Houses farther from the paving than that table reaches have no walls.
+
+**Slide after slide:** where a new slide begins while the last one fades, the depth of the slide skips by up to .37 in one step (`Moves.depth`), and the picture turned by up to 8 degrees with it. The camera now takes .25 s for such a skip (`sideways` in `game.js`); the ride itself is unchanged. `k2/again.mjs` looks for jumps.
+
+**Left as it is:** The board "Schiers" at s 10390 stands on the paving of the last junction.
 
 ## 7. The fork: choosing between Küblis and Schiers
 
@@ -199,6 +203,15 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 - **Patch mode, only the changed files, never "replace":** that would delete the seven files that are not here. At most 256 files, 32 MiB a file, 64 MiB a call.
 - Afterwards list its files, compare the checksums, and write the new list into `live/files.json` (path: [size, sha256]), so that `changed.mjs` stays right.
 - No scratch files in `site/`: the tests write `_*.html` there while they run.
+
+### Vercel, by way of GitHub
+
+Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
+
+- `vercel.sh` runs before that and stops where one of the seven files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
+- It is open to everybody who has the address, unlike the artifact.
 
 ## 11. What the owner has asked for so far
 
