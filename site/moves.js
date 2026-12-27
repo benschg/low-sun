@@ -174,7 +174,7 @@ export function trunk(fig,Q,R){const f=frames(fig),q=[f.pel,f.bel,f.che].map((b,
 export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
   // the head: what the neck does not give he looks less far
   {const h=qm(Q[fig.head],f.t),n=within(qm(Q[f.che],f.t),h,LIM.neck);if(n!==h){const D=qm(n,inv(h)),N=xf(Q[fig.neck],fig.J.neck_01),H=xf(Q[fig.head],fig.J.head);about(Q[fig.neck],between([1,0,0,0],D,.5),N,N);about(Q[fig.head],D,H,xf(Q[fig.neck],fig.J.head))}}
-  fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!v.life?.kick));
+  fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!i||!v.life?.kick));
   // an arm that is free goes round his legs and not through them
   if(!v.life?.jab)fig.arms.forEach(a=>{if(a.down<.5)round_(fig,Q,a,1-2*a.down)});
   // the wrists. a hand on the road stays where its puck lies, and the arm goes along
