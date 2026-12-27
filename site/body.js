@@ -227,7 +227,7 @@ export class Fall{
   meet(c){const b=c.b,R=b.R,l=c.l,g=c.g,n=g.n,r=c.r;let x=b.x[0]+R[0]*l[0]+R[1]*l[1]+R[2]*l[2],y=b.x[1]+R[3]*l[0]+R[4]*l[1]+R[5]*l[2],z=b.x[2]+R[6]*l[0]+R[7]*l[1]+R[8]*l[2];
     const d=r-((x-c.x[0])*n[0]+(y-c.x[1])*n[1]+(z-g.z)*n[2]);if(d>0){const w=c.board;   // a steep bank is overgrown and holds more
       if(this.touch(c,0,n[0],n[1],n[2],d,w?(g.soft?.45:.14):g.soft?RUB.earth*(1+clamp((.93-n[2])/.18,0,1)):RUB.road,0,0,0))c.what=g.soft?'earth':'road'}
-    if(g.far<90){const o=c.u<0?-1:1,e=g.e,u=c.u+(x-c.x[0])*e[0]+(y-c.x[1])*e[1],d=Math.abs(u)+r-g.far;if(d>0&&this.touch(c,1,-o*e[0],-o*e[1],0,d,RUB.thing,0,0,0)){c.what='rock';c.wall=1}}
+    if(g.far<90){const o=c.u<0?-1:1,e=g.e,u=c.u+(x-c.x[0])*e[0]+(y-c.x[1])*e[1],d=Math.abs(u)+r-g.far;if(d>0&&!(this.wall.behind&&d>.6)&&this.touch(c,1,-o*e[0],-o*e[1],0,d,RUB.thing,0,0,0)){c.what='rock';c.wall=1}}
     for(const T of this.near){const X=x-T[0],Y=y-T[1],a=Math.sqrt(X*X+Y*Y),O=T[6];if(a>(O?O.most*T[8]:T[2])+r||z>T[3]+r)continue;let nx=X/(a||1),ny=Y/(a||1),nz=0,e;
       if(O){const q=bark(O,(z-T[7])/T[8],Math.atan2(Y,X)-T[9]),l=q[1],m=1/Math.sqrt(1+l*l);e=r-(a-q[0]*T[8])*m;if(e>0&&this.touch(c,2,nx*m,ny*m,l*m,e,RUB.thing,0,0,0))c.what=T[5];continue}   // a trunk as it is drawn: its roots spread and slope
       const side=a-T[2],top=z-T[3];if(side>0&&top>0){const q=Math.sqrt(side*side+top*top);nx*=side/q;ny*=side/q;nz=top/q;e=r-q}else if(top>0||top>side){nx=ny=0;nz=1;e=r-top}else e=r-side;if(e>0&&this.touch(c,2,nx,ny,nz,e,RUB.thing,0,0,0))c.what=T[5]||'rock'}

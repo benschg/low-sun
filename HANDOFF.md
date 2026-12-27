@@ -86,7 +86,7 @@ Online since version `1798354968-f4b3`, 17 files. No pictures or worlds. What ca
 
 **Not checked:** ridden by hand, HDR, real gamepads, phones.
 
-**Known, left as it is:** a rider close behind covers one's own; a car can stand beside the camera after the finish; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
+**Known, left as it is:** a rider close behind covers one's own; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
 
 ## 6. Side streets and the shortcut
 
@@ -120,7 +120,7 @@ Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degree
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal): the same moments of the same rides before and after, with 1, 2 and 4 players, on Küblis at junctions 19, 28, 50, 58 and 79, on Schiers at s 8490, 8674, 8719, 9331 and 10001. Before a wall fills the picture, after it one sees the rider, unless another one right behind him covers him (section 5). One picture each of coast, forest, canyon, Küblis and Schiers after 3, 12 and 30 s: before and after differ by at most 2 of 255, no more than two runs of the same version. **Not seen:** by hand, a phone, a fall beside a house.
 
-**Falls and houses:** a falling body meets the walls and roofs of the houses in `run-<name>-walls.js` (`body.js`, `meet()`). `k2/fallhouse.py <folder> kueblis 60 <out>` throws riders at them: of 49 falls on Küblis 25 ended inside a house before and none does now, on Schiers 26 of 58 and none. Houses farther from the paving than that table reaches have no walls.
+**Falls and houses:** a falling body meets the walls and roofs of the houses in `run-<name>-walls.js` (`body.js`, `meet()`). `k2/fallhouse.py <folder> kueblis 60 <out>` throws riders at them: of 49 falls on Küblis 25 ended inside a house before and none does now, on Schiers 26 of 58 and none. The walls of the underpass before the finish of Küblis are in `WALL` in `run-kueblis.js` (section 17). Houses farther from the paving than that table reaches have no walls.
 
 **Slide after slide:** where a new slide begins while the last one fades, the depth of the slide skips by up to .37 in one step (`Moves.depth`), and the picture turned by up to 8 degrees with it. The camera now takes .25 s for such a skip (`sideways` in `game.js`); the ride itself is unchanged. `k2/again.mjs` looks for jumps.
 
@@ -220,6 +220,7 @@ Since 27 December 2026 the owner wants the game on Vercel as well, brought up to
 
 - `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
 - Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.
@@ -262,6 +263,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared |
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
+| `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
+| `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
+| `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
@@ -388,3 +392,23 @@ Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of 
 **Seen, not of the light:** beside the concrete, after the fork and on the lane to Rüti, a hand's breadth of the edge is painted a bright yellow green that glows in the shade. It was there before.
 
 **To know:** the low sun was chosen for Schiers. On Küblis it reaches 84 % of the way down to the fork and next to nothing after it: one rides in shade there, with lit mountains. In the morning it is the other way round: Schiers gets 16 % between fork and Buchen and nothing below. The script that made the morning sky is not in the repository, because it cannot do without the photograph and what it shows of the place.
+
+## 17. The end of a ride: he steps off and waits
+
+Behind the line he comes up, the arms sink, he rolls to a place at the right side of the road and brakes with a foot (from more than 42 km/h first with a slide, one hand down). He steps off, kicks the tail down so that the nose tips up into his hand, turns round with the board at his side and looks up the road for the others. All of it is `site/rest.js`; the other files only call it.
+
+**Two of him.** The ride of `game.js` goes on below exactly as before, unseen: the clock, the cars and the end of the race depend on it. What is seen from the line on is `ride.rest`, a `Rest` with a place, speed, body, board and camera of its own, in real time. So nothing before the line changes, and nothing behind it may be read from the ride: who wants to know where he is seen takes `rest.at_` (s, u), `rest.pos` (x, y), `rest.v`; sound and speed take `ride.heard`.
+
+- **Phases:** `roll` until he stands, `off` until the last step of turning round, `wait`. `go()` plans the steps, `line(load)` says which foot carries him, `deck` where the board is, `wait()` everything that moves while he waits, `gaze()` where he looks. `stand()` puts it on the bones. The numbers of each rider come from his style and his number (`own()`).
+- **Places:** `PLACES`, metres behind the place of the first one. Whoever comes later rides past all who stand there and stops beyond them, a little farther from the edge (`FAN`), so that they stand in a bow and nobody steps between another one and his camera. Two who roll out side by side keep apart (`apart()`). On a lane like that of Rüti (narrower than `LANE` from the middle to the edge) they stop farther apart (`THIN`), or the third and fourth would not get past, and then walk up to each other.
+- **How far behind the line** the first one stops: `REST` in the run file, or else 6 m before `STOP`. There has to be room for 10 m more, and on a fast road for the slide as well.
+- **Camera:** `side()` tries out about 40 directions, with distance and height, and takes the cheapest: his face to be seen, nobody before him now, in half a second, in a second and where the others are going to stand, not in the ground, not where cars come up. When all are there it goes as far away as it takes to have everybody beside or above the words. The free parts are those of section 15 (`L`, `low`); if the words move, change them there and in `SCREENS` in `k2/restcam.mjs`. Houses: `walls.js`, as in the ride.
+- **Cars** are drawn going round those who stand there (`around()`), and once everybody is there no more of them come from behind (`leave()`). Where they really are is not changed.
+- **Leaving it:** `reset()` and `getUp()` clear `ride.rest`. Falling behind the line (`Rest.fall()`) gives his place and camera back to the ride, and after getting up a new `Rest` begins.
+- **`play.js`** slows time down for a moment at the line, as before, and is back in real time after 1.9 s. A film ends 11 s after the line. The speed is not shown any more once somebody has stepped off.
+- **The underpass before the finish of Küblis:** its walls now hold whoever falls there, and the camera (`WALL` in `run-kueblis.js`, metres from the middle every 2 m, used by `body.js` and `game.js`). Before, both could end up inside.
+
+**Checked in Node** on Küblis, Schiers and Rüti: the time, place, speed and order of everybody at the line are the same to the last digit with and without `rest.js` (4 rides each with 1, 2 and 4 riders); 507.4 s, 664.1 s and 539.4 s on the empty road, no falls. `rest.mjs`: feet that carry do not slide, the hand is never more than 1.3 cm off the board, the board never in the body, no joint jumps at the line or later, two riders never closer than .8 m, cars at least 1.7 m to the side, everybody waits in the end in 64 of 64 endings per road. `restcam.mjs`: all of them in the free part in every layout; one covers another for .7 s at most, up to 1.4 s only where three roll over the line right behind each other.
+
+**Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal, riders set down shortly before the line): with 1 to 4 players on the three roads, on a phone upright with 1 and 2, Nico first and second, both stances; falls behind the line and in the underpass; start again; the fork to Schiers with the end there and the next ride; the film to its end (the file is tiny in the headless browser, before the change as well). About 120 pictures a second. **Not seen:** played by hand, on a real phone, with a gamepad.
+
