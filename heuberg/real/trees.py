@@ -42,8 +42,10 @@ for _ in range(25):   # logistic regression by Newton steps
 logit=X@B;p=1/(1+np.exp(-logit));print('leaves or needles: right for',((p[tr]>.5)==y).mean().round(3),'of',len(tr),'sure ones; weights',B.round(1))
 # the inventory has its say where it knows the wood (seen from the air it takes too many trees for leafy ones: a quarter off), and above 1500 m a tall tree is a spruce. the more doubtful a tree, the more chance decides, so that a mixed wood stays mixed
 pri=np.where(lookup(NW_,S[:,0],S[:,1],5)>.3,np.clip(.75*(1-share),.03,.8),.95-.90*sst(1000,1420,z));q=logit*.55+np.log(pri/(1-pri))*.8;q-=np.where((z>1500)&(S[:,2]>5.5),5,0);leaf=rng.random(len(S))<1/(1+np.exp(-q*1.6))
+# between 1200 and 1650 m the maples and ashes that stand by themselves on the meadows are unlike the trees the inventory is sure of: they are lighter and greener than the spruces and hardly ever over 22 m high (the numbers were set by thirteen round and five pointed crowns read off by eye)
+mid=(z>1200)&(z<1650)&(S[:,2]>3)&~sure&(share<.6);q=(c[:,1]/l-1.15)/.025+(18-S[:,2])/6+(.5-share)/.25+(l>75)*.5-1.;leaf=np.where(mid,q+rng.normal(0,.35,len(S))>0,leaf)
 # on the alp the scrub is green alder, up to 5 m high and rounded, and what stands out of it to a point is a spruce
-alp=z>1560;leaf=np.where(alp,(S[:,2]<5)|(S[:,5]>.66)&(S[:,2]<8),leaf);low=S[:,2]<np.where(alp,3.,3.);cone=(S[:,4]<.70)&(S[:,2]>1.6);leaf=np.where(alp&cone&(S[:,5]<.38)&(S[:,2]>2.6),False,leaf);kind=np.where(S[:,2]<.95,2,np.where(cone&(z>1150),1,0));tree=np.where(alp,(S[:,2]>=6)|~leaf,~low)
+alp=z>1560;leaf=np.where(alp&~mid,(S[:,2]<5)|(S[:,5]>.66)&(S[:,2]<8),leaf);low=S[:,2]<np.where(alp,3.,3.);cone=(S[:,4]<.70)&(S[:,2]>1.6);leaf=np.where(alp&cone&(S[:,5]<.38)&(S[:,2]>2.6),False,leaf);kind=np.where(S[:,2]<.95,2,np.where(cone&(z>1150),1,0));tree=np.where(alp,(S[:,2]>=6)|~leaf,~low)
 TREES=[];g={}
 def free(e,n,r):
     i,j=int(e//5),int(n//5);k=int(r//5)+1;return all((a-e)**2+(b-n)**2>=r*r for x in range(-k,k+1) for y in range(-k,k+1) for a,b in g.get((i+x,j+y),()))

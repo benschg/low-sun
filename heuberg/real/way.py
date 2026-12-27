@@ -16,7 +16,14 @@ def tm(name):   # one kind of thing out of raw/tlm.json: kind, name, its line, o
     def parts(g):return [np.array(g,float)] if not isinstance(g[0][0],list) else [q for p in g for q in parts(p)]
     return [(k,n,q) for k,n,g in json.load(open(HERE+'raw/tlm.json'))[name] if g for q in parts(g)]
 def ways():return [(k,h,n,i,np.array(l,float)) for k,h,n,i,l in json.load(open(HERE+'raw/ways.json'))]        # streets and tracks: kind, surface (100 hard), name, number, line
-# lanes and tracks that no map has or that are wider than such ways are, read off by eye: how wide, 1 if of gravel, the middle in the Swiss grid
-LANES=[]
+def at(p):   # places given as metre of the course and metres to the right of its middle, as E, N
+    p=np.reshape(np.array(p,float),(-1,2));f=np.clip(p[:,0],0,len(WAY)-1.001);i=f.astype(int);t=(f-i)[:,None];return (WAY[i]*(1-t)+WAY[i+1]*t)+(RIGHT[i]*(1-t)+RIGHT[i+1]*t)*p[:,1:]
+# lanes and tracks that no map has or that are wider than such ways are, read off by eye from the straightened picture (check.py strips .. bare): how wide, 1 if of gravel, the middle by metre of the course and distance to the right (+) or left (-)
+LANES=[(2.,0,[(1326,-3),(1323,-10),(1321.5,-17)]),(2.,0,[(7056,2.5),(7066,10),(7078,18),(7089,24)]),(4.,0,[(547,3),(540,11),(530,18),(519,26)]),(1.6,1,[(2572,-2.5),(2580,-12),(2590,-21),(2600,-26)]),(2.2,1,[(4393,-2.5),(4405,-9),(4414,-17),(4421,-26)]),(1.8,1,[(4026,2.5),(4010,7),(3995,16),(3988,25)]),(2.,1,[(765,-2),(764,-5),(766,-12)]),(4.,1,[(895,-2.5),(896,-5.5)]),(1.8,1,[(3452,2.),(3460,9),(3470,13),(3485,15),(3508,18)]),(2.,1,[(12430,-3),(12437,-6),(12439,-8)]),(1.8,1,[(11699,4),(11704,10),(11706,20),(11706,27)])]
+# yards and mouths of side roads, where cars or shade hide the ground from the measuring: 1 if of gravel, the outline in the same way. houses are cut out of them
+YARDS=[(0,[(0,-26),(12,-12),(26,-6),(31,-20),(44,-20),(49,-28),(52,-28),(49,-8),(44,-5),(38,-3),(58,-1.5),(58,2),(40,2),(34,4),(33,8),(0,8)]),(1,[(58,2),(68,2.5),(64,6),(61,20),(58,20)]),(1,[(181,-2),(181,-7),(187,-7),(192,-2)]),(0,[(370,-2),(373,-9.5),(376,-12),(384,-2)]),(0,[(546,1.5),(556,7),(602,7),(608,8),(616,1.5)]),(0,[(1135,-2),(1142,-9),(1146,-3),(1150,-2)]),(0,[(1395,2),(1399,10.5),(1417,2)]),(0,[(1960,-2),(1968,-9),(1972,-9),(1984,-2)]),
+ (1,[(3463,-2),(3467,-5.5),(3471,-10),(3477,-9.5),(3488,-5),(3496,-2)]),(1,[(8344,-2),(8352,-7),(8361,-9.5),(8368,-6),(8372,-2)]),(1,[(10356,-12),(10362,-22),(10370,-27),(10412,-27),(10420,-20),(10418,-9),(10411,-5),(10409,-1),(10378,-1),(10376,-4)]),
+ (0,[(10822,-2),(10822,-24),(10832,-26),(10836,-12),(10850,-12),(10853,-2)]),(0,[(10872,-3),(10873,-15),(10880,-14),(10880,-4)]),(1,[(10809,2),(10818,2),(10815,24),(10808,24)]),(0,[(10843,2),(10858,2),(10842,26),(10834,26)]),(0,[(10917,-3),(10924,-3),(10924,-20),(10918,-20)]),(0,[(10951,-2),(10959,-2),(10959,-10),(10952,-10)]),(0,[(10979,-2),(10988,-2),(10988,-12),(10980,-12)]),
+ (1,[(11610,18),(11619,12),(11626,14),(11652,19),(11654,26),(11655,40),(11630,45),(11612,30)]),(0,[(12848,-2),(12853,-6),(12864,-6),(12869,-2)]),(0,[(13013,-2),(13015,-6.5),(13018,-6.5),(13020,-2)]),(0,[(13007,2),(13011,7),(13013,7),(13016,2)])]
 # what looks paved from the air and is not: E, N, radius
 NOT=[]

@@ -30,9 +30,9 @@ def paved():
         if k in WIDE and h!=100:cv2.polylines(gr,[P(l)],False,1,7,cv2.LINE_8,3)
     near=cv2.distanceTransform(1-q,cv2.DIST_L2,3)/2;r&=(near<7).astype(np.uint8)           # a grey blot of the register far from any street is lettering
     # yards, forecourts and whatever else is grey and level in the picture, within 70 m of the road
-    A=air();c=np.zeros((H,W),np.uint8);way=np.zeros((H,W),np.uint8);cv2.polylines(way,[P(WAY)],False,1,140*2,cv2.LINE_8,3);TG=heights('top')
+    A=air();c=np.zeros((H,W),np.uint8);white=c.copy();way=np.zeros((H,W),np.uint8);cv2.polylines(way,[P(WAY)],False,1,140*2,cv2.LINE_8,3);TG=heights('top')
     for y in range(0,H,1000):
-        a=np.array(A[y:y+1000]).astype(np.int16);l=a.sum(2)/3;z=np.array(TG[y:y+1000])-np.array(G[y:y+1000]);flat=~(np.nan_to_num(z)>.6);c[y:y+1000]=(l>92)&(a[...,1]-(a[...,0]+a[...,2])/2<np.clip(4+(l-105)*.06,4,8))&(a[...,0]-a[...,2]<np.clip(20+(l-150)*.3,16,34))&(a[...,2]-a[...,0]<14)&flat
+        a=np.array(A[y:y+1000]).astype(np.int16);l=a.sum(2)/3;z=np.array(TG[y:y+1000])-np.array(G[y:y+1000]);flat=~(np.nan_to_num(z)>.6);c[y:y+1000]=(l>92)&(a[...,1]-(a[...,0]+a[...,2])/2<np.clip(4+(l-105)*.06,4,8))&(a[...,0]-a[...,2]<np.clip(20+(l-150)*.3,16,34))&(a[...,2]-a[...,0]<14)&flat;white[y:y+1000]=l>176
     slope=np.hypot(*np.gradient(gaussian_filter(np.nan_to_num(np.array(G[::4,::4]),nan=0),1.),2.));c&=(cv2.resize(slope.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)<.42).astype(np.uint8);b=cv2.resize(BM[int(Y1-TOP):int(Y1-TOP)+HM,int(E0-X0):int(E0-X0)+WM],(W,H),interpolation=cv2.INTER_NEAREST);c&=way&(1-cv2.dilate(b,np.ones((3,3),np.uint8)))
     c=cv2.morphologyEx(cv2.morphologyEx(c,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
     # the bed of a stream is grey as well
@@ -43,16 +43,18 @@ def paved():
     for i in range(0,len(WAY)-1):cv2.line(road,tuple(int(v) for v in P(WAY[i:i+1])[0,0]),tuple(int(v) for v in P(WAY[i+1:i+2])[0,0]),1,max(1,int(round(w[i]*4))),cv2.LINE_8,3)
     for e,n,rr in NOT:
         for M in(c,):cv2.circle(M,(int((e-E0)*2),int((TOP-n)*2)),int(rr*2),0,-1)
-    for w_,gv,l in LANES:cv2.polylines(q,[P(np.array(l,float))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(np.array(l,float))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3)
+    yard=np.zeros((H,W),np.uint8)
+    for w_,gv,l in LANES:cv2.polylines(q,[P(at(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(at(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(at(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
+    for gv,l in YARDS:cv2.fillPoly(yard,[P(at(l))],1+gv,cv2.LINE_8,3)
     # joined to the road or to a street, and larger than a parked car
     n_,lab,st,_=cv2.connectedComponentsWithStats(c|cv2.dilate(q|r|road,np.ones((3,3),np.uint8)),connectivity=4);ok=np.zeros(n_,bool);ok[np.unique(lab[(q|r|road)>0])]=True;ok[0]=False;c&=ok[lab].astype(np.uint8);del lab
-    al=(q|r|c)&(1-b);al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&(1-b)
+    al=(q|r|c|(yard>0))&(1-b);al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&(1-b)
     n_,lab,st,_=cv2.connectedComponentsWithStats(al&(1-road),connectivity=4);ok=st[:,4]>60;ok[0]=False;al=ok[lab].astype(np.uint8)
     # what a yard is made of: gravel up on the alp and beside tracks, asphalt in the village
     hard=np.zeros((H,W),np.uint8)
     for k,h,nm,i,l in ways():
         if h==100 and k in WIDE:cv2.polylines(hard,[P(l)],False,1,round(WIDE[k]*2+3),cv2.LINE_8,3)
-    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+HM)/2.5),round((E0-X0)/2.5):round((E0-X0+WM)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;return al,((gr|(up&(c>0))|cv2.erode(gr,np.ones((1,1),np.uint8)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))).astype(np.uint8)*al,road
+    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+HM)/2.5),round((E0-X0)/2.5):round((E0-X0+WM)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;white=cv2.morphologyEx(cv2.morphologyEx(white,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));g=(gr|(up&(c>0)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))&(1-white);g[yard==1]=0;g[yard==2]=1;return al,g.astype(np.uint8)*al,road      # what is white in the picture is concrete, like the road up there
 def smooth(P,s):
     if len(P)<12:return P
     from scipy.ndimage import gaussian_filter1d as f;P=P.astype(float);return np.c_[f(P[:,0],s,mode='wrap'),f(P[:,1],s,mode='wrap')]
@@ -84,9 +86,10 @@ def tri(m,kind,reach,step,eps,o0=(E0,TOP),whole=None,inner=0,gravel=None,least=1
             if any(g):d['g']=g
         SURF.append(dict(d,**more))
 # ---------- the streams
-def streams():
+def streams(way):
     """the brooks of the topographic model within 280 m of the road, how wide each one is by the grey and white of its bed in the picture, and where they pass below the road or a street"""
     A=PI_;B=[];X=[];L=[l for k,_,l in tm('water') if k==4];NMS=[(n,l) for k,n,l in tm('water') if k==4];big={'Arieschbach':4.,'Landquart':22.,'Kuonz Bach':1.4,'Malanser Bach':1.2,'Bergbach':2.};Wy=[(k,h,l) for k,h,_,_,l in ways() if k in(9,10,11,15)];wt=cKDTree(np.concatenate([even(l,1.) for _,_,l in Wy]));wi=np.concatenate([[j]*len(even(l,1.)) for j,(_,_,l) in enumerate(Wy)])
+    def road(q):x=((q[...,0]-E0)*2).astype(int);y=((TOP-q[...,1])*2).astype(int);k=(x>=0)&(x<W)&(y>=0)&(y<H);return np.where(k,way[y.clip(0,H-1),x.clip(0,W-1)]>0,False)      # the grey of the road is no bed
     main={i for i,(k,h,l) in enumerate(Wy) if TW.query(even(l,2.))[0].mean()<4}
     for name,l in NMS:
         p=even(l,2.) if len(l)>1 else l
@@ -95,7 +98,7 @@ def streams():
         if d.min()>280:continue
         if z[0]<z[-1]:p=p[::-1];d=d[::-1];s=s[::-1];z=z[::-1]
         # the bed: grey or white, no green, seen across the line from the deepest place on
-        r=np.gradient(p,axis=0);r/=np.hypot(*r.T)[:,None]+1e-9;r=np.c_[r[:,1],-r[:,0]];U=np.arange(-9,9.1,.5);Q=p[:,None]+r[:,None]*U[None,:,None];col=np.zeros(Q.shape[:2]+(3,));x=((Q[...,0]-X0)).astype(int).clip(0,BW-1);y=((Y1-Q[...,1])).astype(int).clip(0,BH-1);col=np.asarray(A[y.min():y.max()+1])[y-y.min(),x].astype(float);lum=col.mean(2);grey=(lum>95)&(col[...,1]-(col[...,0]+col[...,2])/2<6);grey=gaussian_filter(grey.astype(float),(2.,.8));mid=len(U)//2;wid=np.zeros(len(p))
+        r=np.gradient(p,axis=0);r/=np.hypot(*r.T)[:,None]+1e-9;r=np.c_[r[:,1],-r[:,0]];U=np.arange(-9,9.1,.5);Q=p[:,None]+r[:,None]*U[None,:,None];col=np.zeros(Q.shape[:2]+(3,));x=((Q[...,0]-X0)).astype(int).clip(0,BW-1);y=((Y1-Q[...,1])).astype(int).clip(0,BH-1);col=np.asarray(A[y.min():y.max()+1])[y-y.min(),x].astype(float);lum=col.mean(2);grey=(lum>95)&(col[...,1]-(col[...,0]+col[...,2])/2<6)&~road(Q);grey=gaussian_filter(grey.astype(float),(2.,.8));mid=len(U)//2;wid=np.zeros(len(p))
         for i in range(len(p)):
             j=mid-5+int(np.argmax(grey[i,mid-5:mid+6]))
             if grey[i,j]<.4:continue
@@ -109,14 +112,14 @@ def streams():
         for i in np.flatnonzero(np.diff(np.r_[False,cut].astype(int))==1):
             k=i
             while k<len(p)-1 and cut[k+1]:k+=1
-            m=(i+k)//2;zr=ZW[s[m]] if under[i] else float(hz(*p[m:m+1].T)[0]);dn=float(min(z[max(0,i-3):k+4].min(),z[min(len(p)-1,k+3)]));X.append(dict(kind='road' if under[i] else 'street',E=round(float(p[m,0]),1),N=round(float(p[m,1]),1),s=int(s[m]),d=round(float(d[m]),1),down=round(zr-dn,1),bed=round(float(wid[max(0,i-4):k+5].max()),1),name=name))
+            m=(i+k)//2;zr=ZW[s[m]] if under[i] else float(hz(*p[m:m+1].T)[0]);dn=float(min(z[max(0,i-3):k+4].min(),z[min(len(p)-1,k+3)]));X.append(dict(kind='road' if under[i] else 'street',E=round(float(p[m,0]),1),N=round(float(p[m,1]),1),s=int(s[m]),d=round(float(d[m]),1),down=round(float(zr-dn),1),bed=round(float(wid[max(0,i-6):k+7].max()),1),name=name))
         for q in np.split(np.arange(len(p)),np.flatnonzero(np.diff(cut.astype(int)))+1):
             if cut[q[0]] or len(q)<4 or d[q].min()>260:continue
             q=q[(np.arange(len(q))>=0)];k=int(np.argmin(d[q]));B.append(dict(s=[int(s[q[k]])]*2,w=round(float(w),1),p=np.round(p[q],2).tolist(),bed=[round(float(v),1) for v in wid[q]],**({'name':name} if name else {})))
     return B,X
 if __name__=='__main__':
     PV,GR,ROAD=paved();print('paved beside the road and round it: %d m2, of it gravel %d; within 45 m of the road %d'%(PV.sum()/4,(PV&GR).sum()/4,0))
-    B,X=streams();json.dump(B,open(HERE+'brooks.json','w'),separators=(',',':'));json.dump(X,open(HERE+'crossings.json','w'),separators=(',',':'));print('brooks',len(B),'metres',sum(len(b['p'])*2 for b in B),'crossings',[(x['kind'],x['s'],x['d'],x['down'],x['bed'],x['name']) for x in X])
+    B,X=streams(cv2.dilate(PV|ROAD,np.ones((5,5),np.uint8)));json.dump(B,open(HERE+'brooks.json','w'),separators=(',',':'));json.dump(X,open(HERE+'crossings.json','w'),separators=(',',':'));print('brooks',len(B),'metres',sum(len(b['p'])*2 for b in B),'crossings',[(x['kind'],x['s'],x['d'],x['down'],x['bed'],x['name']) for x in X])
     # beds: where the picture shows more than 2 m of gravel round a stream
     bed=np.zeros((H,W),np.uint8)
     for b in B:
