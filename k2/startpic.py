@@ -7,6 +7,11 @@ from PIL import Image
 ROOT='/home/claude/site';args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,args.get('size','640x360').split('x'));out=args.get('out','/tmp/startpic')
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
+    # for the picture he keeps his finest body although the camera is further off than the game's: from 2.8 m on the game leaves out the laces, and the wheels get corners
+    def do_GET(s):
+        if s.path.split('?')[0]!='/main.js':return super().do_GET()
+        t=open(ROOT+'/main.js',encoding='utf8').read();near='n:tri.length,to:2.8}';assert near in t,'main.js has another list of bodies now';t=t.replace(near,'n:tri.length,to:30}').encode()
+        s.send_response(200);s.send_header('Content-Type','text/javascript');s.send_header('Content-Length',str(len(t)));s.end_headers();s.wfile.write(t)
 http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 TAKE="""async([s,back,side,up,fov,nx,ny,nico=0,lead=70])=>{const w=await import('./world.js'),G=await import('./game.js'),D=Math.PI/180,r=new G.Ride(),none=()=>{};r.traffic.clear();r.traffic.step=none;
   r.reset(Math.max(w.RUN.START[0],s-lead),14);const see=()=>{const v=r.view(),P=v.r.P,b=r.s-back,u=r.u+side,c=w.place(r.path,b,u,Math.abs(u)<=(w.RUN.HALF?.(b)??3.75)?0:w.profile(b,u));c[2]+=up;
