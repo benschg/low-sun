@@ -1,10 +1,10 @@
 # how much of the sun reaches the slopes one sees from afar, for the lights that have a sun of their own (site/lights.js): python3 far.py [light]. ten seconds. run relief.py first
-# writes ../../site/assets-heuberg/<light>/far_<layer>.jpg, grey, half as fine as the pictures of the land (pn_*), whose third colour they stand in for (main.js). the way of schiers/k2/far.py. layer 29 holds the boards beside the road and keeps what is in it
+# writes ../../site/assets-<road>/<light>/far_<layer>.jpg, grey, half as fine as the pictures of the land (pn_*), whose third colour they stand in for (main.js). the way of schiers/k2/far.py. layer 29 holds the boards beside the road and keeps what is in it
 import heights as own
 from heights import *
 from PIL import Image
-S=HERE+'../../site/';OUT=S+'assets-heuberg/';FAR_=far();TILES={int(k):v for k,v in json.load(open(HERE+'relief.json')).items()};n=512
-L=json.loads(subprocess.run(['node','--input-type=module','-e',f"import('{os.path.abspath(S)}/lights.js').then(m=>console.log(JSON.stringify(m.LIGHTS.heuberg)))"],capture_output=True,text=True,check=True).stdout)
+S=HERE+'../../site/';OUT=S+f'assets-{NAME}/';FAR_=far();TILES={int(k):v for k,v in json.load(open(HERE+'relief.json')).items()};n=512
+L=json.loads(subprocess.run(['node','--input-type=module','-e',f"import('{os.path.abspath(S)}/lights.js').then(m=>console.log(JSON.stringify(m.LIGHTS.{NAME})))"],capture_output=True,text=True,check=True).stdout)
 for l,o in L.items():
     if not isinstance(o,dict) or 'far' not in o or len(sys.argv)>1 and l!=sys.argv[1]:continue
     d=OUT+l+'/';os.makedirs(d,exist_ok=True);own.SUN=math.radians(o['sun'][0]);own.TANEL=math.tan(math.radians(o['sun'][1]));z=0

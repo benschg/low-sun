@@ -10,7 +10,7 @@ for b in HS:cv2.fillPoly(BM,[np.int32(np.round((np.c_[(np.array(b['poly'])[:,0]-
 RIM=cv2.dilate(BM,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,19)));BM=cv2.dilate(BM,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
 def lookup(M,e,n,step):i=((np.asarray(e)-X0)/step).astype(int);j=((Y1-np.asarray(n))/step).astype(int);return M[j.clip(0,M.shape[0]-1),i.clip(0,M.shape[1]-1)]
 NF=np.where(np.isfinite(NE),NE,0).astype(np.float32);NK=np.isfinite(NE).astype(np.float32);NS=gaussian_filter(NF,1.5)/(gaussian_filter(NK,1.5)+1e-6);NW_=gaussian_filter(NK,1.5)
-ALT=np.fromfile(HERE+'near.f32',np.float32).reshape(4000,2080);alt=lambda e,n:ALT[((np.asarray(n)-Y0)/2.5).astype(int).clip(0,3999),((np.asarray(e)-X0)/2.5).astype(int).clip(0,2079)]
+ALT=np.fromfile(HERE+'near.f32',np.float32).reshape(round(BH/2.5),round(BW/2.5));alt=lambda e,n:ALT[((np.asarray(n)-Y0)/2.5).astype(int).clip(0,round(BH/2.5)-1),((np.asarray(e)-X0)/2.5).astype(int).clip(0,round(BW/2.5)-1)]
 sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 S=[]   # one row a top: E, N, height, reach, how much lower it is 1 m, 2 m and 3 m from its top, colour of the lit crown
 N=1000;M=24
@@ -36,10 +36,10 @@ x,y=px(S[:,0],S[:,1]);off&=(RIM[y.astype(int).clip(0,H-1),x.astype(int).clip(0,W
 S,d,m=S[off],d[off],m[off];z=alt(S[:,0],S[:,1])
 # ---------- needles or leaves. learned from where the forest inventory is sure of itself, by the shape of the crown, its colour and how high it stands, then given to each tree
 share=lookup(NS,S[:,0],S[:,1],5);sure=lookup(NW_,S[:,0],S[:,1],5)>.8;c=S[:,7:10];l=c.sum(1)/3+1;X=np.c_[S[:,4]-.8,S[:,5]-.55,S[:,6]-.35,np.log(l/70),c[:,1]/l-1.1,c[:,0]/l-.98,c[:,2]/l-.92,(S[:,2]-15)/10,(z-1250)/300,((z-1250)/300)**2,np.ones(len(S))];big=S[:,2]>6
-tr=np.flatnonzero(big&sure&((share>.93)|(share<.12)));y=(share[tr]<.5).astype(float);w=np.where(y>0,.5/y.mean(),.5/(1-y.mean()));B=np.zeros(X.shape[1])
-for _ in range(25):   # logistic regression by Newton steps
+tr=np.flatnonzero(big&sure&((share>.93)|(share<.12)));y=(share[tr]<.5).astype(float);w=np.where(y>0,.5/max(y.mean(),1e-3),.5/max(1-y.mean(),1e-3));B=np.zeros(X.shape[1])
+for _ in range(25 if y.sum()>60 else 0):   # logistic regression by Newton steps
     p=1/(1+np.exp(-X[tr]@B));g=X[tr].T@(w*(y-p))-.5*B;Q=(X[tr]*(w*p*(1-p))[:,None]).T@X[tr]+.5*np.eye(len(B));B=B+np.linalg.solve(Q,g)
-logit=X@B;p=1/(1+np.exp(-logit));print('leaves or needles: right for',((p[tr]>.5)==y).mean().round(3),'of',len(tr),'sure ones; weights',B.round(1))
+logit=X@B;p=1/(1+np.exp(-logit));print('leaves or needles: right for',((p[tr]>.5)==y).mean().round(3) if y.sum()>60 else 'too few leafy ones to learn from','the inventory has its say alone','of',len(tr),'sure ones; weights',B.round(1))
 # the inventory has its say where it knows the wood (seen from the air it takes too many trees for leafy ones: a quarter off), and above 1500 m a tall tree is a spruce. the more doubtful a tree, the more chance decides, so that a mixed wood stays mixed
 pri=np.where(lookup(NW_,S[:,0],S[:,1],5)>.3,np.clip(.75*(1-share),.03,.8),.95-.90*sst(1000,1420,z));q=logit*.55+np.log(pri/(1-pri))*.8;q-=np.where((z>1500)&(S[:,2]>5.5),5,0);leaf=rng.random(len(S))<1/(1+np.exp(-q*1.6))
 # between 1200 and 1650 m the maples and ashes that stand by themselves on the meadows are unlike the trees the inventory is sure of: they are lighter and greener than the spruces and hardly ever over 22 m high (the numbers were set by thirteen round and five pointed crowns read off by eye)

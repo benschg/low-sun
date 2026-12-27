@@ -1,8 +1,8 @@
 # what is paved beside the road, as one picture from which the ground below it, the asphalt that is drawn and the room to ride all come (k2/sides.mjs): python3 sides.py [show=5200,8300 to=<folder>/]. run prep.py and houses.py first. the way of schiers/real/schiers/sides.py, for a road without a fork and without a stretch taken over from another
-# writes ../k2/sides-heuberg.bin: for a grid of 1 m in the Swiss grid from GE, GN (SIDES in k2/place.mjs: e 2773900, n 1192900, w 2100, h 6700) how far each point lies from the edge of everything paved, the road itself included (+ inside), how far from the edge of what lies beside the road, both in 1/16 m, and a number that grows along the road, 128 more where it is gravel
+# writes sides.bin: for a grid of 1 m in the Swiss grid from GE, GN (SIDES in frame.json and in schiers/k2/place.mjs) how far each point lies from the edge of everything paved, the road itself included (+ inside), how far from the edge of what lies beside the road, both in 1/16 m, and a number that grows along the road, 128 more where it is gravel
 import sys,math,struct,zlib
 from way import *
-A=dict(x.split('=',1) for x in sys.argv[1:]);GE,GN,GW,GH=2773900,1192900,2100,6700;K=4;FAR=45;TILE=16;L=len(WAY)
+A=dict(x.split('=',1) for x in sys.argv[1:]);GE,GN,GW,GH=FRAME['SIDES'];K=4;FAR=45;TILE=16;L=len(WAY)
 disc=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*round(r*K)+1,)*2)
 h_=hw(np.arange(L));RL,RR=WAY-RIGHT*h_[:,None],WAY+RIGHT*h_[:,None]
 NET=[];SOFT=[]
@@ -67,5 +67,5 @@ for s in range(0,L-1,100):
     for j in range(v.shape[0]):
         for i in np.flatnonzero(l[j]):
             e,n=x0+i-GE,y0+j-GN;t=tiles.setdefault((e//TILE,n//TILE),[np.full((TILE,TILE),-127,np.int8),np.zeros((TILE,TILE),np.uint8),np.full((TILE,TILE),-127,np.int8)]);b,a=n%TILE,e%TILE;t[0][b,a]=v[j,i];t[2][b,a]=v2[j,i];t[1][b,a]=no[j,i]
-keys=sorted(tiles);raw=struct.pack('<4sHH',b'SIDE',TILE,len(keys))+b''.join(struct.pack('<hh',*k) for k in keys)+b''.join(tiles[k][0].tobytes() for k in keys)+b''.join(tiles[k][2].tobytes() for k in keys)+b''.join(tiles[k][1].tobytes() for k in keys);z=zlib.compress(raw,9);open(HERE+'../k2/sides-heuberg.bin','wb').write(z)
+keys=sorted(tiles);raw=struct.pack('<4sHH',b'SIDE',TILE,len(keys))+b''.join(struct.pack('<hh',*k) for k in keys)+b''.join(tiles[k][0].tobytes() for k in keys)+b''.join(tiles[k][2].tobytes() for k in keys)+b''.join(tiles[k][1].tobytes() for k in keys);z=zlib.compress(raw,9);open(HERE+'sides.bin','wb').write(z)
 print('tiles',len(keys),'bytes',len(z),'paved beside the road',int((ALL&1).sum()/K/K),'m2, of it gravel',int((ALL>>2&1).sum()/K/K),'reach',WAY.min(0).round(),WAY.max(0).round(),'grid ends',GE+GW,GN+GH)

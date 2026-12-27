@@ -1,6 +1,6 @@
 # the houses: outlines from the land register, kind, storeys and year from the building register, the colour of the roof from the air, each as up to four upright boxes. the same fields as at Schiers (schiers/real/schiers/houses.py), so that k2/town.mjs can read them, and what the surface model adds to them. writes houses.json
 # p: the boxes [E, N, w, l], t: how far their side w is turned from the east, counterclockwise with north up, as k2/town.mjs takes it (its own comment says clockwise; the houses of Schiers and what it does with them say otherwise). d, s: metres to the road and the metre of it. g: [kind, storeys, year or 0] or null. roof: its colour. area. alm: a hut of plain wood up on the alp. poly: the outline
-# kinds: H house, X house with dwellings and something else, T partly dwelling (B and H under one roof), I inn or hotel, S school, C church, B barn or stable, W works or hall, G garage or shed, L station of a lift, P a round summer house with eight sides
+# kinds: H house, X house with dwellings and something else, T partly dwelling (B and H under one roof), I inn or hotel, S school, C church, B barn or stable, W works or hall, G garage or shed, L station of a lift, P a round summer house with eight sides (none here)
 # within 285 m of the road the surface model was asked too. r: the roof of every box or null, k: gable, pent or flat, along: which side the ridge (or the lower edge) runs along, pitch: metres a metre, eave, ridge, fall: the compass bearing a pent roof falls to. low, high: metres above the sea of its lower edge, its top, the lowest and the highest ground round the house. real: 1 it stands up out of the ground or the picture shows its roof, 0 neither (gone, or under trees). moved: how far the register's outline was off
 # new: 1 the register does not have it, but the surface model or the aerial picture has
 from way import *
@@ -93,9 +93,9 @@ for b in B:
     j,i=np.unravel_index(sc.argmax(),sc.shape)
     if b['score'] is not None and b['score'][j,i]<.7 and b['score'].max()>1.2:j,i=np.unravel_index(b['score'].argmax(),sc.shape);b['lone']=1          # this one alone is somewhere else
     b['move']=np.array([(i-Q)/2,-(j-Q)/2]);b['P']=b['P']+b['move'];b['p']=[(x+b['move'][0],y+b['move'][1],w,l) for x,y,w,l in b['p']]
-mv=np.array([b['move'] for b in seen]);sm=np.array([b['s'] for b in seen]);print('register off by, median',np.median(mv,0),'between metre 3650 and 4450',np.median(mv[(sm>3650)&(sm<4450)],0),'worst',mv[np.hypot(*mv.T).argmax()])
+mv=np.array([b['move'] for b in seen]);sm=np.array([b['s'] for b in seen]);print('register off by, median',np.median(mv,0),'worst',mv[np.hypot(*mv.T).argmax()])
 # ---------- what stands there and the register does not have: smooth and high in the surface model, and not green. not the decks of bridges, nor a meadow where nothing is any more
-OVER=[(2774665,1193377),(2774950,1194109),(2775228,1197557),(2775910,1198357),(2776030,1197164),(2774852,1194770)];BM=np.zeros((H,W),np.uint8);NEW=[]
+OVER=[tuple(q) for q in eye('decks')]+[tuple(WAY[int((a+b)/2)]) for a,b in BRIDGES+RAILS];BM=np.zeros((H,W),np.uint8);NEW=[]
 for b in B:cv2.fillPoly(BM,[np.int32(np.c_[(b['P'][:,0]-E0)*2,(TOP-b['P'][:,1])*2].round())],1)
 BM=cv2.dilate(BM,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)));N=1000;M=40
 for ty in range(0,H,N):
@@ -107,7 +107,7 @@ for ty in range(0,H,N):
         ok=cv2.morphologyEx(((u>1.9)&(rough<.13)&(BM[y0:y1,x0:x1]==0)&~bad).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8));n,lab,st,ce=cv2.connectedComponentsWithStats(ok,connectivity=4)
         for i in range(1,n):
             cx,cy=ce[i][0]+x0,ce[i][1]+y0;q=np.array([E0+(cx+.5)/2,TOP-(cy+.5)/2])
-            if st[i,4]<22 or not(tx<=cx<tx+N and ty<=cy<ty+N) or min(np.hypot(*(q-o)) for o in OVER)<9:continue
+            if st[i,4]<22 or not(tx<=cx<tx+N and ty<=cy<ty+N) or any(np.hypot(*(q-o))<12 for o in OVER):continue
             d,s=TW.query(q);a,b,w,h=st[i,:4];a-=5;b-=5;w+=10;h+=10
             if d>SEE or a<0 or b<0 or a+w>z.shape[1] or b+h>z.shape[0]:continue
             core=(lab[b:b+h,a:a+w]==i).astype(np.uint8);c=np.median(np.array(A2[y0+b:y0+b+h,x0+a:x0+a+w])[core>0],0);wide=(cv2.dilate(core,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))>0)&(u[b:b+h,a:a+w]>1.6);wide=cv2.morphologyEx(wide.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8));r=boxes(wide,(E0+(a+x0)/2,TOP-(b+y0)/2))
@@ -116,15 +116,9 @@ for ty in range(0,H,N):
 print('not in the register',[(b['s'],round(b['d']),round(b['area']),b['P'].mean(0).round().tolist()) for b in NEW])
 gone=[b for b in B if 'lone' in b and any(np.hypot(*(b['P'].mean(0)-c['P'].mean(0)))<12 for c in NEW)];B=[b for b in B if not any(b is g for g in gone)];print('the register has it at the wrong place',[(b['s'],b['P'].mean(0).round().tolist()) for b in gone])
 # small ones that only the aerial picture shows: E, N of the middle, its two sides, how far the first is turned, metre and kind
-for e,n,w,l,a,k in((2774457.5,1193299.7,3.6,3.7,-19,'G'),(2775282.4,1194854.4,3.7,3.3,-17,'G'),(2775354.8,1198563.5,9,3.6,-38.7,'G'),(2775491.3,1198577.5,6.1,2.4,-34.6,'G')):
+for e,n,w,l,a,k in eye('small'):
     a=math.radians(a);c,s=math.cos(a),math.sin(a);NEW.append(dict(P=np.array([(e+c*u*w-s*v*l,n-s*u*w-c*v*l) for u,v in((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))]),t=a,p=[(e,n,w,l)],fit=1.,area=w*l,d=float(TW.query((e,n))[0]),s=int(TW.query((e,n))[1]),move=np.zeros(2),score=None,new=1,kind=k))
-# the round summer house with eight sides beside the start is younger than the surface model
-a=np.arange(8)*math.pi/4+math.pi/8;q=np.array([2774368.9,1193134.7]);NEW.append(dict(P=q+6.2*np.c_[np.cos(a),np.sin(a)],t=0.,p=[(*q,11.4,11.4)],fit=.9,area=109.,d=float(TW.query(q)[0]),s=int(TW.query(q)[1]),move=np.zeros(2),score=None,new=1,kind='P'))
 # ---------- register, colour and roof
-# Berghaus Arflina, where the road begins, read off by hand: the house with its ridge across, the terrace on the north-east side, the glass roof on that, the annexe in the west
-BERG=[(2774342.7,1193155.3,32.6,13.6),(2774348.4,1193170.0,17.7,16.0),(2774349.0,1193166.3,9.5,6.0),(2774326.4,1193169.4,5.0,4.5)]
-for b in B:
-    if b['s']<60 and b['area']>700:b['p']=BERG
 def roof(p,t,P):   # the roof over a box, from the surface model
     w,l=p[2],p[3];ux=np.array([math.cos(t),-math.sin(t)]);uy=np.array([-math.sin(t),-math.cos(t)]);u,v=np.meshgrid(np.arange(-w/2+.6,w/2-.59,.5),np.arange(-l/2+.6,l/2-.59,.5))
     if u.size<12:return None
@@ -161,11 +155,11 @@ for b in B+NEW:
     o=dict(p=parts,t=round(-t,4),d=round(b['d'],1),s=b['s'],dk=1e4,g=g,roof=col,area=round(b['area'],1),alm=0,poly=np.round(P,1).tolist())
     if near:
         r=[roof(p,t,P) for p in parts];o['real']=1 if 'new' in b else int(b['score'][round(Q-b['move'][1]*2),round(Q+b['move'][0]*2)]>.75)
-        if not o['real'] and col and not(col[1]>col[0]*1.03 and col[1]>col[2] or sum(col)<135) and np.hypot(*(P.mean(0)-[2774320,1193118]))>5:o['real']=1;r=[]       # younger than the surface model: the picture shows its roof
+        if not o['real'] and col and not(col[1]>col[0]*1.03 and col[1]>col[2] or sum(col)<135):o['real']=1;r=[]       # younger than the surface model: the picture shows its roof
         if any(r):o['r']=r
         if b['move'].any():o['moved']=b['move'].tolist()
         if 'new' in b:o['new']=1
-    o['alm']=int(not(g and g[0] in 'ISCWL') and b['area']<260 and TW.query(P.mean(0))[1]<8400 and ZW[b['s']]>1180);O.append(o)
+    o['alm']=int(not(g and g[0] in 'ISCWL') and b['area']<260 and TW.query(P.mean(0))[1]<FRAME['ALM'][0] and ZW[b['s']]>FRAME['ALM'][1]);O.append(o)
 # ---------- no wall nearer to the road than ROOM: the side of a box that faces the road is taken back by what is missing (cut: metres). mostly the box reached beyond the outline in the register, at five places in the village the wall itself stands within 0.3 m of the asphalt
 for h in O:
     if h['d']>40:continue

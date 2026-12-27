@@ -1,16 +1,17 @@
-# fetches what lies round the road, beyond the 300 m of fetch.py, and what is seen from it: python3 fetch_land.py [maps] [near]. every file is asked for once and stays, at most four requests at a time
-# in git (raw/, small, as they were on 27 December 2026):
+# fetches what lies round the road, beyond the 300 m of fetch.py, and what is seen from it: ROAD=lapunt python3 fetch_land.py [maps]. every file is asked for once and stays, at most four requests at a time
+# in git (raw/, small, as they were on 27 December 2026), all within LAND of frame.json:
 #   gwr.json: the building register (ch.bfs.gebaeude_wohnungs_register): [E, N, category, class, year, period, ground area, storeys, status], in the codes of the register, no addresses
 #   ways.json: streets, tracks and paths of swissTLM3D within 1500 m of the road: [kind, surface, name, number, line]. kinds: 9 a street of 6 m, 10 of 4 m, 11 of 3 m, 15 a track of 2 m, 16 a path of 1 m; surface 100 hard, 200 not
 #   tlm.json: streams and lakes, ski lifts and railway of swissTLM3D. use.json: what every field is used for (ch.blw.landwirtschaftliche-nutzungsflaechen), a code and its outline. moor.json: fens and dry meadows of the federal inventories
-# not in git (land/, 95 MB):
+# not in git (land/):
 #   cad_<E>_<N>_<w>_<h>.png: land register, half a metre a pixel, air_...jpg: aerial picture, a metre a pixel: the squares of 500 m within 1500 m of the road that fetch.py does not have, joined to few large pictures. E, N: lower left corner, w, h: metres
-#   veg.png: height of the vegetation (national forest inventory), 2 m a pixel. mix.png: share of needle trees. wood.png: woods of swissTLM3D. tlm.png: its map. all from E0-300, N 1191200, 5200 x 10000 m, at the metres a pixel written beside them below
+#   veg.png: height of the vegetation (national forest inventory), 2 m a pixel. mix.png: share of needle trees. wood.png: woods of swissTLM3D. tlm.png: its map. all of LAND, at the metres a pixel written beside them below
 #   air_mid.jpg, air_wide.jpg: aerial picture of 9.6 km and 28.8 km round the origin of the world, 1960 pixels each. z14_, z12_<x>_<y>.webp: heights (tiles.mapterhorn.com)
-#   with the word maps: lk10_<n>.png, the official map 1:10 000, a metre a pixel, to look at. with the word near: near/air_<E>_<N>.jpg, the aerial picture at a tenth of a metre, 100 x 100 m, for the places of NEAR
+#   with the word maps: lk10_<n>.png, the official map 1:10 000, a metre a pixel, to look at.
 import os,sys,json,math,shutil,urllib.request,concurrent.futures as cf,numpy as np
-from fetch import cells,HERE
-RAW=HERE+'raw/';LAND=HERE+'land/';BOX=(2772500,1191200,2777700,1201200)          # everything that is asked for as one picture: E, N of the lower left corner, E, N of the upper right one
+from fetch import cells
+from spot import *
+RAW=HERE+'raw/';LAND=HERE+'land/';BOX=tuple(FRAME['LAND'])          # everything that is asked for as one picture: E, N of the lower left corner, E, N of the upper right one
 def ask(u):
     for k in range(3):
         try:return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'python'}),timeout=90).read()
@@ -60,10 +61,8 @@ def data():
     save('moor.json',lambda:{'fen':features('ch.bafu.bundesinventare-flachmoore',BOX,lambda f:p(f,'name')+[g(f)]),'dry':features('ch.bafu.bundesinventare-trockenwiesen_trockenweiden',BOX,lambda f:p(f,'name')+[g(f)])})
     save('wires.json',lambda:features('ch.bfe.elektrische-anlagen_ueber_36',BOX,lambda f:[f['geometry']['type'],{k:v for k,v in f['properties'].items() if k in('bezeichnung','spannung','stromnetztyp','anlagetyp','typ','label','nennspannung','voltage')} or sorted(f['properties'])[:12],g(f)]))
     save('use.json',lambda:features('ch.blw.landwirtschaftliche-nutzungsflaechen',BOX,lambda f:p(f,'lnf_code','nutzung_de')+[g(f)]))
-# places whose picture is wanted as fine as there is one, a tenth of a metre: metres of the course
-NEAR=[]
 if __name__=='__main__':
-    os.makedirs(LAND,exist_ok=True);data();have=set(cells(500,300));B=blocks([c for c in cells(500,1500) if c not in have]);x0,y0,x1,y1=BOX;one=lambda f,l,m,k='png':(LAND+f,l,BOX,round((x1-x0)/m),round((y1-y0)/m),k);OE,ON=2775000,1196250
+    os.makedirs(LAND,exist_ok=True);data();have=set(cells(500,300));B=blocks([c for c in cells(500,1500) if c not in have]);x0,y0,x1,y1=BOX;one=lambda f,l,m,k='png':(LAND+f,l,BOX,round((x1-x0)/m),round((y1-y0)/m),k);OE,ON=FRAME['OE'],FRAME['ON']
     J=[(LAND+f'cad_{e}_{n}_{w}_{h}.png','ch.kantone.cadastralwebmap-farbe',(e,n,e+w,n+h),w*2,h*2,'png') for e,n,w,h in B]+[(LAND+f'air_{e}_{n}_{w}_{h}.jpg','ch.swisstopo.swissimage',(e,n,e+w,n+h),w,h,'jpeg') for e,n,w,h in B]
     F='ch.bafu.landesforstinventar-';J+=[one('veg.png',F+'vegetationshoehenmodell',2),one('mix.png',F+'waldmischungsgrad',5),one('wood.png','ch.swisstopo.swisstlm3d-wald',2.5),one('tlm.png','ch.swisstopo.swisstlm3d-karte-farbe',2.5)]
     J+=[(LAND+f'air_{k}.jpg','ch.swisstopo.swissimage',(OE-r,ON-r,OE+r,ON+r),1960,1960,'jpeg') for k,r in(('mid',4800),('wide',14400))]
@@ -74,5 +73,5 @@ if __name__=='__main__':
         z,x,y=k;f=LAND+f'z{z}_{x}_{y}.webp'
         if os.path.exists(f):return 0
         d=ask(f'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp');open(f,'wb').write(d);return len(d)
-    Z=[(14,x,y) for x in range(8632,8640) for y in range(5764,5776)]+[(14,8640,y) for y in range(5764,5770)]+[(12,x,y) for x in range(2156,2162) for y in range(1440,1445)]
+    Z=[(int(z),x,y) for z,(a,b,c,d) in FRAME['TILES'].items() for x in range(a,b+1) for y in range(c,d+1)]
     with cf.ThreadPoolExecutor(3) as ex:g=list(ex.map(tile,Z));print(sum(v>0 for v in g),'tiles of heights,',round(sum(g)/1e6,1),'MB')

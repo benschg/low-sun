@@ -1,9 +1,9 @@
 # the aerial pictures of the slope and of the mountains round it, as the ground of the game wears them beyond the road: python3 relief.py [layers]. a minute. run heights.py first. the way of schiers/real/relief.py
-# writes ../../site/assets-heuberg/pd_<layer>.jpg, the colours with the midday sun of the photograph taken out, and pn_<layer>.jpg, which way the ground faces (east, north) and how much of the evening sun of these worlds reaches it. 1024 points a side
-# layers 19 and 28: the slope itself, 3.6 km a side, 3.5 m a point: 19 the upper half of the road, 28 the lower one. 20 to 23: 9.6 km round the origin in four quarters, 4.9 m a point. 30 and 31: the open bowl round the first 2.3 km, 1.9 km a side, 1.9 m a point, since nothing hides it there. 24 to 27: 28.8 km, 14.7 m a point. TILES at the end is what the look file has to know: lower left corner and side of each
+# writes ../../site/assets-<road>/pd_<layer>.jpg, the colours with the midday sun of the photograph taken out, and pn_<layer>.jpg, which way the ground faces (east, north) and how much of the evening sun of these worlds reaches it. 1024 points a side
+# the squares of PICS in frame.json, layer, left and upper edge, side: the land beside the road, the finer the nearer. 20 to 23: 9.6 km round the origin in four quarters, 4.9 m a point. 24 to 27: 28.8 km, 14.7 m a point. TILES at the end is what the look file has to know: lower left corner and side of each
 from heights import *
 from PIL import Image
-GF=gaussian_filter;OUT=HERE+'../../site/assets-heuberg/';os.makedirs(OUT,exist_ok=True);FAR_=far();NEAR_=near();BW_,BH_=BW,BH
+GF=gaussian_filter;OUT=HERE+'../../site/assets-'+NAME+'/';os.makedirs(OUT,exist_ok=True);FAR_=far();NEAR_=near();BW_,BH_=BW,BH
 LUM=np.float32([.2126,.7152,.0722])
 def dem(x0,y1,step,n):   # heights on the points of a picture whose top left corner is x0,y1
     E,N=np.meshgrid(x0+(np.arange(n)+.5)*step,y1-(np.arange(n)+.5)*step);h=cv2.remap(FAR_,np.float32((E-FE)/FC),np.float32((N-FN)/FC),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
@@ -24,7 +24,7 @@ load_=lambda f:(cv2.imread(HERE+'land/'+f)[...,::-1].astype(np.float32)/255)**2.
 AB,AC=load_('air_mid.jpg'),load_('air_wide.jpg');AB=flat(AB,dem(OE_-4800,ON_+4800,9600/1960,1960),9600/1960,True);AC=flat(AC,dem(OE_-14400,ON_+14400,28800/1960,1960),28800/1960,True)
 # the wide picture was taken on other days: to the colours of the near one, where both show the same land
 i0,i1=int(1960*9600/28800),int(1960*19200/28800);kk=np.median(cv2.resize(AB,(400,400),interpolation=cv2.INTER_AREA),axis=(0,1))/np.median(cv2.resize(AC[i0:i1,i0:i1],(400,400),interpolation=cv2.INTER_AREA),axis=(0,1));print('wide to mid',kk.round(2));AC=AC*kk
-for lay,x0,y1,Z in((19,2773200,1196200,3600),(28,2773200,1199600,3600),(30,2773700,1193800,1900),(31,2774500,1195600,1900)):
+for lay,x0,y1,Z in FRAME['PICS']:
     if ONLY and lay not in ONLY:continue
     n=1024;s=Z/n;a=np.asarray(pic())[int(Y1-y1):int(Y1-y1)+Z,int(x0-X0):int(x0-X0)+Z].astype(np.float32)/255;hole=cv2.dilate((a.sum(2)<.02).astype(np.uint8),np.ones((9,9)))>0;sw=cv2.resize(GF((~hole).astype(np.float32),6)*(~hole),(n,n),interpolation=cv2.INTER_AREA);L=cv2.resize(a**2.2,(n,n),interpolation=cv2.INTER_AREA);h=dem(x0,y1,s,n);L=flat(L,h,s,sw>.99,.7,.55,1.4);b=piece(AB,OE_-4800,ON_+4800,9600/1960,x0,y1,Z);r=np.median(b[sw>.99],0)/np.median(L[sw>.99],0);print('layer',lay,'to the colours of the mid picture',r.round(2),'without a picture of its own',(sw<.5).mean().round(3));L=L*r*sw[...,None]+b*(1-sw[...,None]);write(lay,sat(sharp(np.clip(L,0,1),2,.35),1.18),h,s,x0,y1)
 for half,A,first in((4800,AB,20),(14400,AC,24)) if not ONLY else():

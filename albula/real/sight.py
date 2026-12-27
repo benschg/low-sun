@@ -16,5 +16,5 @@ def seen(s,side):   # side: -1 a car on its own half, +1 one that cuts a right-h
         u=side*hw[j]*.5;e1,n1=E[j]+u*math.cos(h[j]),N[j]-u*math.sin(h[j]);z1=Z[j]+1.2;L=math.hypot(e1-e0,n1-n0);t=np.arange(1.5,max(2.,L-2.2),.5)/max(L,1e-6);x,y=px(e0+(e1-e0)*t,n0+(n1-n0)*t);x=x.astype(int);y=y.astype(int);g=np.asarray(GR[y,x]);o.append('0' if (np.where(road[y,x],g,np.maximum(g,TP[y,x]))>z0+(z1-z0)*t).any() else '1')
     return ''.join(o)
 if __name__=='__main__':
-    GR=np.asarray(GR);TP=np.asarray(TP);ss=list(range(0,13100,STEP));own=[seen(s,-1) for s in ss];cut=[seen(s,1) for s in ss];json.dump(dict(start=0,step=STEP,own=own,cut=cut),open(HERE+'sight.json','w'),separators=(',',':'))
-    f=[(len(r)-len(r.lstrip('1')))*STEP for r in own];print('metres one sees ahead without a gap, by part (10, 50, 90 %):');[print(a,b,np.percentile(f[a//STEP:b//STEP],[10,50,90]).astype(int)) for a,b in ((75,2166),(2166,7560),(7560,11060),(11060,12900))]
+    GR=np.asarray(GR);TP=np.asarray(TP);ss=list(range(0,int(FRAME['END'])-10,STEP));own=[seen(s,-1) for s in ss];cut=[seen(s,1) for s in ss];json.dump(dict(start=0,step=STEP,own=own,cut=cut),open(HERE+'sight.json','w'),separators=(',',':'))
+    f=[(len(r)-len(r.lstrip('1')))*STEP for r in own];print('metres one sees ahead without a gap, by part (10, 50, 90 %):');[print(a,b,np.percentile(f[a//STEP:b//STEP],[10,50,90]).astype(int)) for a,b in ((a,min(a+1500,int(FRAME['FINISH']))) for a in range(75,int(FRAME['FINISH'])-300,1500))]

@@ -1,11 +1,11 @@
 # the land round the road as the builder of the world wants it: woods, side streets, yards, water, railway: python3 prep.py. a minute. run houses.py, heights.py, trees.py first. the forms are those of schiers/real/schiers/prep.py
-# not in git: cover.u8, how much wood stands at a place, 0 to 254. roads.u8, 1 where it is paved. both 5200 x 10000 cells of a metre from the top left corner E 2772500, N 1201200 (MAP in k2/place.mjs). land.u8: what grows or lies there (LAND below), 2600 x 5000 cells of two metres from the same corner
+# not in git: cover.u8, how much wood stands at a place, 0 to 254. roads.u8, 1 where it is paved. both over LAND of frame.json, a metre a cell from its top left corner (MAP in schiers/k2/place.mjs). land.u8: what grows or lies there (LAND below), cells of two metres from the same corner
 # in git: surf.json, nets that lie on the ground: kind 9 streets, yards and tracks (e: how far each point lies inside, g: 1 where it is gravel), 8 water (bed 1: the bed of a stream with its gravel), 10 the railway. brooks.json: the thread of water in the streams: p downhill in steps of 2 m, w how wide, s the metre of the road nearest to it. crossings.json: where a stream passes below the road or below another street
 from way import *
 from scipy.ndimage import gaussian_filter,distance_transform_edt,binary_fill_holes
 from scipy.spatial import Delaunay
 LAND={1:'fertile meadow, mown',2:'poor meadow, mown once',3:'pasture and alp grass',4:'heath of dwarf shrubs',5:'fen',6:'scree, gravel, bare earth',7:'rock',8:'scrub of green alder',9:'wood',10:'water',11:'paved',12:'house'}
-RG=reg();PI_=pic();NEARH=np.fromfile(HERE+'near.f32',np.float32).reshape(4000,2080);sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+RG=reg();PI_=pic();NEARH=np.fromfile(HERE+'near.f32',np.float32).reshape(round(BH/2.5),round(BW/2.5));sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 hz=lambda e,n:cv2.remap(NEARH,np.float32(np.reshape((np.asarray(e,float)-X0)/2.5,(-1,1))),np.float32(np.reshape((np.asarray(n,float)-Y0)/2.5,(-1,1))),cv2.INTER_LINEAR)[:,0]
 # ---------- how high it grows, a metre a cell over the whole box: the inventory, and within 285 m of the road the surface model
 VH=cv2.resize(veg(),(BW,BH),interpolation=cv2.INTER_LINEAR)
@@ -89,7 +89,7 @@ def tri(m,kind,reach,step,eps,o0=(E0,TOP),whole=None,inner=0,gravel=None,least=1
 # ---------- the streams
 def streams(way):
     """the brooks of the topographic model within 280 m of the road, how wide each one is by the grey and white of its bed in the picture, and where they pass below the road or a street"""
-    A=PI_;B=[];X=[];L=[l for k,_,l in tm('water') if k==4];NMS=[(n,l) for k,n,l in tm('water') if k==4];big={'Arieschbach':4.,'Landquart':22.,'Kuonz Bach':1.4,'Malanser Bach':1.2,'Bergbach':2.};Wy=[(k,h,l) for k,h,_,_,l in ways() if k in(9,10,11,15)];wt=cKDTree(np.concatenate([even(l,1.) for _,_,l in Wy]));wi=np.concatenate([[j]*len(even(l,1.)) for j,(_,_,l) in enumerate(Wy)])
+    A=PI_;B=[];X=[];L=[l for k,_,l in tm('water') if k==4];NMS=[(n,l) for k,n,l in tm('water') if k==4];big=dict(eye('brooks',{}));Wy=[(k,h,l) for k,h,_,_,l in ways() if k in(9,10,11,15)];wt=cKDTree(np.concatenate([even(l,1.) for _,_,l in Wy]));wi=np.concatenate([[j]*len(even(l,1.)) for j,(_,_,l) in enumerate(Wy)])
     def road(q):x=((q[...,0]-E0)*2).astype(int);y=((TOP-q[...,1])*2).astype(int);k=(x>=0)&(x<W)&(y>=0)&(y<H);return np.where(k,way[y.clip(0,H-1),x.clip(0,W-1)]>0,False)      # the grey of the road is no bed
     main={i for i,(k,h,l) in enumerate(Wy) if TW.query(even(l,2.))[0].mean()<4}
     for name,l in NMS:
