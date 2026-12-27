@@ -72,13 +72,15 @@ log('strips');
   const grid_=(x,y)=>L.near[clamp(Math.round((y-GY)/CELL),0,NY-1)*NX+clamp(Math.round((x-GX)/CELL),0,NX-1)];
   const ax=GX+3*CELL,ay=GY+3*CELL,D_=(x,y)=>inside(x,y)?grid(L.dist,x,y):1e3;
   // around paved ground a net of small triangles, since large ones cut through its surface on a slope. the large ones go down below its rim
-  const four=(x,y,cs,f)=>[[0,0],[1,0],[0,1],[1,1]].every(([a,b])=>f(x+(a-.5)*cs,y+(b-.5)*cs)),strip=(x,y)=>covered(x,y,1.6),gone=(x,y,cs)=>four(x,y,cs,strip)&&full(x,y,cs),fine=(x,y)=>L.beside(x,y)<7,
+  const four=(x,y,cs,f)=>[[0,0],[1,0],[0,1],[1,1]].every(([a,b])=>f(x+(a-.5)*cs,y+(b-.5)*cs)),
+    // a yard with paving all round: its corners can be near to it and its middle not, so there every half of a side is asked as well
+    nine=(x,y,cs,f)=>[0,.5,1].every(a=>[0,.5,1].every(b=>f(x+(a-.5)*cs,y+(b-.5)*cs))),strip=(x,y)=>covered(x,y,1.6),gone=(x,y,cs)=>four(x,y,cs,strip)&&full(x,y,cs),fine=(x,y)=>L.beside(x,y)<7,
     // and close to the new road as well, where the strips are narrow: a large square would lie across the asphalt where the land beside it rises steeply
     tight=(x,y)=>NEW&&D_(x,y)<13,
     // below a bridge the ground goes on, between the strips on either side of the road
     under=(x,y)=>{if(!run.BRIDGES||D_(x,y)>9)return false;const q=foot(x,y);return L.over(q.s)>0&&q.d<edge(q.s)+1.8};
-  {const cs=CELL*2,nx=Math.floor((NX-7)/2),ny=Math.floor((NY-7)/2);net(ax,ay,nx,ny,cs,(x,y)=>{if(D_(x,y)>58)return false;return!gone(x,y,cs)&&!four(x,y,cs,(x,y)=>fine(x,y)||tight(x,y))},(x,y)=>covered(x,y,.6)&&(!NEW||down(x,y))||L.beside(x,y)<6.5||NEW&&D_(x,y)<12.5?.35:NEW&&roadAt(x,y)>0?.22:grid(L.dist,x,y)<MAXU+4?.06:0)}
-  {const cs=CELL/2,nx=(NX-7)*2,ny=(NY-7)*2;net(ax,ay,nx,ny,cs,(x,y)=>(L.beside(x,y)<8.5||NEW&&D_(x,y)<14.5||under(x,y))&&!gone(x,y,cs),(x,y)=>covered(x,y,.6)&&(!NEW||down(x,y))?.35:0,(x,y,z)=>{if(!run.BRIDGES||D_(x,y)>9)return z;const q=foot(x,y);return q.d<edge(q.s)+1.95&&L.over(q.s)<1&&L.over(q.s+(L.over(q.s+3)?3:-3))>0?Math.min(z,path.at(q.s).z-.5):z})}
+  {const cs=CELL*2,nx=Math.floor((NX-7)/2),ny=Math.floor((NY-7)/2);net(ax,ay,nx,ny,cs,(x,y)=>{if(D_(x,y)>58)return false;return!gone(x,y,cs)&&!nine(x,y,cs,(x,y)=>fine(x,y)||tight(x,y))},(x,y)=>covered(x,y,.6)&&(!NEW||down(x,y))||L.beside(x,y)<6.5||NEW&&D_(x,y)<12.5?.35:NEW&&roadAt(x,y)>0?.22:grid(L.dist,x,y)<MAXU+4?.06:0)}
+  {const cs=CELL/2,nx=(NX-7)*2,ny=(NY-7)*2;net(ax,ay,nx,ny,cs,(x,y)=>(L.beside(x,y)<8.8||NEW&&D_(x,y)<14.5||under(x,y))&&!gone(x,y,cs),(x,y)=>covered(x,y,.6)&&(!NEW||down(x,y))?.35:0,(x,y,z)=>{if(!run.BRIDGES||D_(x,y)>9)return z;const q=foot(x,y);return q.d<edge(q.s)+1.95&&L.over(q.s)<1&&L.over(q.s+(L.over(q.s+3)?3:-3))>0?Math.min(z,path.at(q.s).z-.5):z})}
   const cs=CELL*4,nx=Math.floor((NX-7)/4),ny=Math.floor((NY-7)/4),bx=ax+(nx-1)*cs,by=ay+(ny-1)*cs;net(ax,ay,nx,ny,cs,(x,y)=>[[0,0],[1,0],[0,1],[1,1]].some(([a,b])=>D_(x+(a-.5)*cs,y+(b-.5)*cs)>50),(x,y)=>D_(x,y)<60?.45:0);
   // the wide nets have their points where the first road has them
   const mid=cs=>[[MX,0],[MY,1]].map(([m,k])=>{const A=[L.PATH0.X,L.PATH0.Y][k],c=(A.reduce((a,b)=>Math.min(a,b))+A.reduce((a,b)=>Math.max(a,b)))/2;return NEW?c+cs*Math.round((m-c)/cs):m}),[X1,Y1]=mid(20),[X2,Y2]=mid(44),[X3,Y3]=mid(105);
