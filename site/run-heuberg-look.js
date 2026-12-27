@@ -33,10 +33,15 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
   swap('let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;a*=mix(1.,.70+.6*tus,smoothstep(.8,.1,px));','let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;let hea=smoothstep(.72,.45,lum3(fd));a*=mix(1.,mix(.70+.6*tus,.45+1.1*tus,hea),smoothstep(.8,.1,px));a=mix(a,a*mix(vec3f(.86,.98,.80),vec3f(1.35,.98,.95),smoothstep(.35,.7,vn2(uv*.6+31.))),hea*.8);');
   // no place of the other two roads is paved with concrete here
   between('fn conc_(','fn concAt(','fn conc_(p:vec2f)->f32{return -1.;}\n');swap('stripe((z-round(z))*5.,.012,w)*.7)','0.)');swap('beton(P.xy,px_,py_,d)','beton(P.xy,px_,py_,d)*vec3f(1.13,1.15,1.20)');swap('select(9,30,own)','select(9,29,own)');
+  // the paving beside the road: 1 asphalt, 2 concrete, and up to .9 more where it is gravel (alp.mjs). one runs over into the other
+  swap('var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){','let cc=step(1.95,o.a.w);let gk=smoothstep(.36,.64,fract(o.a.w)/.9+(vn2(P.xy*1.3)-.5)*.45+(vn2(P.xy*5.1)-.5)*.2);grey=.5-.5*cc*(1.-gk);if(gk>=1.){');
+  swap('alb=s.a;tn=s.n;gls=-s.k;rough=.8;','if(gk>0.&&gk<1.){let g2=gravel(P.xy,o.a.x,px_,py_);s.a=mix(s.a,g2.a,gk);s.n=mix(s.n,g2.n,gk);s.k=mix(s.k,g2.k,gk);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;');
   between('if(su.x<PLE){m=slabs(','let E=F.sunE.rgb;let lh=',`let kc=stripe(su.x-${((CONC[0]+CONC[1])/2).toFixed(1)},${((CONC[1]-CONC[0])/2).toFixed(1)},e.x);let kg=stripe(su.x-${((GRAVEL[0]+GRAVEL[1])/2).toFixed(1)},${((GRAVEL[1]-GRAVEL[0])/2).toFixed(1)},e.x+.3);if(kc>0.){let b=pale(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kc);m.k=mix(m.k,b.k,kc);m.p*=1.-kc;rel*=1.-.55*kc;}if(kg>0.){let b=stony(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kg);m.k=mix(m.k,b.k,kg);m.p*=1.-kg;rel*=1.+.4*kg;}
  // below the concrete the asphalt was laid in two halves: a dark seam along the middle. the newest, from 12700 on, is still black
  if(su.x>${CONC[1].toFixed(1)}&&kg<1.&&HWv<2.4){m.a=mix(m.a,m.a*.42,stripe(su.y+.05*(vn2(vec2f(su.x*.21,3.))-.5),.018,e.y+.004)*.75*smoothstep(.30,.55,vn2(vec2f(su.x*.043,8.))));}m.a*=mix(1.,.52,smoothstep(12690.,12712.,su.x)*(1.-m.p));let E=F.sunE.rgb;let lh=`.replace('let E=F.sunE.rgb;let lh=',''));
   s=s.replace('struct Rd{a:vec3f,p:f32,k:f32};',()=>'struct Rd{a:vec3f,p:f32,k:f32};'+CONCRETE);
+  // lacquer on parked cars: even, and it shines
+  swap('alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}','alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;if(r>.96){alb=col*col;rough=.24;}}');swap('select(select(.8,.22,kind>8),3.2,gls>.5)','select(select(select(.8,.22,kind>8),1.5,kind==11&&r>.96),3.2,gls>.5)');
   // beside the concrete the gravel is broader than beside asphalt
   swap('fn alp(P:vec3f','var<private> GVw:f32=0.;\nfn alp(P:vec3f');swap('let gv=1.-smoothstep(.04,.46,dr+(n3-.5)*.7+(n2-.5)*.5);','let gv=1.-smoothstep(.04,.46,dr-GVw+(n3-.5)*.7+(n2-.5)*.5);');swap('let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);',`GVw=.16*step(o.a.x,${CONC[1].toFixed(1)});let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);`);
   return s};

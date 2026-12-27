@@ -15,6 +15,8 @@ export const room=(x,y)=>blend(ROOM,x,y),by=(x,y)=>blend(BY,x,y);
 // whether an old net of the town has to go here: it lies on the paving or runs along beside it, and is not where a street goes on beyond the grid: there it stays right up to the end of the paving. nets: whether the old nets go on at a place. on the road to Schiers that says where a street goes on, three metres farther away from the paving
 export const gone=(x,y,nets)=>{const b=by(x,y);if(b<-5)return false;if(!NEW){const c=cell(x,y);return b>(MORE[at(c[0],c[1])]?-.1:-5)}
   if(b<-1.4||b>-.1||!nets)return b>-1.4;const e=.5,X=by(x+e,y)-by(x-e,y),Y=by(x,y+e)-by(x,y-e),l=Math.hypot(X,Y)||1;return!nets(x-X/l*3,y-Y/l*3)};
+// how much of the paving round a place is gravel, 0 to 1, evened out over two metres. null where nothing is paved
+export const loose_=(x,y)=>{const c=cell(x,y);if(!c)return null;const[i,j,u,v]=c;let s=0,w=0;for(let b=-1;b<3;b++)for(let a=-1;a<3;a++){const q=at(i+a,j+b),k=Math.max(0,1.6-Math.hypot(a-u,b-v));if(!NO[q]||ROOM[q]<-8||k<=0)continue;w+=k;if(soft(NO[q]))s+=k}return w>.01?s/w:null};
 // how high the paving lies at a place, or as it would go on a little way beyond its edge. null farther off
 export const high=(x,y)=>{const c=cell(x,y);if(!c)return null;const[i,j,u,v]=c,q=at(i,j);let s=0,w=0;for(const[k,g]of[[q,(1-u)*(1-v)],[q+1,u*(1-v)],[q+W_,(1-u)*v],[q+W_+1,u*v]]){const z=Z.get(k);if(z!==undefined){s+=z*g;w+=g}}return w>.2?s/w:null};
 // the height of all of it. the edge of the road is given; from there it goes over into the slope of the land within some ten metres, measured along the paving. land: the height of the terrain, metres
