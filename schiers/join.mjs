@@ -28,5 +28,5 @@ const PLACES={
   ['const wd=RHW-halfAt(s),a=Math.abs(u)+wd;if(a<4||a>5.3||','const wd=RHW-halfAt(s),a=Math.abs(u)+wd,own=place(path,s,u);if(a<4||a>5.3||Math.hypot(own[0]-x,own[1]-y)>.3||'],
   ['  const e9=(WB,o,w,h,n,dim)=>',"  const aloft=s=>!!RUN.BRIDGES?.some(([a,b])=>s>a-.5&&s<b+.5);   // on a bridge the ground beside the road lies far below, and nothing comes over its rim\n  const e9=(WB,o,w,h,n,dim)=>",'const aloft=s=>!!RUN.BRIDGES']]};
 let bad=0;for(const[f,list]of Object.entries(PLACES)){let t=read(join(TO,f));for(const[a,b,done=b]of list){if(t.includes(done))continue;const n=t.split(a).length-1;if(n!==1){bad++;console.log(`${f}: found ${n} times, not once: ${a.slice(0,90)}`);continue}t=t.replace(a,()=>b)}
- if(f==='main.js')t=t.replace(/TOTAL=(\{[^}]*\})/,(_,o)=>'TOTAL='+JSON.stringify({...JSON.parse(o),...T,rueti:T.schiers,'rueti/evening':T['schiers/evening']}));fs.writeFileSync(join(TO,f),t)}
+ if(f==='main.js')t=t.replace(/TOTAL=(\{[^}]*\})/,(_,o)=>'TOTAL='+JSON.stringify({...JSON.parse(o),...T,...Object.fromEntries(Object.entries(T).filter(([k])=>/^schiers/.test(k)).map(([k,v])=>[k.replace('schiers','rueti'),v]))}));fs.writeFileSync(join(TO,f),t)}
 console.log(files.length,'files copied to',TO,bad?`, ${bad} places NOT changed`:', all places changed');process.exit(bad?1:0);
