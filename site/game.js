@@ -1,7 +1,7 @@
 // The ride: how the board moves, which way the rider throws it, and where the camera flies. Knows nothing about the graphics card.
 import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
-import {over,lift,bound,reach,widthOf} from './sides.js';import {inWay,open,at} from './walls.js';
+import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';
 import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy} from './looks.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
@@ -506,7 +506,7 @@ export class Ride{
   root(flat){const p=this.path.at(this.s),M=this.mouth,P=place(this.path,this.s,this.u,M?0:lift(this.path,this.s,this.u)),h=p.h+this.slip+(this.jog||0),cs=cos(this.slip),sn=sin(this.slip);let a,b;   // a, b: how the ground slopes, the way the board points and to its right
     // in the mouth of the fork the ground lies between the two roads, and leans as it does there
     if(M){const[x,y]=P,z=M.ground(x,y,1);P[2]=M.ground(x,y);a=(M.ground(x+sin(h)*.4,y+cos(h)*.4,1)-z)/.4;b=(M.ground(x+cos(h)*.4,y-sin(h)*.4,1)-z)/.4}
-    else{let g=-p.g,o=0;if(RUN.SIDES&&(this.path.main||abs(this.u)>widthOf(this.path,this.s))){const d=.45,z=(s,u)=>this.path.at(s).z+lift(this.path,s,u);g=(z(this.s+d,this.u)-z(this.s-d,this.u))/(2*d*max(.4,1-p.k*this.u));o=(z(this.s,this.u+d)-z(this.s,this.u-d))/(2*d)}a=g*cs+o*sn;b=o*cs-g*sn}   // g, o: along the road and to its right
+    else{let g=-p.g,o=0;if(RUN.SIDES&&(this.path.main||abs(this.u)>widthOf(this.path,this.s)||sunk(this.path,this.s))){const d=.45,z=(s,u)=>this.path.at(s).z+lift(this.path,s,u);g=(z(this.s+d,this.u)-z(this.s-d,this.u))/(2*d*max(.4,1-p.k*this.u));o=(z(this.s,this.u+d)-z(this.s,this.u-d))/(2*d)}a=g*cs+o*sn;b=o*cs-g*sn}   // g, o: along the road and to its right
     const f=nrm([sin(h),cos(h),a]),up=nrm(cross(nrm([cos(h),-sin(h),b]),f)),r=cross(f,up);return{P,r,f,up,s:this.way,at:this.s,on:this.path,floor:M&&((x,y)=>M.ground(x,y)),u:this.u,m:this.fall?this.fall.root.m:new Float32Array([...(this.goofy&&!flat?mul(r,-1):r),0,...f,0,...up,0,...P,1])}}
   // on a steep road a camera that looks at the rider looks down the hill, the horizon leaves the picture and the road seems flat. it is turned back up by most of the slope,
   // so that the rider stands low in the picture and the road falls away under the horizon
