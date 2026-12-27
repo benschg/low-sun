@@ -94,7 +94,7 @@ Went online with version `1798354968-f4b3`, 17 files: duo, fitting, fx, game, in
 - One grid of what is paved beside the road (`k2/sides.bin`) gives the drawn asphalt, the ground under it, the heights and the room to ride (`site/run-kueblis-sides.js`, read by `site/sides.js`). So there is no edge that cannot be seen. He falls where the paving ends, not at the edge of the road.
 - All junctions but 11 are in it. The fork at Börtji needs the second road; `streets/HANDOFF.md`, section 5, says what is missing.
 - The shortcut in Luzein is joined at both ends.
-- Room is what is really paved: at junction 9 (s 2006-2050) the grass island with its tree stays between the two arms of the lane. Many other side streets are still 1 to 3 m wider than on the map; section 0 there says how to change that.
+- Room is what is really paved: at junction 9 (s 2006-2050) the grass island with its tree stays between the two arms of the lane. The side streets are as wide as on the map; section 0 there has a table of them all.
 - Nico, the cars and the other three courses ride as before.
 - Not tried yet: riding there by hand, three or four players on screen there, a phone.
 
