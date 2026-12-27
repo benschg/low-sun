@@ -14,6 +14,9 @@ export const BEND=(()=>{const o=[];let q=null;for(let i=0;i<SEGS.length/2;i++){c
 const part=x=>Math.round(START+x*(FINISH-START));
 const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95];
 export const TURN=119;   // how far this world is turned against the compass, degrees: as that of the road to Küblis
+// the second fork, below Buchen, where the road to Schiers turns off round its needle curve and this one goes straight on. what either road says of it is told in the form of FORK below, and MOUTH is the paved mouth of Josäbodenstrasse in the form of mouth.js: corners as metres to the right of the middle of this road and metre of it, after the aerial picture. fork.js knows one fork only until now: tried out there as if this were the one (../k2/second.mjs); what it needs for both on one ride is told in ../HANDOFF.md
+export const SECOND={rueti:{AT:FORK,TO:'schiers',NAME:'Rüti',SAY:'straight on',PAST:7815,SHUT:7828},schiers:{AT:FORK,TO:'rueti',NAME:'Schiers',SAY:'turn right',PAST:7815,SHUT:7821,SLOW:[11.5,7802]},
+MOUTH:{ON:'rueti',TO:'schiers',from:7782,to:7826,apart:7808,fast:14,poly:[[-3.6,7788],[-3.6,7800],[-3.05,7806.5],[-2.4,7814],[-1.9,7820],[-1.83,7827],[1.83,7827],[1.9,7820],[2.3,7815],[2.8,7810],[3.6,7807],[5.1,7805.8],[7.2,7805.8],[10.2,7805.8],[12.4,7805.3],[10.9,7799.3],[8.2,7799.3],[6,7798.3],[4.5,7796.4],[3.7,7793.7],[3.6,7788]]}};
 export default{name:'rueti',title:'Low Sun',dir:'assets-rueti/',TURN,own:ROADS.find(r=>r.name==='rueti')?.own??/^(world|probes)/,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,FORK:{AT:FIRST,TO:'kueblis',NAME:'Rüti',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},ENV:40,PACE:60,
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},

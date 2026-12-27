@@ -1,6 +1,6 @@
-// puts a game with the road to Rüti together, for riding it without the graphics: the game of fork/site, the run files of ../site, and the entry in the list of roads. node mix.mjs   GAME=<folder>: another game than fork/site. writes ../play, which is not in git
+// puts a game with the road to Rüti together, for riding it without the graphics: the game of fork/site, the run files of ../site, and the entry in the list of roads. node mix.mjs   GAME=<folder>: another game than fork/site. OUT=<folder>: written there and not to ../play (neither is in git)
 import fs from 'fs';
-const ROOT='/home/claude/',FROM=process.env.GAME||ROOT+'fork/site/',NEW=ROOT+'rueti/site/',TO=ROOT+'rueti/play/';
+const ROOT='/home/claude/',FROM=process.env.GAME||ROOT+'fork/site/',NEW=ROOT+'rueti/site/',TO=process.env.OUT||ROOT+'rueti/play/';
 // what the list of roads (roads.js) needs. hidden: one gets onto it by riding, as onto the road to Schiers
 const ENTRY="{name:'rueti',title:'Rüti',say:'The short way down from Tratza, by way of Buchen and Josäboden',hidden:true,from:'kueblis',own:/^(world|probes)/}";
 fs.rmSync(TO,{recursive:true,force:true});fs.mkdirSync(TO);

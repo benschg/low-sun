@@ -11,6 +11,7 @@ def wms(f,layer,box,w,h,kind):
 for c,r in((-3,4),(-2,4)):e,n=2774700+600*c,1202755-495*r;wms(f'cad_{c}_{r}.png','ch.kantone.cadastralwebmap-farbe',(e,n-495,e+600,n),1200,990,'png')
 wms('air_2772300_1199785.png','ch.swisstopo.swissimage',(2772300,1199785,2773500,1200775),1200,990,'png')
 wms('near.jpg','ch.swisstopo.swissimage',BOX,1400,2400,'jpeg')
+for f,e,n,w,h in(('mouth',2773140,1201330,80,80),('bridge',2773320,1200830,60,50),('finish',2773325,1200560,70,120)):wms(f'close_{f}.jpg','ch.swisstopo.swissimage',(e,n,e+w,n+h),w*10,h*10,'jpeg')   # places that have to be seen closely, a tenth of a metre a pixel. e, n: lower left corner
 E,N=np.meshgrid(np.arange(BOX[0]+.25,BOX[2],.5),np.arange(BOX[3]-.25,BOX[1],-.5))
 for f,kind,ok in(('alti','swissalti3d',np.ones(E.shape,bool)),('surf','swisssurface3d-raster',np.ones(E.shape,bool))):
     if os.path.exists(RAW+f+'.npz'):continue
