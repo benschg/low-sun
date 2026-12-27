@@ -19,13 +19,13 @@ export const gone=(x,y,nets)=>{const b=by(x,y);if(b<-5)return false;if(!NEW){con
 export const high=(x,y)=>{const c=cell(x,y);if(!c)return null;const[i,j,u,v]=c,q=at(i,j);let s=0,w=0;for(const[k,g]of[[q,(1-u)*(1-v)],[q+1,u*(1-v)],[q+W_,(1-u)*v],[q+W_+1,u*v]]){const z=Z.get(k);if(z!==undefined){s+=z*g;w+=g}}return w>.2?s/w:null};
 // the height of all of it. the edge of the road is given; from there it goes over into the slope of the land within some ten metres, measured along the paving. land: the height of the terrain, metres
 // the asphalt that is there already, of the road or of a lane beside it (the one that cuts off the hairpin in Luzein, the other road at the fork), whichever is nearer. e: how far beyond its edge a place lies. d: the same for the cut of the paving, which goes a little way below the strip of the road (LIP) and 5 cm below that of the lane. z: how high its edge lies there
-const LIP=.30,given=(x,y)=>{const f=foot(x,y),e=f.d-HALF(f.s),l=lane(x,y);return l&&l.e<e?{...l,d:l.e+LIP+.05,s:f.s,u:f.u}:{e,d:e,s:f.s,u:f.u,z:top(f.s,Math.sign(f.u)*Math.min(HALF(f.s),3.75)),on:top(f.s,f.u)}};
+const LIP=.30,given=(x,y)=>{const f=foot(x,y),e=f.d-HALF(f.s),l=lane(x,y);return l&&l.e<e?{...l,d:l.e+LIP+.05,s:f.s,u:f.u}:{e,d:e,s:f.s,u:f.u,two:f.two,z:top(f.s,Math.sign(f.u)*Math.min(HALF(f.s),3.75)),on:top(f.s,f.u)}};
 export const lay=o=>{({toEN,toXY,foot,HALF,top,lane,mouth}=o);
   // as far as the fork, and along the road to Küblis beyond it, the road to Schiers has the grid of that road
   if(NEW){for(let q=0;q<NO.length;q++)if(NO[q]){const i=q%W_;if(!o.own(...toXY(E0+i,N0+(q-i)/W_))){ROOM[q]=BY[q]=-127;NO[q]=0}}
     points(SIDES0.file,(i,j,r,b,n)=>{const k=n&127;i+=SIDES0.e-E0;j+=SIDES0.n-N0;if(!k||i<0||j<0||i>=W_||j>=H_||o.own(...toXY(E0+i,N0+j)))return;const q=at(i,j);ROOM[q]=r;BY[q]=b;NO[q]=k+(loose(k)?128:0)})}
   // where the two part both worlds are paved after the same outline, whatever the grids say there (site/mouth.js)
-  {const[X,Y,R]=mouth.box,[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}}
+  for(const[X,Y,R]of mouth.boxes){const[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}}
   const N4=[1,-1,W_,-W_],cells=new Map(),T=new Map();
   for(let q=0;q<ROOM.length;q++){if(!NO[q]||ROOM[q]<=-26&&BY[q]<=-26)continue;const i=q%W_,j=(q-i)/W_,[x,y]=toXY(E0+i,N0+j),c=given(x,y);c.x=x;c.y=y;cells.set(q,c);if(c.e<=.02)Z.set(q,c.on);else if(mouth.out(x,y)<.6)Z.set(q,mouth.at(x,y));else T.set(q,o.land(x,y))}
   // what the survey says, evened out over the width of a street
@@ -55,7 +55,7 @@ export const pave=(m,K,not=()=>0)=>{const id=new Map(),done=new Set();const cut=
   const lay1=(c,g)=>{const P=cut(cut(c,p=>p.r),p=>p.d-LIP);if(P.length<3)return;
     const I=P.map(p=>{const k=p.x.toFixed(4)+','+p.y.toFixed(4)+(g?'g':'');let v=id.get(k);if(v===undefined){const h=(x,y)=>high(x,y)??high(p.x,p.y),e=.8,n=[h(p.x-e,p.y)-h(p.x+e,p.y),h(p.x,p.y-e)-h(p.x,p.y+e),2*e],l=Math.hypot(...n);let z=high(p.x,p.y);if(p.d<LIP+.06)z=given(p.x,p.y).z-.012;v=m.p([p.x,p.y,z],n.map(t=>t/l),[p.r,0,K,g?.35:.15]);id.set(k,v)}return v});
     for(let i=1;i<I.length-1;i++)if(I[0]!==I[i]&&I[i]!==I[i+1]&&I[0]!==I[i+1])m.i.push(I[0],I[i],I[i+1])};
-  for(const q0 of SEEN.keys())for(const q of[q0,q0-1,q0-W_,q0-W_-1]){if(done.has(q))continue;done.add(q);const N=[q,q+1,q+W_+1,q+W_],c=N.map(k=>{const s=SEEN.get(k);return s&&{x:s.x,y:s.y,r:ROOM[k]/16,d:s.d,n:NO[k],lane:s.lane}});if(c.some(p=>!p)||!c.some(p=>p.r>0)||c.every(p=>p.d<LIP-.5)||c.every(p=>not(p.x,p.y)))continue;
+  for(const q0 of SEEN.keys())for(const q of[q0,q0-1,q0-W_,q0-W_-1]){if(done.has(q))continue;done.add(q);const N=[q,q+1,q+W_+1,q+W_],c=N.map(k=>{const s=SEEN.get(k);return s&&{x:s.x,y:s.y,r:ROOM[k]/16,d:s.d,n:NO[k],lane:s.lane||s.two}});if(c.some(p=>!p)||!c.some(p=>p.r>0)||c.every(p=>p.d<LIP-.5)||c.every(p=>not(p.x,p.y)))continue;
     const g=soft((c.find(p=>p.r>0&&p.d>LIP)||c.find(p=>p.d>LIP)||c[0]).n),FINE=c.some(p=>p.lane)?4:2;if(c.every(p=>p.r>0&&p.d>LIP)){lay1(c,g);continue}
     const G=[];for(let b=0;b<=FINE;b++)for(let a=0;a<=FINE;a++){const u=a/FINE,v=b/FINE,l=k=>mix(mix(c[0][k],c[1][k],u),mix(c[3][k],c[2][k],u),v),x=l('x'),y=l('y');G.push({x,y,r:l('r'),d:given(x,y).d})}
     for(let b=0;b<FINE;b++)for(let a=0;a<FINE;a++){const k=b*(FINE+1)+a;lay1([G[k],G[k+1],G[k+FINE+2],G[k+FINE+1]],g)}}
