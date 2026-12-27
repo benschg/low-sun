@@ -12,7 +12,11 @@ def mask(m,k=5):return cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,np.on
 sp=c.max(2)-c.min(2);mean=c.mean(2,dtype=np.float32);MRd=cv2.morphologyEx(mask((sp<14)&(mean>205)&(mean<236),6),cv2.MORPH_OPEN,np.ones((4,4),np.uint8))
 MWd=mask((g>200)&(g-r>45)&(g-b>45));MW=mask((b>215)&(b-r>60));MR=mask((r>215)&(r-b>25)&(r-b<60)&(g-b>15)&(r-g<22));SHEET=c[::2,::2].min(2)<250;del c,r,g,b,sp,mean
 half1=lambda m:cv2.resize(m,(WM,HM),interpolation=cv2.INTER_NEAREST)
-VH,cov=veg();W1=half1(MWd);RD=half1(MRd);A=air();seenA=A.sum(2)>0;al=cv2.GaussianBlur(A.astype(np.float32),(0,0),2.2);lum=al.sum(2)/3
+VH,cov=veg()
+# round the lane it is measured: surface less ground at half a metre, of each metre the higher half. there every tree stands where it is and is as high as it is, hedges and single trees in the meadows with it
+NX,NT=2773050-E0,TOP-1201450;yy,xx=np.mgrid[0:1200,0:700];q=[(high('surf',E0+NX+xx+u,TOP-NT-yy-v)-high('alti',E0+NX+xx+u,TOP-NT-yy-v)) for u in(.25,.75) for v in(.25,.75)];q=np.sort(q,0)[2:].mean(0);TALL=np.zeros((HM,WM),np.float32);TALL[NT:NT+1200,NX:NX+700]=np.where((q>1.8)&(q<48),q,0);HI=np.zeros((HM,WM),bool);HI[NT:NT+1200,NX:NX+700]=True;TALL[cv2.morphologyEx((TALL>0).astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))==0]=0      # wires go, what is left is bushes, trees and houses
+VH[HI]=TALL[HI];TOPS=maximum_filter(TALL,size=3);del q,xx,yy
+W1=half1(MWd);RD=half1(MRd);A=air();seenA=A.sum(2)>0;al=cv2.GaussianBlur(A.astype(np.float32),(0,0),2.2);lum=al.sum(2)/3
 HS=[h for h in json.load(open(OLD+'houses.json')) if not mine(*h['p'][0][:2])]+json.load(open(OWN+'houses.json'));BM=np.zeros((HM,WM),np.uint8)
 for o in HS:cv2.fillPoly(BM,[np.int32([[round(p[0]-E0),round(TOP-p[1])] for p in o['poly']])],1)
 P8=lambda l,k=1:np.int32([[(2770000+e-E0)*8*k,(TOP-1200000-n)*8*k] for e,n in l]).reshape(-1,1,2)
@@ -24,7 +28,9 @@ def paved():
 PV=paved()
 for w,_,l in LANES:cv2.polylines(PV,[P8(l)],False,1,max(1,round(w)),cv2.LINE_8,3)
 for _,l in YARDS:cv2.fillPoly(PV,[P8(l)],1,cv2.LINE_8,3)
-PV[~MINE]=0;print('paved ground from the air and by eye: %d m2, of which in the land register too %d'%(PV.sum(),(PV&RD).sum()))
+for l in bare():
+    for m,k in((PV,1),(MRd,2)):cv2.fillPoly(m,[P8(l-[2770000,1200000],k)],0,cv2.LINE_8,3)
+RD=half1(MRd);PV[~MINE]=0;print('paved ground from the air and by eye: %d m2, of which in the land register too %d'%(PV.sum(),(PV&RD).sum()))
 bad=cv2.dilate(BM|RD|PV|half1(MW),np.ones((3,3),np.uint8));cv2.polylines(bad,[np.int32(np.c_[(LOW[::2,0]-E0)*8,(TOP-LOW[::2,1])*8]).reshape(-1,1,2)],False,1,5,cv2.LINE_8,3)
 # ---------- trees. leafy or spruce: down here nearly all is leafy (seen in the pictures), and what is darker than its surroundings is rather a spruce. Hn: height above the sea, only for that
 Hn=np.fromfile(OLD+'near.f32',np.float32).reshape(2100,2400);can0=((VH>4)|(W1>0)).astype(np.float32);cl=cv2.GaussianBlur(A.sum(2).astype(np.float32)/3*can0,(0,0),2.2)/(cv2.GaussianBlur(can0,(0,0),2.2)+1e-3);cw=cv2.GaussianBlur(cl*can0,(0,0),25)/(cv2.GaussianBlur(can0,(0,0),25)+1e-3);no=cv2.resize(np.random.default_rng(5).random((HM//24+3,WM//24+3)).astype(np.float32),(WM,HM),interpolation=cv2.INTER_CUBIC)
@@ -34,20 +40,20 @@ def free(e,n,r):i,j,k=int(e//5),int(n//5),int(r//5)+1;return all((p[0]-e)**2+(p[
 def keep(e,n):grid.setdefault((int(e//5),int(n//5)),[]).append((e,n))
 OT=json.load(open(OLD+'trees.json'));q=np.array([t[:2] for t in OT]);k=lead(q[:,0],q[:,1]);there=[t for t,v in zip(OT,k) if v<=0]       # those of the other survey stay up to the line between the two roads
 for t in there:keep(t[0],t[1])
-T=[];sm=gaussian_filter(VH,1.6);pk=(maximum_filter(sm,size=5)==sm)&(sm>3.2)&(bad==0)&MINE;pk[int(TOP-1199500):]=False;ys,xs=np.nonzero(pk);seen=set()
+T=[];sm=gaussian_filter(VH,1.6);pk=(maximum_filter(sm,size=5)==sm)&(sm>np.where(HI,1.7,3.2))&(bad==0)&MINE;pk[int(TOP-1199500):]=False;ys,xs=np.nonzero(pk);seen=set()
 for i in rng.permutation(len(ys)):
     x,y=int(xs[i]),int(ys[i])
     if(x//4,y//4)in seen:continue
-    seen.add((x//4,y//4));e=E0+x+rng.uniform(-.5,.5);n=TOP-y+rng.uniform(-.5,.5);h=max(4.5,sm[y,x]*1.12)*rng.uniform(.88,1.12)
+    seen.add((x//4,y//4));e=E0+x+rng.uniform(-.5,.5);n=TOP-y+rng.uniform(-.5,.5);h=max(2.5,TOPS[y,x])*rng.uniform(.98,1.02) if HI[y,x] else max(4.5,sm[y,x]*1.12)*rng.uniform(.88,1.12)
     if not mine(e,n)or not free(e,n,1.5):continue
     T.append([round(e,1),round(n,1),round(float(h),1),int(rng.random()<leafy(x,y))]);keep(e,n)
 tops=len(T)
 # a closed canopy is filled up, close together along the lane, wider apart farther off
-can=((VH>7)|((W1>0)&seenA&(lum<80)))&(bad==0);can=cv2.morphologyEx(can.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8))>0;ys,xs=np.nonzero(can&MINE);D=TA.query(np.c_[E0+xs+.5,TOP-ys-.5],distance_upper_bound=520)[0]
+can=np.where(HI,VH>4,(VH>7)|((W1>0)&seenA&(lum<80)))&(bad==0);can=cv2.morphologyEx(can.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8))>0;ys,xs=np.nonzero(can&MINE);D=TA.query(np.c_[E0+xs+.5,TOP-ys-.5],distance_upper_bound=520)[0]
 for i in rng.permutation(np.flatnonzero(np.isfinite(D))):
     d=D[i];r=4.3 if d<32 else 5.6 if d<75 else 7.4 if d<200 else 9.5;a=E0+xs[i]+.5+rng.uniform(-.4,.4);b=TOP-ys[i]-.5+rng.uniform(-.4,.4)
     if not free(a,b,r)or not mine(a,b):continue
-    keep(a,b);v=VH[ys[i],xs[i]];h=float(np.clip(v if v>7 else 15,9,24)*rng.uniform(.72,1.12));h=rng.uniform(4.5,9) if d<13 and rng.random()<.5 else h;T.append([round(float(a),1),round(float(b),1),round(h,1),int(rng.random()<leafy(xs[i],ys[i])),1])
+    keep(a,b);v=VH[ys[i],xs[i]];h=float(np.clip(v,4,30)*rng.uniform(.78,1.02)) if HI[ys[i],xs[i]] else float(np.clip(v if v>7 else 15,9,24)*rng.uniform(.72,1.12));h=min(h,rng.uniform(4.5,9)) if d<13 and rng.random()<.5 else h;T.append([round(float(a),1),round(float(b),1),round(h,1),int(rng.random()<leafy(xs[i],ys[i])),1])
 print('trees',len(T),'tops',tops,'filled',len(T)-tops,'leafy %.2f'%np.mean([t[3] for t in T]),'instead of',len(OT)-len(there),'of the other survey');T.sort(key=lambda t:(-(t[1]//50),t[0]));open(OWN+'trees.json','w').write('['+',\n'.join(','.join(json.dumps(t,separators=(',',':')) for t in T[i:i+40]) for i in range(0,len(T),40))+']\n')
 # ---------- how much wood stands at a place, 0 to 254; 255: nobody has looked, or it isn't ours
 C=np.where((cov|SHEET&seenA)&MINE,(np.clip(gaussian_filter(np.maximum(VH>4,np.maximum(can,(W1>0)&~cov)).astype(np.float32),2.5)*1.25,0,1)*254).astype(np.uint8),255).astype(np.uint8);cv2.imwrite(OWN+'cover.png',C)

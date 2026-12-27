@@ -15,7 +15,7 @@ air=lambda:cv2.imread(HERE+'raw/near.jpg')[...,::-1]
 _h={}
 def high(kind,e,n):   # height above the sea, bilinear. alti: the ground, cut out under bridges. surf: with bridges, trees and roofs
     if kind not in _h:_h[kind]=np.load(HERE+f'raw/{kind}.npz')['z'].astype(np.float32)/100+700
-    X,Y=px(e,n);X=np.float32(np.ravel(X)-.5).reshape(-1,1);Y=np.float32(np.ravel(Y)-.5).reshape(-1,1);return cv2.remap(_h[kind],X,Y,cv2.INTER_LINEAR).reshape(np.shape(e)).astype(float)
+    X,Y=px(e,n);X=np.float32(np.ravel(X)-.5).reshape(-1,1);Y=np.float32(np.ravel(Y)-.5).reshape(-1,1);return np.concatenate([cv2.remap(_h[kind],X[i:i+30000],Y[i:i+30000],cv2.INTER_LINEAR) for i in range(0,max(1,len(X)),30000)]).reshape(np.shape(e)).astype(float)   # remap takes 32767 at a time
 def along(P):   # metres along a line of points, and the direction to its right at each of them
     t=np.gradient(P,axis=0);l=np.hypot(*t.T);return np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))],np.c_[t[:,1]/l,-t[:,0]/l]
 def even(P,h=1.):d=along(P)[0];S=np.arange(0,d[-1],h);return np.c_[np.interp(S,d,P[:,0]),np.interp(S,d,P[:,1])]

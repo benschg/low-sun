@@ -17,7 +17,8 @@ def lead_map(e0,top,w,h,c=1.):           # the same for the middles of a grid of
 LANES=[(2.3,1,[(3232.2,1188.4),(3235.3,1181.8),(3239,1174.4),(3242.6,1167.5),(3246,1161),(3250.2,1151.5),(3254.5,1143),(3259,1135),(3264.5,1127.5),(3271,1120.3),(3279,1114)]),   # s 8002, Untere Clavadielstrasse: two wheel tracks
  (3.3,0,[(3371.4,584),(3372.3,589),(3372.2,595),(3372.2,605),(3371.3,611),(3369.8,616),(3368.8,622),(3368.8,630),(3369.8,638),(3370.4,646),(3370,654)]),   # s 8868, private lane to the houses above
  (3.6,0,[(3398.3,552),(3399.6,546),(3400.2,539),(3400.4,532.5),(3400.8,528)]),   # s 8934, way up to the house at 8924
- (2.2,1,[(3420.8,469.5),(3423,473.5),(3424.7,478),(3426.5,486),(3427.3,491),(3428,500),(3429,515),(3429,540)])]   # s 8997, two wheel tracks behind the end
+ (2.2,1,[(3420.8,469.5),(3423,473.5),(3424.7,478),(3426.5,486),(3427.3,491),(3428,500),(3429,515),(3429.5,540),(3431.5,552),(3435,566),(3437,578)]),   # s 8997, two wheel tracks behind the end
+ (1.5,1,[(3347,557),(3351.5,546),(3356,536),(3362,524),(3368,512),(3374,500),(3380,488),(3390,472),(3397,462),(3404,452),(3411,440),(3416,430),(3420,421)])]   # path in the meadow west of the last houses
 # yards and wider places: 1 if of gravel, and the outline. what of it lies on the road itself does no harm
 YARDS=[(1,[(3215,1101),(3220.6,1099.6),(3218.6,1095),(3216,1098)]),                             # s 8093, way out to the field
  (1,[(3217,1094.3),(3212.3,1091.4),(3210,1087),(3208.9,1082),(3207.8,1075),(3210,1075),(3211.4,1083),(3214,1088.5)]),   # right, s 8100 to 8118
@@ -37,7 +38,13 @@ WALLS=[('stone',.9,[(3184.1,1377.3),(3187.3,1373.2),(3191.8,1368.6),(3196.4,1364
  ('rail',.7,[(3173.2,987),(3173,984.7),(3173.1,982.2),(3173.6,979.4),(3174.2,977.1)]),                         # outside the needle curve at 8343
  ('wall',.8,[(3394.3,553.8),(3401.3,557.9)]),('wall',.5,[(3375.9,631.5),(3369.7,629.4),(3370,618.8),(3373,612)])]   # yard of the house at 8924, garden of that at 8845
 # what else stands about
-POLES=[('pylon',3168,1384),('pylon',3278,1185),('pole',3222.5,1406.5)]
+POLES=[('pylon',3168,1384),('pylon',3278,1185),('pole',3222.5,1406.5),('pole',3251.5,1367)]
+# what the land register or the search in the aerial picture takes for paving and is grass or hedge in the 10 cm pictures. BARE: from which to which metre of the lane, and on which side, 1 right: there the plot of the road is wider than its asphalt. ISLES: green between the lane and what runs beside it
+BARE=[(7933,7974,-1),(8241,8263,-1),(8263,8290,1),(8418,8502,1),(8418,8502,-1),(8904,8921,-1),(8970,8994,-1)]
+ISLES=[[(3366.3,603),(3370.4,602),(3370.6,594),(3370.9,590.3),(3369.5,591.3),(3367.6,595)],[(3377.5,577),(3380.3,575.6),(3382.6,570),(3384.1,565),(3384.8,559),(3384.2,558.2),(3380.5,566)],[(3390.5,555),(3394,553.2),(3396.2,547),(3397.7,541),(3398.6,536.6),(3397.6,536),(3393.5,544.5)]]
+def bare():                             # their outlines
+    for a,b,k in BARE:P=WAY[a:b+1];d=np.gradient(P,axis=0);d/=np.hypot(*d.T)[:,None];yield np.r_[P,(P+np.c_[d[:,1],-d[:,0]]*9*k)[::-1]]
+    for l in ISLES:yield np.array(l)+[2770000,1200000]
 # from which metre to which the road is carried by a bridge, and the ground a bridge and what lies r metres beside it take up
 BRIDGES=[(8579,8586)]
 def beam(a,b,r):

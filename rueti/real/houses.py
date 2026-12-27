@@ -10,6 +10,7 @@ def kind(k,c,a):
     return{1271:'B',1276:'B',1278:'B',1263:'S',1272:'C'}.get(c,'B'if c==1252 and a<320 else'W')
 RAW=[r for r in json.load(open(HERE+'raw/gwr_raw.json')) if r[8]==1004]                         # 1004: it stands
 SINCE={8011:1910,8012:1932,8013:1953,8014:1965,8015:1975,8016:1983,8017:1988,8018:1993,8019:1998,8020:2003,8021:2008,8022:2013,8023:2018}   # where only the period is known, its middle
+RAW.append([2773221.5,1201198,1060,1271,None,None,None,141,1004])      # the register lacks the barn with the red roof beside the lane at s 7994
 GA=np.array([r[:2] for r in RAW]);GT=cKDTree(GA)
 for ty in range(0,H,SY):
     for tx in range(0,W,SX):
