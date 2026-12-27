@@ -255,6 +255,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
+| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
+| `phonemem.py [lite=0]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
@@ -417,3 +419,12 @@ Behind the line he comes up, the arms sink, he rolls to a place at the right sid
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal, riders set down shortly before the line): with 1 to 4 players on the three roads, on a phone upright with 1 and 2, Nico first and second, both stances; falls behind the line and in the underpass; start again; the fork to Schiers with the end there and the next ride; the film to its end (the file is tiny in the headless browser, before the change as well). About 120 pictures a second. **Not seen:** played by hand, on a real phone, with a gamepad.
 
+## 18. On a phone: one player, with fingers
+
+The owner's wish of 27 December 2026. Two parts that do not depend on each other.
+
+**Controls: `site/touch.js`.** He tucks and pushes by himself; Stand, Slide and Punch are buttons. Steering is two arrows or tilting the phone like a steering wheel (straight on up to 1.5 degrees, all he has from 22), chosen on the card before the first ride and in the pause, kept as `low-sun-steer`. With tilting, Stand moves to the left thumb. `play.js` reads `glass.x`, `.slide`, `.stand` in every small step. The buttons are there while the body has the class `touch`: from the start on a device with fingers only, elsewhere after the first touch; a riding key or a gamepad takes them away. The invisible thirds of the screen and the flick upward are gone; a tap elsewhere gets him up or starts the next ride. An iPhone asks for leave to feel how it is held, once each loading and only from within a tap (`steer()`); where there is no sensor it stays with the buttons and says so. The game pauses when the page is hidden, and keeps the screen awake.
+
+**Memory: `site/lite.js`.** On a device with fingers only (tablets too), or with `?lite=1`, every picture is kept at half its size, they are unpacked one after the other (`small()` in `main.js`), and fewer dots are drawn (`area`, `out` in `play.js`). `?lite=0` turns it off. It goes by the kind of device, not by measured memory. Graphics memory on Küblis at 844x390: 1659 MB before, 740 now; the script holds about 400 MB more.
+
+**Checked** in a simulated phone (headless Chromium, Apple M1 Pro): `phone.py` upright and sideways, buttons, tilt, without a sensor, and from the start screen by taps; the start by keys on a desktop with one and two players (`begin.py`). **Not seen: a real phone.** Whether 740 MB is little enough, how fast it runs there, and which way iPhones count the turned screen for tilting are open.
