@@ -1,0 +1,12 @@
+// The room server for races over the network. On one's own computer: npx wrangler dev, in this folder. Online: npx wrangler deploy (HANDOFF.md, section "Online")
+{
+  "name": "low-sun-rooms",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rooms"] }],
+  // each address may knock 60 times a minute
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "1201", "simple": { "limit": 60, "period": 60 } }]
+}

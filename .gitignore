@@ -71,3 +71,6 @@ _*.html
 /schiers/k2/world.bin
 # the tiles of buildings that real/forms/forms.py fetches
 /schiers/real/forms/raw-forms/
+# what the room server leaves on this computer
+/room/.wrangler/
+/room/node_modules/
