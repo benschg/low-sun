@@ -35,7 +35,7 @@ export class Ear{
   due(q,t,k,bar){const ago=t-q.t;return ago<ONE?k>q.k*1.6:k>Math.max(bar[Math.min(q.n,bar.length-1)]*(.5+.5*Math.exp(-ago/.6)),q.k*.95*Math.exp(-ago/.28))}
   // t: the sound's own clock. gives back what to play: {what,on,k: how hard 0 to 1,vol,pan,over: takes the place of the one just begun}
   blows(g,t){const l=g.fall?.sim?.blows?.splice(0);if(!l?.length)return[];const top={},o=[],late=l.at(-1).t-.15;
-    for(const b of l){if(b.t<late)continue;const f=force(b);if(!f)continue;const{what,k,vol}=f,on=/^(road|earth|car|rock)$/.test(b.on)?b.on:/^(sign|chev)/.test(b.on)?'post':/^(boul|block|shard)/.test(b.on)?'rock':'wood';if(!(top[what]?.vol>=vol))top[what]={what,on,k,vol,x:b.x}}
+    for(const b of l){if(b.t<late)continue;const f=force(b);if(!f)continue;const{what,k,vol}=f,on=/^(road|earth|car|rock)$/.test(b.on)?b.on:/^(sign|chev)/.test(b.on)?'post':/^(boul|block|shard|house)/.test(b.on)?'rock':'wood';if(!(top[what]?.vol>=vol))top[what]={what,on,k,vol,x:b.x}}
     const rub=b=>{const c=this.scuff,q=b.on==='earth'||b.on==='rock'?'earth':'road';c[q]=Math.max(c[q],Math.min(.5,b.vol)*(b.what==='board'?.5:1)*this.place(g,b.x).far)},go=(q,list,bar)=>{const m=Math.max(...list.map(b=>b.vol));if(!this.due(q,t,m,bar)){list.forEach(rub);return}const over=t-q.t<ONE;if(!over)q.n++;q.t=t;q.k=m;for(const b of list){const p=this.place(g,b.x);o.push({...b,vol:b.vol*p.far,pan:p.pan,over})}};
     const b=(top.trunk?.vol||0)>=(top.limb?.vol||0)?top.trunk:top.limb,h=top.head;if(b||h)go(this.body,[b,h&&(!b||h.vol>b.vol*.35)?h:null].filter(Boolean),BAR.body);if(top.board)go(this.deck,[top.board],BAR.deck);return o}
   // how much of the small knocks can still be heard, for one picture

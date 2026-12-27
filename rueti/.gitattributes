@@ -1,0 +1,4 @@
+# scripts carry the absolute path of the folder, as in the other folders (../.gitattributes)
+**/*.mjs filter=root
+**/*.py filter=root
+**/*.md filter=root

@@ -52,7 +52,7 @@ export class Race{
   get over(){return this.all.every(q=>q.done)}
   // who is where: whoever is down in the order he came, then the others as they ride
   get order(){return[...this.all].sort((a,b)=>(a.place||99)-(b.place||99)||b.way-a.way)}
-  // back on the board, on the side where the others are not
-  up(q){q.getUp();const l=q.mates.filter(o=>!o.crash&&o.path===q.path&&abs(o.s-q.s)<4);if(l.length){const h=halfAt(q.s)-.7;q.u=l.reduce((t,o)=>t+o.u,0)>0?-h:h;q.cam.u=q.u*.8}}
+  // back on the board, on the side where the others are not, those who still lie there neither: two who came down at the same place would ride over each other again and again
+  up(q){q.getUp();const l=q.mates.filter(o=>o.path===q.path&&abs(o.s-q.s)<4);if(l.length){const h=halfAt(q.s)-.7;q.u=l.reduce((t,o)=>t+o.u,0)>0?-h:h;q.cam.u=q.u*.8}}
   views(){const v=this.all.map(q=>q.view());v[0].mate=v[1];return v}
 }

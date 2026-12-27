@@ -69,7 +69,7 @@ const ROW=.6,EDGE=RHW+.32,COLS=[[130,1.065],[48,1.045]].map(([to,wider])=>{const
 export class Fall{
   // Q: every bone's turn and shift in the rider's own frame, m: that frame in the world, J: resting joints, wheels: the four wheels {c,b}, at: how it began (see Ride.tumble). at.seed: other luck for the same fall
   // every field is there from the start, also those that are filled in later: added one by one they give each fall another make of object, and the browser compiles all of this anew in the picture of the hit (15 ms instead of 9 for two riders)
-  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
+  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,houses:null,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
     // luck comes from the place and the speed of the crash: the same crash falls the same way again
     let seed=(Math.floor(Math.abs(at.s*7919+at.u*104729+at.v[0]*1299709+at.v[1]*15485863)*64)+(at.seed||0)*48271)%2147483646+1;const luck=this.luck=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<5;i++)luck();
     const {xf,rotv}=this,out=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),way=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]),on=(b,p)=>out(xf(Q[bone(b)],p)),along=(b,p)=>way(rotv(Q[bone(b)],p)),B=this.parts={},all=this.all=[],C=this.C=[],N=this.N={};
@@ -84,7 +84,7 @@ export class Fall{
       // swings forward and sideways share one oval
       if(!j.hinge){const w=j.wide,o=j.own,p=j.x[0]/(j.x[0]>0?o[1]+w[1]:-o[0]-w[0]),q=j.x[1]/(j.x[1]>0?o[3]+w[3]:-o[2]-w[2]),f=Math.hypot(p,q)*1.01-1;if(f>0)for(let i=0;i<4;i++)w[i]+=f*(o[i]+w[i])}
       j.home=p.slice();j.first=Array.from(j.x);joins.push(j);return j};
-    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(5),tk:F64(5).fill(-9),...more};C.push(c);return c};
+    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(6),tk:F64(6).fill(-9),in:null,face:0,...more};C.push(c);return c};
     // trunk and head. the model stands with its left side at +x and looks toward -y
     const up=[0,0,1],right=[-1,0,0],tr=(n,b,c,mass)=>part(n,n,on(b,c),axes(along(b,up),along(b,right)),mass),pel=tr('pelvis','pelvis',[0,-.005,.976]),bel=tr('belly','spine_02',[0,0,1.165]),che=tr('chest','spine_03',[0,-.005,1.37]),hea=tr('head','head',[0,-.035,1.675]);
     join('waist','waist',pel,bel,on('spine_01',J.spine_01));join('back','back',bel,che,on('spine_03',add(J.spine_03,[0,0,.09])));join('neck','neck',che,hea,on('neck_01',J.neck_01));
@@ -150,7 +150,7 @@ export class Fall{
     // what was inside from the start comes out at one metre a second, and nothing pushes it
     if(c.tk[kind]!==this.tick-1)c.off[kind]=Math.max(0,d-Math.max(0,-vn)-.004);else if(c.off[kind]>0)c.off[kind]=Math.max(0,Math.min(d,c.off[kind])-h);c.tk[kind]=this.tick;
     // the sheet metal of a car stays dented and throws nobody back
-    if(kind>2&&nz<.5&&vn>.5*h&&d>c.off[kind])c.off[kind]=d;d-=c.off[kind];if(d<=0)return 0;
+    if((kind===3||kind===4)&&nz<.5&&vn>.5*h&&d>c.off[kind])c.off[kind]=d;d-=c.off[kind];if(d<=0)return 0;
     let f=(d-q1*vn)/((1+q1)*w+g);if(f<0)f=0;const left=d-f*w-BONE;if(left>0)f+=left/w;if(f<=0)return 0;push(b,x,y,z,nx*f,ny*f,nz*f);
     mx-=nx*vn;my-=ny*vn;mz-=nz*vn;const m=Math.sqrt(mx*mx+my*my+mz*mz);if(m>1e-9){mx/=m;my/=m;mz/=m;const t=Math.min(m/ease(b,x,y,z,mx,my,mz),mu*f);push(b,x,y,z,-mx*t,-my*t,-mz*t)}
     // a round part does not roll on for nothing: what it lies on gives way, cloth more on earth than on a road
@@ -163,7 +163,7 @@ export class Fall{
     let t=0;while(t<.04&&deep(v[0]*t,v[1]*t)>.015)t+=.002;const d=deep(v[0]*t,v[1]*t),p=this.parts.pelvis.x,s=(p[0]-K.x)*K.e[0]+(p[1]-K.y)*K.e[1],o=(s<0?-1:1)*Math.min(.3,d>.02?d:0);const z=q=>this.ground({x:[p[0]+v[0]*q,p[1]+v[1]*q,p[2]],s:this.at.s,u:this.at.u}).z,up=z(t)-z(0);for(const b of all){b.x[0]+=v[0]*t;b.x[1]+=v[1]*t;b.x[2]+=up}this.slip=o?[K.e[0]*o,K.e[1]*o]:null}
   step(){const C=this.C,N=this.N,near=this.near;this.age+=STEP;
     // trunks, poles and boulders: upright cylinders [x, y, radius, top]. only those close by are asked
-    if(!near||(this.look=(this.look||0)+1)%12===0)this.near=(this.things||[]).filter(T=>Math.abs(T[0]-this.P[0])<T[2]+4&&Math.abs(T[1]-this.P[1])<T[2]+4);
+    if(!near||(this.look=(this.look||0)+1)%12===0){this.near=(this.things||[]).filter(T=>Math.abs(T[0]-this.P[0])<T[2]+4&&Math.abs(T[1]-this.P[1])<T[2]+4);this.houses=this.walls?.near(this.P[0],this.P[1])||null}
     this.where();
     for(const c of C){c.was=dot(c.v,(c.g||(c.g=this.ground(c))).n);if(!c.bare||(this.look&3)===0)c.g=this.ground(c);c.imp=0;c.shut=0;c.what='';c.sp=Math.hypot(c.v[0],c.v[1],c.v[2])}
     this.scrub();this.reflex();for(const j of this.joins){const w=Math.max(0,1-this.age/.5);for(let i=0;i<6;i++)j.lim[i]=j.own[i]+j.wide[i]*w;if(!j.hinge)j.q=swung(j.aim[0],j.aim[1],j.aim[2]);if(j.knee){this.see(j.knee);j.lim[1]=Math.min(j.lim[1],(HAM[0]-HAM[1]*j.knee.x[0]/RAD)*RAD+j.wide[1]*w)}}
@@ -231,6 +231,9 @@ export class Fall{
     for(const T of this.near){const X=x-T[0],Y=y-T[1],a=Math.sqrt(X*X+Y*Y),O=T[6];if(a>(O?O.most*T[8]:T[2])+r||z>T[3]+r)continue;let nx=X/(a||1),ny=Y/(a||1),nz=0,e;
       if(O){const q=bark(O,(z-T[7])/T[8],Math.atan2(Y,X)-T[9]),l=q[1],m=1/Math.sqrt(1+l*l);e=r-(a-q[0]*T[8])*m;if(e>0&&this.touch(c,2,nx*m,ny*m,l*m,e,RUB.thing,0,0,0))c.what=T[5];continue}   // a trunk as it is drawn: its roots spread and slope
       const side=a-T[2],top=z-T[3];if(side>0&&top>0){const q=Math.sqrt(side*side+top*top);nx*=side/q;ny*=side/q;nz=top/q;e=r-q}else if(top>0||top>side){nx=ny=0;nz=1;e=r-top}else e=r-side;if(e>0&&this.touch(c,2,nx,ny,nz,e,RUB.thing,0,0,0))c.what=T[5]||'rock'}
+    // a house: its walls and its roof (walls.js). a part that has got into it leaves through the face it came in by: 1 and 2 its long and its short walls, 3 the roof
+    if(this.houses)for(const H of this.houses){const X=x-H.x,Y=y-H.y,a=X*H.c+Y*H.s,l=Y*H.c-X*H.s,A=a<0?-1:1,L=l<0?-1:1,m=1/Math.sqrt(1+H.pitch*H.pitch),da=H.w+r-a*A,dl=H.l+r-l*L,dr=(H.eave+(H.w-a*A)*H.pitch-z)*m+r;if(da<=0||dl<=0||dr<=0){if(c.in===H)c.in=null;continue}
+      if(c.in!==H){c.in=H;c.face=dr<da&&dr<dl?3:da<dl?A:2*L}const F=c.face,o=F<0?-1:1,f=F*o;if(f===1?this.touch(c,5,H.c*o,H.s*o,0,H.w+r-a*o,RUB.thing,0,0,0):f===2?this.touch(c,5,-H.s*o,H.c*o,0,H.l+r-l*o,RUB.thing,0,0,0):this.touch(c,5,H.c*A*H.pitch*m,H.s*A*H.pitch*m,m,dr,RUB.thing,0,0,0))c.what='house'}
     // the car: a body with its bonnet, and a cabin on it. a part that has got into it leaves through the face it came in by. the first quarter of a second after a head-on blow the bumper has him already: he is on his way up over it
     const K=this.Car;if(K&&!(c.board&&z-c.g.z<.3)){const X=x-K.x,Y=y-K.y,a=X*K.f[0]+Y*K.f[1],s=X*K.e[0]+Y*K.e[1],t=z-g.z,sg=(c.sg||s)<0?-1:1,D2=HALF+r-s*sg,D1=NOSE+r+a;for(let i=0;i<2;i++){const D0=(i?SCREEN:NOSE)+r-a,D3=(i?ROOF:BONNET)+r-t,key=i?'f1':'f0';if(D0<=0||D1<=0||D2<=0||D3<=0||(i?t<BONNET:t>BONNET&&a<SCREEN)){c[key]=-1;if(c.f0<0&&c.f1<0)c.sg=0;continue}
         let F=c[key];if(!(F>=0)){c.sg=(HALF+r-Math.abs(s)>.15?(this.P[0]-K.x)*K.e[0]+(this.P[1]-K.y)*K.e[1]:s)<0?-1:1;F=2;let m=D2;if(D0<m){m=D0;F=0}if(D1<m){m=D1;F=1}if((i||a>SCREEN)&&D3<m)F=3;c[key]=F}const d=F===0?D0:F===1?D1:F===2?D2:D3,o=F===0?1:F===1?-1:0;
