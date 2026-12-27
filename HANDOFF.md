@@ -29,14 +29,13 @@ Online is version `1798354968-f4b3`, with the first two of these. `site/` holds 
 
 `setup.mjs` was tried on Linux only: the package unpacked in another folder, set up, and there the simulations, the shortcut test, the course line of the Schiers road (rebuilt from the raw pictures, the same file), the real page with two players and a quick build of the Küblis world (3 minutes) ran. On the Mac, if a test finds no graphics adapter, start its browser with `headless=False`.
 
-### The seven files
-They are on the Mac now, in `site/`, equal to those online, and not in Git. What follows is for somebody who starts without them.
+### The rider
 
-`site/` is complete except for seven files that my tool could not read (over 4 MB each): `assets/rider_0.png`, `rider_1.png`, `rider_2.png` (the rider: **without them no course starts**), `assets/world_1.png`, `world_2.png` (coast), `assets-canyon/world_2.png`, `assets-forest/world_1.png`. They are pictures whose pixels are packed bytes, so they must be saved as they are, not re-encoded. They are in the artifact and stay there when something else is published in patch mode.
+`site/assets/rider_0.png`, `rider_1.png` and `rider_2.png` hold the rider: **without them no road starts**. They are work of the original author, without a licence, lie on the owner's Mac in `site/assets/` and are not in Git (`.git/info/exclude`). They are pictures whose pixels are packed bytes and must be copied as they are. The test scripts do without: they put a jointed mannequin in the rider's place, except `forkplay.py`, `play4.py` and `shots.py`.
 
-Ways to get them, none of them tried by me: the built-in Artifact tool, if this session has one, reading those paths into `site/`; or the owner opens the artifact in Chrome, starts a course of the kind needed, and saves the files from the developer tools (Network, filter `rider_`). Check them with `node k2/changed.mjs`: a file that is right is not in its list. Or do without: once the 17 files of section 5 are published, the real rider can be seen online, where the seven are in place. The artifact is private, and it keeps its older versions.
+### Coast, Canyon and Forest are out
 
-The older test scripts do without: they put a jointed mannequin in the rider's place. `forkplay.py`, `play4.py` and `shots.py` take the real rider where he is.
+On 27 December 2026 the owner had the three tracks of the original author taken out of this version, with their mountain "Above the sea" (last seen in commit 328af70; the artifact online still has them). What a run file may hold, which stood in `run-coast.js`, is in `k2/RUNS.md`. `world.js` has no road before `use()` puts one in. `assets/` holds only what the remaining roads share. The builder works with its own copy in `schiers/site/`, where Coast is still the first road. What the older sections below say about the three is history.
 
 ## 3. The folders
 
@@ -210,7 +209,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
-- `vercel.sh` runs before that and stops where one of the seven files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.

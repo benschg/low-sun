@@ -1,5 +1,5 @@
 const W=await import('/home/claude/site/world.js');
-const which=process.argv[2]||'coast',run=(await import(`/home/claude/site/run-${which}.js`)).default;W.use(run);const G=await import('/home/claude/site/game.js');G.begin(run);const{Race}=await import('/home/claude/site/race.js');
+const which=process.argv[2]||'kueblis',run=(await import(`/home/claude/site/run-${which}.js`)).default;W.use(run);const G=await import('/home/claude/site/game.js');G.begin(run);const{Race}=await import('/home/claude/site/race.js');
 const cnt={};const add=k=>cnt[k]=(cnt[k]||0)+1;
 // solo: rides up beside Nico from a chosen place and punches again and again when he is in reach
 for(const s0 of[200,400,600,800])for(const off of[1.2,-1.2]){const r=new G.Ride();r.ride=2;r.goal=run.NICO.DEMO;r.reset(...run.START);let n=0;while(r.s<s0&&n++<9000)r.step(1/120,G.autopilot(r));if(r.crash){add('crash before');continue}

@@ -9,7 +9,7 @@ export function cone(){const V=[],I=[],N=20,put=(p,n,a)=>{V.push(...p,...n,...a)
   const b=.195,c=.045,O=[[b-c,-b],[b,-b+c],[b,b-c],[b-c,b],[-b+c,b],[-b,b-c],[-b,-b+c],[-b+c,-b]],loop=(k,z,nz)=>{const at=V.length/10;for(const[x,y]of O){const l=hypot(x,y),m=hypot(1,nz);put([x*k,y*k,z],[x/l/m,y/l/m,nz/m],[z/.72,0,0,2])}return at},ribs=[loop(1,0,0),loop(1,.020,.2),loop(.965,.030,2)];
   for(let j=0;j<2;j++)for(let i=0;i<8;i++){const k=(i+1)%8,a=ribs[j],d=ribs[j+1];I.push(a+i,a+k,d+i,a+k,d+k,d+i)}const top=loop(.965,.030,99),mid=put([0,0,.030],[0,0,1],[.04,0,0,2]);for(let i=0;i<8;i++)I.push(mid,top+i,top+(i+1)%8);
   return{v:new Float32Array(V),i:new Uint32Array(I)}}
-// a dead tree, whole: its foot at 0, a metre of it in the ground, TALL metres up z, as thick as the falling ones in run-forest.js. crooked, with the broken stubs of its boughs, its top splintered where it once snapped. the last value is the bark's place among the pictures of the scans
+// a dead tree, whole: its foot at 0, a metre of it in the ground, TALL metres up z, as thick as a falling one. crooked, with the broken stubs of its boughs, its top splintered where it once snapped. the last value is the bark's place among the pictures of the scans
 export const TALL=15;
 export function dead(){const V=[],I=[],h=x=>{const v=sin(x*127.1+3.7)*43758.5453;return v-Math.floor(v)},n1=x=>{const i=Math.floor(x),f=x-i;return h(i)+(h(i+1)-h(i))*f*f*(3-2*f)},band=(a,b,N)=>{for(let i=0;i<N;i++)I.push(a+i,a+i+1,b+i,a+i+1,b+i+1,b+i)};
   const mid=z=>[.10*sin(z*.41+1)+.05*sin(z*1.13),.09*sin(z*.33+2.2)+.04*sin(z*1.37+1)],thick=(z,a)=>(.45-.215*z/TALL)*(1+.10*(n1(z*.7+cos(a)*1.3+sin(a)*2.1+40)-.5)+.09*(n1(cos(a)*2.4+9)+n1(sin(a)*2.4+z*.12+20)-1)+.55*Math.exp(-max(z,0)*2.2)*(.6+.8*n1(a*1.27+70)));

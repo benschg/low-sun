@@ -1,5 +1,5 @@
 // The other way down from Tratza, 1650 m up above Pany in the Prättigau (Graubünden): the road to Küblis as far as Börtji, there round the needle curve into Nuoiserstrasse, and by way of Plattis, Buchen and Lunden down to the edge of Schiers. The real one, metre for metre, like the road to Küblis: line, heights and widths from the surveyors (run-schiers-course.js), the houses, streams, side roads and woods beside it as well.
-// What a run may hold is told in run-coast.js. As far as FORK this world and that of the road to Küblis are the same. As far as Buchen it is a lane for one car, without lines, which falls by more than a tenth nearly all the way; from there on two cars get past each other
+// What a run may hold is told in k2/RUNS.md. As far as FORK this world and that of the road to Küblis are the same. As far as Buchen it is a lane for one car, without lines, which falls by more than a tenth nearly all the way; from there on two cars get past each other
 import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-schiers-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-schiers-course.js';

@@ -13,7 +13,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 v=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT));threading.Thread(target=v.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     B=p.chromium.launch(channel='chromium',args=['--autoplay-policy=no-user-gesture-required']);g=B.new_page();g.on('pageerror',lambda e:print('!',e));g.goto(f'http://127.0.0.1:{v.server_port}/t.html')
-    print(g.evaluate("""async()=>{const W=await import('./world.js'),run=(await import('./run-coast.js')).default;W.use(run);const G=await import('./game.js');G.begin(run);const{Sound}=await import('./sound.js'),{Race}=await import('./race.js');
+    print(g.evaluate("""async()=>{const W=await import('./world.js'),run=(await import('./run-kueblis.js')).default;W.use(run);const G=await import('./game.js');G.begin(run);const{Sound}=await import('./sound.js'),{Race}=await import('./race.js');
       const out=[];const snd=new Sound();await snd.ready;snd.wake();snd.heard=[];out.push('mode '+snd.mode+' '+snd.a.state);
       // solo: Nico is punched down, then the player falls by himself
       const r=new G.Ride();r.ride=2;r.goal=run.NICO.DEMO;r.reset(...run.START);for(let i=0;i<900;i++)r.step(1/60,G.autopilot(r));r.events.length=0;const m=r.mate;r.s=m.r.s-.3;r.u=Math.min(2.4,m.r.u+1.1)>m.r.u?Math.min(2.4,m.r.u+1.1):0;m.r.sway={t:0,k:1,o:1};r.view();
