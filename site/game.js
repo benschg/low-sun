@@ -112,7 +112,7 @@ export class Traffic{
   step(dt,g){for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
       // one that stands behind cones is there from afar
       if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1});if(!q)continue}
-      if(!q){if(ahead<135+max(0,g.mate?.gap||0)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;let s=c.at-c.dir*ahead*c.v/max(g.v,14);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
+      if(!q){if(ahead<135+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;let s=c.at-c.dir*ahead*c.v/max(g.v,14);if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
         this.list.push({id,s,v:c.v,u:LANE*c.dir,dir:c.dir,wild:c.wild,col:c.col,seen:0})}continue}
       // speed that brings both to the meeting place together, within what a car would do
       if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const want=q.set||(c.stand?0:ahead>4?clamp(g.v*(c.at-q.s)*c.dir/ahead,c.v*.62,c.v*1.25):c.v),b=q.s;if(!q.stop)q.v+=clamp(want-q.v,-6*dt,6*dt);q.s+=q.v*q.dir*dt;if(q.wild){q.u=cuts(this.path,q.s);this.heed(q,g)}else if(RUN.HALF)q.u=(c.stand?1.12:1)*laneAt(q.s)*q.dir;
@@ -183,7 +183,7 @@ export class Mate{
   get you(){const g=this.g;return g.aside_?Object.create(g,{s:{value:g.way},u:{value:60},vu:{value:0},path:{value:g.path.main},crash:{value:g.crash||1e-3}}):g}
   // how long it is from s to the line for each z. need: what he has to ride so that he gets from s to the place 'to' in t seconds, and by how much even that is too slow (+) or too fast (-)
   left(s){return pace(this.g.path).map(p=>{const i=clamp(s|0,0,p.length-2);return mix(p[i],p[i+1],clamp(s-i,0,1))})}
-  need(s,t,to=1e4){const b=this.left(to),T=this.left(s).map((x,i)=>x-b[i]);let k=0;while(k<Z.length-2&&T[k+1]>t)k++;const z=clamp(mix(Z[k],Z[k+1],(T[k]-t)/max(.01,T[k]-T[k+1])),0,1);return[z,t>T[0]?T[0]-t:t<T.at(-1)?T.at(-1)-t:0]}
+  need(s,t,to=1e9){const b=this.left(to),T=this.left(s).map((x,i)=>x-b[i]);let k=0;while(k<Z.length-2&&T[k+1]>t)k++;const z=clamp(mix(Z[k],Z[k+1],(T[k]-t)/max(.01,T[k]-T[k+1])),0,1);return[z,t>T[0]?T[0]-t:t<T.at(-1)?T.at(-1)-t:0]}
   step(dt){const was=along(null);this.go(dt);back_(was)}
   go(dt){const g=this.you,r=this.r;if(r.crash){this.lie(dt);return}
     // what he knows of the player is a little old: whoever drifts over to him he makes room for, whoever leans into him he feels
@@ -542,7 +542,7 @@ export class Glance{
     const c=v.c,z=p=>[p[0]*cos(a)+p[1]*sin(a),p[1]*cos(a)-p[0]*sin(a),p[2]];let F=z(c.F),R=z(c.R),U=z(c.U);const up=clamp(b+Math.asin(clamp(F[2],-1,1)),-1.2,1.2)-Math.asin(clamp(F[2],-1,1)),F1=add(mul(F,cos(up)),mul(U,sin(up)));U=sub(mul(U,cos(up)),mul(F,sin(up)));return{...v,c:{...c,F:F1,R,U}}}
 }
 // ---------- a rider that plays by itself: used before anyone takes over, and for test pictures
-const dodge=(g,u)=>{let lo=-9,hi=9;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<-3||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5;if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else if(q.dir<0)lo=max(lo,.05+(g.room||0));else hi=min(hi,-.36-(g.room||0))}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
+const dodge=(g,u)=>{let lo=-9,hi=9;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<-3||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5;if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else if(q.dir<0)lo=max(lo,.05+(g.room||0),RUN.HALF?1.38-laneAt(q.s):-9);else hi=min(hi,-.36-(g.room||0))}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
   // stones or cones ahead leave one way past. with a car coming as well it goes between the two
   const w=g.rocks?.way(g.s,g.v)||g.cones?.way(g.s,g.v);if(w){g.duck=true;return clamp(u,lo>-9?-.60:w[0]+.75,w[1]-(lo>-9?.35:.75))}
   g.duck=false;return u};
