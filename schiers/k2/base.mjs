@@ -1,5 +1,5 @@
 // what the new road takes over from the finished world of the first one (site/assets-kueblis), so that nobody can tell the two apart before the fork: plants, houses, ground and light, to the last digit. after the first road was built again, build the new one again too
-import fs from 'fs';import {world} from './pack.mjs';import {LIGHT} from './lights.mjs';import {path,PATH0,W,foot,inside} from './land.mjs';import {NEW,SITE,SAME,REAL} from './place.mjs';
+import fs from 'fs';import {world} from './pack.mjs';import {LIGHT} from './lights.mjs';import {path,PATH0,W,foot,inside} from './land.mjs';import {OFF as NEW,SITE,SAME,REAL} from './place.mjs';
 // in the light that is worked out now, which has to be there already
 const first=NEW?world(SITE+'assets-kueblis/',LIGHT):{};export const LJ=first.LJ;
 // whose land a point is: 1 it lies nearest to the stretch both roads share, 2 to the first road beyond the fork, 0 to the new road. decided for squares of 8 m

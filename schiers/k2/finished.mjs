@@ -1,6 +1,6 @@
-// a finished world, unpacked from its pictures, for the checks (holes.mjs, poke.mjs, sight.mjs). the last word that is the name of a road says which one, without a name it is Küblis
+// a finished world, unpacked from its pictures, for the checks (holes.mjs, poke.mjs, sight.mjs). WORLD=folder/: another than the one in site/. the last word that is the name of a road says which one, without a name it is Küblis
 import fs from 'fs';import zlib from 'zlib';import {SITE,NAME,run} from './place.mjs';
-export const W=await import(SITE+'world.js');W.use(run);import {line,open} from './pair.mjs';export const path=line(W),d=SITE+run.dir,ask=process.argv.slice(2).filter(a=>a!==NAME),A=Object.fromEntries(ask.filter(a=>a.includes('=')).map(a=>a.split('=')));
+export const W=await import(SITE+'world.js');W.use(run);import {line,open} from './pair.mjs';export const path=line(W),d=process.env.WORLD||SITE+run.dir,ask=process.argv.slice(2).filter(a=>a!==NAME),A=Object.fromEntries(ask.filter(a=>a.includes('=')).map(a=>a.split('=')));
 const P=JSON.parse(fs.readFileSync(d+'packed.json')).world,o=new Uint8Array(P.size),row=P.w*3;
 P.parts.forEach(([h,at],i)=>{const f=fs.readFileSync(d+`world_${i}.png`),z=[];for(let p=8;p<f.length;){const l=f.readUInt32BE(p);if(f.toString('latin1',p+4,p+8)==='IDAT')z.push(f.subarray(p+8,p+8+l));p+=l+12}
   const b=zlib.inflateSync(Buffer.concat(z));for(let r=0;r<h;r++){const to=at+r*row;if(to<P.size)o.set(b.subarray(r*(row+1)+1,r*(row+1)+1+Math.min(row,P.size-to)),to)}});

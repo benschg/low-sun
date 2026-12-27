@@ -5,11 +5,15 @@ const ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=ROOT+'k2/model/',D=M
 // frame: from the world of the roads into that of the mountain: x east, y north, z above the sea.
 // the real one: Swiss grid less 2775000 and 1201000 (HANDOFF.md, schiers/HANDOFF.md section 4).
 const c1=Math.cos(119*D),s1=Math.sin(119*D);
+// the world of the Heuberge is turned by 63 degrees round 2775000 and 1196250 (heuberg/HANDOFF.md, section 3)
+const c3=Math.cos(63*D),s3=Math.sin(63*D),heu=(x,y,z)=>[x*c3-y*s3,x*s3+y*c3-4750,z+690];
 const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690];
 // box: what is shown of the mountain. cell: metres between two heights. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
   {name:'praettigau',title:'Prättigau',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
-    roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]}];
+    roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]},
+  {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
+    roads:[{name:'heuberg',level:3,from:'site/'}]}];
 
 const r=(x,n=0)=>+x.toFixed(n);
 for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await import(S+'world.js'),run=(await import(S+`run-${o.name}.js`)).default,said=(await import(S+'roads.js')).ROADS.find(q=>q.name===o.name);W.use(run);
