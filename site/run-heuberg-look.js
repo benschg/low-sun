@@ -42,6 +42,8 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
   swap('// gravel along the asphalt, trodden into the grass','a=mix(a,vec3f(lum3(a))*vec3f(.98,1.05,.60),.24*smoothstep(700.,1150.,P.z)*(1.-wd)*(1.-rk)*(1.-sn));\n // gravel along the asphalt, trodden into the grass');
   // it is summer: the meadows on the slopes are greener than the late pictures from the air
   swap('alb=mix(alb,c*mix(vec3f(1.02,.98,.80),vec3f(1.),max(gry,sn)),fr);','alb=mix(alb,c*mix(vec3f(.87,1.03,.80),vec3f(1.),max(gry,sn)),fr);');
+  // the floor of the wood on the steep banks beside the road lies in full sun: needles and leaves of a dull brown, with moss and low green between them, and nothing that comes back every two metres
+  swap('let f=gd(1,uv/2.1,ga/2.1,gb/2.1)*vec3f(.86,.84,.80);','let f0=gdn(1,uv/2.1,ga/2.1,gb/2.1,nt(uv/2.1));let l0=lum3(f0);let mos=smoothstep(.40,.66,vn2(uv*.31+4.)*.55+vn2(uv*1.3+9.)*.45);let f=mix(mix(vec3f(l0),f0,.52)*vec3f(.90,.83,.70),vec3f(.058,.086,.024)*(.45+6.*l0),mos*.70);');
   // between the trees across the gorge one sees the floor of the wood, and not what the picture shows there: their crowns. in the shade the sky colours the land less blue
   swap('var c=e.a;let l=lum3(c);','var c=e.a;let wf=smoothstep(.25,.6,o.a.y)*smoothstep(2600.,1700.,d);c=mix(c,vec3f(.030,.034,.017)*(.55+.9*vn2(P.xy*.13))+.12*lum3(c)*vec3f(1.05,1.,.7),wf*.85);let l=lum3(c);');
   swap('*vec3f(1.04,1.,.92),o.l.rgb,.55)','*vec3f(1.04,1.,.92),o.l.rgb,.34)');
