@@ -259,6 +259,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `net.mjs <course> <computers> <riders each> <ms> [stall\|lost\|boss\|away\|end\|next] [seconds]` | whole races over a network that is thought up: how far off everybody is drawn, whether all have the same end |
 | `room.mjs` | the room by itself: who gets in, nonsense, too much at once, leaving and coming back |
 | `onlinepage.py <bots> <riders each> <players here> <seconds>`, `twopages.py`, `bots.mjs CODE <how many>` | races online on the real page with bots; two real pages; bots for any room (section 20) |
+| `hostpage.py [phone]`, `watchpage.py` | the host's page: QR code, bots, watching, riding again; a host who watches a friend on another page (section 20). `BOTS=2 WATCH=1` does the same in `net.mjs` |
 | `builds.mjs given\|feel\|alone\|drop\|cars\|traffic\|mixed [road] [rides]` | the three builds (section 19): where a build comes from, and that a missing or broken one is strong; what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
@@ -517,6 +518,12 @@ Friends race each other by a link. On the page with the model the button "Race o
 
 **Who starts the races** is whoever opened the room. If he is without a line for 8 s, or away or still loading for 45 s while somebody else is ready, that one does. Nobody can start the next race while somebody is still riding, until two minutes after the first one is down (`busy` in `net.js`, asked by the page and the room). Who drives the cars changes at once, also when that computer is not heard for 5 s. A line without a word for 90 s is dead, that of somebody who rides after 10 s. As long as somebody at a computer is still riding, the result list waits there.
 
+**Bots and watching.** Whoever starts the races may add bots and may have no rider at a computer at all ("Watch"). A bot is a rider with `bot` in the list of his seat; he rides at that computer only (`ways` in `netrace.js`) and is passed on like anybody else. Bots take no place from people: only people count against `MOST`, and at the start bots fill what is left. Who only watches sees one rider with his camera, chooses with the arrows or the bar below, and is led on when that one is down; `watch(q)` puts him first in `all`, because `main.js` draws round the first. A page that watches may come into a race that is on. The choice is kept for the tab (`low-sun-host`).
+
+**The QR code** beside the link is made in `site/qr.js`. A tap makes it large. Checked with Apple's decoder in five lengths.
+
+**Phones** have no shaders that build a picture up to more dots (`low`, `both` in `main.js`), so `duo.js` may only ever make the picture itself smaller there. It did otherwise until 27 December, and a sharp Android screen ended with "setPipeline … not of type GPURenderPipeline". `hostpage.py phone` has such a screen.
+
 **Between two races** messages of the last one are still on their way. The room drops what the new race cannot have reached yet (`early` in `room.js`); without it the others are drawn hundreds of metres off from the second race on. So test several races in a row: `net.mjs … next`.
 
 **Builds** (section 19) go along as a word for each rider, and he rides by it at every computer, whether `?builds=1` is set there or not. `look` stays at six numbers, or the room refuses him.
@@ -527,7 +534,9 @@ Friends race each other by a link. On the page with the model the button "Race o
 
 **Seen on the real graphics card** (Apple M1 Pro, headless Chromium, room server and bots on the same computer, so hardly any delay): lobby, count, ride, finish, result, next race; 1, 2 and 4 players at the screen; a phone-sized page with buttons; somebody who comes late, loads the page again, or looks away. One at the screen and three others: 30 pictures a second. Two at the screen and two others: 24, at 76 % size, then 30. Two real pages in one race show each other within about 10 cm.
 
-**Through the rooms online** (all from one Mac at the owner's, 27 December 2026): 52 to 65 ms there and back, 180 ms at worst. News are 62 to 87 ms old, the longest silence was 0.2 s, others are drawn 4 cm off, 95 % within 13 cm, the worst 0.4 m (`line.mjs`). The real page with two players and two bots: lobby, race, finish, next race, 30 pictures a second at 76 % size, others 6 cm off.
+**Through the rooms online** (all from one Mac at the owner's, 27 December 2026): 52 to 65 ms there and back, 180 ms at worst. News are 62 to 87 ms old, the longest silence was 0.2 s, others are drawn 4 cm off, 95 % within 13 cm, the worst 0.4 m (`line.mjs`). The real page with two players and two bots: lobby, race, finish, next race, 30 pictures a second at 76 % size, others 6 cm off. One player and three bots: 30 pictures a second at 94 % size. An upright page of a phone's size (390x844): lobby, ride and result.
+
+**The published game** (merged on 27 December 2026, pull request 8): two real pages in one race, a wrong link, a page loaded anew, one that looks away, all right (`AT=https://low-sun-rose.vercel.app python k2/twopages.py`; the pictures come from this disk there). A first visit fetches 122 MB, about 60 s on the line here.
 
 **Not tried:** by hand, with friends at other places, on a real phone, with gamepads.
 
