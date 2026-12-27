@@ -32,7 +32,7 @@ for s in range(0,L-1,100):
     # lanes read off by eye, as wide as they are
     eye=np.zeros((h,w),np.uint8)
     for w_,_,l in LANES:
-        for M in(want,eye):cv2.polylines(M,[np.int32(np.round((follow(l)-[x0,y0])*K*16)).reshape(-1,1,2)],False,1,round(w_*K),cv2.LINE_8,4)
+        for M in(want,eye):cv2.polylines(M,[np.int32(np.round((joined(l)-[x0,y0])*K*16)).reshape(-1,1,2)],False,1,round(w_*K),cv2.LINE_8,4)
     want&=1-way&(1-house)
     # joined to the road, and a disc rolled along the inner corners makes a mouth of each
     U=want|(cv2.morphologyEx(want|way,cv2.MORPH_CLOSE,disc(1.7))&cv2.dilate(want,disc(2.6))&(1-house));U=cv2.morphologyEx(U|way,cv2.MORPH_OPEN,disc(.8))|way

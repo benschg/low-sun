@@ -166,6 +166,18 @@ for b in B+NEW:
         if b['move'].any():o['moved']=b['move'].tolist()
         if 'new' in b:o['new']=1
     o['alm']=int(not(g and g[0] in 'ISCWL') and b['area']<260 and TW.query(P.mean(0))[1]<8400 and ZW[b['s']]>1180);O.append(o)
+# ---------- no wall nearer to the road than ROOM: the side of a box that faces the road is taken back by what is missing (cut: metres). mostly the box reached beyond the outline in the register, at five places in the village the wall itself stands within 0.3 m of the asphalt
+for h in O:
+    if h['d']>40:continue
+    for b in h['p']:
+        c,s_=math.cos(h['t']),math.sin(h['t']);was=b[2]*b[3]
+        for _ in range(40):
+            x,y,w,l=b;g,_s,_o,away,q=gap([(x+c*u-s_*v,y+s_*u+c*v) for u,v in((-w/2,-l/2),(w/2,-l/2),(w/2,l/2),(-w/2,l/2))],0,True)
+            if g>=ROOM-.002 or min(w,l)<2:break
+            u,v=-away@np.array([c,s_]),-away@np.array([-s_,c]);d=min(.5,(ROOM-g)*.6+.004)
+            if abs(u)>=abs(v):k=d*np.sign(u);b[2]=w-d;b[0]=x-c*k/2;b[1]=y-s_*k/2
+            else:k=d*np.sign(v);b[3]=l-d;b[0]=x+s_*k/2;b[1]=y-c*k/2
+        if b[2]*b[3]<was-.01:h['cut']=round(h.get('cut',0)+was-b[2]*b[3],1);print('cut back',h['s'],h['g'][0] if h.get('g') else '-','by',h['cut'],'m2 of',round(was));b[:]=[round(float(v),2) for v in b]
 json.dump(O,open(HERE+'houses.json','w'),separators=(',',':'))
 n70=[o for o in O if o['d']<70];q=[o['r'][0] for o in O if 'r' in o and o['r'][0]];print(len(O),'houses; in the building register',sum(o['g'] is not None for o in O),'of them within 70 m',sum(o['g'] is not None for o in n70),'of',len(n70),'; common to the outline and its boxes',np.percentile(cover,[5,50,95]).round(2),'; alp huts',sum(o['alm'] for o in O),'; not standing up',sum(o.get('real')==0 for o in O))
 import collections;print('kinds',collections.Counter(o['g'][0] if o['g'] else '-' for o in O),'roofs',collections.Counter(r['k'] for r in q),'pitch of the gables',np.percentile([r['pitch'] for r in q if r['k']=='gable'],[10,50,90]),'fit',np.percentile([r['off'] for r in q],[50,90]),'ridge over the lowest ground',np.percentile([r['ridge']-r['low'] for r in q],[5,50,95]).round(1))

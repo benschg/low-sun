@@ -43,10 +43,10 @@ def paved():
     c&=(1-(wet&(cv2.distanceTransform(1-(q|r),cv2.DIST_L2,3)>4).astype(np.uint8)));road=np.zeros((H,W),np.uint8);w=hw(np.arange(len(WAY)))
     for i in range(0,len(WAY)-1):cv2.line(road,tuple(int(v) for v in P(WAY[i:i+1])[0,0]),tuple(int(v) for v in P(WAY[i+1:i+2])[0,0]),1,max(1,int(round(w[i]*4))),cv2.LINE_8,3)
     for m_,u_,rr in NOT:
-        for M in(c,r):cv2.circle(M,tuple(int(v) for v in(beside((m_,u_))[0]-[E0,TOP])*[2,-2]),int(rr*2),0,-1)
+        for M in(c,r):cv2.circle(M,tuple(int(v) for v in(spot((m_,u_))[0]-[E0,TOP])*[2,-2]),int(rr*2),0,-1)
     yard=np.zeros((H,W),np.uint8)
-    for w_,gv,l in LANES:cv2.polylines(q,[P(follow(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(follow(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(follow(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
-    for gv,l in YARDS:cv2.fillPoly(yard,[P(follow(l,True))],1+gv,cv2.LINE_8,3)
+    for w_,gv,l in LANES:cv2.polylines(q,[P(joined(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(joined(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(joined(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
+    for gv,l in YARDS:cv2.fillPoly(yard,[P(joined(l,True))],1+gv,cv2.LINE_8,3)
     # joined to the road or to a street, and larger than a parked car
     n_,lab,st,_=cv2.connectedComponentsWithStats(c|cv2.dilate(q|r|road,np.ones((3,3),np.uint8)),connectivity=4);ok=np.zeros(n_,bool);ok[np.unique(lab[(q|r|road)>0])]=True;ok[0]=False;c&=ok[lab].astype(np.uint8);del lab
     al=(q|r|c|(yard>0))&(1-b);al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&(1-b)
@@ -119,7 +119,7 @@ def streams(way):
             q=q[(np.arange(len(q))>=0)];k=int(np.argmin(d[q]));B.append(dict(s=[int(s[q[k]])]*2,w=round(float(w),1),p=np.round(p[q],2).tolist(),bed=[round(float(v),1) for v in wid[q]],**({'name':name} if name else {})))
     return B,X
 if __name__=='__main__':
-    PV,GR,ROAD=paved();print('paved beside the road and round it: %d m2, of it gravel %d; within 45 m of the road %d'%(PV.sum()/4,(PV&GR).sum()/4,0))
+    PV,GR,ROAD=paved();print('paved beside the road and round it: %d m2, of it gravel %d'%(PV.sum()/4,(PV&GR).sum()/4))
     B,X=streams(cv2.dilate(PV|ROAD,np.ones((5,5),np.uint8)));json.dump(B,open(HERE+'brooks.json','w'),separators=(',',':'));json.dump(X,open(HERE+'crossings.json','w'),separators=(',',':'));print('brooks',len(B),'metres',sum(len(b['p'])*2 for b in B),'crossings',[(x['kind'],x['s'],x['d'],x['down'],x['bed'],x['name']) for x in X])
     # beds: where the picture shows more than 2 m of gravel round a stream
     bed=np.zeros((H,W),np.uint8)

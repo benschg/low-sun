@@ -36,8 +36,9 @@ if __name__=='__main__':
     # ---------- the lines of the road, read off by eye from the straightened picture (show=), good to 0.2 m. where a side road joins, half a metre of line and half a metre of nothing. under the trees at 12662 to 12676 (left) and 12773 to 12878 (right) only pieces are to be seen, the line goes on there. small gaps where somebody mended the asphalt are left out
     B=[.52,.52];L=[[-1,11280.5,11287.2],[-1,11287.8,11294.6,*B],[-1,11295,11676.1],[-1,11676.7,11683.8,*B],[-1,11684.3,11779.7],[-1,11780.1,11787,*B],[-1,11787.3,12428.2],[-1,12428.6,12434.4,*B],[-1,12434.7,12849.6],[-1,12850.1,12867.2,*B],[-1,12867.5,13013.6],[-1,13014.1,13019,*B],[-1,13019.4,13059],[-1,13059.4,13073.5,*B],[-1,13073.9,13116.5],
        [1,11281.1,11384.9],[1,11406.4,11604.3],[1,11604.8,11614.9,*B],[1,11615.3,11673.1],[1,11673.6,11698.5,*B],[1,11699,11909.8],[1,11910.3,11922,*B],[1,11922.5,11966.6],[1,11967.2,11974,*B],[1,11974.4,12262.9],[1,12263.4,12273.5,*B],[1,12273.9,13007.6],[1,13008.2,13014.8,*B],[1,13015.3,13067.2],[1,13067.7,13088.6,*B],[1,13089,13096.7],[1,13097.2,13115.3,*B],[1,13115.7,13117]]
+    for q in L:q[1:3]=[round(float(v),1) for v in exact(spot([(v,q[0]*2.6) for v in q[1:3]]))[:,0]]          # to the metres of the present course
     # ---------- the mouths and the junction at the end, in the frame of the road at one metre: along it, to the right of it
-    def frame(s,q):a,r=AHEAD[s-3:s+4].mean(0),RIGHT[s-3:s+4].mean(0);q=np.reshape(np.array(q,float),(-1,2));return WAY[s]+q[:,:1]*a+q[:,1:]*r
+    def frame(s,q):a,r=AHEAD0[s-3:s+4].mean(0),RIGHT0[s-3:s+4].mean(0);q=np.reshape(np.array(q,float),(-1,2));return WAY0[s]+q[:,:1]*a+q[:,1:]*r
     Q=[(11393,.15,None,[(.26,2.94),(-.2,4.35),(-.9,5.8),(-1.85,7.3)]),(11393,.15,[.55,.48],[(-7.6,2.8),(.2,2.95)]),(11393,.35,[.4,.34],[(.4,2.95),(7.55,2.97)]),
        (13112,.15,None,[(4.4,-2.4),(6.2,-2.5),(7.75,-2.9),(9.6,-3.8),(11.5,-5),(13.4,-6.7),(15.8,-9.4)]),(13112,.15,None,[(3.4,4.3),(4.9,5.3),(6.3,6.4),(7.75,8),(9,9.9),(9.7,11.75),(10,13.9),(10.1,16.1),(9.7,20)]),
        (13112,.15,[.5,.52],[(15.8,-8.4),(14,-3.7),(12.5,1.1),(11.5,4.4)]),(13112,.35,[.4,.34],[(11.4,4.6),(10.4,12.1)]),(13112,.12,None,[(4.2,.9),(7.4,1.5),(10.9,2.3)]),(13112,.15,[3.1,5.7],[(15.8,2.1),(12.6,20.5)])]
@@ -51,7 +52,7 @@ if __name__=='__main__':
     # ZONE 30 at 11140 to 11144, for whoever comes up the road: letters as strokes in a field of 1 x 1, across to the reader's right and up
     G={'3':[[(0,1),(1,1),(1,0),(0,0)],[(.2,.52),(1,.52)]],'0':[[(0,0),(0,1),(1,1),(1,0),(0,0)]],'Z':[[(0,1),(1,1),(0,0),(1,0)]],'O':[[(0,0),(0,1),(1,1),(1,0),(0,0)]],'N':[[(0,0),(0,1),(1,0),(1,1)]],'E':[[(1,1),(0,1),(0,0),(1,0)],[(0,.5),(.8,.5)]]}
     for text,s0,h,u0,wide_,gap,w in(('30',11144.3,2.,-.78,.6,.3,.17),('ZONE',11141.9,1.3,-.78,.28,.14,.08)):
-        for i,c in enumerate(text):P+=[dict(w=w,p=beside([(s0-y*h,u0-i*(wide_+gap)-x*wide_) for x,y in l])) for l in G[c]]
+        for i,c in enumerate(text):P+=[dict(w=w,p=spot([(s0-y*h,u0-i*(wide_+gap)-x*wide_) for x,y in l])) for l in G[c]]
     for o in P:o['p']=np.round(o['p'],2).tolist()
     json.dump(dict(lines=L,paint=P),open(HERE+'paint.json','w'),separators=(',',':'))
     # how the lines lie to the edge of the course, and whether the picture has a line wherever the list has one: how much brighter than the asphalt 0.35 m to either side
