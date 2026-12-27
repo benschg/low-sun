@@ -64,6 +64,8 @@ _*.html
 # and the world of the first road as the builder of both roads makes it: the two are the same as far as the fork, so they belong together
 !/schiers/site/assets-kueblis/world*
 !/schiers/site/assets-kueblis/packed.json
-!/schiers/site/assets-kueblis/probes.json
+!/schiers/site/assets-kueblis/evening/
+!/schiers/site/assets-kueblis/morning/
+!/schiers/site/assets-kueblis/low/
 # the unpacked world the builder leaves behind for the tests
 /schiers/k2/world.bin

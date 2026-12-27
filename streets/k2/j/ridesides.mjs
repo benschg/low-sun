@@ -5,7 +5,7 @@ const W=await import(B+'site/world.js'),run=(await import(B+'site/run-kueblis.js
 const on=new Set();for(const q of(arg.on||'1-107').split(',')){const[a,b]=q.split('-').map(Number);for(let i=a;i<=(b||a);i++)on.add(i)}
 const J=JSON.parse(fs.readFileSync(B+'streets/k2/j/contacts.json')).list.filter(c=>on.has(c.n)),path=new W.Path(),clamp=W.clamp;
 let seed=1;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
-const mk=(s,v)=>{const r=new G.Ride(path);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.reset(s,v);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.mine=true;r.alone=true;r.parts=[];r.mate=null;r.u=0;r.vu=0;return r};
+const mk=(s,v)=>{const r=new G.Ride(path);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.reset(s,v);r.traffic={list:[],step(){},clear(){},view:()=>[]};r.mine=r.own=true;r.parts=[];r.mate=null;r.u=0;r.vu=0;return r};
 // one ride: how(r) gives the keys. looks at every picture: how fast the board moves up and down against the road, how fast the camera moves, and how high it is over the ground
 const go=(r,how,end,top=99)=>{const o={out:0,fell:null,bump:0,cam:0,low:9,back:null,t:0};let z=null,c=null,vz=null;for(let i=0;i<60*14&&r.way<end;i++){r.step(1/60,how(r));r.v=Math.min(r.v,top);r.events.length=0;o.t+=1/60;if(r.crash){o.fell={s:+r.s.toFixed(1),u:+r.u.toFixed(2),off:+over(r.path,r.s,r.u).toFixed(2),...(r.path.main?{lane:1}:{})};break}
     if(!Number.isFinite(r.u+r.s+r.v))throw Error('no number at '+r.s);const e=Math.abs(r.u);if(e>o.out){o.out=e;o.at=r.s}const p=r.root().P,v=r.view().c.c,q=(p[2]-(z??p[2]))*60;if(vz!==null&&Math.abs(q-vz)>o.bump){o.bump=Math.abs(q-vz);o.bs=[+r.s.toFixed(1),+r.u.toFixed(1)]}vz=z===null?null:q;z=p[2];

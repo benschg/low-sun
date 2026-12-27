@@ -1,6 +1,6 @@
 // The start screen, two pages. The first one shows the mountains: a picture of the one that is lit fills the window, and in the list each stands with its road drawn from the side, all to one scale. The second one (plan.js) shows the lit mountain as a model with its roads, and from there one rides. How many ride and what they wear is chosen on either page.
 // What mountains and roads there are stands in mountains.js. A road can be ridden when roads.js has it and does not hide it; ?roads=all also shows those that are still being built
-import {remember,best,rides} from './roads.js';
+import {remember,best,rides} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files} from './plan.js';
 import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';
@@ -26,9 +26,13 @@ const set=i=>{at=i;const{m}=here();$('s_name').textContent=m.title;$('s_say').te
 const step=d=>{if(page==='plan')return plan.step(d);const i=clamp(at+d,0,M.length-1);if(i===at)return;const had=$('s_side').contains(document.activeElement);set(i);if(had)rows[i].focus()};
 // ---------- from one page to the other. players and style go along
 const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_style'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
-const ready=()=>{$('s_ride').disabled=$('p_keys').firstElementChild.hidden=!can(road())};   // a road that is still being built can only be looked at
+const ready=()=>{$('s_ride').disabled=$('p_keys').firstElementChild.hidden=!can(road());lamps()};   // a road that is still being built can only be looked at
 const on=()=>{if(mode!=='pick'||page==='plan')return;page='plan';kit();$('s_page').inert=true;const q=here();ready();$('p_which').hidden=q.R.length<2;plan.show(q.m,q.R,q.i)};
 const back=()=>{if(mode!=='pick'||page!=='plan')return;page='pick';kit();plan.back();$('s_page').inert=false;$('s_page').focus({preventScroll:true});sums()};
+// ---------- in what light: the ones the chosen road has (lights.js). whoever has never chosen one gets the first of each road, and what is chosen is kept for all of them. nothing of it is fetched before the ride begins
+const LAMP='low-sun-light';let lamp='';try{lamp=localStorage.getItem(LAMP)||''}catch(e){}
+const lamps=()=>{const n=road().name,L=lightsOf(n),now=lightOf(n,lamp),had=$('p_light').contains(document.activeElement);$('p_light').hidden=$('p_lit').hidden=L.length<2;$('p_light').replaceChildren(Object.assign(document.createElement('span'),{textContent:'Light'}),...L.map(l=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',l===now);b.tabIndex=l===now?0:-1;b.textContent=NAMES[l];b.onclick=()=>shine(l);if(had&&l===now)queueMicrotask(()=>b.focus());return b}))};
+const shine=l=>{lamp=l;try{localStorage.setItem(LAMP,l)}catch(e){}lamps()},next=d=>{const n=road().name,L=lightsOf(n);if(page==='plan'&&L.length>1)shine(L[(L.indexOf(lightOf(n,lamp))+d+L.length)%L.length])};
 // ---------- how many ride, one to four, and what each of them will steer with
 const CREW='low-sun-players';let crew=1,told='';try{crew=clamp(Math.round(+localStorage.getItem(CREW))||1,1,4)}catch(e){}
 const people=n=>{crew=clamp(n,1,4);try{localStorage.setItem(CREW,crew)}catch(e){}$('s_crew').querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-checked',i+1===crew);b.tabIndex=i+1===crew?0:-1});tell_()};
@@ -36,7 +40,7 @@ const many=()=>$('s_crew').offsetParent?crew:1;   // where the choice of players
 const tell_=()=>{const c=many(),n=Math.min(c,plugged()),left=c-n,list=(a,b)=>{const l=Array.from({length:b-a},(_,i)=>a+i+1);return(l.length>1?`Players ${l.slice(0,-1).join(', ')} and ${l.at(-1)}`:`Player ${l[0]}`)},
     t=c<2?'':!left?'Everybody has a gamepad':(n?`${list(0,n)}: gamepad. ${list(n,c)}: keyboard. `:'Everybody shares the keyboard. ')+'To add a gamepad, press any button on it';if(t!==told){told=t;$('s_with').textContent=t;$('s_with').hidden=!t}};
 const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road()))return;start.players=many();const{name}=road();remember(name);wait();start.picked=true;pick(name)};
-const wait=()=>{mode='load';for(const id of['p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);plan.spin=[0,0];plan.wait()};
+const wait=()=>{mode='load';for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);plan.spin=[0,0];plan.wait()};
 const go=()=>page==='plan'?ride():on();
 const goes=()=>page!=='plan'?$('s_next'):can(road())?$('s_ride'):$('plan');   // what Enter presses on this page
 const KEYS={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1},MORE={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1},TURN={KeyQ:-1,KeyE:1};
@@ -44,15 +48,15 @@ const KEYS={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1},MORE={ArrowLeft:-1,KeyA:-1,Ar
 const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;if(e.code==='Enter'&&e.target.closest?.('a'))return;const d=KEYS[e.code],m=MORE[e.code],t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
   if((d||m)&&document.activeElement===$('s_style'))$('s_style').blur();   // or the next Enter would open the wardrobe once more
-  if(d){e.preventDefault();step(d)}else if(m){e.preventDefault();people(crew+m);if(document.activeElement?.closest?.('#s_crew'))$('s_crew').querySelectorAll('button')[crew-1].focus()}
+  if(d){e.preventDefault();step(d)}else if(m&&document.activeElement?.closest?.('#p_light')){e.preventDefault();next(m)}else if(m){e.preventDefault();people(crew+m);if(document.activeElement?.closest?.('#s_crew'))$('s_crew').querySelectorAll('button')[crew-1].focus()}
   else if(n){if(page==='plan')plan.set(n-1);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='Escape'){if(page==='plan'){e.preventDefault();back()}}
-  else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(e.target.id==='s_style'||e.target.id==='p_back')return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}};
+  else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(e.target.id==='s_style'||e.target.id==='p_back')return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
 let dress=null;const style=()=>{if(mode!=='pick'||dress)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;held=true;plan.asleep=false;$('start').classList.remove('styling');goes().focus({preventScroll:true})},start.rider)};
-// a gamepad: up and down choose, left and right how many ride, the lowest button goes on, the right one back, the left one opens the wardrobe, and the right stick turns the model
+// a gamepad: up and down choose, left and right how many ride, the lowest button goes on, the right one back, the left one opens the wardrobe, the left shoulder changes the light, and the right stick turns the model
 let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
   if(dress){dress.turn(p.lx||0);const x=p.x<-.55?-1:p.x>.55?1:0,y=p.y<-.55?-1:p.y>.55?1:0,now=performance.now(),any=x||y||p.slide||p.leave||p.again||p.jab;if(any&&(!held||(x||y)&&now>again)){again=now+(held?150:380);if(p.slide||p.leave)dress.close();else if(p.again)dress.mix();else if(p.jab)dress.flip();else dress.step(x,x?0:y)}held=!!any;requestAnimationFrame(pads);return}
-  tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab);requestAnimationFrame(pads)};
+  tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(p.light)next(1);else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab||p.light);requestAnimationFrame(pads)};
 
 // name: the road that is chosen at first. asked: it is shown even if it is not finished
 const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filter(r=>can(r)||Q.get('roads')==='all'||asked&&r.name===name);if(!R.length)return null;const S=from_side(R);S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
@@ -61,7 +65,7 @@ const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filt
   list();hide($('msg'));show($('start'));set(at)};
 
 export const start={on:false,picked:false,players:1,seen:null,   // seen: the pictures and the models are there, the one of the lit mountain first, or they have taken too long
-  get road(){return M.length?road().name:''},   // the one that is chosen
+  get road(){return M.length?road().name:''},get light(){return lamp},   // the one that is chosen
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
     if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;pads();if(look||rides(Q.get('pick')))on();
