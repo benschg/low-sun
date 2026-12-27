@@ -9,7 +9,8 @@ const KEY='low-sun-seat',CREW='low-sun-players',$=id=>document.getElementById(id
 export const COLOURS=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0','#ff9a5c','#c9a6ff','#5fe0d2','#f2f2ee','#e8e05a','#ff7a7a','#9fb8ff','#c4e86b','#e6b98a','#d68fe0','#7fd0a0','#b8c4d0'];
 // the seat is this tab's: a page that is loaded again finds it
 const seat=()=>{let k='';try{k=sessionStorage.getItem(KEY)||''}catch(e){}if(!k){k=fresh(20);try{sessionStorage.setItem(KEY,k)}catch(e){}}return k};
-const crew=n=>Array.from({length:n},(_,i)=>({name:called(i),look:[...looks[i]],build:''})),link=c=>`${location.origin}${location.pathname}?race=${c}`;
+// look: the six numbers of his outfit and stance, no more, or the room refuses him. build: a word of its own, empty means strong
+const crew=n=>Array.from({length:n},(_,i)=>({name:called(i),look:looks[i].slice(0,6),build:''})),link=c=>`${location.origin}${location.pathname}?race=${c}`;
 const WHY={none:'There is no such race any more.',full:'This race is full.',taken:'Try again.',elsewhere:'This race is open in another tab.',line:'The room server cannot be reached.',odd:'Something went wrong with this race.'};
 
 const join=(code,riders,made)=>new Promise((done,fail)=>{const p=new Party({url:`${rooms()}/room/${code}`,key:seat(),riders,made});p.code=code;const t=setTimeout(()=>no('line'),9000),no=w=>{if(p.in_)return;clearTimeout(t);p.net.close();clearInterval(p.beat);fail(Object.assign(new Error(WHY[w]||WHY.odd),{why:w}))};
