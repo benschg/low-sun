@@ -1,8 +1,8 @@
 // The houses the camera has to know, for either road: every drawn building (walls, town.mjs) that stands closer than NEAR metres to paving one can ride on, written to site/run-<name>-walls.js. It takes the paving as the game reads it, so it runs after the build has written run-<name>-sides.js (build.mjs calls it at the end). node walls.mjs [schiers]
-import fs from 'fs';import {run,path,lane,W} from './land.mjs';import {walls} from './town.mjs';import {side} from './base.mjs';import {NEW,SITE} from './place.mjs';
+import fs from 'fs';import {run,path,lane,W,SD} from './land.mjs';import {walls,KEEP} from './houses.mjs';import {NEW,NAME,SITE} from './place.mjs';
+// node walls.mjs paving [schiers]: only the paving for the game, without building the world
+if(process.argv.includes('paving')){console.log('squares of paving',SD.give(SITE+`run-${NAME}-sides.js`,walls));process.exit()}
 const{over,bound,widthOf}=await import(SITE+'sides.js'),NEAR=10,R=48;
-// as far as the fork, and along the road to Küblis beyond it, the road to Schiers has the houses of that road (base.mjs), so it has its list there as well: Küblis comes first
-const KEEP=NEW?(T=>Array.from({length:T.length/8},(_,i)=>T.slice(i*8,i*8+8)))((await import(SITE+'run-kueblis-walls.js')).default).filter(([x,y])=>side(x/100,y/100)):[];for(const w of KEEP){const[x,y,a,...q]=w.map(v=>v/100);walls.push([x,y,Math.cos(a/100),Math.sin(a/100),...q])}
 const d=new Float64Array(walls.length).fill(1e9),grid=new Map();walls.forEach((w,i)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(Math.floor(w[0]/R)+a)*1e4+Math.floor(w[1]/R)+b;(grid.get(k)||grid.set(k,[]).get(k)).push(i)}});
 const from=([x,y,c,s,w,l],px,py)=>Math.hypot(Math.max(0,Math.abs((px-x)*c+(py-y)*s)-w),Math.max(0,Math.abs((py-y)*c-(px-x)*s)-l));
 for(const[P,a,b]of[[path,1,path.len-1],...(lane?[[lane,lane.a,lane.a+lane.L]]:[])])for(let s=a;s<b;s++)for(const o of[1,-1]){const p=P.at(s),far=bound(P,s,o)+.6;for(let u=0;u<=far;u++){if(u>widthOf(P,s)&&over(P,s,o*u)>0)break;const x=p.x+Math.cos(p.h)*u*o,y=p.y-Math.sin(p.h)*u*o;for(const i of grid.get(Math.floor(x/R)*1e4+Math.floor(y/R))||[])d[i]=Math.min(d[i],from(walls[i],x,y))}}
