@@ -2,6 +2,7 @@ import sys,json,http.server,threading,functools,base64,zlib,struct,numpy as np,o
 from playwright.sync_api import sync_playwright
 from PIL import Image
 ROOT='/home/claude/site';args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,args.get('size','960x540').split('x'));T=args.get('t','');S=args.get('s','');out=args.get('out','/home/claude/k2/shot');run=args.get('run','kueblis')
+REAL=os.path.exists(ROOT+'/assets/rider_0.png')   # the mannequin stands in only where the rider's own files are missing
 R=json.load(open(ROOT+'/assets/rider.json'));size=json.load(open(ROOT+'/assets/packed.json'))['rider']['size']
 raw=np.zeros(size,np.uint8);NV=R['meta']['NV'];rng=np.random.default_rng(0)
 f=lambda n:np.frombuffer(raw,np.float32,R[n]['len']//4,R[n]['off'])
@@ -23,7 +24,8 @@ class Hd(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         p=s.path.split('?')[0].lstrip('/')
         body=None
-        if p=='assets/rider_0.png':body=rp
+        if REAL and p in('assets/rider_0.png','assets/packed.json'):pass
+        elif p=='assets/rider_0.png':body=rp
         elif p=='assets/packed.json':body=pk.encode()
         elif not os.path.exists(ROOT+'/'+p):
             m=os.path.basename(p)
@@ -33,7 +35,7 @@ class Hd(http.server.SimpleHTTPRequestHandler):
             else:print('missing',p)
         if body is None:return super().do_GET()
         s.send_response(200);s.send_header('Content-Length',str(len(body)));s.end_headers();s.wfile.write(body)
-srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
 
 import time,glob
 JOBS='/home/claude/streets/out/jobs/'
@@ -46,7 +48,7 @@ with sync_playwright() as p:
         if g:g.close()
         t=time.time();g=b.new_page();g.on('console',lambda m:print('>',m.text[:600],flush=True) if m.type in('error','warning') else None);g.on('pageerror',lambda e:print('!',str(e)[:900],flush=True))
         g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}&{args.get("q","")}')
-        try:g.wait_for_function('window.GAME||window.GPUERR',timeout=600000)
+        try:g.wait_for_function('window.GAME||window.GPUERR',timeout=60000)
         except Exception as e:print('timeout',g.inner_text('#msg'),flush=True)
         print('loaded in %.0f s'%(time.time()-t),(g.evaluate('window.GPUERR')or'')[:1500],flush=True)
     fresh()

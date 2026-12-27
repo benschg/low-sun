@@ -1,17 +1,17 @@
 // What the slide leaves behind: urethane dust off the wheels, scrapings off the hand puck, and the lines the wheels draw on the road.
 const {sin,cos,min,max,hypot,exp,random}=Math,rnd=(a,b)=>a+(b-a)*random();
-export const NP=1300,NMOTE=640,NRAIN=640,NM=4*220,PS=12,MS=8;
+export const NP=1300,NMOTE=640,NRAIN=640,NM=8*220,PS=12,MS=8;
 const WIDE=.08;
 export class Fx{
-  constructor(){this.P=[];this.data=new Float32Array(NP*PS);this.marks=new Float32Array(NM*MS);this.n=this.n0=this.nb=0;this.mi=0;this.mn=0;this.dirty=false;this.last=[[],[]];this.due=new Float32Array(16)}
-  clear(){this.P.length=0;this.lim=1.4;this.room=14;this.ring=3;this.n=this.n0=this.nb=0;this.mi=this.mn=0;this.last=[[],[]];this.sc=[];this.due.fill(0)}
+  constructor(){this.P=[];this.data=new Float32Array(NP*PS);this.marks=new Float32Array(NM*MS);this.n=this.n0=this.nb=0;this.mi=0;this.mn=0;this.dirty=false;this.last=[[],[],[],[]];this.due=new Float32Array(32)}
+  clear(){this.P.length=0;this.lim=1.4;this.room=14;this.ring=3;this.n=this.n0=this.nb=0;this.mi=this.mn=0;this.last=[[],[],[],[]];this.sc=[];this.due.fill(0)}
   // m, what it is made of: 0 pale dust, .3 the same in torn shreds, 1 dry earth, 2 a clod or stone, 3 a torn blade of grass
   puff(p,v,size,life,a,kind,grow,m=0){if(this.P.length<NP-NMOTE)this.P.push({x:p[0],y:p[1],z:p[2],vx:v[0],vy:v[1],vz:v[2],s:size,g:grow,t:0,l:life,a,k:kind,m,e:random()})}
   // what a sliding body leaves on the asphalt: a faint smear from where a hip or shoulder was to where it is. a 0: it has left the ground
   scrape(i,p,a){const L=this.sc||(this.sc=[]),l=L[i];if(!a){L[i]=null;return}if(!l){L[i]=[...p,0];return}const d=hypot(p[0]-l[0],p[1]-l[1]);if(d<.14)return;if(d<1.2){this.marks.set([l[0],l[1],l[2],l[3],p[0],p[1],p[2],a],this.mi*MS);this.mi=(this.mi+1)%NM;this.mn=min(NM,this.mn+1);this.dirty=true}L[i]=[...p,a]}
   // pts: world positions of the four wheels, then the left and right puck. vel: the board's velocity. d: how far into the slide, 0 to 1. side: which hand is down
   // room: how many puffs a fall may still raise off the asphalt. without a limit they piled up in one place into a solid patch
-  // who: 0 the rider, 1 the other one, when two people ride
+  // who: 0 the rider, 1 and up the others, when several people ride
   slide(dt,pts,vel,d,side,up,who=0){const last=this.last[who];const v=hypot(...vel),k=min(1.4,v/18),emit=(i,rate)=>{i+=who*8;this.due[i]+=rate*dt;const n=this.due[i]|0;this.due[i]-=n;return n},jit=(p,r)=>[p[0]+rnd(-r,r),p[1]+rnd(-r,r),p[2]+rnd(0,r)];
     if(d>.25)for(let i=0;i<4;i++){const q=pts[i],c=[q[0]-up[0]*.033,q[1]-up[1]*.033,q[2]-up[2]*.033+.004];
       for(let n=emit(i,64*d*k);n>0;n--){const f=rnd(.10,.55),t=random()*dt;this.puff(jit([c[0]-vel[0]*t,c[1]-vel[1]*t,c[2]-vel[2]*t],.03),[vel[0]*f+rnd(-.9,.9),vel[1]*f+rnd(-.9,.9),vel[2]*f+rnd(.05,.75)],rnd(.025,.075),rnd(.40,1.0),rnd(.006,.026)*d,0,rnd(.35,1.0))}

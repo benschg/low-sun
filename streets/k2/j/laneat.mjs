@@ -1,5 +1,5 @@
 // how the shortcut (Rathausgasse) lies at its two ends: height of its line, of the ground laid under it and of the road beside it. node j/laneat.mjs   (imports land.mjs, about a minute or two)
-const L=await import('../land.mjs');const{lane,path,ground,foot,edge,HALF,laneW,laneZ}=L,r=x=>x.toFixed(2);
+const L=await import('/home/claude/k2/land.mjs');const{lane,path,ground,foot,edge,HALF,laneW,laneZ}=L,r=x=>x.toFixed(2);
 console.log('lane a',lane.a,'L',lane.L,'b',lane.b,'skip',lane.skip);
 const row=s=>{const p=lane.at(s),f=foot(p.x,p.y),q=path.at(f.s);return`lane s ${r(s)} | road s ${r(f.s)} u ${r(f.u)} edge ${r(edge(f.s))} | z lane ${r(p.z)} road ${r(q.z)} diff ${r(p.z-q.z)} ground ${r(ground(p.x,p.y)-q.z)} | R ${Math.abs(p.k)>1e-4?r(1/p.k):'-'} grade ${r(p.g*100)}% half ${r(lane.half(s))} drawn ${r(laneW(s))}`};
 console.log('--- top');for(let s=lane.a;s<=lane.a+75;s+=5)console.log(row(s));console.log('--- bottom');for(let s=lane.a+lane.L-40;s<=lane.a+lane.L;s+=2)console.log(row(s));

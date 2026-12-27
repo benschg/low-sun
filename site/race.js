@@ -26,7 +26,7 @@ export class Race{
     this.pairs=all.flatMap((g,i)=>all.slice(i+1).map(r=>({g,r,bumps:[],since:9,falls:0})));this.reset()}
   get a(){return this.all[0]}get b(){return this.all[1]}
   // salt: another number, other cars. rocks and roadworks are left out: they are timed for one rider
-  reset(salt=Math.random()*1e5|0){const{all}=this,n=all.length;this.races++;const p=new Ride(this.path,true);p.ride=2+salt%5;p.salt=salt;Ride.prototype.plan.call(p);const cars=p.traffic.cars.filter(c=>!c.stand&&!c.lock);
+  reset(salt=Math.random()*1e5|0){const{all}=this,n=all.length;this.races++;this.salt=salt;const cars=this.sent();this.fork?.reset(salt);
     const tuck=RUN.ENTRY==='tuck',w=min(1.35,halfAt(START[0])*.42);
     all.forEach((q,i)=>{
       // two stand side by side. into the first slide one goes a little ahead, the next time the other. more of them stand in rows of two, and whoever stood in front stands behind the next time
@@ -34,11 +34,15 @@ export class Race{
       q.reset(START[0],START[1],tuck?o*w:START[2]);if(on){q.s+=on;q.ps=q.s;q.cam.s+=on}
       q.mine=false;q.events.length=0;q.ride=2;q.first=0;q.falls=0;q.place=0});
     this.traffic.cars=cars;this.traffic.clear();for(const p of this.pairs){p.since=9;p.bumps.length=0}this.winner=null;this.home=0}
+  // the cars that come on this ride
+  sent(){const p=new Ride(this.path,true);p.ride=2+this.salt%5;p.salt=this.salt;Ride.prototype.plan.call(p);return p.traffic.cars.filter(c=>!c.stand&&!c.lock)}
+  // from the place F on the road is another one (fork.js)
+  change(path,F){this.path=path;const cars=this.sent();for(const q of this.all)q.over(path,F);this.traffic.over(path,cars,F)}
   // the first bend comes a second after the start. until it is behind him he is steered, as somebody alone is, but only as long as he does not steer himself
   helped(q,a){if(a.slide||abs(a.steer)>.3)q.mine=true;if(!q.guided)return a;const o=autopilot(q);return{...o,steer:clamp(o.steer+a.steer*.3,-1,1),hit:a.hit}}
   // inp: for each of them what he does, or nothing, then he rides by himself
   step(dt,...inp){const{all,traffic}=this;traffic.move(dt,all);
-    all.forEach((q,i)=>{q.step(dt,inp[i]?this.helped(q,inp[i]):autopilot(q));
+    all.forEach((q,i)=>{q.own=!!inp[i];q.step(dt,inp[i]?this.helped(q,inp[i]):autopilot(q));
       // over the line he rolls out and stands, and waits for the others
       if(q.done){q.v=min(q.v,max(0,(RUN.STOP-q.s)*.9));if(!q.place)q.place=++this.home;if(!this.winner)this.winner=q}});
     for(const P of this.pairs){const{g:a,r:b}=P,n=P.bumps.length,ea=a.events.length;P.since+=dt;if(a.path!==b.path&&(a.aside_||b.aside_))continue;

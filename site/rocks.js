@@ -55,8 +55,9 @@ export class Cones{
   constructor(ground){this.G=ground;this.list=[];this.site=null}
   set(site){this.site=site;this.list.length=0;if(!site)return;const P=this.G.path,{at,len,u}=site,put=(s,x)=>{const p=P.at(s),h=nrm4([1,-p.g*.5*cos(p.h),p.g*.5*sin(p.h),0]);this.list.push({s,u:x,h:p.h,x:[p.x+cos(p.h)*x,p.y-sin(p.h)*x,this.G.high(s,x)+.36],q:h,e:abs(sin(s*7.7)),up:1})};
     for(let i=0;i<5;i++)put(at+i*3.4,3.45+(u-3.45)*i/4);for(let s=at+13.6+5.6;s<=at+len;s+=5.6)put(s,u+.06*sin(s*3.1))}
-  way(s,v){const d=this.site;return d&&d.at-s<v*3.4&&d.at+d.len-s>-3?[-3.6,d.u-.17]:null}
-  step(dt,g){if(!this.site||abs(g.s-this.site.at)>140)return;for(const q of this.list){
+  way(s,v){const d=this.site;return d&&!d.shut&&d.at-s<v*3.4&&d.at+d.len-s>-3?[-3.6,d.u-.17]:null}
+  // shut: they close a road that forks off (fork.js). then they belong to everybody who rides, and only the first one moves them
+  step(dt,g){if(!this.site||abs(g.s-this.site.at)>140)return;if(this.site.shut&&g.no>0)dt=0;for(const q of this.list){
       if(q.up){if(!g.crash&&abs(q.s-g.s)<.48&&abs(q.u-g.u)<.30){q.up=0;const p=this.G.path.at(q.s),h=p.h+(g.slip||0),o=sign(q.u-g.u)||1,v=g.v*.62;q.v=[sin(h)*v+cos(p.h)*o*2.6,cos(h)*v-sin(p.h)*o*2.6,2.3];q.w=[cos(h)*-9+3*o,sin(h)*9,7*o];g.v=max(3,g.v-2.2);g.hit=max(g.hit||0,.55);g.coned=(g.coned||0)+1;g.events.push(['cone'])}continue}
       if(q.lie)continue;q.v[2]-=9.81*dt;for(let j=0;j<3;j++)q.x[j]+=q.v[j]*dt;this.G.find(q);const z=this.G.high(q.s,q.u),r=.13;
       if(q.x[2]-r<z){q.x[2]=z+r;const hard=-q.v[2];if(hard>0)q.v[2]=hard>.8?hard*.38:0;const l=hypot(q.v[0],q.v[1]),k=l>1e-3?max(0,1-(hard>.8?.12:0)-5.2*dt/l):0;q.v[0]*=k;q.v[1]*=k;

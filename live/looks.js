@@ -1,4 +1,4 @@
-// What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the two. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
+// What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the four. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
 // skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. helmet: shell, stripe, line
 export const WARDROBE=[
   {key:'skin',name:'Skin',list:[
@@ -13,8 +13,8 @@ export const WARDROBE=[
   {key:'helmet',name:'Helmet',list:[
     {n:'Black',c:[[.0135,.0145,.017],[.44,.41,.35],[.42,.045,.018]]},{n:'Cream',c:[[.50,.475,.42],[.030,.095,.105],[.030,.095,.105]]},{n:'Red',c:[[.40,.016,.016],[.52,.50,.46],[.52,.50,.46]]},{n:'Glacier',c:[[.22,.40,.52],[.55,.55,.53],[.020,.055,.16]]},{n:'Neon',c:[[.50,.62,.030],[.016,.017,.019],[.016,.017,.019]]},{n:'Orange',c:[[.66,.155,.012],[.020,.022,.026],[.52,.50,.46]]}]},
   {key:'stance',name:'Stance',list:[{n:'Regular'},{n:'Goofy'}]}];   // regular: the left foot in front
-const FIRST=[[2,0,0,0,0,0],[4,1,1,1,1,0]],KEY='low-sun-looks';
-// looks[0]: the first rider, looks[1]: Nico, or the second player. for each part of WARDROBE the number of what he wears
+const FIRST=[[2,0,0,0,0,0],[4,1,1,1,1,0],[1,8,4,3,3,0],[5,9,2,5,4,0]],KEY='low-sun-looks';
+// looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch(e){}};
 export const plain=i=>{looks[i].splice(0,6,...FIRST[i])};
