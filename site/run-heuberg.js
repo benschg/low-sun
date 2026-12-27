@@ -1,9 +1,11 @@
 // The road from the Fideriser Heuberge, 2000 m up on the other side of the Prättigau (Graubünden), down to Fideris and on to its station by the main road through the valley: Heubergstrasse and Fideriserstrasse, 12.8 km and 1232 m of fall. The real one, metre for metre, like the road to Küblis: line, heights and widths from the surveyors (run-heuberg-course.js).
-// What a run may hold is told in run-coast.js. As far as PANZER the road lies under slabs of concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges from 11280 on and none in the middle. It never rises
+// What a run may hold is told in run-coast.js. As far as PANZER the road is of nearly white concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges from 11280 on and none in the middle. It never rises
 import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-heuberg-ground.js';
 import {TURN,BASE,START,FINISH,PANZER,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-heuberg-course.js';
-import {alpine} from './run-kueblis-look.js';   // as long as this road has no look of its own
+import {alpine,CONC,GRAVEL} from './run-heuberg-look.js';
+import PAVED from './run-heuberg-sides.js';
+import {Sides,bytes} from './sides.js';
 const D=Math.PI/180;
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 export const NARROW=11120;export {TURN,PANZER};
@@ -15,8 +17,12 @@ const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 const GUIDED=START+260;   // the steepest piece of the whole road lies right behind the start, and at its foot three needle curves and one more tight bend follow each other without a pause, from 178 to 332. to let go of a newcomer before them or between them would be to let him fall. his own keys count all the same, as far as the bends allow
 // what a newcomer is warned of: the first bend after that for which one has to brake, and the first two needle curves. a good two seconds before it begins
 const SHARP=BEND.filter(b=>b.from>GUIDED);const WARN=[SHARP.find(b=>Math.abs(b.deg)>40),...SHARP.filter(b=>Math.abs(b.deg)>110).slice(0,2)];
-export default{name:'heuberg',title:'Low Sun',dir:'assets-heuberg/',own:ROADS.find(r=>r.name==='heuberg')?.own??/^(world|probes)/,sheets:7,LAYERS:29,ROAD:BEND,HALF,PLATES_TO:PANZER,ENV:52,PACE:60,
-LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
+export default{name:'heuberg',title:'Low Sun',dir:'assets-heuberg/',own:ROADS.find(r=>r.name==='heuberg')?.own??/^(world|probes)/,WITH:'kueblis',TURN,sheets:7,LAYERS:29,ROAD:BEND,HALF,SIDES:new Sides(PAVED),ENV:52,PACE:60,
+// CONC: from here to there the lane is of concrete, poured in one piece, so nothing rattles as it does over the slabs of the road to Küblis. GRAVEL: this stretch has no asphalt. BRIDGES: a track passes below
+CONC,GRAVEL,BRIDGES:[[7552,7563]],
+// PAINT: the white lines along both edges as they lie there, read off the aerial picture at a tenth of a metre (heuberg/real/paint.py). LINES: side, from, to, and where a line is broken how long a stroke and the gap behind it are. nothing else is painted
+PAINT:{FROM:0,LINES:[[-1,11280.5,11287.2],[-1,11287.8,11294.6,0.52,0.52],[-1,11295,11676.1],[-1,11676.7,11683.8,0.52,0.52],[-1,11684.3,11779.7],[-1,11780.2,11787.1,0.52,0.52],[-1,11787.4,12428.3],[-1,12428.7,12434.5,0.52,0.52],[-1,12434.8,12849.7],[-1,12850.2,12867.3,0.52,0.52],[-1,12867.6,13013.7],[-1,13014.2,13019.1,0.52,0.52],[-1,13019.5,13059.1],[-1,13059.5,13073.6,0.52,0.52],[-1,13074,13116.6],[1,11281.1,11384.9],[1,11406.4,11604.3],[1,11604.8,11614.9,0.52,0.52],[1,11615.3,11673.1],[1,11673.6,11698.5,0.52,0.52],[1,11699,11909.9],[1,11910.4,11922.1,0.52,0.52],[1,11922.6,11966.7],[1,11967.3,11974.1,0.52,0.52],[1,11974.5,12263],[1,12263.5,12273.6,0.52,0.52],[1,12274,13007.7],[1,13008.3,13014.9,0.52,0.52],[1,13015.4,13067.3],[1,13067.8,13088.7,0.52,0.52],[1,13089.1,13096.8],[1,13097.3,13115.4,0.52,0.52],[1,13115.8,13117.1]]},
+LOD:[[/^firD/,[18,60]],[/^fir/,[30,92]],[/^tree/,[26,84]],[/^shrub/,[20,62]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(firD|shrub)/,520],[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,10,0],ENTRY:'tuck',GUIDED,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:WARN.map(p=>({at:Math.round(p.from-45),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[GUIDED+20,155],   // the hint for sliding comes up as the board is thrown for him the first time
 // cars come up only where two get past each other, as on the other roads: below the village, and at six places of the lane that have four metres of asphalt for 20 m to each side. at all of them, and 18 m to each side, one has the car in view for two and a half seconds and mostly for four and more before one meets it, by the height models of the surveyors (LIST=1 k2/meet.mjs)
