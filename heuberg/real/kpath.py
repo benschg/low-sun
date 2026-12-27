@@ -1,7 +1,7 @@
 # the course as the game rides it, and the way from its world to the Swiss grid and back. frame.json holds the origin, the turn and the height of the world, start and finish. course.py writes them into the course file, from where the run file takes them, and k2/facts.mjs checks that they are the same
 # world: x = dE cos T + dN sin T, y = dN cos T - dE sin T, z = height above the sea - BASE, with dE = E - OE, dN = N - ON. a direction in the world is the compass bearing + TURN
 import re,json,math,os,numpy as np
-HERE=os.path.dirname(os.path.abspath(__file__))+'/';F=json.load(open(HERE+'frame.json'));OE,ON,BASE=F['OE'],F['ON'],F['BASE'];T=math.radians(F['TURN']);cT,sT=math.cos(T),math.sin(T);COURSE=HERE+'../site/run-heuberg-course.js'
+HERE=os.path.dirname(os.path.abspath(__file__))+'/';F=json.load(open(HERE+'frame.json'));OE,ON,BASE=F['OE'],F['ON'],F['BASE'];T=math.radians(F['TURN']);cT,sT=math.cos(T),math.sin(T);COURSE=HERE+'../../site/run-heuberg-course.js'
 toEN=lambda x,y:(OE+x*cT-y*sT,ON+y*cT+x*sT)
 toXY=lambda e,n:((e-OE)*cT+(n-ON)*sT,(n-ON)*cT-(e-OE)*sT)
 sst=lambda x:x*x*(3-2*x)

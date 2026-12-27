@@ -6,8 +6,6 @@
 /real/land/
 # mosaics that real/load.py and real/wide.py put together in seconds
 /real/*.npy
-# the game with this road in it, copied together by k2/mix.mjs
-/play/
 # what heights.py and prep.py make of the survey in a minute or two, and k2/build.mjs reads
 /real/*.f32
 /real/*.u8

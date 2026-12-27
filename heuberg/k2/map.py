@@ -1,7 +1,7 @@
 # the map in the corner of the picture (map.js) with this road, in the browser and without the rest of the game: .venv/bin/python map.py out.png [road] [height of the panel]   in ../play, see mix.mjs. prints how large the canvas is on which it draws the whole road, how long that takes, and shows it at some places
 import sys,re,threading,functools,http.server,os
 from playwright.sync_api import sync_playwright
-PLAY=os.path.dirname(os.path.abspath(__file__))+'/../play';out=sys.argv[1];road=sys.argv[2] if len(sys.argv)>2 else 'heuberg';high=int(sys.argv[3]) if len(sys.argv)>3 else 265
+PLAY=os.path.dirname(os.path.abspath(__file__))+'/../../site';out=sys.argv[1];road=sys.argv[2] if len(sys.argv)>2 else 'heuberg';high=int(sys.argv[3]) if len(sys.argv)>3 else 265
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
     def do_GET(s):

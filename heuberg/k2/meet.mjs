@@ -1,7 +1,7 @@
 // where a car may come up: for each place how many seconds before they meet the car comes into view and stays there, how fast the rider is, and whether the autopilot gets past it. node meet.mjs [from] [to] [step] [wild]   reads ../real/sight.json (sight.py)
 // LIST=1: the places of the run file, each with the scatter the game gives it (plan in game.js: 18 m to each side, a wild one 4 m), and the worst of what was found there
 import fs from 'fs';
-const S=process.env.SITE||new URL('../play/',import.meta.url).pathname,W=await import(S+'world.js'),run=(await import(S+'run-heuberg.js')).default;W.use(run);const G=await import(S+'game.js');G.begin(run);const[from=200,to=12880,step=20]=process.argv.slice(2).filter(x=>x!=='wild').map(Number),wild=process.argv.includes('wild'),P=new W.Path();
+const S=process.env.SITE||new URL('../../site/',import.meta.url).pathname,W=await import(S+'world.js'),run=(await import(S+'run-heuberg.js')).default;W.use(run);const G=await import(S+'game.js');G.begin(run);const[from=200,to=12880,step=20]=process.argv.slice(2).filter(x=>x!=='wild').map(Number),wild=process.argv.includes('wild'),P=new W.Path();
 const V=JSON.parse(fs.readFileSync(new URL('../real/sight.json',import.meta.url))),sees=(s,d,u)=>{const r=(wild&&u>.2?V.cut:V.own)[Math.round((s-V.start)/V.step)];return!r?false:d<V.step?true:r[Math.min(r.length,Math.round(d/V.step))-1]==='1'};
 const test=at=>{let hit=0,n=0,seen=9,gap=9,sum=0,miss=0;const vs=[];
   for(const v of wild?[21.5,23,24.5]:[12,13.5,16])for(const u of[-.5,0,.5]){const g=new G.Ride(P,true);g.reset(Math.max(76,at-235),14,u);const T=new G.Traffic(g.path);g.traffic=T;T.cars=[{at,dir:-1,v,wild:wild?1:0,col:[0,0,0]}];let t=0,blind=0,first=null,met=null;

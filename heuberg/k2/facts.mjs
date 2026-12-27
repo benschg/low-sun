@@ -1,6 +1,6 @@
 // numbers of the roads by one measure, for comparing: node facts.mjs heuberg kueblis schiers   (k2/facts.mjs, reading ../play). the last line of each road: what the start screen says of it, measured as k2/model.mjs does on the branch select
 import fs from 'fs';
-const S=process.env.SITE||new URL('../play/',import.meta.url).pathname,W=await import(S+'world.js');for(const n of process.argv[2]?process.argv.slice(2):['heuberg']){const M=await import(S+`run-${n}.js`),run=M.default;W.use(run);const p=new W.Path(),A=run.START[0],F=W.FINISH,g=[],k=[];for(let s=A;s<=F;s+=1){g.push(p.at(s).g);k.push(p.at(s).k)}
+const S=process.env.SITE||new URL('../../site/',import.meta.url).pathname,W=await import(S+'world.js');for(const n of process.argv[2]?process.argv.slice(2):['heuberg']){const M=await import(S+`run-${n}.js`),run=M.default;W.use(run);const p=new W.Path(),A=run.START[0],F=W.FINISH,g=[],k=[];for(let s=A;s<=F;s+=1){g.push(p.at(s).g);k.push(p.at(s).k)}
  // a needle curve: turns by more than 100 degrees without straightening for 14 m
  const o=[];let q=null;k.forEach((c,i)=>{if(Math.abs(c)>1/45){if(q&&Math.sign(c)===q.d&&i-q.b<14){q.b=i;q.k=Math.max(q.k,Math.abs(c));q.t+=c}else o.push(q={a:i,b:i,d:Math.sign(c),k:Math.abs(c),t:c})}});const H=o.filter(q=>Math.abs(q.t)>100*Math.PI/180),B=o.filter(q=>Math.abs(q.t)>45*Math.PI/180);
  const mean=(a,b)=>{let m=0;for(let i=a;i<b;i++)m+=g[i];return m/(b-a)};let st=[0,0];for(let i=0;i+100<g.length;i+=1){const m=mean(i,i+100);if(m>st[0])st=[m,i+A]}const share=x=>(g.filter(v=>v>x).length/g.length*100).toFixed(0)+'%';

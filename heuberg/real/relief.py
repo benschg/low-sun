@@ -1,9 +1,9 @@
 # the aerial pictures of the slope and of the mountains round it, as the ground of the game wears them beyond the road: python3 relief.py. a minute. run heights.py first. the way of schiers/real/relief.py
-# writes ../site/assets-heuberg/pd_<layer>.jpg, the colours with the midday sun of the photograph taken out, and pn_<layer>.jpg, which way the ground faces (east, north) and how much of the evening sun of these worlds reaches it. 1024 points a side
+# writes ../../site/assets-heuberg/pd_<layer>.jpg, the colours with the midday sun of the photograph taken out, and pn_<layer>.jpg, which way the ground faces (east, north) and how much of the evening sun of these worlds reaches it. 1024 points a side
 # layers 19 and 28: the slope itself, 3.6 km a side, 3.5 m a point: 19 the upper half of the road, 28 the lower one. 20 to 23: 9.6 km round the origin in four quarters, 4.9 m a point. 24 to 27: 28.8 km, 14.7 m a point. TILES at the end is what the look file has to know: lower left corner and side of each
 from heights import *
 from PIL import Image
-GF=gaussian_filter;OUT=HERE+'../site/assets-heuberg/';os.makedirs(OUT,exist_ok=True);FAR_=far();NEAR_=near();BW_,BH_=BW,BH
+GF=gaussian_filter;OUT=HERE+'../../site/assets-heuberg/';os.makedirs(OUT,exist_ok=True);FAR_=far();NEAR_=near();BW_,BH_=BW,BH
 LUM=np.float32([.2126,.7152,.0722])
 def dem(x0,y1,step,n):   # heights on the points of a picture whose top left corner is x0,y1
     E,N=np.meshgrid(x0+(np.arange(n)+.5)*step,y1-(np.arange(n)+.5)*step);h=cv2.remap(FAR_,np.float32((E-FE)/FC),np.float32((N-FN)/FC),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
