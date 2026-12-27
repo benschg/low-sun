@@ -8,8 +8,8 @@ const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI
 // how much broader and taller than the first one the others are drawn (main.js)
 export const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]];
 // ---------- numbers. metres, seconds, degrees, m/s
-// where they stand: how far behind the place of the first one the others do, in the order in which these are given away. ASIDE: how far inside the edge of the asphalt the board stops, BESIDE: and how far inside he then waits. PASS: how much room is left to somebody who stands or steps off there
-const PLACES=[0,2.1,4.1,6.1,-2.4,-4.6,-6.8],ASIDE=.55,BESIDE=.12,PASS=1.12;
+// where they stand: how far behind the place of the first one the others do, in the order in which these are given away. ASIDE: how far inside the edge of the asphalt the board stops, BESIDE: and how far inside he then waits. FAN: how much farther from the edge than the one before each stands for every metre behind him, so that they stand in a bow and see each other. PASS: how much room is left to somebody who stands or steps off there
+const PLACES=[0,1.7,3.4,5.1,-2.1,-4,-6],FAN=.20,ASIDE=.55,BESIDE=.12,PASS=1.12;
 // FOOT: how hard a foot on the road brakes at most, m/s2, and from what speed on somebody dares to put it there. LEAD: how long before that he begins to take it down. HAND: from what speed at the line he throws a slide first
 const FOOT=2.7,SLOW=8.2,LEAD=.85,HAND=11.6;
 // the rider: how far the ball of the foot is over the sole and ahead of the ankle, the wheels under the middle of the deck, its half length, where the axles are, how thick it is below. BAR: where along the board and how far below it the hand holds the front truck
@@ -33,13 +33,13 @@ export class Rest{
     const c={hx:.0,hy:-.01,hz:.94,h:62,hp:6,hr:0,c:44,cp:16,cr:0,n:4,np:0,nr:0,fx:.05};this.c={};for(const k in c)this.c[k]=new Go(c[k]);
     this.arm=[[14,22,34],[2,26,30]].map(a=>a.map(x=>new Go(x)));
     this.feet=[{x:-.018,y:.272,yaw:43.9,p:0,z:0,on:1},{x:.037,y:-.140,yaw:70.1,p:0,z:0,on:1}];   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
-    this.look={t:0};this.shift=0;this.set=0;this.plan();this.B=this.base();if(!g.alone||g.mates)this.see(g.view().c)}
+    this.look={t:0};this.shift=0;this.set=0;this.plan();this.B=this.base();if(!g.alone||g.mates)this.see(Object.create(g,{traffic:{value:{view:()=>[]}}}).view().c)}   // the camera of the ride, without the cars
   // everybody else who is behind the line already
   get crew(){return this.g.crew.filter(q=>q.rest&&q.rest!==this).map(q=>q.rest)}
   get rolls(){return this.phase==='roll'}
   // a place of his own: past those who stand already, but before one who still rolls ahead of him
-  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.7&&(!o.rolls||S<o.S-1.5||(o.S-this.s)/max(4,this.v)*1.3>1.7*(o.S-o.s)/max(1,o.v)-.7&&o.s>this.s+1.2));   // whoever still rolls is passed only if he will have stopped by then
-    const l=PLACES.map(x=>FINISH+first+x),S=l.find(free)??l.find(S=>crew.every(o=>abs(o.S-S)>1.7))??l[0];this.S=S;this.slot=l.indexOf(S);this.stand=[S-.05+.10*this.own(2),halfAt(S)-BESIDE+.06*this.own(3)]}
+  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.5&&(!o.rolls||S<o.S-1.5||(o.S-this.s)/max(4,this.v)*1.3>1.7*(o.S-o.s)/max(1,o.v)-.7&&o.s>this.s+1.2));   // whoever still rolls is passed only if he will have stopped by then
+    const l=PLACES.map(x=>FINISH+first+x),S=l.find(free)??l.find(S=>crew.every(o=>abs(o.S-S)>1.5))??l[0];this.S=S;this.slot=l.indexOf(S);this.stand=[S-.05+.10*this.own(2),halfAt(S)-BESIDE-FAN*max(0,S-l[0])+.06*this.own(3)]}
   // how high the ground is at a place in the world. it is looked for beginning at the metre where he is
   ground(x,y){const P=this.path;let s=this.s,p=P.at(s),u=0;for(let i=0;i<2;i++){s+=(x-p.x)*sin(p.h)+(y-p.y)*cos(p.h);p=P.at(s)}u=(x-p.x)*cos(p.h)-(y-p.y)*sin(p.h);return p.z+this.soil(s,u)}
   soil(s,u){const P=this.path,w=widthOf(P,s),a=abs(u);if(a<=w||over(P,s,u)<.1)return lift(P,s,u);const e=lift(P,s,sign(u)*w);return mix(e,profile(s,u),sst(w,w+.25,a))}
@@ -51,7 +51,7 @@ export class Rest{
   // which way the ground slopes there, as the body has it
   level(x,y,d=.12){const a=(this.high(x+d,y)-this.high(x-d,y))/(2*d),b=(this.high(x,y+d)-this.high(x,y-d))/(2*d);return nrm([-a,-b,1])}
   // ---------- dt later
-  step(dt){const g=this.g;this.t+=dt;if(this.rolls)this.roll(dt);else this.q+=dt;this.B=this.base();
+  step(dt){const g=this.g;this.t+=dt;if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
     // the clips and what moves on top of them, as in the ride
     this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
@@ -61,7 +61,7 @@ export class Rest{
   // the ride below has met a car, or the edge of the road: that is not where he is seen. what he meets himself is a fall
   struck(by){const g=this.g,h=halfAt(g.s)-.05;if(!by){g.u=clamp(g.u,-h,h);g.vu*=.3}}
   // how he is heard: his own speed, his own slide
-  get heard(){const g=this.g,o={v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
+  get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
   roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=halfAt(this.S)-ASIDE;let U=W;
     // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
@@ -208,28 +208,32 @@ export class Rest{
   view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over
   // from behind him it swings a little to the side of the road and comes down to his chest. when he has turned round he looks past it, and the road runs on behind him
-  part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,q=n>2||n<2?h/w:w>h*1.15?2*h/w:h/w/2;return{q,k:n>1?.85:1}}   // a part of the screen: its height to its width, and how much closer several see (main.js)
+  part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,q=n>2||n<2?h/w:w>h*1.15?2*h/w:h/w/2;return{q,k:n>1?.85:1,n}}   // a part of the screen: its height to its width, and how much closer several see (main.js)
   see(v){const[X,Y]=this.pos,z=this.ground(X,Y),d=sub(v.c,[X,Y,z+.95]),R=v.R,to=mul(d,-1),n=dot(to,v.F),T=Math.tan(v.fov*PI/360);const c={az:atan2(d[0],d[1])/DEG,D:hypot(d[0],d[1]),H:d[2]+.95,x:dot(to,R)/n/T,y:dot(to,v.U)/n/T,T,roll:Math.asin(clamp(-R[2],-1,1))/DEG};this.cam={};for(const k in c)this.cam[k]=new Go(c[k]);this.cam.az.x=this.near(c.az,180);this.aim=null}
   near(a,b){return a-360*round((a-b)/360)}
-  shot(dt){if(this.g.alone&&!this.g.mates)return;const c=this.cam,g=this.g,P=this.path,h=P.at(this.s).h/DEG,{q,k:nar}=this.part(),k=this.foot,wide=q<.9,on=this.rolls?0:sst(0,this.busy,this.q),[s,u]=this.at_;
-    // how he stands in the picture: at its right, beside the words, or in its upper part where they stand below him
-    const fill=this.rolls?mix(.56,.66,k):mix(.66,wide?.76:.46,on),x=(wide?mix(this.rolls?.06:.14,.36,on):0),y=wide?mix(-.10,-.05,on):mix(-.05,.44,on),D=this.rolls?mix(4.3,4.0,k):mix(4.0,4.7,on),T=1.9/(2*D*fill)/q/nar;
-    if(!(this.tick=(this.tick||0)+1&15)||!this.aim)this.aim=this.side(D,x,T,on);
+  shot(dt){if(this.g.alone&&!this.g.mates)return;const c=this.cam,g=this.g,P=this.path,h=P.at(this.s).h/DEG,{q,k:nar,n}=this.part(),k=this.foot,wide=q<.9,on=this.rolls?0:sst(0,this.busy,this.q),[s,u]=this.at_;
+    // how he stands in the picture, as soon as there are words in it: at its right, beside the words (board.js), which take up to 43 % of the width, 48 % of a part of the screen. or in its upper part where they stand below him: from 47 % of the height on a phone, 61 % for two side by side
+    const words=n<2||g.crew.every(o=>o.done)?sst(.2,1.2,this.t):0,on_=max(on,words);let x=wide?mix(this.rolls?.06+.14*words:.14+.08*words,n>1?.42:.36,on):0,D=this.rolls?mix(4.3,4.0,k):mix(4.0,4.7,on);const fill=!wide&&words?mix(.56,n>1?.52:.42,on_):this.rolls?mix(.56,.66,k):mix(.66,wide?.76:n>1?.52:.42,on),y=wide?mix(-.10,-.05,on):mix(-.05,n>1?.36:.50,on_),T=1.9/(2*D*fill)/q/nar;
+    if(!(this.tick=(this.tick||0)+1&15)||!this.aim)this.aim=this.side(D,x,T,on,n);D+=this.aim.D;x+=this.aim.x;
     const slow=.55+1.0*sst(0,1.6,this.t),w=(this.rolls?2.2:1.75)*slow;let az=h+180+this.aim.d,less=1;
     // a house in the way: farther round, or nearer
     const W=RUN.WALLS,[X,Y]=this.pos;if(W&&!(this.tick&3)){const B=W.near(X,Y);this.wall=null;if(B){const z=this.ground(X,Y),C=[X,Y,z+1],A=[X+sin(az*DEG)*D,Y+cos(az*DEG)*D,z+c.H.x];if(inWay(B,[[A,C]]))this.wall=open(B,[[A,C]],0)}}if(this.wall){az-=this.wall[0]/DEG*-1;less=this.wall[1]}
     c.az.to(this.near(az,c.az.x),w,dt);c.D.to(D*less,w,dt);{const g_=this.ground(X+sin(c.az.x*DEG)*c.D.x,Y+cos(c.az.x*DEG)*c.D.x)-this.B.z,h_=mix(this.rolls?1.45:1.40,1.62,on);c.H.to(max(h_,g_*.8+1.1),w,dt)}c.x.to(x*T/T,w,dt);c.y.to(y*q,w,dt);c.T.to(T/less,w,dt);c.roll.to(0,2.4,dt)}
+  // everybody is there and off his board
+  get all(){return!this.rolls&&this.crew.length===this.g.crew.length&&this.crew.every(o=>!o.rolls)}
   // somebody is still to come past him
   get due(){return this.g.crew.some(o=>!o.rest||o.rest.rolls&&o.rest.s<this.at_[0]+.7)}
   // from which side: his face is to be seen, and nobody covers him, neither who stands there nor who is still to come. those come past on the road, so until the last one has gone by the camera keeps to the side of the grass, and then it swings round until all of them are in the picture beside the words.
   // it stands neither in the ground nor where cars come up the road. d: degrees from straight behind him toward the middle of the road, less than 0 toward the grass
-  side(D,x,T,on){const[s,u]=this.at_,p=this.path.at(this.s),W=halfAt(s),H=this.cam.H.x,lo=mix(-.9,.72,sst(.2,1,this.rolls?this.foot*.7:1)),[X,Y]=this.pos,z=this.B.z,crew=this.crew,was=this.aim?.d,due=this.due,to=this.rolls?mix(8,due?2:20,this.foot):due?-7:30;let best=null,cost=1e9;
+  side(D,x,T,on,n){const[s,u]=this.at_,p=this.path.at(this.s),W=halfAt(s),H=this.cam.H.x,lo=mix(-.9,this.all&&!this.g.traffic.list.some(q=>!q.parked&&q.dir>0&&!this.g.traffic.off?.has(q)&&q.s>s-40&&q.s<s+9)?-.15:.72,sst(.2,1,this.rolls?this.foot*.7:1)),[X,Y]=this.pos,z=this.B.z,crew=this.crew,was=this.aim?.d,due=this.due,to=this.rolls?mix(8,due?2:20,this.foot):due?-7:30;let best=null,cost=1e9,kept=1e9;const D0=D,x0=x,old=this.aim,all=on>.5&&!due&&crew.length,L=x>.1?(n>1?-.05:-.10):-.94;
     // where those who are still to come ride: past whoever stands here
     const lane=min(W-ASIDE,...[this,...crew].map(o=>o.at_[1]-PASS))+.95;
-    for(let d=-64;d<=84;d+=4){const a=p.h+PI+d*DEG,cx=X+sin(a)*D,cy=Y+cos(a)*D,cu=u-D*sin(d*DEG);let c=((d-to)/24)**2+(was===undefined?0:((d-was)/40)**2)+max(0,lo-cu)*6+(max(0,cu-W-.5)/1.6)**2+(due&&!this.rolls?max(0,min(1,(lane-cu)*2))*5:0);
-      if(cu>W)c+=max(0,this.ground(cx,cy)-z+.6-H)*9;
-      for(const o of crew){const[ox,oy]=o.pos,A=atan2(X-cx,Y-cy),B=atan2(ox-cx,oy-cy),b=turn_(B-A),l=hypot(ox-cx,oy-cy),e=x+Math.tan(clamp(b,-1.2,1.2))/T;if(l<1.1)c+=8*on;if(abs(b)>1.3)continue;const wide=.42/l+.34/D;if(abs(b)<wide)c+=(l<D?9:3)*(1.15-abs(b)/wide)*on;if(on>.5&&e>.80&&e<1.3)c+=1.5;if(on>.5&&x>.1&&e<-.02)c+=1.6*min(1,-e*3)}
-      if(c<cost){cost=c;best={d}}}return best}
+    for(const[more,by]of all?[0,.8,1.7,2.8,4,5.4,6.8].flatMap(m=>[-.3,-.2,-.1,0,.15,.3].map(b=>[m,b])):[[0,0]])for(let d=-64;d<=84;d+=all?6:4){D=D0+more;x=x0+by;const a=p.h+PI+d*DEG,cx=X+sin(a)*D,cy=Y+cos(a)*D,cu=u-D*sin(d*DEG);let c=((d-to)/24)**2+(was===undefined?0:((d-was)/40)**2)+max(0,lo-cu)*6+(max(0,cu-W-.5)/1.6)**2+(due&&!this.rolls?max(0,min(1,(lane-cu)*2))*5:0);
+      c+=more*.22+by*by*6+(all?4*min(1,2.5*max(0,x+.42/D/T-.95,L-x+.3/D/T)):0);if(cu>W)c+=max(0,this.ground(cx,cy)-z+.6-H)*9;
+      for(const o of crew){const[ox,oy]=o.pos,A=atan2(X-cx,Y-cy),B=atan2(ox-cx,oy-cy),b=turn_(B-A),l=hypot(ox-cx,oy-cy),e=x+Math.tan(clamp(b,-1.2,1.2))/T;if(l<1.1)c+=8*on;if(abs(b)>1.3)continue;const wide=.42/l+.34/D;if(abs(b)<wide)c+=(l<D?9:3)*(1.15-abs(b)/wide)*on;if(on>.5&&!o.rolls){const half=.42/l/T;c+=6*min(1,2*max(0,e+half-.95,L-e+half*.7))}}
+      if(c<cost){cost=c;best={d,D:more,x:x-x0,all}}if(all&&old?.all&&abs(old.d-d)<.1&&abs(old.D-more)<.1&&abs(old.x-x+x0)<.01)kept=c}
+    // once all of them are in the picture it stays as it is, unless somebody is badly placed in it
+    return all&&kept<cost+1?old:best}
   lens(){const c=this.cam,[X,Y]=this.pos,z=this.ground(X,Y),t=this.t,j=mix(1,.55,sst(1,6,t)),az=(c.az.x+.5*j*drift(t*.21,61))*DEG,T=max(.1,c.T.x),at=[X+sin(az)*c.D.x,Y+cos(az)*c.D.x,z+c.H.x+.02*j*drift(t*.3,62)],gz=this.ground(at[0],at[1])+.45;if(at[2]<gz)at[2]=gz;
     const d=nrm(sub([X,Y,z+.95],at)),wx=(c.x.x+.012*j*drift(t*.33,63)+.003*drift(t*1.7,64))*T,wy=(c.y.x+.010*j*drift(t*.29,65)+.003*drift(t*1.9,66))*T;let yaw=atan2(d[0],d[1])-Math.atan(wx),pit=Math.asin(d[2])-Math.atan(wy),F,R,U;
     for(let i=0;i<4;i++){F=[sin(yaw)*cos(pit),cos(yaw)*cos(pit),sin(pit)];R=nrm(cross(F,UPW));U=cross(R,F);const n=dot(d,F);yaw+=Math.atan(dot(d,R)/n)-Math.atan(wx);pit+=Math.atan(dot(d,U)/n)-Math.atan(wy)}
@@ -238,6 +242,8 @@ export class Rest{
 
 // a car that comes by goes round those who stand or roll out at the right side, over the middle of the road. only the picture of it does: where a car really is stays the business of the ride
 export const around=(q,rests)=>{if(q.parked||q.dir<0)return q.u;let w=0;for(const r of rests)w=max(w,sst(30,9,abs(r.s-q.s))*sst(0,1.2,r.t));return mix(q.u,min(q.u,-.6),w)};
+// and when everybody is there, no more of them come from up the road: whoever looks at the picture for long stands on it. those that are still out of sight then are neither seen nor heard (off), and come back with the next ride
+export const leave=(tr,rests)=>{if(!rests.length)tr.off=null;else if(rests.every(r=>r.all)){tr.off??=new Set();const s=min(...rests.map(r=>r.s))-22;for(const q of tr.list)if(!q.parked&&q.dir>0&&q.s<s)tr.off.add(q)}return tr.off?tr.list.filter(q=>!tr.off.has(q)):tr.list};
 
 // ---------- on the bones. R: the rest. Q: the pose he rides in, laid under it as long as something of that is still seen (R.w<1), else whatever was there
 export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...spine]=fig.back.map(q=>q[0]),N=fig.n,P=new Array(N),w=sst(0,1,R.w),c=R.c,[b,h]=R.size,o=R.root(),x0=c.hx.x,y0=c.hy.x,z0=o.P[2],
