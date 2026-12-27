@@ -4,6 +4,8 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-schiers-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-schiers-course.js';
 import {alpine} from './run-kueblis-look.js';
+import PAVED from './run-kueblis-sides.js';
+import {Sides} from './sides.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=10450;
@@ -14,7 +16,7 @@ export const BEND=(()=>{const o=[];let q=null;for(let i=0;i<SEGS.length/2;i++){c
 const part=x=>Math.round(START+x*(FINISH-START));
 const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 export const TURN=119;   // how far this world is turned against the compass, degrees: as that of the road to Küblis
-export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='schiers').own,sheets:7,LAYERS:29,ROAD:BEND,HALF,PLATES_TO:PANZER,FORK:{AT:FORK,TO:'kueblis',NAME:'Schiers',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},ENV:40,PACE:60,
+export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='schiers').own,sheets:7,LAYERS:29,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),FORK:{AT:FORK,TO:'kueblis',NAME:'Schiers',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},ENV:40,PACE:60,
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],

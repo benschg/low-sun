@@ -6,7 +6,7 @@ import {project} from './lane.js';
 import {Rocks,Cones,dice} from './rocks.js';
 import {paces} from './game.js';import {Mouth,MOUTH} from './mouth.js';
 const {abs,max,PI}=Math,turn=a=>abs(a-2*PI*Math.round(a/2/PI)),far=l=>l.reduce((a,b)=>b.way>a.way?b:a);
-const SLOW=[4,2],BRAKE=5;   // SLOW: under how many m/s somebody hardly moves, and after how many seconds of it another one may choose. BRAKE: how hard somebody can brake for a bend on this slope, m/s2
+const SLOW=[4,2],BRAKE=5,AWAY=.12;   // SLOW: under how many m/s somebody hardly moves, and after how many seconds of it another one may choose. BRAKE: how hard somebody can brake for a bend on this slope, m/s2. AWAY: how far somebody has to have turned off this road, radians
 // a phone hasn't got the memory for a second world. nothing of it is fetched there, and the road doesn't fork
 const phone=()=>!!globalThis.matchMedia?.('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600||globalThis.navigator?.deviceMemory<4;
 export class Fork{
@@ -25,10 +25,10 @@ export class Fork{
   // where somebody is, seen from a road: metre, metres beside its middle, how far beyond its edge, and the angle between the way he goes and the way it runs there
   seen(q,r){const p=place(q.path,q.s,q.u,0),[s,u]=this.mouth.find(r,p[0],p[1]),h=this.line(r).at(s).h;return{p,s,u,e:abs(u)-r.HALF(s),h,a:turn(q.path.at(q.s).h+q.slip-h)}}
   // which way somebody goes at the place where the two part, or nothing while it can still be both. he goes the other way as soon as he is on its asphalt, no longer in the middle of this one, and heads that way rather than this where the two point apart.
-  // or as soon as he has left the road for the mouth, slow enough to get round. whoever comes too fast for the needle curve goes straight on
+  // or as soon as he has left the road for the mouth, slow enough to get round, and turned away from it: whoever comes over the parking strip (junction 10) rolls through a corner of the mouth on his way back. whoever comes too fast for the needle curve goes straight on
   goes(q){const o=this.other,F=RUN.FORK,W=o.FORK.SLOW,W0=F.SLOW,h=q.path.at(q.s).h,x=this.seen(q,o),here=abs(q.u)-RUN.HALF(q.s);
     if(W0&&q.v*q.v-MOUTH.fast**2>2*BRAKE*max(0,W0[1]-6-q.way))return o;
-    if(x.e<0&&(!W||here>-.15)&&turn(x.h-h)>(W?.35:.6)&&x.a<turn(q.slip)||W&&here>.2&&q.u>0&&q.v<MOUTH.fast&&this.mouth.out(x.p[0],x.p[1])<0)return o;return q.s>F.PAST&&here<.3?RUN:null}
+    if(x.e<0&&(!W||here>-.15)&&turn(x.h-h)>(W?.35:.6)&&x.a<turn(q.slip)||W&&here>.2&&q.u>0&&q.slip>AWAY&&q.v<MOUTH.fast&&this.mouth.out(x.p[0],x.p[1])<0)return o;return q.s>F.PAST&&here<.3?RUN:null}
   // who chooses: the first one to pass AT. he stays the one until the road is chosen, whoever overtakes him. he is let go only if he falls, or if he hardly moves for SLOW[1] seconds while somebody else is past AT who does: then it is the turn of whoever is farthest
   chooser(all){const past=all.filter(q=>q.way>=RUN.FORK.AT&&!q.crash&&!q.done),rolls=q=>q.v>=SLOW[0];let c=this.first;if(c&&rolls(c))this.moved=c.time;
     if(c&&(c.crash||c.time-this.moved>SLOW[1]&&past.some(q=>q!==c&&rolls(q))))c=null;
@@ -52,8 +52,8 @@ export class Fork{
   // the road is chosen. whoever is past the fork by then and not on that road is set back to the fork: as after a fall, but none is counted. so is whoever comes so fast that he cannot get round into it any more, for until now it went straight on; if he isn't at the fork yet he stays where he is
   take(r,by,all,over){const was=RUN,F=was.FORK.AT;if(r!==was&&!this.go(r.name))r=was;this.way=r;this.by=by;this.soon=null;if(this.mouth)this.mouth.open=false;const lost=this.ready?all.filter(q=>q!==by&&!q.crash&&!q.done&&(q.way>F&&this.off(q,r,was)||r!==was&&!this.fits(q,r))):[];
     if(r!==was)over(this.line(r),F);this.sent=lost;lost.forEach((q,i)=>q.setBack(Math.min(q.way,F-6-5*(i>>1)),(i&1?-1:1)*max(0,r.HALF(F-6)-.7)));if(this.ready)this.shut(all);return r}
-  // whether somebody is off a road: beside its asphalt, and not in the mouth either if it is the one that turns off, or on his way elsewhere
-  off(q,r,was){if(q.way>MOUTH.to)return r!==was;const x=this.seen(q,r);return x.e>.2&&!(r.FORK.SLOW&&this.mouth.out(x.p[0],x.p[1])<0)||x.a>(r.FORK.SLOW?1.1:.4)}
+  // whether somebody is off a road: beside its asphalt, and not on the parking strip, which lies beside both, nor in the mouth if it is the one that turns off, or on his way elsewhere
+  off(q,r,was){if(q.way>MOUTH.to)return r!==was;const x=this.seen(q,r),[X,Y]=x.p;return x.e>.2&&!(x.s<MOUTH.strip&&RUN.SIDES?.find(X,Y).room>-.2)&&!(r.FORK.SLOW&&this.mouth.out(X,Y)<0)||x.a>(r.FORK.SLOW?1.1:.4)}
   // five cones across the way that nobody takes now
   shut(all){const o=this.other,P=this.line(o),here=this.line(RUN),s=o.FORK.SHUT,h=o.HALF(s)-.25,c=new Cones(new Rocks(here));for(let i=-2;i<=2;i++){const p=place(P,s+i*.12,i/2*h,0),x=project(here,p[0],p[1],s),a=P.at(s);c.list.push({s:x[0],u:x[1],h:a.h,x:[p[0],p[1],p[2]+.36],q:[1,0,0,0],e:.2*(i+2),up:1})}c.site={at:o.FORK.AT+15,shut:1};this.cones=c;for(const q of all)q.cones=c}
 }
