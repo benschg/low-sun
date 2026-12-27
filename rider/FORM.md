@@ -65,7 +65,6 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 | cuff | .115 | road crew: how far below the shoulder joint the band round the sleeve |
 | raglan | [.070, .53] | where its seam begins beside the neck, how far it goes out for each metre down |
 | print | [-.022, 1.393, .305] | `print.png`: middle x, upper edge z, width |
-| sleeve | [.17, 1.08, .03] | cloth is sleeve from this x outwards, above this z, this far along the arm |
 | hem, end | .835, .190 | where shirt and sleeve end, for the light that comes through one layer |
 | stripe | [-.004, .0135] | track pants: middle of the side stripe from the middle of the leg, half its width |
 | shoes | [[31,74,89,0], [80,136,144,1], [184,84,43,3], [28,28,30,-1]] | the colours the shoes are made of in `body_c` (0 to 255), and which of the wardrobe's takes the place of each: 0 toe, 1 heel, 2 saddle, 3 band, -1 none |
@@ -74,6 +73,8 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 - Colour: the wardrobe's colour times (grey / 128), both as light. Brighter than plain goes only as far as cloth can, so white does not glow and orange stays orange. On trousers that are not blue or black the light and dark of the picture is taken back (power .55), or it looks like dirt.
 - Relief: how the picture lies on him is read off the dots next to each other, so pieces that are laid on mirrored and the goofy rider need nothing of their own. It is worked out from the direction of `u` and `v`: no list of tangents.
 - The smaller steps of the pictures are made on the card: colour averaged as light, directions averaged as directions, and what is lost of them makes the place rougher.
+- Patterns of the shirt run with the cloth, not through him: stripes, check, edelweiss, tie-dye and the jersey itself. Where each point lies in the cloth is worked out when he is loaded (`cloth()` in `site/pictures.js`, 0.1 s), from the net and `uv` alone: each piece of the picture is laid out flat as true to length as it goes, front and back get the same height along the side seam, the sleeves go on where they meet the body. So another cut needs nothing but its own net. It asks for: the biggest piece is the body (front and back may be one piece over the shoulders), v runs along the grain, every other piece lies at one side of him and is a sleeve. Cross, bands, raglan and print keep to `marks`.
+- The levels' files hold the same as a list `cloth`.
 - Threads of jersey, denim and canvas lie over it close up. Everything that repeats fades: full where one is eight dots wide, gone at three.
 - Skin 0 to 5, all shirts, trousers, helmets as before. Shoe number 0 is the picture as it is.
 - The helmet has a new net (`figure/helmet.mjs`): its points lie exactly on the lines of `visor()` and `slots()` in `own.js`, so the frame is not ragged. `visor()` has lost its kink in the middle: `.18*u` became `.18*sqrt(u*u+.0004)`. Change both together or neither.
