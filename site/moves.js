@@ -80,7 +80,7 @@ const tailored=(B,fig,p0,e)=>{const thin=p0.roadL[0]+p0.roadR[0]>.4?0:Math.min(0
   const at=v=>{const q=put(v),[r0,P]=rests(q,e),r=r0.map((x,i)=>max(0,x-was[i]));if(road){const k=xf(P[arm.hand],arm.puck),w=100*q[road][0];r.push(w*(k[0]-K0[0]-v[11]*.01),w*(k[1]-K0[1]-v[12]*.01),w*(k[2]-K0[2]))}for(let i=0;i<13;i++)r.push(TAILOR[i]*v[i]);return{r}};
   return put(least(at,13,14,8).v)};
 // how much room belly and chest need over a thigh, from the middle of one to the middle of the other, and how wide the belly is to both sides. low: a hand is on the road. folded up in the tuck he is pressed together more than that
-const room=(e,low)=>({ra:mix(.134,.15,low)+mix(.48,.32,low)*e.belly+mix(.55,.85,low)*e.thigh,rc:.165+.5*e.chest+e.thigh,h:e.belly>.005?.065:.03});
+const room=(e,low)=>({ra:mix(.134,.15,low)+mix(.50,.34,low)*e.belly+mix(.55,.85,low)*e.thigh,rc:.165+.5*e.chest+e.thigh,h:e.belly>.005?.065:.03});
 // everything one rider needs to move: his figure and his movements. file: names of the bones, joints, and for each build, if it has any, joints and measures of its own
 export function rig(file,spots,build='strong',NC=313){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),fig=new Figure(file.bones,joints,own?.spots||spots);fig.more=m;return{fig,joints,...clips(file.bones,joints,own?.spots||spots,NC,m)}}
 // ---------- the poses
@@ -121,7 +121,7 @@ const TOE4={...TOE,hips:[-.073,.166,.548],pelvis:[98,30,6],chest:[52,72,47],head
   upL:[.88,-.04,.2],foreL:[.69,.63,.14],bladeR:[-2,28],board:[-.055,.215,60,-3],front:[.025,.215,43,26],rear:[.055,-.09,35,58],kneeF:[.32,-.04,.1],kneeR:[1.76,-.13,.11],palmL:[.05,.1,-1],wristL:[-10,0,.3],upR:[.3,-.11,-.97],foreR:[.24,.36,-.9],palmR:[-.5,-.5,-.5],wristR:[-40,0,.12]};
 // and to his left: he sits down behind his heels, the left hand reaches back for the road
 const HEEL1={...TUCK,backL:[0,.10,.142,1.045],backR:[0,-.11,.155,1],board:[.005,.02,-5,3],front:[.031,.261,35,0],rear:[.043,-.115,52,35],hips:[-.02,-.16,.609],pelvis:[16,23,-14],chest:[-5,55,-16],head:[-4,20,-4],kneeF:[.16,1.02,.38],kneeR:[.59,1,-.05],
-  upL:[.4,-.47,-.8],foreL:[.48,.05,-.9],palmL:[-.3,.2,-.8],wristL:[-20,0,.2],upR:[.86,-.24,-.28],foreR:[.66,.34,-.6],palmR:[-.4,-.05,-.8],wristR:[-2,0,.38],roadL:[.45,-.46,0,-72],bladeR:[-1,0]};
+  upL:[.4,-.47,-.8],foreL:[.48,.05,-.9],palmL:[-.3,.2,-.8],wristL:[-20,0,.2],upR:[.90,-.24,-.12],foreR:[.84,.30,-.26],palmR:[-.4,-.05,-.8],wristR:[-2,0,.38],roadL:[.45,-.46,0,-72],bladeR:[-1,0]};
 const HEEL2={...HEEL,board:[.055,.125,-29,2],front:[.038,.26,32,0],rear:[.046,-.126,58,11],hips:[-.013,-.215,.446],pelvis:[-3,-5,-25],chest:[-2,46,-36],head:[-2,16,-4],kneeF:[-.12,.96,.33],kneeR:[.17,1.01,.13],
   upL:[.32,-.4,-.91],foreL:[.32,.05,-.94],upR:[.85,.36,.02],foreR:[.42,.88,.12],roadL:[1,-.514,-.043,-73],bladeL:[-20,22],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
 const HEEL4={...HEEL,hips:[.036,-.215,.374],pelvis:[-10,-20,-30],chest:[-4,30,-37],
