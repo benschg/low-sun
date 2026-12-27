@@ -1,8 +1,6 @@
 # the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp. needs clips.mjs before, as man2.py does
 # the second world is a copy of the one of Kueblis that goes by the name of Schiers, as in swap.py, but the line that is ridden there is the real one: whoever turns right rides out over the meadow. so it shows the changing over, the messages, the map and the camera, not the road to Schiers
 # way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
-sys_root='/home/claude/fork/site'
-import sys;sys.argv+=[f'root={sys_root}'] if not any(a.startswith('root=') for a in sys.argv) else []
 from man2 import *
 N=int(args.get('n','2'));way=args.get('way','right');nico=args.get('nico');gap=float(args.get('gap','12'));VW,VH=map(int,args.get('view','1280x720').split('x'));out=args.get('out','/tmp/fp')
 PATCH={

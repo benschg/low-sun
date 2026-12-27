@@ -2,7 +2,7 @@
 // node fork.mjs all: 1 to 4 riders, both ways, many gaps, from both roads, a line for each kind and only what went wrong in full. TIGHT=1: the others come right behind him and faster, so that they overtake him at the fork
 // node fork.mjs again: several rides one after another without loading again
 // what has to come out: the first one past AT chooses, or if he falls before the next one, everybody ends on that road, and nobody falls in the mouth by himself (whoever runs into another one does, or was struck by one within the last 4 seconds)
-const root=process.env.ROOT||'/home/claude/fork/site';
+const root=process.env.ROOT||'/home/claude/site';
 const W=await import(root+'/world.js'),K=(await import(root+'/run-kueblis.js')).default,S=(await import(root+'/run-schiers.js')).default,HOME=process.env.FROM==='schiers'?S:K;W.use(HOME);const G=await import(root+'/game.js');G.begin(HOME);
 const{Race}=await import(root+'/race.js'),{Fork}=await import(root+'/fork.js'),{project}=await import(root+'/lane.js');
 const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},prepare=async(r,more)=>{const was=W.RUN;W.use(r);for(const _ of more());W.use(was)};

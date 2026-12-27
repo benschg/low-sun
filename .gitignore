@@ -14,7 +14,6 @@ ray.so
 # what the tests write while they run
 _*.html
 # copies that setup.mjs fills in: stored once, in site/ and in k/real/
-/fork/site/assets*/
 /schiers/site/assets*/
 /schiers/real/air.png
 /schiers/real/b0.json

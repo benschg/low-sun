@@ -1,6 +1,5 @@
 # how long the pieces are in which the second world of a fork is made while the first is ridden (prepare in main.js), the longest first, each with the place in the source where it ends. pieces.py n=12 out=/tmp/pieces.json. a copy of the world of Kueblis stands in for the second one, as in swap.py
 # next: one step of a generator, others: what runs in one go outside of them. gap: the longest time between two pictures meanwhile, with nothing else to do
-import sys;sys.argv+=['root=/home/claude/fork/site'] if not any(a.startswith('root=') for a in sys.argv) else []
 from man2 import *
 n_=int(args.get('n','14'));_g=Hd.do_GET
 def marked(p,t):return re.sub(r'\byield(?=[;}])',lambda m:f"yield void(globalThis.AT_='{p}:{m.start()}')",t)

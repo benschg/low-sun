@@ -1,5 +1,5 @@
 // proves that the two roads from Tratza are one and the same as far as the fork: node same.mjs
-const S='/home/claude/fork/site/',W=await import(S+'world.js'),A=(await import(S+'run-kueblis.js')).default,M=await import(S+'run-schiers.js'),B=M.default;
+const S='/home/claude/site/',W=await import(S+'world.js'),A=(await import(S+'run-kueblis.js')).default,M=await import(S+'run-schiers.js'),B=M.default;
 W.use(A);const a=new W.Path(),pa=W.profile;W.use(B);const b=new W.Path();let worst={},from=null,wide=null;
 for(let s=0;s<=M.FORK+40;s+=.25){const p=a.at(s),q=b.at(s);for(const k of['x','y','z','h','k','g']){const d=Math.abs(p[k]-q[k]);if(s<=M.FORK)worst[k]=Math.max(worst[k]||0,d);else if(d>1e-9&&from===null)from=s}const w=Math.abs(A.HALF(s)-B.HALF(s));if(s<=2200)worst.half=Math.max(worst.half||0,w);if(w>1e-9&&wide===null)wide=s}
 console.log('greatest difference up to s='+M.FORK,JSON.stringify(worst));console.log('line and height differ from s='+from,'width from s='+wide);
