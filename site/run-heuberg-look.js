@@ -7,7 +7,8 @@ const AER=`fn aer(P:vec3f,gx:vec2f,gy:vec2f)->Ae{let q=swiss(P.xy);let ga=turnE(
  if(wB<1.){o=aeAt(24+k,q,vec2f(i)*14400.-14688.,14976.,ga,gb);}if(wB>0.&&max(wA,wN)<1.){let b=aeAt(20+k,q,vec2f(i)*4800.-4896.,4992.,ga,gb);if(wB<1.){o=mixA(o,b,wB);}else{o=b;}}
  if(wN>0.&&wA<1.){let a=aeAt(28,q,vec2f(-1800.,-250.),3600.,ga,gb);o=mixA(o,a,wN);}if(wA>0.){let a=aeAt(19,q,vec2f(-1800.,-3650.),3600.,ga,gb);if(wA<1.){o=mixA(o,a,wA);}else{o=a;}}return o;}
 `,FIELD=`// how the ground near by differs in colour, against a usual green: the same picture, a little out of focus. heath and scrub are far darker than any meadow
-fn tint(l:i32,u:vec2f,s:f32)->vec3f{return clamp(textureSampleGrad(tProp,sW,vec2f(u.x,1.-u.y),l,vec2f(s,0.),vec2f(0.,s)).rgb/vec3f(0.0718,0.1420,0.0342),vec3f(.34,.30,.34),vec3f(2.3));}
+// what is grey there is a roof or a road, and does not colour the grass beside it
+fn tint(l:i32,u:vec2f,s:f32)->vec3f{let c=textureSampleGrad(tProp,sW,vec2f(u.x,1.-u.y),l,vec2f(s,0.),vec2f(0.,s)).rgb;return mix(clamp(c/vec3f(0.0718,0.1420,0.0342),vec3f(.34,.30,.34),vec3f(2.1)),vec3f(1.),smoothstep(.66,.86,c.b/max(c.g,.001))*smoothstep(.05,.09,c.g));}
 fn field(p:vec2f)->vec3f{let q=swiss(p);let u=q-vec2f(-1800.,select(-3650.,-250.,q.y>-150.));let w=u/3600.;return mix(vec3f(1.),tint(select(19,28,q.y>-150.),w,.0016),step(max(abs(w.x-.5),abs(w.y-.5)),.497));}
 `,CONCRETE=`
 // the lane down from the start: concrete, washed nearly white, poured in lengths of six metres, with a fine grey seam where the two halves of it meet. beside it half a metre of gravel. what is drawn out by speed is so here as well: e is half of what a dot covers
@@ -31,10 +32,14 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
   // the pictures from the air know best how brown the heights are, so the rule adds only a little to them. crops of moss and heath are rougher than a meadow
   swap('smoothstep(980.,1400.,P.z)*(1.-rk)*(1.-wd)*.7','smoothstep(980.,1400.,P.z)*(1.-rk)*(1.-wd)*.25');
   swap('let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;a*=mix(1.,.70+.6*tus,smoothstep(.8,.1,px));','let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;let hea=smoothstep(.72,.45,lum3(fd));a*=mix(1.,mix(.70+.6*tus,.45+1.1*tus,hea),smoothstep(.8,.1,px));a=mix(a,a*mix(vec3f(.86,.98,.80),vec3f(1.35,.98,.95),smoothstep(.35,.7,vn2(uv*.6+31.))),hea*.8);');
+  // and up there the green is duller than in the valley
+  swap('// gravel along the asphalt, trodden into the grass','a=mix(a,vec3f(lum3(a))*vec3f(1.10,1.02,.62),.34*smoothstep(700.,1150.,P.z)*(1.-wd)*(1.-rk)*(1.-sn));\n // gravel along the asphalt, trodden into the grass');
+  // tufts take on the colour of the ground they stand in, or they would be dark spots on a pale pasture
+  swap('if(!bloom_){alb*=mix(vec3f(1.),field(o.w.xy),.55);}','if(!bloom_){let hi=smoothstep(700.,1150.,o.w.z);alb*=mix(vec3f(1.),field(o.w.xy),.55+.35*hi)*mix(1.,mix(1.55,1.02,up_),hi);alb=mix(alb,vec3f(lum3(alb))*vec3f(1.10,1.02,.62),.34*hi);}');
   // no place of the other two roads is paved with concrete here
   between('fn conc_(','fn concAt(','fn conc_(p:vec2f)->f32{return -1.;}\n');swap('stripe((z-round(z))*5.,.012,w)*.7)','0.)');swap('beton(P.xy,px_,py_,d)','beton(P.xy,px_,py_,d)*vec3f(1.13,1.15,1.20)');swap('select(9,30,own)','select(9,29,own)');
-  // the paving beside the road: 1 asphalt, 2 concrete, and up to .9 more where it is gravel (alp.mjs). one runs over into the other
-  swap('var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){','let cc=step(1.95,o.a.w);let gk=smoothstep(.36,.64,fract(o.a.w)/.9+(vn2(P.xy*1.3)-.5)*.45+(vn2(P.xy*5.1)-.5)*.2);grey=.5-.5*cc*(1.-gk);if(gk>=1.){');
+  // the paving beside the road: 1 asphalt, 2 gravel, 3 concrete (alp.mjs). one runs over into the other
+  swap('var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){','let cc=step(2.,o.a.w);let gk=smoothstep(.36,.64,1.-abs(o.a.w-2.)+(vn2(P.xy*1.3)-.5)*.45+(vn2(P.xy*5.1)-.5)*.2);grey=.5-.5*cc*(1.-gk);if(gk>=1.){');
   swap('alb=s.a;tn=s.n;gls=-s.k;rough=.8;','if(gk>0.&&gk<1.){let g2=gravel(P.xy,o.a.x,px_,py_);s.a=mix(s.a,g2.a,gk);s.n=mix(s.n,g2.n,gk);s.k=mix(s.k,g2.k,gk);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;');
   between('if(su.x<PLE){m=slabs(','let E=F.sunE.rgb;let lh=',`let kc=stripe(su.x-${((CONC[0]+CONC[1])/2).toFixed(1)},${((CONC[1]-CONC[0])/2).toFixed(1)},e.x);let kg=stripe(su.x-${((GRAVEL[0]+GRAVEL[1])/2).toFixed(1)},${((GRAVEL[1]-GRAVEL[0])/2).toFixed(1)},e.x+.3);if(kc>0.){let b=pale(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kc);m.k=mix(m.k,b.k,kc);m.p*=1.-kc;rel*=1.-.55*kc;}if(kg>0.){let b=stony(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kg);m.k=mix(m.k,b.k,kg);m.p*=1.-kg;rel*=1.+.4*kg;}
  // below the concrete the asphalt was laid in two halves: a dark seam along the middle. the newest, from 12700 on, is still black

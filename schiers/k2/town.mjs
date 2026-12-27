@@ -136,7 +136,7 @@ export const bridges=(run.BRIDGES||[]).map(([a,b])=>[a,b]);const TH=.55,EDGE=.42
   for(let s=a+4;s<b+3;s+=8){const c=path.at(Math.min(s,b-3)),d=[Math.sin(c.h),Math.cos(c.h),0];decks.push({x:c.x,y:c.y,d,e:[-d[1],d[0],0],hw:edge(s)+EDGE,hl:4.2,z:c.z-TH,s})}}
 // the brooks below them: a thread of water, now wider, now narrower, with gravel on either side. the last number: 2 in the middle, 2.5 where the water ends, 3 at the edge of the gravel
 if(NEW)for(const b of JSON.parse(fs.readFileSync(DIR+'brooks.json'))){const Q=b.p.map(p=>toXY(...p)),n=Q.length;let q=null,lv=null;for(let i=0;i<=2*(n-1);i++){if(ALP&&!AL.near(...Q[i>>1])){q=lv=null;continue}const k=Math.min(n-2,i>>1),t=i/2-k,x=Q[k][0]+(Q[k+1][0]-Q[k][0])*t,y=Q[k][1]+(Q[k+1][1]-Q[k][1])*t,A=Q[Math.max(0,k-1)],B=Q[Math.min(n-1,k+2)],d=nrm([B[0]-A[0],B[1]-A[1],0]),r=[d[1],-d[0]],h=b.w*.5*(1+.4*W.noise(i*.13+b.s[0],4.7)),z0=Math.min(...[-h,0,h].map(u=>hAt(x+r[0]*u,y+r[1]*u)))+.15;lv=lv===null?z0:lv*.5+z0*.5;
-    const row=[-h-.9,-h-.35,-h,0,h,h+.35,h+.9].map(u=>{const a=Math.abs(u)-h,X=x+r[0]*u,Y=y+r[1]*u;soak([[X,Y],[X,Y],[X,Y]]);return m.p([X,Y,a>.01?Math.min(lv+.4,Math.max(lv-.02,hAt(X,Y)+.06)):lv],[0,0,1],[X,Y,K(8,.5),a>.01?2.5+a/1.8:u?2.5:2])});
+    const g=ALP?AL.shore(b.w):1,row=[-h-.9*g,-h-.35*g,-h,0,h,h+.35*g,h+.9*g].map(u=>{const a=(Math.abs(u)-h)/g,X=x+r[0]*u,Y=y+r[1]*u;soak([[X,Y],[X,Y],[X,Y]]);return m.p([X,Y,a>.01?Math.min(lv+.4,Math.max(lv-.02,hAt(X,Y)+.06)):lv],[0,0,1],[X,Y,K(8,.5),a>.01?2.5+a/1.8:u?2.5:2])});
     if(q)for(let c=0;c<6;c++)m.i.push(q[c],q[c+1],row[c+1],q[c],row[c+1],row[c]);q=row}}
 // crash barriers of zinc on the road to Küblis, where the slope below it is steep and nothing stands at its edge
 const steep=(s,o)=>{const w=edge(s),a=P(s,o*(w+.6)),b=P(s,o*(w+6.5)),q=foot(b[0],b[1]);return q.d>w+4&&a[2]-b[2]>(NEW&&s<6745?3.6:2.3)};
@@ -159,7 +159,7 @@ export const signpost=(x,y,h,list,w=1.25,H=.30)=>{const f=[Math.sin(h),Math.cos(
 export const forkpost=(P0,s,HW)=>{const p=P0.at(s),u=-(HW+1.7);signpost(p.x+Math.cos(p.h)*u,p.y-Math.sin(p.h)*u,p.h+.05,[[0,-1],[1,-1],[2,1],[3,1]])};
 if(FORKED)forkpost(NEW?path:ARM,FORK+4,(NEW?HALF:armW)(FORK+4));if(OFF)for(const[s,i]of[[6640,4],[8120,5],[FIN-60,6]])board(s,edge(s)+1.3,i,2,1);
 if(!NEW){board(1172+SH,edge(1172+SH)+1.3,2);board(4052+SH,edge(4052+SH)+1.3,1);board(FIN-70,edge(FIN-70)+1.3,0,2.2)}
-if(ALP){AL.init({m,face,box,K,PK,cell,house,blocks,boxes,P,dirs,board,signpost});AL.things();AL.signs()}
+if(ALP){AL.init({m,face,box,K,PK,cell,house,blocks,boxes,P,dirs,board,signpost,hit});AL.things();AL.signs()}
 // ---------- the lane between the houses of Luzein, closed to traffic: its asphalt, and the round sign where it leaves the road
 if(lane){let q=null;const a=lane.a+9,b=END+2;for(let s=a;s<=b;s+=.5){const p=lane.at(s),low=s>END-9,wr=laneW(s)+(1-sst(a,a+10,s))*.5,side=laneW(s,-1)>1.7,wl=side?laneW(s,-1):wr,n=nrm([-p.g*Math.sin(p.h),-p.g*Math.cos(p.h),1]),row=[-1,-.86,-.72,-.58,-.44,-.3,-.15,.15,.6,1].map(k=>{const u=k<0?k*wl:k*wr,x=p.x+Math.cos(p.h)*u,y=p.y-Math.sin(p.h)*u,f=foot(x,y),z=laneTop(s,u);
     // under the strip of the road it lies a little lower. the first value is how far the edge of the asphalt is, and at the top there is none on the side of the road

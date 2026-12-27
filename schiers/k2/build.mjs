@@ -21,7 +21,7 @@ for(const[e,n,h,leaf,fill]of TL){const p0=L.toXY(e,n),p1=back(...p0,h,leaf,fill)
   const q=foot(x,y),w=edge(q.s);if(q.d<w+(fill&&leaf&&h>9.5?2.7:1.9)||T.hit(x,y,1.2)||L.beside(x,y)<1.85||T.wet(x,y))continue;const z=ground(x,y,q.d,q.s);
   if(leaf){const k=h>9.5?0:1,c=clamp(h/TREE[k][0],.5,1.75);if(q.d<(fill?50:125))put('tree'+'AB'[k],q.s,x,y,z-.05,c);else put('far_leaf'+k,0,x,y,z-.3,c*1.05,{all:1});stand(x,y,h,Math.max(1.6,h*.34));nt[1]++}
   else{const k=h>21?0:h>16?(R()<.5?0:1):R()<.4?1:2,c=clamp(h/FIR[k],.28,1.7);if(q.d<(fill?70:125))put('fir'+'ABC'[k],q.s,x,y,z-.15,c);else put('far_fir'+k,0,x,y,z-.4,c*(.95+.15*R()),{all:1});stand(x,y,h,Math.max(1.3,h*.13));nt[0]++}}
-if(ALP)AL.bushes(put,stand,BAD);
+if(ALP)AL.bushes(put,stand);
 // the woods farther off, where nobody has counted the trees
 for(let e=0,n=0;e<260000&&n<20000;e++){const a=R()*2*Math.PI,r=700+3900*R()**.85,x=MX+Math.cos(a)*r,y=MY+Math.sin(a)*r,[E,N]=L.toEN(x,y);if(L.known(E,N))continue;const c=wood(x,y);if(c<.3||R()>c)continue;put('far_fir'+(n%3),0,x,y,hAt(x,y)-1.5,(.9+.5*R())*mix(1,1.7,sst(1200,4200,r)),{all:1});n++}
 // grass, thick beside the road and thinner up the slope
