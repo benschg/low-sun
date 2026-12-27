@@ -76,16 +76,19 @@ The new figure needs none of it:
 - **Joined** by smooth curves without overshoot (`track`), each part of him with its own small delay: head first, arms last.
 - **Written out** once when a road is loaded (`clips`, about .14 s for each build), in the form of section 1.
 - **In every picture**, after the ride has added its own (own movements only): `trunk` holds waist and back within what they give, `seat` moves hips, knees and back so that hips, belly and hand all find room, `settle` does the same for neck, feet, arms, wrists and fingers. About .3 ms for each rider.
+- **How it is reckoned:** `least` starts from nothing in every picture and has to go on until it is there. When it stopped too soon, back, head or a calf jumped for one picture: that was the cause of the short jerks of the first version.
+- **The tuck:** the back flat, the head no higher than the shoulders, the chest beside the front knee and not on top of it: the knee is under his left armpit. Hips and waist are bent nearly as far as they go, so it gets no lower with this body.
 - **`Feel` adds less** than to the recorded ones where those did not go low enough by themselves (`OWN` in `motion.js`).
-- **Punch:** by the arm on that side when he is folded up, so not across his own face.
+- **Free arms balance** (`tip` and `heave` in `Feel`, own movements only): where the trunk tips over or the board jerks the arm goes to the other side, where he drops it stays up behind; late, softly, a little past it. Standing he does it with both, in a slide with the free one, more there. On the heels it stays above the knees.
+- **Punch:** by the arm on that side when he is folded up, so not across his own face. Folded up he turns his chest less for it, and the fist goes to the side, never behind his back.
 
 ### Builds
 
-`slim`, `strong`, `heavy`. `MOVES.build` holds one for each rider, `?build=heavy,slim` sets it.
+`slim`, `strong`, `heavy`. Each rider moves by `view().build`, in the wardrobe by `figure(i)`. `?moves=own&build=heavy,slim` draws the first and the second so for a look, whatever they chose (`MOVES.build`).
 
 - **Measures:** `BUILDS` in `moves.js`, those of the new figures (belly, waist, chest: height, half width, half depth, middle; thigh, upper arm: radius).
 - **`rig(file, spots, build)`** gives figure, joints and movements of one build. If the file has `builds[build]` with `joints`, `measures` or `spots`, those are used.
-- **Each key pose is fitted** (`tailored`) by what the build has more than the strong one. Heavy: back and hips come up, knees open, arms hang clear of his sides. Slim: a slightly deeper tuck.
+- **Each key pose is fitted** (`tailored`) by what the build has more than the strong one. Heavy: back and hips come up, knees open so that the belly has room between them, arms hang clear of his sides; in the tuck his neck is 23 cm higher than the strong one's (1.02 m over the road, .79). Slim: hips 2 cm lower in the tuck, otherwise as strong: it is the joints that stop him there, not his belly.
 - **Pace:** the springs of heavy are 16 % slower, of slim 12 % quicker. The ride does not change.
 
 ## 6. What the new figure has to bring
@@ -106,10 +109,14 @@ To join the two: call `rig(M, spots, build, NC)` in place of reading `boneQ` and
 | `node --import ./k2/own.mjs k2/<check>.mjs` | any other check with our movements. `B=heavy`: with that build |
 | `k2/movepic.py at=tuck,toe own=1\|cmp=1 view=game,side,front` | pictures on the graphics card, `cmp=1`: recorded left, ours right |
 
-**What it lets through:** joints 3° (knee 4°, shoulder 6°, in a punch 15°) beyond what `body.js` gives them, feet 1 cm, glove 2 cm, fingers 1.7 cm in the road for a moment, limbs 2 cm in each other. Belly on thigh 6.5 cm, because the check knows him only as round bars, and .6 of what a belly has more than the strong one.
+**What it lets through:** joints 3° (knee 4°, shoulder 6°, in a punch 15°) beyond what `body.js` gives them, feet 1 cm, glove 2 cm, fingers 1.7 cm in the road for a moment, limbs 2 cm in each other. Belly on thigh 6.5 cm, because the check knows him only as round bars, and .6 of what a belly has more than the strong one. An upper arm that leans on the thigh in a slide 3.5 cm, and half of what both have more.
 
-**Result, 27 December 2026 (simulated):** all three builds well: 936 pictures, 16 200 mixes, some 20 random rides of 10 s for each seed (3 or more seeds), push and punch, regular and goofy. Two made-up figures at the far ends:
-- 12 cm more belly, hips 2 cm and shoulders 3 cm farther out on each side: every pose, mix, push and punch well. In random rides a calf jerks three times in 9600 pictures on the way into the toe slide (up to 690 m/s², allowed 380).
-- 3 cm less belly, hips and shoulders 2 cm farther in: the hands lie up to 3 cm in each other on his back.
+**Result, 27 December 2026 (simulated):** 936 pictures, 16 200 mixes, push and punch: all three builds well, regular and goofy. Random rides, 48 of 10 s for each seed and build: well for all three with the seeds 7, 21, 57 and 303, by which they were tuned, and 4321, 99 and 1234. With seed 5 one picture of heavy is over (chest 5.1 m/s, allowed 5). Two made-up figures at the far ends:
+- 12 cm more belly, hips 2 cm and shoulders 3 cm farther out on each side: rides, push and punch well. A wrist bends up to 7° too far in three pictures on the way out of the heel slide.
+- 3 cm less belly, hips and shoulders 2 cm farther in: thighs up to 2.1 cm in each other in the toe slide, a hand 3.3 cm in the hip as a punch begins.
+
+**Seen on the graphics card**, today's figure for all three builds, recorded beside ours: tuck, standing, both slides, from the side, from ahead and from the game's camera; the slides and standing at several moments; the punch out of the tuck. The new figures in these movements were only drawn by the processor.
+
+**How much the free hand moves**, seen from the chest, at 18 m/s (simulated): toe slide 50 cm/s on average (recorded 54), heel slide 58 (56), standing 50 to 59 (40).
 
 **Times on the empty road, with and without:** Küblis 507.4278 s, Schiers 664.0654 s, Rüti 539.4140 s, Heuberge 701.3163 s.
