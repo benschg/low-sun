@@ -20,9 +20,9 @@
 "surface":{
   "slabs of concrete":[58,2166],
   "patch of asphalt":[2167,2172],
-  "gravel with cross drains":[3140,3450],
+  "gravel with cross drains":[3136,3417],
   "asphalt":"everywhere else",
-  "white lines along the edges, none in the middle":[11130,13118]},
+  "white lines along the edges, none in the middle":[11280,13118]},
 "buildings and walls":{
   "Berghaus Arflina, on its forecourt":[0,45],
   "barn close to the road, right":[43,58],
