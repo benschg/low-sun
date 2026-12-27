@@ -49,7 +49,7 @@ The older test scripts do without: they put a jointed mannequin in the rider's p
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `sound.js`.
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `sides.js` (paving beside the road), `walls.js` (houses beside it, for the camera), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `sound.js`.
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
@@ -92,11 +92,21 @@ Online since version `1798354968-f4b3`, 17 files. No pictures or worlds. What ca
 **Built, not online.** `streets/HANDOFF.md`, section 0, says how it hangs together, how to change a junction, and has a table of them all. In short:
 
 - One grid of what is paved beside the road (`k2/sides.bin`) gives the drawn asphalt, the ground under it, the heights and the room to ride (`site/run-kueblis-sides.js`, read by `site/sides.js`). So there is no edge that cannot be seen. He falls where the paving ends, not at the edge of the road.
-- World files, `run-kueblis-ground.js`, `-sides.js` and `-cut.js` are made by one build and belong together. Never mix them from two branches.
+- World files, `run-<name>-ground.js`, `-sides.js`, `-walls.js` and `-cut.js` are made by one build and belong together. Never mix them from two branches: it has happened once, and on the side streets of Küblis one rode up to 4 m below the asphalt. `streets/k2/j/samesides.mjs [schiers]` tells at once.
 - All junctions but 11 are in it, as wide as on the map. For 11 see section 7.
 - Too far up a side street he is braked and led back (`guide`). That is no fall.
 - Nico, the cars and the other three courses ride as before.
 - Not tried yet: riding there by hand, a phone.
+
+### The camera beside houses, and where the line of the rider changes
+
+Repaired on branch `mend`, on both roads. The camera is in `game.js`:
+
+- **Paving.** `lens()` keeps it over paving at its own metre of the road (`yard()`), not at the rider's. A soft spring takes it there (`room`), looking 0.35 s ahead.
+- **Houses.** `free()` asks `walls.js` whether a house stands between the camera and him, now and up to 0.65 s ahead. If so the camera swings round him to the open side, and comes nearer if that alone would be a long way, never nearer than 2.5 m, so that all of him stays in the picture. Then it lets go again. It holds for 1 to 4 players, for the camera in the hand and while he lies on the ground.
+- **The table** is `site/run-<name>-walls.js`: eight numbers a house, only houses within 10 m of paving one can ride on. Küblis 201 houses, Schiers 185, 9 kB each. The run file gives it as `WALLS:new Walls(HOUSES)`; a road without it rides as before. `schiers/k2/walls.mjs [schiers]` writes it from the list `walls` in `town.mjs`, where every house enters itself as it is drawn. `build.mjs` calls it. Küblis comes first: up to the fork Schiers has the houses of Küblis and takes them from its table. By hand: both calls, then `node schiers/join.mjs`.
+- **A new line under him** (shortcut, fork): `swing()` turns the camera with it in the same step, from `over()` and from `lane()`. The end of the shortcut meets the road without a step (`skip` in `lane.js`).
+- **Tests:** `k2/steady.mjs` (does the picture jump where the line changes), `streets/k2/j/hidden.mjs [schiers] [people=4] [hand=2]` (does a house ever hide him).
 
 ## 7. The fork: choosing between Küblis and Schiers
 
@@ -210,7 +220,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared |
-| `streets/k2/j/`: `samesides.mjs`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
+| `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
+| `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
+| `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
 
 Scripts that are not in this list are older and may no longer run.
 

@@ -4,8 +4,8 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-rueti-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-rueti-course.js';
 import {alpine} from './run-kueblis-look.js';
-import PAVED from './run-rueti-sides.js';
-import {Sides,bytes} from './sides.js';
+import PAVED from './run-schiers-sides.js';import HOUSES from './run-schiers-walls.js';
+import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=8822;
@@ -19,7 +19,7 @@ export const TURN=119;   // how far this world is turned against the compass, de
 // the second fork, below Buchen, where the road to Schiers turns off round its needle curve and this one goes straight on. what either road says of it is told in the form of FORK below, and MOUTH is the paved mouth of Josäbodenstrasse in the form of mouth.js: corners as metres to the right of the middle of this road and metre of it, after the aerial picture. fork.js knows one fork only until now: tried out there as if this were the one (../k2/second.mjs); what it needs for both on one ride is told in ../HANDOFF.md
 export const SECOND={rueti:{AT:FORK,TO:'schiers',NAME:'Rüti',SAY:'straight on',PAST:7815,SHUT:7828},schiers:{AT:FORK,TO:'rueti',NAME:'Schiers',SAY:'turn right',PAST:7815,SHUT:7821,SLOW:[11.5,7802]}};
 // PAINT: the white lines, as run-schiers.js tells them, up to the fork the same. beyond it nothing is painted on the lane. those of the road to Schiers that begin in the mouth lie across this road and are drawn from ../real/paint.json. BRIDGES: the one over the stream above the hamlet
-export default{name:'rueti',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='rueti')?.own??/^(world|probes)/,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),FORK:{AT:FIRST,TO:'kueblis',NAME:'Rüti',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},
+export default{name:'rueti',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='rueti')?.own??/^(world|probes)/,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),WALLS:new Walls(HOUSES),SUNK:[2204,2246],FORK:{AT:FIRST,TO:'kueblis',NAME:'Rüti',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},
 PAINT:{FROM:FIRST+2,LINES:[[-1,7277.5,7282.5,.5,.5],[-1,7283,7308],[-1,7308.5,7314,.5,.5],[-1,7314.5,7365],[-1,7365.5,7374,.5,.5],[-1,7374.5,7465],[-1,7465.5,7472,.5,.5],[-1,7472.5,7630.5],[-1,7784.5,7792.5],[1,7277,7328.5],[1,7559.5,7792.5]]},BRIDGES:[[8579,8586]],
 // this road has its world together with the one to Schiers (twin.js)
 TWIN:{TO:'schiers',AT:FORK,FROM:7760,JUMP:2840},WIDE:[NARROW,FORK],ENV:40,PACE:60,

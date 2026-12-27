@@ -4,8 +4,8 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-schiers-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-schiers-course.js';
 import {alpine} from './run-kueblis-look.js';
-import PAVED from './run-schiers-sides.js';
-import {Sides,bytes} from './sides.js';
+import PAVED from './run-schiers-sides.js';import HOUSES from './run-schiers-walls.js';
+import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=10450;
@@ -16,7 +16,7 @@ export const BEND=(()=>{const o=[];let q=null;for(let i=0;i<SEGS.length/2;i++){c
 const part=x=>Math.round(START+x*(FINISH-START));
 const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 export const TURN=119;   // how far this world is turned against the compass, degrees: as that of the road to Küblis
-export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='schiers').own,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),FORK:{AT:FORK,TO:'kueblis',NAME:'Schiers',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},
+export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='schiers').own,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),WALLS:new Walls(HOUSES),SUNK:[2204,2246],FORK:{AT:FORK,TO:'kueblis',NAME:'Schiers',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},
 // PAINT: the white lines as they lie on the real road, read off the aerial picture at a tenth of a metre (real/schiers/close.py). LINES: side, from, to, and where a line is broken how long a stroke and the gap behind it are. -1 is the left edge, 1 the right one, 0 the middle. nothing else is painted from the fork on
 // BRIDGES: from where to where the road is carried by a bridge, with a stream below it: at Mittellunden, over the Seebach, and two more below it. the model of the ground is cut out under each of them
 PAINT:{FROM:FORK+2,LINES:[[-1,7277.5,7282.5,.5,.5],[-1,7283,7308],[-1,7308.5,7314,.5,.5],[-1,7314.5,7365],[-1,7365.5,7374,.5,.5],[-1,7374.5,7465],[-1,7465.5,7472,.5,.5],[-1,7472.5,7630.5],[-1,7784.5,7794],[-1,7794.5,7803,.5,.5],[-1,7803.5,8034],[-1,10394,10586],[1,7277,7328.5],[1,7559.5,7850.5],[1,10398.5,10474],[1,10474.5,10480,.5,.5],[1,10480.5,10586],[0,10392.5,10426.5,4,2],[0,10432.5,10586,3,6]]},BRIDGES:[[8571,8596],[9019,9033],[9599,9615],[10135,10149]],ENV:40,PACE:60,
@@ -24,7 +24,7 @@ LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tre
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
 // cars only below Buchen, where two get past each other. all the places are picked from k2/sight.mjs: one sees a car there 60 m before one is there. WILD: right-hand bends that somebody in a hurry really cuts, and that one can see into for 90 m
-CARS:[
+WIDE:[NARROW,1e9],CARS:[
   {at:7065,dir:-1,v:12,col:[.34,.045,.028]},
   {at:7419,dir:-1,v:22,col:[.008,.045,.34],wild:1},
   {at:7690,dir:-1,v:12.5,col:[.40,.40,.38]},
