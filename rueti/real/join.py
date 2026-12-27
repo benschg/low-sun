@@ -15,10 +15,10 @@ def cut(q):                                    # a net of the other survey witho
     u,i=np.unique(t,return_inverse=True);return dict(q,v=[q['v'][j] for j in u],t=i.reshape(-1).tolist(),e=[q['e'][j] for j in u],**(dict(g=[q['g'][j] for j in u]) if 'g' in q else {}))
 A,B=old('surf.json'),own('surf.json');C=[c for c in map(cut,A) if c];n=lambda l:sum(len(q['t'])//3 for q in l);put('surf.json',C+B);said.append(('triangles',n(A),n(C),n(B)))
 A,B=old('brooks.json'),own('brooks.json');put('brooks.json',A+B);said.append(('brooks',len(A),len(A),len(B)));shutil.copy(OWN+'walls.json',TO)
-# the white lines in the mouth, as they are in the 10 cm picture. they belong to the road to Schiers and are missing in its paint.json: solid along both edges, and dashed where the lane goes off. from 1.2 m before the fork, where the lines of both roads end
+# the white lines in the mouth, as they are in the 10 cm picture. they belong to the road to Schiers, whose run file has them (PAINT). so only a world built along the lane needs them, road='rueti' says so: solid along both edges, and dashed where the lane goes off. from 1.2 m before the fork, where the lines of both roads end
 def edge(a,b,side,step=1.):s=np.arange(a,b+.01,step);i=np.minimum(s.astype(int),len(KWAY)-2);d=np.gradient(KWAY,axis=0);d/=np.hypot(*d.T)[:,None];P=np.c_[np.interp(s,np.arange(len(KWAY)),KWAY[:,0]),np.interp(s,np.arange(len(KWAY)),KWAY[:,1])];return np.round(P+np.c_[d[i,1],-d[i,0]]*(side*(hwk(s)-.22))[:,None],2).tolist()
 LINES=[dict(w=.16,p=edge(7792,7794,-1)),dict(w=.16,dash=[.5,.5],p=edge(7794,7803,-1)),dict(w=.16,p=edge(7803,7850.5,-1)),dict(w=.16,p=edge(7792,7850.5,1))]
-A=old('paint.json');put('paint.json',A+LINES);said.append(('lines',len(A),len(A),len(LINES)))
+A=old('paint.json');put('paint.json',A+[dict(l,road='rueti') for l in LINES]);said.append(('lines',len(A),len(A),len(LINES)))
 # ---------- woods and roads, a metre a cell from E 2771100, N 1204735
 MW,MH,MT=6000,4950,1204735;x,y=E0-2771100,MT-TOP;h=min(HM,MH-y);M=lead_map(E0,TOP,WM,HM)[:h]>0
 for n,f in(('cover.u8',lambda a:a),('roads.u8',lambda a:a//255)):

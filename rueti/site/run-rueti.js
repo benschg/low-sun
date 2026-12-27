@@ -32,7 +32,7 @@ EVENTS:{rocks:[],works:[],slow:[],queue:[]},
 FLY:[[0,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT],[FORK-120,RIGHT],[FORK-40,BEHIND]],
 MIDDLE:[0,0],PLACES:[90,520,1040,1500,2040,2200,2700,3300,4100,4900,5500,6200,6750,7200,7770,7900,8110,8240,8340,8570,8700,8810],SURVEY:[0,1040,3300,5500,7200,8240],STOP:FINISH+64,PAR:630,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
 NICO:{FIRST:558,FASTEST:461,SLOWEST:613,NEAR:[469,525],TIGHT:[464,515],DEMO:528,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:740},
-BRAKE:[10,6.4,2,.6,.8],shaders:alpine,   // when whoever rides by himself slides (autopilot in game.js). the fourth number is low so that he does not let go of a slide just before a needle curve: a new one would come too late there
+BRAKE:[10,6.4,2,.6,.8],shaders:(name,s)=>alpine(name,s,true),   // when whoever rides by himself slides (autopilot in game.js). the fourth number is low so that he does not let go of a slide just before a needle curve: a new one would come too late there
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+52,-(HALF(FINISH+52)+2.1)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};
 const T=new Int16Array(bytes(TAB).buffer),n=US.length*2,rows=T.length/n,hillAt=s=>0,ledgeAt=s=>0;
