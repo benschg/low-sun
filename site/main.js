@@ -88,7 +88,7 @@ async function boot(){
   const join=(a,b)=>{const o=new a.constructor(a.length+b.length);o.set(a);o.set(b,a.length);return o},fD=get('frame'),mW=get('meanW'),mW4=new Float32Array(ncl*4);for(let i=0;i<ncl;i++){for(const j of[0,1])bw[i*4+2+j]=((fD[i*6+j*3]&255)|(fD[i*6+j*3+1]&255)<<8|(fD[i*6+j*3+2]&255)<<16)>>>0;mW4.set(mW.subarray(i*3,i*3+3),i*4)}
   const tri=get('tri'),cnt=new Uint32Array(NV+1);for(const i of tri)cnt[i+1]++;for(let i=0;i<NV;i++)cnt[i+1]+=cnt[i];const fill=cnt.slice(),adj=new Uint32Array(tri.length*2);for(let t=0;t<tri.length;t+=3)for(let k=0;k<3;k++){const o=fill[tri[t+k]]++;adj[2*o]=tri[t+(k+1)%3];adj[2*o+1]=tri[t+(k+2)%3]}
   // the shirts as cloth that moves, his own and the other rider's
-  const CLOTH=Q.get('cloth')!=='0',cage=new Cage({n:M.parts[0].n,ncl,NF,NB,KP,rest,bind:bnd,tri,bi,bw:bww,basis:get('basisP'),coef:get('coefP'),boneQ:get('boneQ'),boneT:get('boneT'),bones:M.bones,joints:M.joints}),shirts=Array.from({length:SLOTS},()=>new Shirt(cage));for(const s of shirts.slice(1))s.most=MANY?8:12;   // steps a picture in a fall: the player's shirt has the most of them, 16
+  const CLOTH=Q.get('cloth')!=='0'&&!OWN,cage=new Cage({n:M.parts[0].n,ncl,NF,NB,KP,rest,bind:bnd,tri,bi,bw:bww,basis:get('basisP'),coef:get('coefP'),boneQ:get('boneQ'),boneT:get('boneT'),bones:M.bones,joints:M.joints}),shirts=Array.from({length:SLOTS},()=>new Shirt(cage));for(const s of shirts.slice(1))s.most=MANY?8:12;   // steps a picture in a fall: the player's shirt has the most of them, 16
   const ST=BU.STORAGE,B={rest:buf(rA,ST),bind:buf(bA,ST),bw:buf(bw,ST),bP:buf(join(join(turn(get('basisP'),KP,ncl,3),turn(get('basisW'),KW,ncl,3)),new Int8Array(cage.W.buffer)),ST),bL:buf(turn(get('basisL'),KL,NV,4),ST),mL:buf(join(get('meanL'),mW4),ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX)};
   // the same body with fewer triangles, for the other rider when he is some way off: every point goes to the one nearest the middle of its cell. the helmet takes the points worked out beforehand, since in a cell its shell, its lining and the rims of its vents would mix. c: size of a cell in metres
   const less=get('rep'),thin=c=>{const at=new Map(),d=new Float32Array(NV),key=new Float64Array(NV),out=[];for(let i=0;i<NV;i++){let k=pid[i],e=0;if(k===4){const j=i+less[NV+i];key[i]=-1-j;at.set(-1-j,j);continue}for(let j=0;j<3;j++){const u=rest[i*3+j]/c+2048,f=Math.floor(u);k=k*4096+f;e+=(u-f-.5)**2}key[i]=k;d[i]=e;const o=at.get(k);if(o===undefined||e<d[o])at.set(k,i)}
@@ -258,7 +258,7 @@ async function boot(){
     // the two signs a turn can have mean the same for one bone, but not for skin that hangs between two. in the ride the nearer one is right; in a fall the thighs come to stand so far apart
     // that the trousers between them went the long way round and stood out like a bag. there every bone takes the sign of the one it hangs on
     if(v.fall)for(let b=0;b<NB;b++){const q=Qb[b],o=Qb[UP[b]];if(o&&q[0]*o[0]+q[1]*o[1]+q[2]*o[2]+q[3]*o[3]<0)for(let i=0;i<4;i++)q[i]=-q[i]}
-    window.OWN?.seen?.(nr,v,Qb);if(OWN&&!nr)OWN.clothe(D,B.rest,B.mL);
+    window.OWN?.seen?.(nr,v,Qb);if(OWN){OWN.folds(dyn,Qb,M.bones,v);if(!nr)OWN.clothe(D,B.rest,B.mL)}
     for(let b=0;b<NB;b++){const[w,x,y,z,t0,t1,t2]=Qb[b];
       dyn.set([x,y,z,w,.5*(t0*w+t1*z-t2*y),.5*(t1*w+t2*x-t0*z),.5*(t2*w+t0*y-t1*x),-.5*(t0*x+t1*y+t2*z)],O+b*8)}
     // the last four: time and strength of the wind that runs over the shirt
