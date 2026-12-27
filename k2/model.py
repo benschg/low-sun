@@ -150,7 +150,7 @@ def js(v):
     if isinstance(v,(list,tuple)):return '['+','.join(map(js,v))+']'
     return json.dumps(v,ensure_ascii=False)
 if __name__=='__main__':
-    STEP=.25;PX={'praettigau':2,'sea':1};out=[];total=0
+    STEP=.25;PX={'praettigau':2,'heuberge':2,'sea':1};out=[];total=0
     for n,m in M.items():
         print(m['title']);x0,y0,x1,y1,w,h=grid(m);Z=alps(m) if m['real'] else np.fromfile(OUT+f'{n}_heights.f32',np.float32).reshape(h,w).astype(np.float64);A=fit(m,Z)
         low=math.floor(A.min());b=png(np.round((A-low)/STEP).astype('<u2').tobytes());f=f'model_{n}_heights.png';open(SITE+'assets/'+f,'wb').write(b)

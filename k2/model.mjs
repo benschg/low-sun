@@ -5,11 +5,15 @@ const ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=ROOT+'k2/model/',D=M
 // frame: from the world of the roads into that of the mountain: x east, y north, z above the sea.
 // the real one: Swiss grid less 2775000 and 1201000 (HANDOFF.md, schiers/HANDOFF.md section 4). the imagined one: its three worlds are one already, for each road is tied to the next by its JOINT; it is turned so that the way down leads south, as the start screen has always drawn it, and its sea lies 150 m below height 0
 const c1=Math.cos(119*D),s1=Math.sin(119*D),c2=Math.cos(162*D),s2=Math.sin(162*D);
+// the world of the Heuberge is turned by 63 degrees round 2775000 and 1196250 (heuberg/HANDOFF.md, section 3)
+const c3=Math.cos(63*D),s3=Math.sin(63*D),heu=(x,y,z)=>[x*c3-y*s3,x*s3+y*c3-4750,z+690];
 const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690],sea=(x,y,z)=>[x*c2-y*s2,x*s2+y*c2,z+150];
 // box: what is shown of the mountain. cell: metres between two heights. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
   {name:'praettigau',title:'Prättigau',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'}]},
+  {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
+    roads:[{name:'heuberg',level:3,from:'site/'}]},
   {name:'sea',title:'Above the sea',say:'Three roads in a row, from old trees down to the coast',real:false,picture:'start_coast.webp',frame:sea,box:[-1680,-1140,720,2460],cell:6,beyond:[[[-770,2230],[-800,2330],[-775,2490]],[[-880,-640],[-1000,-650],[-1130,-690],[-1280,-800],[-1450,-870],[-1710,-890]]],
     roads:[{name:'forest',level:2,from:'site/'},{name:'canyon',level:2,from:'site/'},{name:'coast',level:1,from:'site/'}]}];
 
@@ -28,5 +32,5 @@ for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await im
     console.log(JSON.stringify(o));
     o.points=Array.from({length:n+1},(_,i)=>at(A+i*step).map(v=>r(v,2)));o.fine=Array.from({length:Math.floor(P.len)},(_,i)=>[...at(i),run.HALF?.(i)??W.RHW].map(v=>r(v,2)));o.ends=[A,B]}   // fine: every metre of the whole road, also before the start and after the finish, and half its width
   delete m.frame}
-const L=land(ROOT,MOUNTAINS[1],sea);for(const[n,a]of Object.entries(L))fs.writeFileSync(OUT+`sea_${n}.f32`,Buffer.from(a.buffer,a.byteOffset,a.byteLength));
+const L=land(ROOT,MOUNTAINS.find(m=>m.name==='sea'),sea);for(const[n,a]of Object.entries(L))fs.writeFileSync(OUT+`sea_${n}.f32`,Buffer.from(a.buffer,a.byteOffset,a.byteLength));
 fs.writeFileSync(OUT+'mountains.json',JSON.stringify(MOUNTAINS));
