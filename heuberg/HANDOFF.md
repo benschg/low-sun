@@ -125,7 +125,7 @@ What else 13 km ask for:
 | | |
 |---|---|
 | `schiers/k2/place.mjs` | the table of the roads: where their survey lies, origin, turn, what is laid over what, in how many parts it is packed. This road is one entry in it |
-| `schiers/k2/alp.mjs` | everything that only this road has: true roofs, inn, lift stations, all of `things.json` (walls, rails, fences, cars, lifts, wires, posts, poles, culverts, troughs, benches, bales, drains), boards, alder and young spruce, heath, stones, short grass on the alp, narrow brooks, how much of a tree a mountain shades. The shared files call it in some fifteen short lines behind `ALP` or `OFF` |
+| `schiers/k2/alp.mjs` | everything that only this road has: true roofs, inn, lift stations, all of `things.json` (walls, rails, fences, cars, lifts, wires, posts, poles, culverts, troughs, benches, bales, drains), boards, alder and young spruce, heath, stones, short grass on the alp, narrow brooks. The shared files call it in some fifteen short lines behind `ALP` |
 | `site/run-heuberg-look.js` | the look: that of Küblis with other places of the far pictures, concrete 58 to 2166 with joints, stains and marks of tyres, gravel 3140 to 3417, colours of the alp, the floor of the wood across the gorge, lacquer of the cars, the boards |
 | `site/lights.js`, `HEU` | the three suns of this road and how bright its shade is |
 | `site/assets-heuberg/pd_*, pn_*` | far pictures 19 to 28 as on the other roads (`real/relief.py`), **29 the boards** (`real/signs.py`), **30 and 31 the open bowl round the first 2.3 km at 1.9 m a point** (`relief.py 30 31`), twice as fine as the rest, because there one sees far |
@@ -148,7 +148,36 @@ Morning and evening are true ones of a day in June, `low` is chosen for its ligh
 
 **What is guessed:** heights of rails and wires, colours of houses and cars, what stands on the boards except the name of the village and the zone, the shape of the inn's windows. The belts of alder that the survey has only as single bushes (within 130 m) are closed after the land cover out to 420 m.
 
-**Checked on the finished world:** @@CHECKS@@
+**Checked on the finished world:**
+
+*Counted* (`k2/holes`, `gaps`, `slits`, `poke`, `clear.py`, `streets/k2/j/samesides.mjs`):
+
+| | Heuberge | for comparison Schiers |
+|---|---|---|
+| holes in the ground | 13 single points at the edge of the road, 3.3 m² | 20, 5.0 m² |
+| gaps between road and land | 2 places, 0.05 m² | |
+| slits | 76 with together 80 m, highest 1.34 m, nearly all more than 40 m off; the four worst looked at, not visible from the road | 54, 44 m, 1.03 m |
+| ground poking through | 16 points, all 39 m away or more | |
+| drawn but not rideable | 5 points, 0.24 m at most | |
+| what stands in the road | nothing. Nearest: house 0.29 m, wall 0.29 (3309), parked car 0.31, trunk 0.38 | |
+
+*Simulated:* alone 702.6 s, with Nico and cars 698.2 s, no falls. Groups of 2, 3 and 4 all get down (686 to 720 s, single falls). The places of the cars were looked for again with the finished houses, trees and walls: all 19 stay, 0 hits, in view for 2.5 s at least. Demo: 0 touches.
+
+*Seen on a real graphics card, with the real rider:* `low` every 150 m, `morning` and `evening` every 300 m, every needle curve from the ride and from above beside the aerial picture, bridge, village, lift stations, start screen with a ride from it. All six roads' shaders compile (`k2/wgsl.py`).
+
+*The others did not change:* Küblis in all three lights comes out of this builder byte for byte as stored, Schiers too (shape and evening).
+
+*Speed* (1920×1080, median of a picture, one after the other, `heuberg` against `schiers`): 
+
+| riders | Heuberge | Schiers |
+|---|---|---|
+| 1 | 27.0 ms (card 22.3) | 26.2 (21.1) |
+| 2, side by side | 35.9 | 35.4 |
+| 4 | 52.7 | 53.1 |
+
+Mean of seven places here and six there, while other jobs ran on the machine; good for the comparison, not as a frame rate. Loading from the own disk 2.8 to 3.0 s against 2.4 to 2.6, memory of the page 398 MB against 338 to 362.
+
+*Falls at houses* (`k2/fallhouse.py . heuberg 60 <out>`): 43 thrown at them, 41 hit one, none ends inside.
 
 ## 8. Data and scripts
 
@@ -303,5 +332,5 @@ The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells 
 | tufts of grass | 914,829 | 961,875 | 1,104,881 |
 | shape, unpacked | 130 MB | 141 MB | 178 MB |
 | shape, `world_*.png` | 16.4 MB | 18.5 MB | 21.8 MB in five parts, the largest 10.6 |
-| one light, with sky and probes | 9 to 17 MB | 17 MB | @@LIGHTMB@@ |
+| one light, with sky and probes | 9 to 17 MB | 17 MB | low 13.7, morning 11.9, evening 13.3 MB |
 

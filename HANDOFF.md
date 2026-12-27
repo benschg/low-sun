@@ -267,7 +267,9 @@ Scripts that are not in this list are older and may no longer run.
 - **One `discard` in a shader that writes colour, motion and depth, never several in a row.** On Apple cards a dot dropped by a second or third one keeps its depth but not its colour and motion, and one dot with a wild motion smears a whole box. `shaders.js`, `gone_`.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
-- More of them in the two other handoffs, in the section "Traps".
+- **Plants that shine in the shade of a mountain** (Küblis and Schiers, not the Heuberge): outside the map of the shade the shaders take the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`. `run-heuberg-look.js` replaces it with one line, the same line in `run-kueblis-look.js` would cure the other two.
+- In the builder (`schiers/k2/place.mjs`) `OFF` is only Schiers, the road that forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
+- More of them in the other handoffs, in the section "Traps".
 
 ## 14. The start screen: mountains and roads
 

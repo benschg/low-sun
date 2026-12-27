@@ -1,5 +1,5 @@
 // what only the road from the Fideriser Heuberge has: houses under the roofs that were measured, everything that stands beside the road from a list (heuberg/real/things.json) and not by a rule, drains of steel across the lane, green alder and young spruces. town.mjs and build.mjs call it where ALP is set (place.mjs)
-import fs from 'fs';import {path,edge,ground,foot,hAt,rng,W,toXY,TURN_,inside,roadTop,over,dist,grid,run,SD,roadAt,beside,sun} from './land.mjs';import {DIR,MAP} from './place.mjs';import {Mesh,spruce,SPRAY,SEEN} from './shapes.mjs';
+import fs from 'fs';import {path,edge,ground,foot,hAt,rng,W,toXY,TURN_,inside,roadTop,over,dist,grid,run,SD,roadAt,beside} from './land.mjs';import {DIR,MAP} from './place.mjs';import {Mesh,spruce,SPRAY,SEEN} from './shapes.mjs';
 const{mix,clamp,nrm,cross,sub,sst,noise}=W,PI=Math.PI,Z=[0,0,1],A=TURN_*PI/180,R=rng(411),read=n=>JSON.parse(fs.readFileSync(DIR+n));
 // how far the road is, also where the near net (land.mjs) no longer knows: to some metres
 const PTS=[];for(let s=0;s<path.len;s+=12){const p=path.at(s);PTS.push([p.x,p.y,s])}
@@ -7,8 +7,6 @@ const nearest=(x,y)=>{let b=1e18,s=0;for(const p of PTS){const d=(p[0]-x)**2+(p[
 // the place on the road beside x, y, as foot() in land.mjs, but true as well more than 70 m from it
 const by=(x,y)=>{if(inside(x,y)&&grid(dist,x,y)<60)return foot(x,y);const[d,s]=nearest(x,y);return{d,s,u:d}};
 let T;export const init=o=>{T=o};
-// how much of a tree the sun reaches past the bare ground: a tree has one number for all of it, taken high up, and would shine from head to foot where the shade of a mountain leaves only its tip
-export const reach=(x,y,z)=>{let n=0;for(const e of[2,5,8,11]){let lit=1;for(let t=4,k;t<8000;t+=k){const Z=z+e+sun[2]*t,d=Z-hAt(x+sun[0]*t,y+sun[1]*t);if(Z>2300)break;if(d<0){lit=0;break}k=clamp(.4*d,3,80)}n+=lit}return .12+.88*n/4};
 // four corners in any order round, with the side it is seen from
 const quad=(P,uv,k,r,w,out)=>{const n=nrm(cross(sub(P[1],P[0]),sub(P[2],P[0]))),d=n[0]*out[0]+n[1]*out[1]+n[2]*out[2];if(d>=0)T.face(P,uv,k,r,w,n);else T.face([P[1],P[0],P[3],P[2]],[uv[1],uv[0],uv[3],uv[2]],k,r,w,n.map(v=>-v))};
 const U4=[[0,0],[1,0],[1,1],[0,1]];
