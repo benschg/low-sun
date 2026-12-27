@@ -51,7 +51,7 @@ const Y=vec3f(.2126,.7152,.0722);
  let bk=pow(sat(.5-.5*dot(V,L)),2.);if(id<=5u&&bk*sw>.002){let e=1.-nv;let e4=e*e*e*e;let g=select(select(vec3f(.018,.011,.007),vec3f(.024,.023,.021),id==1u),alb*.122,shirt);let fz=select(select(vec3f(.62,.59,.56),alb*3.1,shirt),vec3f(2.0,1.04,.54)*.8,skin);c+=(g*pow(e,select(3.,2.,shirt))*sat(nl*.72+.34)*select(1.,0.,id==4u)+fz*select(.05,.015,id<2u)*e4*smoothstep(-.5,.1,nl)*bk*3.)*E*bk*vis;}
  if(shirt&&nl<.12&&sw>0.){c+=alb*.14/PI*E*sat(-nl*.9+.1)*.05*sw;}
  // soft light
- let open=sat(o.o);var e0=litK(k,o.w,N);if(shirt){e0=mix(e0,softK(k,o.w,N),.65*sw);}let up=softK(k,o.w,vec3f(0.,0.,1.));let dp=deepK(k)*(1.-sw);
+ let open=max(sat(o.o),select(0.,.4,shirt));var e0=litK(k,o.w,N);if(shirt){e0=mix(e0,softK(k,o.w,N),.65*sw);}let up=softK(k,o.w,vec3f(0.,0.,1.));let dp=deepK(k)*(1.-sw);
  let P_=&crew[k].prb;let gx=dot((*P_)[0].rgb,Y)-dot((*P_)[1].rgb,Y);let gy=dot((*P_)[2].rgb,Y)-dot((*P_)[3].rgb,Y);let gz=max(dot((*P_)[4].rgb,Y),1e-4);let gh=length(vec2f(gx,gy));let key=normalize(vec3f(gx,gy,max(gz*.8,gh*.55)));
  var oc=mix(select(mix(.18,.45,sw),.78,id==1u||id==2u),mix(1.6,1.42,sw),sat(dot(N,key)*.62+.38)*.86);oc=mix(oc,max(oc,1.15),.6*dp);
  let a0=max(open,select(select(select(.05,.10,cloth),.16,skin),select(.12,.18,ff),shirt));let am=mix(a0*.86,min(a0,.86),.7)*oc;let mb=max(vec3f(am),((am*(2.0404*alb-.3324)-(4.7951*alb-.6417))*am+(2.7552*alb+.6903))*am);var amb=e0*mb;
