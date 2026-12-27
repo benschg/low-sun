@@ -9,14 +9,14 @@ let n=0;const text=/\.(mjs|py|sh|md|html)$/,walk=d=>{for(const e of fs.readdirSy
   if(!text.test(e.name)||e.name==='setup.mjs')continue;const a=fs.readFileSync(p,'utf8');let b=OLD===ROOT?a:a.split(OLD+'/').join(ROOT+'/');
   if(e.name.endsWith('.py')){b=b.split("glob.glob('/tmp/claude-tool-results/*/')[0]").join(`'${at('schiers/real/raw-kueblis')}/'`);if(MAC)b=b.split("'--use-webgpu-adapter=swiftshader','--enable-features=Vulkan'").join("'--use-angle=metal'")}
   if(a!==b){fs.writeFileSync(p,b);n++}}};
-for(const d of['k2','k','fork','streets','schiers','leaf'])if(fs.existsSync(at(d)))walk(at(d));for(const f of['HANDOFF.md','CLAUDE.md'])if(fs.existsSync(at(f))&&OLD!==ROOT){const a=fs.readFileSync(at(f),'utf8'),b=a.split(OLD+'/').join(ROOT+'/');if(a!==b)fs.writeFileSync(at(f),b)}
+for(const d of['k2','k','streets','schiers','leaf'])if(fs.existsSync(at(d)))walk(at(d));for(const f of['HANDOFF.md','CLAUDE.md'])if(fs.existsSync(at(f))&&OLD!==ROOT){const a=fs.readFileSync(at(f),'utf8'),b=a.split(OLD+'/').join(ROOT+'/');if(a!==b)fs.writeFileSync(at(f),b)}
 fs.writeFileSync(mark,ROOT+'\n');console.log(`paths: ${n} files now point to ${ROOT}`);
 // ---------- 2. copies that take no room where the disk can share them (APFS)
 const fill=(from,to)=>{if(!fs.existsSync(from))return 0;let k=0;fs.mkdirSync(to,{recursive:true});for(const e of fs.readdirSync(from,{withFileTypes:true})){const a=path.join(from,e.name),b=path.join(to,e.name);if(e.isDirectory()){if(!/^__pycache__$/.test(e.name))k+=fill(a,b)}else if(!fs.existsSync(b)){fs.copyFileSync(a,b,fs.constants.COPYFILE_FICLONE);k++}}return k};
-let c=0;for(const t of['fork/site','schiers/site'])for(const e of fs.readdirSync(at('site')))if(e.startsWith('assets')&&fs.existsSync(at(t)))c+=fill(at('site',e),at(t,e));
+let c=0;if(fs.existsSync(at('schiers/site')))for(const e of fs.readdirSync(at('site')))if(e.startsWith('assets'))c+=fill(at('site',e),at('schiers/site',e));
 if(fs.existsSync(at('k/real'))&&fs.existsSync(at('schiers')))c+=fill(at('k/real'),at('schiers/real'));else console.warn('k/real is not here: the survey data is in the second archive. It is only needed to rebuild a world.');console.log(`filled in: ${c} files`);
 // ---------- 3. the ray tracer for the far mountains, as a library of this computer
 for(const d of['k/real','schiers/real'])if(fs.existsSync(at(d,'ray.c')))try{execFileSync('cc',['-O3','-shared','-fPIC','-o',at(d,'ray.so'),at(d,'ray.c'),'-lm'],{stdio:'pipe'})}catch(e){console.warn(`${d}/ray.c could not be compiled (only needed for relief.py and range.py): ${String(e.message).split('\n')[0]}`)}
 // ---------- 4. what is missing
-const live=JSON.parse(fs.readFileSync(at('live/files.json'),'utf8')),gone=Object.keys(live).filter(f=>!fs.existsSync(at('site',f)));
+const live=JSON.parse(fs.readFileSync(at('live/files.json'),'utf8')),gone=Object.keys(live).filter(f=>f.includes('/')&&!fs.existsSync(at('site',f)));   // scripts are always there, and one that isn't was taken out on purpose
 console.log(gone.length?`\nstill missing in site/ (${gone.length} files, see HANDOFF.md, "The seven files"):\n  `+gone.map(f=>`${f}  ${(live[f][0]/1e6).toFixed(1)} MB`).join('\n  '):'\nsite/ is complete');

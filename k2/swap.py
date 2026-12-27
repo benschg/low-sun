@@ -1,4 +1,4 @@
-# from one road to the other between two pictures: made in pieces, then nothing may be seen of the change. root=/home/claude/fork/site other=copy|schiers at=2150
+# from one road to the other between two pictures: made in pieces, then nothing may be seen of the change. other=copy|schiers at=2150
 from man2 import *
 other=args.get('other','copy');at=float(args.get('at','2150'))
 _g=Hd.do_GET

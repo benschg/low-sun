@@ -13,7 +13,7 @@ export const halfOf=s=>RUN.HALF?RUN.HALF(s):RHW;
 let LANE=null;export const along=p=>{const was=LANE;LANE=p?.half?p:null;return was};export const back_=p=>{LANE=p};
 export const halfAt=s=>LANE?LANE.half(s):halfOf(s);
 export let RUN,COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile;
-export const use=run=>{RUN=run;({COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}=run.make({RHW,clamp,mix,sst,noise,fbm}))};
+const made=new Map();export const use=run=>{RUN=run;let q=made.get(run);if(!q)made.set(run,q=run.make({RHW,clamp,mix,sst,noise,fbm}));({COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}=q)};
 use(coast);
 // JOINT: where a road is tied to the world: at which metre of it, at which place and height, and which way it heads there. without one it starts at 0,0, TOP high, heading 0
 export class Path{

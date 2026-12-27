@@ -66,13 +66,15 @@ async function load(k,o){
   let at=0,best=0;if(!o.loop){const w=Math.floor(.08*sr),l=out.getChannelData(0),m=out.getChannelData(1);let p=0;for(let i=0;i<n;i++){p+=l[i]*l[i]+m[i]*m[i];if(i>=w)p-=l[i-w]**2+m[i-w]**2;if(p>best){best=p;at=(i-w/2)/sr}}}
   return[k,{b:out,at:Math.max(0,at),len:n/sr}]}
 
+let recorded=null;   // the recordings, decoded once for everybody who listens
 export class Sound{
-  constructor(){this.a=null;this.off=false;this.syn=null;this.rec=null;this.on=false;this.wait=null;
+  // part: how loud, when several people ride and each has the sound of his own rider
+  constructor(part=1){this.part=part;this.a=null;this.off=false;this.syn=null;this.rec=null;this.on=false;this.wait=null;
     // files are fetched and decoded before the first key, so that nothing arrives late in a clip. makes no sound
-    this.ready=Promise.all(Object.entries(FILES).map(([k,o])=>load(k,o).catch(e=>{if(o.need)throw e;return null}))).then(l=>{this.rec=Object.fromEntries(l.filter(Boolean));if(this.a)this.swap()},()=>{this.rec=null})}
+    this.ready=(recorded||(recorded=Promise.all(Object.entries(FILES).map(([k,o])=>load(k,o).catch(e=>{if(o.need)throw e;return null}))))).then(l=>{this.rec=Object.fromEntries(l.filter(Boolean));if(this.a)this.swap()},()=>{this.rec=null})}
   get mode(){return this.on?'recordings':this.syn?'synthetic':'silent'}
   wake(){if(this.a){if(this.a.state==='suspended'&&!this.still)this.a.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=this.a=new C();
-    this.master=a.createGain();this.master.connect(a.destination);
+    this.master=a.createGain();if(this.part===1)this.master.connect(a.destination);else{const g=a.createGain();g.gain.value=this.part;this.master.connect(g);g.connect(a.destination)}
     if(this.rec){this.master.gain.value=0;this.master.gain.setTargetAtTime(this.off?0:1,a.currentTime,.25);this.build()}else{this.master.gain.value=this.off?0:1;this.syn=new Synth();this.syn.wake(a,this.master)}}
   // the recordings came after the first key: change over from the noise
   swap(){this.build();const s=this.syn;if(s){s.out.gain.setTargetAtTime(0,this.a.currentTime,.12);setTimeout(()=>{s.stop();this.syn=null},900)}}
@@ -112,6 +114,10 @@ export class Sound{
   next(kind){const l=(KNOCKS[kind]||[]).filter(q=>this.rec[q]);this.turn[kind]=(this.turn[kind]??(Math.random()*l.length|0))+1;return l[this.turn[kind]%l.length]}
   // a pebble under a wheel: v is how hard
   pebble(v=1){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(v);const n=this.next('pebble');n?this.shot(n,this.sum,1.1*v,.92+.2*Math.random(),.3*(Math.random()-.5)):this.spare().thud(v)}
+  // a push with the foot: the shoe comes down, and the harder it pushes back the harder it scrapes, until the toes leave the road and the wheels run. c: how long it is on the road, s. side: which side of the board, 1 right
+  kick(c=.16,side=1){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(.35);const R=this.rec,t=a.currentTime,p=.22*side,l=BLOWS.limb.road.filter(q=>R[q]);
+    if(l.length){const f=this.F('lowpass',950,.5);f.connect(this.sum);this.shot(l[this.turn.shoe=((this.turn.shoe??-1)+1)%l.length],f,.75,.80+.10*Math.random(),p)}
+    const n=R.drag_a?'drag_a':R.puck?'puck':'';if(!n)return;const f=this.F('bandpass',1300,.55);f.connect(this.sum);const q=this.shot(n,f,0,1.25+.25*Math.random(),p,Math.random()*R[n].len*.6);q.g.setTargetAtTime(1.1,t+.01,.02);q.g.setTargetAtTime(3.2,t+c*.35,c*.22);q.g.setTargetAtTime(0,t+c*1.02,.028);f.frequency.setTargetAtTime(3000,t+c*.3,c*.4);q.s.stop(t+c+.35)}
   // the moment the ride ends: what he ran into
   crash(f){const a=this.a;if(!a)return;if(!this.on)return this.syn?.crash(f);const q=began(f),t=a.currentTime;this.ear=new Ear();this.his=new Ear();if(q.on!=='edge')this.ear.first(t);if(q.on==='mate')this.his.first(t);this.met=f.by||null;
     this.blow({what:'first',on:q.on,k:q.fast,vol:q.on==='edge'?.55*q.fast:q.on==='side'?1.6*q.fast:q.on==='mate'?1.3*q.fast:1.8*q.fast,pan:0})}

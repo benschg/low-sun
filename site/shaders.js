@@ -381,7 +381,7 @@ fn hemZ(r:vec3f)->f32{return F.brd.w+.118*smoothstep(.055,-.115,r.y);}
 // what gloss shows: the traced light of this place knows hills and trees but is blurred, so where it lets the sky through the sky itself is drawn, clouds and all
 fn mirror(d:vec3f,px:f32)->vec3f{let e=env(d,1);if(d.z<.004){return e;}let s=sky(d);let k=vec3f(.2126,.7152,.0722);let q=vec2f(textureDimensions(tSkyD));let y=clamp(1.-sqrt(asin(min(d.z,1.))/(PI*.5)),.5/q.y,1.-.5/q.y);let t=textureSampleLevel(tSkyD,sW,vec2f(sph(d).x,y),clamp(log2(px*2.7*q.x),0.,6.)).rgb;return mix(e,s*exp2((t-.5)*3.),smoothstep(.40,.80,dot(e,k)/max(dot(s,k),1e-4)));}
 @fragment fn fs(o:VO,@builtin(front_facing) ff_:bool)->FO{let V=normalize(F.cam.xyz-o.w);var N=normalize(o.n);let turned=F.free[1].y>.5;var ff=ff_!=turned;if(o.id<2u&&!ff){ff=o.id==0u&&dot(o.l.xyz,V)>.1*length(o.l.xyz); // a fold of the shirt lying upside down, but on the outside of him, is as light as the cloth around it
- N=-N;if(o.id==1u&&o.r.z>.21){discard;}}if(o.id==1u&&o.r.z>1.018){discard;}if(o.id==0u&&o.r.z<hemZ(o.r)){discard;} // where a fold of the jeans pokes through the cloth in front of it, its inside is not drawn. the jeans end behind the belt
+ N=-N;}let gone_=(o.id==1u&&(o.r.z>1.018||(!ff&&o.r.z>.21)))||(o.id==0u&&o.r.z<hemZ(o.r));if(gone_){discard;} // where a fold of the jeans pokes through the cloth in front of it, its inside is not drawn. the jeans end behind the belt. one discard for all of it: after several in a row an Apple card keeps the depth of a dot but not its colour and motion, and one dot with a wild motion smears a whole box round him
  let ds=length(F.cam.xyz-o.w);let px=ds*F.cR.w;var N1=N;dX=dpdx(o.r)*F.cF.w*.8;dY=dpdy(o.r)*F.cF.w*.8;inside_=select(0.,1.,o.id==0u&&!ff);var m=material(o,&N1,px*F.cF.w*.7);let gn=N;
  // the other rider: rust red shirt, tan canvas trousers, natural leather gloves, pale helmet, green wheels. dark clothes made one black shape of him wherever the sun stood in front
  if(F.who.y>.5){switch(o.id){case 8u:{if(m.alb.r>m.alb.g*2.){m.alb=vec3f(.050,.33,.20);m.tr=vec3f(.01,.06,.03);}}default:{}}}
@@ -461,7 +461,7 @@ let up=soft(sk,o.w,vec3f(0.,0.,1.));
  var fo:FO;fo.c=vec4f(fog(c,o.w),1.);let a=o.c.xy/o.c.w;let b=o.q.xy/o.q.w;fo.v=vec4f((a-b)*vec2f(.5,-.5),.985,0.);if(F.dbg.x==1.){fo.c=vec4f(vec3f(open),1.);}if(F.dbg.x==2.){fo.c=vec4f(N*.5+.5,1.);}if(F.dbg.x==6.){fo.c=vec4f(fract(f32(o.id)*vec3f(.37,.61,.83)+.1),1.);}return fo;}`;
 export const WORLD=/*wgsl*/`
 const DEEP=false; // whether land far toward the sun, on other legs of the road or on the hills behind it, throws its shade as well. main.js puts in what the run says (RUN.SHADE)
-const LINE=1088.; // the metre of the road the finish is painted on. main.js puts in that of the run
+// F.free[2].x: the metre of the road the finish is painted on
 struct VI{@location(0) p:vec3f,@location(1) n:vec3f,@location(2) a:vec4f};
 struct IN{@location(3) i0:vec4f,@location(4) i1:vec4f,@location(5) l:vec4f};
 struct VO{@invariant @builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) a:vec4f,@location(3) c:vec4f,@location(4) q:vec4f,@location(5) sd:vec3f,@location(6) l:vec4f};
@@ -608,7 +608,7 @@ fn roadAt(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f,h:f32,j:f32)->Rd{
  let yl=stripe(ay-.105,.052,e.y);let wl=stripe(ay-3.38,.055,e.y);if(yl+wl>0.){let w=sat(.90-.30*smoothstep(-.1,.6,c2.x+.6*c1.z)-1.1*max(det.g-1.05,0.)-.30*max(h,0.)-.45*smoothstep(.25,.6,c2.z));let k=max(yl,wl)*w;
   a=mix(a,select(vec3f(.55,.54,.50),vec3f(.56,.365,.085),yl>wl)*(.86+.14*det.g)*(1.+.12*c2.x),k);o.p=k;}
  // the finish: four rows of checks from line to line
- if(abs(q.x-(LINE+.9))<1.3){var ck=0.;for(var i=0;i<4;i++){let b=vec2f((q.x+ms.x*(f32(i)-1.5)*.25-LINE)/.45,(q.y+3.38)/.4507);ck+=.25*step(0.,b.x)*step(b.x,4.)*select(-1.,1.,fract(floor(b.x)*.5+floor(b.y)*.5)<.5);}let k=stripe(q.y,3.38,e.y)*(.86+.2*c2.x);a=mix(a,vec3f(.58,.57,.53)*(.8+.2*det.g),max(ck,0.)*k);a=mix(a,vec3f(.022),max(-ck,0.)*k);}
+ if(abs(q.x-(F.free[2].x+.9))<1.3){var ck=0.;for(var i=0;i<4;i++){let b=vec2f((q.x+ms.x*(f32(i)-1.5)*.25-F.free[2].x)/.45,(q.y+3.38)/.4507);ck+=.25*step(0.,b.x)*step(b.x,4.)*select(-1.,1.,fract(floor(b.x)*.5+floor(b.y)*.5)<.5);}let k=stripe(q.y,3.38,e.y)*(.86+.2*c2.x);a=mix(a,vec3f(.58,.57,.53)*(.8+.2*det.g),max(ck,0.)*k);a=mix(a,vec3f(.022),max(-ck,0.)*k);}
  // the edge: broken asphalt, gravel and blown sand
  if(ay>2.5){let b1=gn(6,vec2f(q.y/7.+sd*.2,q.x/8.3),gm.yx/vec2f(7.,8.3),gy.yx/vec2f(7.,8.3));let b2=gn(6,vec2f(q.y/2.1,q.x/2.6+.3),gm.yx/2.3,gy.yx/2.3);let cut=.26*b1.x+.17*b1.z+.09*b2.x+.33*smoothstep(.15,.65,b1.z);let rim=smoothstep(3.76,4.03,ay+.10*(cut+.1));let eg=ay-3.84+cut+.75*rim;
   if(eg>-.6){let ga=gm.yx/1.5;let t5=gd(5,q.yx/1.5,ga,gy.yx/1.5);let l5=max(lum3(t5),.01);let g=smoothstep(-.34-e.y-1.1*abs(ms.x),.02+e.y+1.1*abs(ms.x),eg+(l5-.25)*.8);

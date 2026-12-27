@@ -1,0 +1,5 @@
+# what the scripts write while they run
+*
+!.gitignore
+!before/
+!before/*
