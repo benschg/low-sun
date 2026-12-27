@@ -193,7 +193,7 @@ export class Figure{
   // the slide was posed on flat ground. in the game the body also leans and moves and the road is cambered, so the hand that is near the road stays where it was posed, at the height it was posed at.
   // near: how close to the road the clip has it. touch: how much the ride wants it on the road, sooner and longer than the clip does
   plant(a,v,Q,path){const h=Q[a.hand],k=a.down,p=xf(h,a.puck);if(k>0)for(let i=0;i<3;i++)p[i]=mix(p[i],a.at[i],k);
-    const z0=xf(a.flat,a.puck)[2],z=aloft(v.r,path,p),T=[p[0],p[1],p[2]-z+mix(.02+(z-.02+Math.hypot(z-.02,.03))/2,mix(z0,min(z0,.018),a.touch)+.009,k)];let r=between(h,a.flat,k);
+    const z0=xf(a.flat,a.puck)[2],z=aloft(v.r,path,p),T=[p[0],p[1],p[2]-z+mix(.02+(z-.02+Math.hypot(z-.02,.03))/2,mix(z0,min(z0,.018),a.touch)+(MOVES.own?0:.009),k)];let r=between(h,a.flat,k);
     // on the road the palm lies flat
     const pn=rotv(r,a.palm),c=clamp(-pn[2],-1,1),tip=Math.acos(c)-.30;if(tip>0)r=qm(spin(nrm(cross(pn,DOWN)),tip*a.touch*(1-a.near)),r);
     // what the arm can't reach out there it takes closer in: the hand rather slides nearer than comes off the road
