@@ -6,6 +6,8 @@ const DIR=process.argv[2].split(','),BUILD=process.argv[3]||'strong',raw=n=>fs.r
 const V=[],Q=[];let g='';for(const l of txt('base.obj')){const w=l.trim().split(/\s+/);if(w[0]==='v')V.push(w.slice(1,4).map(Number));else if(w[0]==='g')g=w[1];else if(w[0]==='f'&&g==='body')Q.push(w.slice(1).map(x=>parseInt(x)-1))}
 const uni='universal-male-young-',both=(n,k)=>[['l-'+n+'-muscle-incr',k],['r-'+n+'-muscle-incr',k]],fat=(n,w,k)=>[['l-'+n+'-fat-'+w,k],['r-'+n+'-fat-'+w,k]],ideal=k=>['male-young-maxmuscle-averageweight-idealproportions',k];
 const BUILDS={
+  // as trained as the scanned body in figure/: what slim and heavy differ from it is laid on to the scan (figure/builds.py)
+  ref:[[uni+'averagemuscle-averageweight',.45],[uni+'maxmuscle-averageweight',.55]],
   // trained: broad shoulders and back, slim waist and joints
   strong:[[uni+'averagemuscle-averageweight',.10],[uni+'maxmuscle-averageweight',.90],ideal(.45),...both('upperarm',1.85),...both('upperarm-shoulder',.95),...both('lowerarm',1.30),...both('upperleg',.75),...both('lowerleg',.70),['torso-muscle-dorsi-incr',.70],['torso-muscle-pectoral-incr',.65],['torso-vshape-incr',.35],['neck-scale-horiz-incr',.75],['neck-scale-depth-incr',.60],['buttocks-volume-incr',.20]],
   // lean and wiry: narrow in the shoulders, the waist, the thighs and the neck
@@ -13,7 +15,7 @@ const BUILDS={
   // big and at home in his body: a belly that goes before him, wide hips and seat, thick thighs, arms and neck
   heavy:[[uni+'averagemuscle-maxweight',.95],[uni+'maxmuscle-maxweight',.30],...both('upperarm',.25),...both('lowerarm',.30),...fat('upperarm','incr',1.25),...fat('lowerarm','incr',.80),...fat('upperleg','incr',.85),...fat('lowerleg','incr',.90),['stomach-pregnant-incr',.80],['stomach-tone-decr',.90],['measure-waist-circ-incr',.55],['measure-hips-circ-incr',.60],['torso-scale-depth-incr',.55],['torso-scale-horiz-incr',.40],['torso-muscle-dorsi-incr',.35],['hip-scale-depth-incr',.40],['hip-scale-horiz-incr',.35],['buttocks-volume-incr',.45],['neck-scale-horiz-incr',1.1],['neck-scale-depth-incr',.8],['neck-double-incr',1.0],['head-fat-incr',.6]]};
 // the joints are the same for all. what lies round them may sit a little further in or out: trunk: how wide it is, arm: metres that shoulder and upper arm are moved outwards, back to nothing at the wrist
-const FRAME={strong:{trunk:1.05,arm:.013},slim:{trunk:.89,arm:-.024},heavy:{trunk:1.08,arm:.020}}[BUILD];
+const FRAME={ref:{trunk:1,arm:0},strong:{trunk:1.05,arm:.013},slim:{trunk:.89,arm:-.024},heavy:{trunk:1.08,arm:.020}}[BUILD];
 const MIX=[['caucasian-male-young',.36],['african-male-young',.32],['asian-male-young',.32],...BUILDS[BUILD]];
 for(const[n,k]of MIX)for(const l of txt(n+'.target')){if(!l||l[0]==='#')continue;const w=l.trim().split(/\s+/).map(Number);if(w.length<4)continue;for(let i=0;i<3;i++)V[w[0]][i]+=k*w[i+1]}
 const B=V.map(([x,y,z])=>[x/10,-z/10,y/10]),SK=JSON.parse(raw('default.mhskel')),at=n=>{const l=SK.joints[n];return mul(l.reduce((s,i)=>add(s,B[i]),[0,0,0]),1/l.length)},head=b=>at(SK.bones[b].head),tail=b=>at(SK.bones[b].tail);

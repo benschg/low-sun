@@ -31,7 +31,7 @@ fn rq(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 // what everything is made of. r: the place on him at rest, in metres
 const MATERIAL=/*wgsl*/`
 const SL_S=vec3f(.19839,-.01765,1.38684);const SL_V=vec3f(.65656,.0064,-.75421);const NK=vec3f(0.,-.026,1.478);const NT=vec3f(0.,-.5,.866);
-fn visor(r:vec3f)->f32{let u=atan2(abs(r.x),-(r.y+.045))*.115;let v=r.z-1.634+.18*u;return length(vec2f(max(u-.118,0.),max(abs(v)-.030,0.)))-.018;}
+fn visor(r:vec3f)->f32{let u=atan2(abs(r.x),-(r.y+.045))*.115;let v=r.z-1.634+.18*sqrt(u*u+.0004);return length(vec2f(max(u-.118,0.),max(abs(v)-.030,0.)))-.018;}
 fn slots(r:vec3f)->f32{let ax=abs(r.x);return min(min(cap3(vec3f(ax,r.yz),vec3f(.030,-.198,1.560),vec3f(.060,-.182,1.563))-.0068,cap3(r,vec3f(-.013,-.203,1.560),vec3f(.013,-.203,1.560))-.0068),min(cap3(vec3f(ax,r.yz),vec3f(.038,-.115,1.758),vec3f(.044,-.055,1.775))-.0072,cap3(vec3f(ax,r.yz),vec3f(.030,.118,1.70),vec3f(.034,.128,1.650))-.0072));}
 fn cap3(p:vec3f,a:vec3f,b:vec3f)->f32{let q=p-a;let e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
 fn stitch(d:f32,along:f32,px:f32)->f32{return line(d,.0006,px)*mix(step(.35,fract(along*260.)),.62,smoothstep(.0012,.0030,px));}
