@@ -8,16 +8,17 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 
 | What the owner asked for | State | Where |
 |---|---|---|
-| 1 to 4 players | **online since 27 December.** Section 5 says what was seen and what was not | `site/` |
-| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online since 27 December**, seen with the real rider | `site/` |
-| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
-| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
-| A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **in the game folder, not online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
-| A third road: the short way down to Rüti, with a second fork below Buchen | **in the game folder, not online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
-| Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
-| Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
+| 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
+| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
+| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
+| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
+| A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
+| A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
+| Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
+| Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
+| Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
-Online is version `1798354968-f4b3`, with the first two of these. `site/` holds all of them together: side streets, fork and start screen were joined on 27 December (branch `join`). Everything asked for before is done and online (list in section 11).
+Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
 **Order I would go on in:** section 9.
 
@@ -188,15 +189,14 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 **Seen on the graphics card** in this folder: Schiers chosen on the start screen (he rides after 13 s), and turning right at the fork with Nico, 150 m on. **Simulated:** empty road 664.5 s, with traffic 665.4 s, four rides against Nico 662 to 665 s, no falls; races of 3 and 4 all arrive.
 
-**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. Houses have the right place, size and roof, but general fronts.
+**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10. In the low sun a thin bright line shows along some of their corners (seen at s 8170 and 8697).
 
 ## 9. Order of work
 
-1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
-2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
-3. The road to Rüti with its second fork is built (branch `rueti`, which holds `join` and `light`): merge it, then `houses`, then `node schiers/k2/full.mjs` once.
-4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`): built, `heuberg/HANDOFF.md`. Its branch goes into `join`.
-5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
+1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
+2. A rider of our own (below): branches `rider` (figure, clothes, cloth) and `moves` (movements).
+3. Small things: the bright line along house corners in the low sun; gardens along the road to Schiers.
+4. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
 ### Planned: a rider of our own, with better shirts
 
@@ -285,7 +285,7 @@ Scripts that are not in this list are older and may no longer run.
 - **One `discard` in a shader that writes colour, motion and depth, never several in a row.** On Apple cards a dot dropped by a second or third one keeps its depth but not its colour and motion, and one dot with a wild motion smears a whole box. `shaders.js`, `gone_`.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
-- **Plants that shine in the shade of a mountain** (Küblis and Schiers, not the Heuberge): outside the map of the shade the shaders take the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`. `run-heuberg-look.js` replaces it with one line, the same line in `run-kueblis-look.js` would cure the other two.
+- **Plants that shone in the shade of a mountain:** outside the map of the shade the shaders took the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`; `run-kueblis-look.js` puts it in for all four roads.
 - In the builder (`schiers/k2/place.mjs`) `OFF` is only the shared world of Schiers and Rüti, which forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
 - More of them in the other handoffs, in the section "Traps".
 
@@ -366,7 +366,7 @@ With four roads the list on the start screen has to be scrolled at 960x540 and 3
 
 Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of the start screen (mouse, touch, `L`, arrows on the row, left shoulder of a gamepad; kept in the browser as `low-sun-light`) or with `?light=morning|evening|low`. The sun is the same on all three, for the light must not jump at the fork: whoever rides over it keeps the light he came with. A road without the light one rides in stays closed there.
 
-**FOR THE TIME BEING:** the three lights of Schiers and Rüti in the folders are worked out for the world as it stood on the branch `rueti` at 8458b76, in full quality. The branch `houses` changes that shape once more. As soon as it is in, run `node schiers/k2/full.mjs` again (11 to 17 minutes), for the lights that lie here do not fit the new shape and the game refuses them.
+The three lights of Schiers and Rüti in the folders belong to the shape with the real houses, built in full on 27 December 2026 (15.4 minutes). A light fits only the shape it was worked out for; the game refuses any other.
 
 **Shape and light are kept apart.** The folder of a road holds its shape (`world_*.png`, `world.json`) and a folder for each light: `light_*.png` (sky, surroundings, and four half numbers for every point and every plant), `light.json` (sun, its strength, where the numbers belong), `probes.json` (the light on whoever moves), `far_*.jpg` (how much sun reaches the slopes one sees from afar; the evening has that in `pn_*` already). `laying()` in `unpack.js` puts the two together. `id` in both files is a number made from the shape: a light worked out for another shape is refused by the builder and by the game.
 

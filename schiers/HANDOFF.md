@@ -287,7 +287,7 @@ Every building within 700 m of the roads to Schiers and Rüti stands in its true
 
 Sources: © swisstopo (swissBUILDINGS3D 2.0, SWISSIMAGE); Federal Register of Buildings and Dwellings, Federal Statistical Office.
 
-**What has to be built.** The light is stored for every point of the houses, so all three lights of this world are void with the houses. `node schiers/k2/full.mjs` builds the shape and all three lights, with `run-schiers-sides.js` and `run-schiers-walls.js`. Küblis need not be built. What is committed here is code and data only: the world in `site/assets-schiers/` still has the old houses.
+**Built in full** on 27 December 2026, shape and all three lights. The light is stored for every point of the houses, so after any change to them `node schiers/k2/full.mjs` has to run again; it also writes `run-schiers-sides.js` and `run-schiers-walls.js`. Küblis need not be built.
 
 **Checked** on quick builds (thin plants, evening light only)
 
