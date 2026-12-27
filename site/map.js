@@ -8,7 +8,9 @@ export class RoadMap{
   // tint: with several people, the colour of each of the others
   constructor(box,path,tint=[null]){this.box=box;const el=(t,c)=>{const e=document.createElement(t);e.className=c;return e};
     this.land=el('div','land');this.road=document.createElement('canvas');this.land.append(this.road);this.cars=[0,1,2].map(()=>{const e=el('i','car');this.land.append(e);return e});
-    this.mates=tint.map(c=>{const e=el('i','car mate');e.hidden=true;if(c)e.style.setProperty('--c',c);this.land.append(e);return e});this.me=el('b','me');this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.road.after(this.svg);box.append(this.land,this.me);this.lay(path);addEventListener('resize',()=>this.fit())}
+    this.mates=[];this.who(tint);this.me=el('b','me');this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.road.after(this.svg);box.append(this.land,this.me);this.lay(path);addEventListener('resize',()=>this.fit())}
+  // the others, each with a colour. list: who they are, where it is not simply everybody the rider knows of
+  who(tint,list=null){this.crew=list;for(const e of this.mates)e.remove();this.mates=tint.map(c=>{const e=document.createElement('i');e.className='car mate';e.hidden=true;if(c)e.style.setProperty('--c',c);this.land.append(e);return e})}
   // which road it shows. arm: another one that leaves it, {path, a, b}: from which metre of that one to which
   lay(path,arm=null){this.path=path;this.arm=arm;this.best=0;this.svg.replaceChildren();
     const P=[];for(let s=0;s<path.len;s+=2)P.push([...place(path,s,0),Math.abs(path.at(s).k)]);this.P=P;
@@ -35,6 +37,6 @@ export class RoadMap{
     this.land.style.transform=`translate(${this.cx}px,${this.cy}px) rotate(${(-h).toFixed(4)}rad) translate(${((this.x0-p[0])*k).toFixed(2)}px,${((p[1]-this.y1)*k).toFixed(2)}px)`;
     // a level is left again only a little below the speed that reached it, so that nothing flickers
     for(const b of this.bends){let lv=0;if(g.way<b.b*2&&!g.aside_){const need=g.v*g.v*b.k;lv=need>LOST*(b.lv>1?.94:1)?2:need>SLIDE*(b.lv>0?.94:1)?1:0}if(lv!==b.lv){b.lv=lv;b.e.setAttribute('class',['','warm','hot'][lv])}}
-    {const l=g.others;this.mates.forEach((e,i)=>{const r=l[i];e.hidden=!r||Math.abs(r.way-g.way)>AHEAD;if(!e.hidden){const c=place(r.path,r.s,r.u*1.4);e.style.transform=`translate(${((c[0]-this.x0)*k).toFixed(2)}px,${((this.y1-c[1])*k).toFixed(2)}px)`}})}
+    {const l=this.crew||g.others;this.mates.forEach((e,i)=>{const r=l[i];e.hidden=!r||r.absent||Math.abs(r.way-g.way)>AHEAD;if(!e.hidden){const c=place(r.path,r.s,r.u*1.4);e.style.transform=`translate(${((c[0]-this.x0)*k).toFixed(2)}px,${((this.y1-c[1])*k).toFixed(2)}px)`}})}
     const l=g.traffic.list.filter(q=>!q.parked);this.cars.forEach((e,i)=>{const q=l[i];if(!q){e.hidden=true;return}const c=place(path,q.s,q.u*1.4);e.hidden=false;e.style.transform=`translate(${((c[0]-this.x0)*k).toFixed(2)}px,${((this.y1-c[1])*k).toFixed(2)}px)`});}
 }
