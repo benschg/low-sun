@@ -54,6 +54,6 @@ with sync_playwright() as p:
     # the end: a late thumb does not wipe it away, a later tap begins the next ride
     J("async()=>{const W=await import('./world.js');RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=700}");g.wait_for_function("document.body.classList.contains('over')",timeout=9000);g.touchscreen.tap(W/2,H/3);g.wait_for_timeout(3200);ok('the end stays',J("document.body.classList.contains('over')"));pic('end');g.touchscreen.tap(W/2,H/4);g.wait_for_timeout(1300);ok('a tap: the next ride',not J("document.body.classList.contains('over')"))
     # a phone that is too slow: every picture is held up, and it has to draw less by itself
-    g.wait_for_timeout(1200);J("()=>{window.HOLD=true;const f=()=>{const t=performance.now();while(performance.now()-t<55);if(HOLD)requestAnimationFrame(f)};f()}");g.wait_for_timeout(9000);l=J('RIDE.level');J('window.HOLD=false');g.wait_for_timeout(600);ok('too slow: it draws less',l==2,l);pic('least')
+    g.wait_for_timeout(1200);J("()=>{window.HOLD=true;const f=()=>{const t=performance.now();while(performance.now()-t<55);if(HOLD)requestAnimationFrame(f)};f()}");g.wait_for_timeout(9000);l=J('RIDE.level');J('window.HOLD=false');g.wait_for_timeout(600);ok('too slow: it draws less, to the last rung',l==5,l);pic('least')
     ok('graphics card',not J('window.GPUERR'),J('window.GPUERR'));print(f'  {n_[0]-len(bad)} of {n_[0]} right');[print('  ',x) for x in bad];b.close()
 sys.exit(bool(bad))
