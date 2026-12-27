@@ -5,7 +5,7 @@ import {STEP,US,TAB} from './run-schiers-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-schiers-course.js';
 import {alpine} from './run-kueblis-look.js';
 import PAVED from './run-kueblis-sides.js';
-import {Sides} from './sides.js';
+import {Sides,bytes} from './sides.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 const START=75,FINISH=10450;
@@ -29,7 +29,7 @@ NICO:{FIRST:679,FASTEST:560,SLOWEST:736,NEAR:[569,635],TIGHT:[564,622],DEMO:638,
 BRAKE:[9,6.4,3.6,2.4,1.1],shaders:alpine,
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+22,-(HALF(FINISH+22)+1.62)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};
-const B=Uint8Array.from(atob(TAB),c=>c.charCodeAt(0)),T=new Int16Array(B.buffer),n=US.length*2,rows=T.length/n,hillAt=s=>0,ledgeAt=s=>0;
+const T=new Int16Array(bytes(TAB).buffer),n=US.length*2,rows=T.length/n,hillAt=s=>0,ledgeAt=s=>0;
 // how high the ground lies above the middle of the road, beside it. from a table with a row every STEP metres: first the places on the right, then those on the left. US: metres from the edge of the asphalt
 function profile(s,u){const a=Math.abs(u)-HALF(s);if(a<=US[0])return -.02-.05*clamp((a+.05)/.4,0,1);const f=clamp(s/STEP,0,rows-1.001),i=Math.floor(f),t=f-i,o=u>0?0:US.length;let j=0;while(j<US.length-2&&a>US[j+1])j++;const w=clamp((a-US[j])/(US[j+1]-US[j]),0,1.5),g=(r,c)=>T[r*n+o+c]*.005;return mix(mix(g(i,j),g(i,j+1),w),mix(g(i+1,j),g(i+1,j+1),w),t)}
 return{COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}}};

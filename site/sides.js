@@ -1,7 +1,7 @@
 // The paved ground beside a road: side streets, yards, turnouts (run-<name>-sides.js, RUN.SIDES). Whoever rides off the edge of the road where one joins is still on asphalt: this says how far it goes on and how high it lies there.
 // It is the same grid from which the asphalt in the picture was made (k2/sides.mjs), so there is no edge that cannot be seen
 import {RUN,clamp,mix,sst,crown,halfOf} from './world.js';
-const bytes=t=>{const b=atob(t),o=new Uint8Array(b.length);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i);return o};   // by hand, since a second world brings its grid while somebody rides: Uint8Array.from takes 20 ms, this 2
+export const bytes=t=>{const b=atob(t),o=new Uint8Array(b.length);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i);return o};   // by hand, since a second world brings its tables while somebody rides: Uint8Array.from takes 20 ms for the grid, this 2
 export class Sides{
   constructor({G,AT,KEYS,ROOM,HIGH}){this.G=G;this.AT=AT;this.R=new Int8Array(bytes(ROOM).buffer);this.H=new Int16Array(bytes(HIGH).buffer);const K=new Int32Array(bytes(KEYS).buffer);this.at=new Map();this.low=new Float32Array(K.length/2);for(let t=0;t<K.length/2;t++){this.at.set(K[t*2],t);this.low[t]=K[t*2+1]/100}}
   // looks a place up. room: metres inside everything paved, the road with it, less than 0 outside. high: the height of the paving in the world, null where there is none

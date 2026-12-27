@@ -9,14 +9,18 @@ const {abs,max,PI}=Math,turn=a=>abs(a-2*PI*Math.round(a/2/PI)),far=l=>l.reduce((
 const SLOW=[4,2],BRAKE=5,AWAY=.12;   // SLOW: under how many m/s somebody hardly moves, and after how many seconds of it another one may choose. BRAKE: how hard somebody can brake for a bend on this slope, m/s2. AWAY: how far somebody has to have turned off this road, radians
 // a phone hasn't got the memory for a second world. nothing of it is fetched there, and the road doesn't fork
 const phone=()=>!!globalThis.matchMedia?.('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600||globalThis.navigator?.deviceMemory<4;
+const next=()=>new Promise(f=>(globalThis.requestAnimationFrame||setTimeout)(()=>setTimeout(f)));   // the next picture
 export class Fork{
   constructor({prepare,go}){Object.assign(this,{prepare,go,ways:[RUN],paths:[],ready:false,asked:false});this.reset()}
   // salt: which way somebody goes who rides by himself, Nico for one, if he is the first to get there
   // way: the road that was chosen, by: by whom. first: who chooses, soon: who will as it looks now. sent: who had to be set back to the fork when the road was chosen
   // from the top again: the road that was chosen last is the one that is ridden, its world stays, and at the fork both ways are open as before. so the cones go (cones: those that closed the other way)
   reset(salt=0){if(this.mouth)this.mouth.open=false;this.cones?.set(null);this.way=this.by=this.soon=this.first=null;this.sent=[];this.toss=dice(salt*31+17)()<.5}
+  // somebody is riding meanwhile, so the ground of the other road, its line, and this one's with the mouth are made in a picture each
   async load(){const q=RUN.FORK;if(!q||this.asked||phone())return;this.asked=true;
-    try{const here=RUN,other=(await import(`./run-${q.TO}.js`)).default,line=r=>{const was=RUN;use(r);const p=new Path();use(was);return p};this.ways=[here,other];this.paths=this.ways.map(line);this.mouth=new Mouth(this.ways,this.paths);for(const p of this.paths)p.mouth=this.mouth;await this.prepare(other,()=>paces());this.ready=true}
+    try{const here=RUN,other=(await import(`./run-${q.TO}.js`)).default,on=(r,f)=>{const was=RUN;use(r);const x=f?.();use(was);return x},line=()=>new Path();
+      await next();on(other);await next();const there=on(other,line);await next();
+      this.ways=[here,other];this.paths=[on(here,line),there];this.mouth=new Mouth(this.ways,this.paths);for(const p of this.paths)p.mouth=this.mouth;await this.prepare(other,()=>paces());this.ready=true}
     catch(e){console.warn('the other way of the fork stays closed',e)}}
   // the other way, seen from the one that is ridden
   get other(){return this.ways.find(r=>r!==RUN)}
