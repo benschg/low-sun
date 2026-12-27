@@ -6,10 +6,10 @@ import {Rocks,Cones,dice} from './rocks.js';
 import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy} from './looks.js';import {Rest,around,leave} from './rest.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
-// what belongs to one road comes out of its run file (what each of these is for is told in run-coast.js). begin() fills them, and everybody else holds on to them
+// what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
 export const START=[],CARS=[],MEET=[],PAIRS=[],EVENTS={},FLOCKS=[],OPENING={},FLY=[];
 export const begin=r=>{for(const[t,n]of[[START,r.START],[CARS,r.CARS],[MEET,r.MEET],[PAIRS,r.PAIRS],[FLOCKS,r.FLOCKS],[FLY,r.FLY]])t.splice(0,t.length,...(n||[]));for(const k of['rocks','works','slow','queue'])EVENTS[k]=r.EVENTS?.[k]||[];Object.assign(OPENING,r.OPENING)};
-begin(RUN);
+if(RUN)begin(RUN);
 export const wob=(t,seed,f)=>{let r=0;for(let k=0;k<4;k++){const a=sin(seed*12.9898+k*78.233)*43758.5453,h=a-Math.floor(a);r+=sin(6.283*(f*(.6+.8*h)*t+h*7.1))*(.5+h)}return r/4};
 const ease=(x,to,rate,dt)=>to+(x-to)*Math.exp(-rate*dt);
 
@@ -66,7 +66,7 @@ export const worth=(v,need=9)=>15*clamp((v-13.4)/14.8,0,1.2)*sst(3,8,abs(need));
 export const timeWorth=t=>round(max(0,(RUN.PAR||60)-t)**2*2.5)*10;
 // the time Nico sets out to ride. it belongs to the road: found once, when that road comes up, from the best time ridden so far, and kept until he is beaten there. the very first road has a time of its own, one that a careful beginner just misses
 // lost: how often he has come down first on this road. after PATIENCE of them he takes it a little easier each time
-// every number here that holds for one road only is in RUN.NICO, in that road's file (run-coast.js says what each one means)
+// every number here that holds for one road only is in RUN.NICO, in that road's file (k2/RUNS.md says what each one means)
 export const goalFor=best=>{const{FIRST,FASTEST,SLOWEST,NEAR}=RUN.NICO;return best?clamp(best+mix(SPARE[0],SPARE[1],sst(NEAR[0],NEAR[1],best)),FASTEST,SLOWEST):FIRST},goalOf=(goal,lost=0)=>goal===undefined?undefined:max(goal,RUN.NICO.FASTEST)+min(max(0,lost-PATIENCE)*.3,3);
 const SPARE=[-.2,.65],PATIENCE=8;   // SPARE: how much slower than the best time, for somebody at the first and at the second time of NEAR: who rides that fast loses to the road more often than to him
 // the next link of the chain has to come within this many seconds

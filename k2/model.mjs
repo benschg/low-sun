@@ -1,21 +1,19 @@
-// The mountains of the start screen, first part: the roads as they are ridden, from START to FINISH, in the frame of their mountain, with their facts, and the land above the sea (modelsea.mjs). Everything goes into k2/model/, which git leaves alone; model.py makes the files of the game from it
+// The mountains of the start screen, first part: the roads as they are ridden, from START to FINISH, in the frame of their mountain, with their facts. Everything goes into k2/model/, which git leaves alone; model.py makes the files of the game from it
 // node k2/model.mjs, then .venv/bin/python k2/model.py. a further road is one more line in MOUNTAINS, once its run file is there
-import fs from 'node:fs';import {fileURLToPath} from 'node:url';import {land} from './modelsea.mjs';
+import fs from 'node:fs';import {fileURLToPath} from 'node:url';
 const ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=ROOT+'k2/model/',D=Math.PI/180;fs.mkdirSync(OUT,{recursive:true});
 // frame: from the world of the roads into that of the mountain: x east, y north, z above the sea.
-// the real one: Swiss grid less 2775000 and 1201000 (HANDOFF.md, schiers/HANDOFF.md section 4). the imagined one: its three worlds are one already, for each road is tied to the next by its JOINT; it is turned so that the way down leads south, as the start screen has always drawn it, and its sea lies 150 m below height 0
-const c1=Math.cos(119*D),s1=Math.sin(119*D),c2=Math.cos(162*D),s2=Math.sin(162*D);
+// the real one: Swiss grid less 2775000 and 1201000 (HANDOFF.md, schiers/HANDOFF.md section 4).
+const c1=Math.cos(119*D),s1=Math.sin(119*D);
 // the world of the Heuberge is turned by 63 degrees round 2775000 and 1196250 (heuberg/HANDOFF.md, section 3)
 const c3=Math.cos(63*D),s3=Math.sin(63*D),heu=(x,y,z)=>[x*c3-y*s3,x*s3+y*c3-4750,z+690];
-const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690],sea=(x,y,z)=>[x*c2-y*s2,x*s2+y*c2,z+150];
+const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690];
 // box: what is shown of the mountain. cell: metres between two heights. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
   {name:'praettigau',title:'Prättigau',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]},
   {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
-    roads:[{name:'heuberg',level:3,from:'site/'}]},
-  {name:'sea',title:'Above the sea',say:'Three roads in a row, from old trees down to the coast',real:false,picture:'start_coast.webp',frame:sea,box:[-1680,-1140,720,2460],cell:6,beyond:[[[-770,2230],[-800,2330],[-775,2490]],[[-880,-640],[-1000,-650],[-1130,-690],[-1280,-800],[-1450,-870],[-1710,-890]]],
-    roads:[{name:'forest',level:2,from:'site/'},{name:'canyon',level:2,from:'site/'},{name:'coast',level:1,from:'site/'}]}];
+    roads:[{name:'heuberg',level:3,from:'site/'}]}];
 
 const r=(x,n=0)=>+x.toFixed(n);
 for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await import(S+'world.js'),run=(await import(S+`run-${o.name}.js`)).default,said=(await import(S+'roads.js')).ROADS.find(q=>q.name===o.name);W.use(run);
@@ -32,5 +30,4 @@ for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await im
     console.log(JSON.stringify(o));
     o.points=Array.from({length:n+1},(_,i)=>at(A+i*step).map(v=>r(v,2)));o.fine=Array.from({length:Math.floor(P.len)},(_,i)=>[...at(i),run.HALF?.(i)??W.RHW].map(v=>r(v,2)));o.ends=[A,B]}   // fine: every metre of the whole road, also before the start and after the finish, and half its width
   delete m.frame}
-const L=land(ROOT,MOUNTAINS.find(m=>m.name==='sea'),sea);for(const[n,a]of Object.entries(L))fs.writeFileSync(OUT+`sea_${n}.f32`,Buffer.from(a.buffer,a.byteOffset,a.byteLength));
 fs.writeFileSync(OUT+'mountains.json',JSON.stringify(MOUNTAINS));

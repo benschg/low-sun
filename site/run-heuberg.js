@@ -1,5 +1,5 @@
 // The road from the Fideriser Heuberge, 2000 m up on the other side of the Prättigau (Graubünden), down to Fideris and on to its station by the main road through the valley: Heubergstrasse and Fideriserstrasse, 12.8 km and 1232 m of fall. The real one, metre for metre, like the road to Küblis: line, heights and widths from the surveyors (run-heuberg-course.js).
-// What a run may hold is told in run-coast.js. As far as PANZER the road is of nearly white concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges from 11280 on and none in the middle. It never rises
+// What a run may hold is told in k2/RUNS.md. As far as PANZER the road is of nearly white concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges from 11280 on and none in the middle. It never rises
 import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-heuberg-ground.js';
 import {TURN,BASE,START,FINISH,PANZER,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-heuberg-course.js';
