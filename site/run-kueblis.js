@@ -1,5 +1,5 @@
 // The road from Tratza, 1650 m up above Pany in the Prättigau (Graubünden), by way of Castanna, Pany and Luzein down to the edge of Küblis: the real one, metre for metre. Where it runs, how it falls and how wide it is come from the surveyors (run-kueblis-course.js), and so do the houses, streams, side roads and woods beside it.
-// What a run may hold is told in run-coast.js. As far as the fork above Castanna it is a gravel road in truth, and lies under slabs of concrete here (PANZER). The first four kilometres are a lane for one car, without lines; then follows the road to Küblis, with white lines along its edges and none in the middle, as it is there
+// What a run may hold is told in k2/RUNS.md. As far as the fork above Castanna it is a gravel road in truth, and lies under slabs of concrete here (PANZER). The first four kilometres are a lane for one car, without lines; then follows the road to Küblis, with white lines along its edges and none in the middle, as it is there
 import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-kueblis-ground.js';
 import {X0,Y0,SHIFT,PANZER,LEN,HEAD,TOPZ,HW,SEGS} from './run-kueblis-course.js';

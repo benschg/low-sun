@@ -29,14 +29,13 @@ Online is version `1798354968-f4b3`, with the first two of these. `site/` holds 
 
 `setup.mjs` was tried on Linux only: the package unpacked in another folder, set up, and there the simulations, the shortcut test, the course line of the Schiers road (rebuilt from the raw pictures, the same file), the real page with two players and a quick build of the Küblis world (3 minutes) ran. On the Mac, if a test finds no graphics adapter, start its browser with `headless=False`.
 
-### The seven files
-They are on the Mac now, in `site/`, equal to those online, and not in Git. What follows is for somebody who starts without them.
+### The rider
 
-`site/` is complete except for seven files that my tool could not read (over 4 MB each): `assets/rider_0.png`, `rider_1.png`, `rider_2.png` (the rider: **without them no course starts**), `assets/world_1.png`, `world_2.png` (coast), `assets-canyon/world_2.png`, `assets-forest/world_1.png`. They are pictures whose pixels are packed bytes, so they must be saved as they are, not re-encoded. They are in the artifact and stay there when something else is published in patch mode.
+`site/assets/rider_0.png`, `rider_1.png` and `rider_2.png` hold the rider: **without them no road starts**. They are work of the original author, without a licence. Since 27 December 2026 they are in Git by the owner's decision, **for the time being**: a rider of our own is to take their place (section 9). They are pictures whose pixels are packed bytes and must be copied as they are. Most test scripts put a jointed mannequin in the rider's place; `forkplay.py`, `play4.py` and `shots.py` take the real one.
 
-Ways to get them, none of them tried by me: the built-in Artifact tool, if this session has one, reading those paths into `site/`; or the owner opens the artifact in Chrome, starts a course of the kind needed, and saves the files from the developer tools (Network, filter `rider_`). Check them with `node k2/changed.mjs`: a file that is right is not in its list. Or do without: once the 17 files of section 5 are published, the real rider can be seen online, where the seven are in place. The artifact is private, and it keeps its older versions.
+### Coast, Canyon and Forest are out
 
-The older test scripts do without: they put a jointed mannequin in the rider's place. `forkplay.py`, `play4.py` and `shots.py` take the real rider where he is.
+On 27 December 2026 the owner had the three tracks of the original author taken out of this version, with their mountain "Above the sea" (last seen in commit 328af70; the artifact online still has them). What a run file may hold, which stood in `run-coast.js`, is in `k2/RUNS.md`. `world.js` has no road before `use()` puts one in. `assets/` holds only what the remaining roads share. The builder works with its own copy in `schiers/site/`, where Coast is still the first road. What the older sections below say about the three is history.
 
 ## 3. The folders
 
@@ -198,6 +197,15 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`).
 5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
 
+### Planned: a rider of our own, with better shirts
+
+The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
+
+1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it.
+2. **Movements** of our own: tuck, standing up, slide both ways, arms wide; today they come from the author's clips (`Moves` in `game.js`). Push, falls and the end of a ride are reckoned already and only need fitting.
+3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
+4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
+
 ## 10. Publishing
 
 - Artifact `1bd2a8f7-bb27-48cd-8672-52b16479992b`, https://claude.ai/artifact/4SGfBgguynu89bNhYTLy94, only the owner can see it. Contract 0.2.111 (leave as it is).
@@ -210,10 +218,12 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
-- `vercel.sh` runs before that and stops where one of the seven files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
+- Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.
 
 ## 11. What the owner has asked for so far
 
@@ -255,7 +265,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
 | `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
-| `restpic.py run=coast n=1 goofy=1 v=30 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
+| `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
@@ -398,7 +408,7 @@ Behind the line he comes up, the arms sink, he rolls to a place at the right sid
 - **`play.js`** slows time down for a moment at the line, as before, and is back in real time after 1.9 s. A film ends 11 s after the line. The speed is not shown any more once somebody has stepped off.
 - **The underpass before the finish of Küblis:** its walls now hold whoever falls there, and the camera (`WALL` in `run-kueblis.js`, metres from the middle every 2 m, used by `body.js` and `game.js`). Before, both could end up inside.
 
-**Checked in Node** on Küblis, Schiers and Rüti: the time, place, speed and order of everybody at the line are the same to the last digit with and without `rest.js` (4 rides each with 1, 2 and 4 riders); 507.4 s, 664.1 s and 539.4 s on the empty road, no falls. `rest.mjs`: feet that carry do not slide, the hand is never more than 1.3 cm off the board, the board never in the body, no joint jumps at the line or later, two riders never closer than .8 m, cars at least 1.7 m to the side, everybody waits in the end in 64 of 64 endings per road. `restcam.mjs`: all of them in the free part in every layout; one covers another for half a second at most, up to 1.4 s only where three roll over the line right behind each other.
+**Checked in Node** on Küblis, Schiers and Rüti: the time, place, speed and order of everybody at the line are the same to the last digit with and without `rest.js` (4 rides each with 1, 2 and 4 riders); 507.4 s, 664.1 s and 539.4 s on the empty road, no falls. `rest.mjs`: feet that carry do not slide, the hand is never more than 1.3 cm off the board, the board never in the body, no joint jumps at the line or later, two riders never closer than .8 m, cars at least 1.7 m to the side, everybody waits in the end in 64 of 64 endings per road. `restcam.mjs`: all of them in the free part in every layout; one covers another for .7 s at most, up to 1.4 s only where three roll over the line right behind each other.
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal, riders set down shortly before the line): with 1 to 4 players on the three roads, on a phone upright with 1 and 2, Nico first and second, both stances; falls behind the line and in the underpass; start again; the fork to Schiers with the end there and the next ride; the film to its end (the file is tiny in the headless browser, before the change as well). About 120 pictures a second. **Not seen:** played by hand, on a real phone, with a gamepad.
 

@@ -1,5 +1,4 @@
 // The road itself: where it runs, how it falls, and the shape of the ground beside it. Shared by the game and by the offline world build.
-import coast from './run-coast.js';
 export const RHW=3.75;                       // half width of the asphalt, metres
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // ---------- noise
@@ -13,8 +12,7 @@ export const halfOf=s=>RUN.HALF?RUN.HALF(s):RHW;
 let LANE=null;export const along=p=>{const was=LANE;LANE=p?.half?p:null;return was};export const back_=p=>{LANE=p};
 export const halfAt=s=>LANE?LANE.half(s):halfOf(s);
 export let RUN,COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile;
-const made=new Map();export const use=run=>{RUN=run;let q=made.get(run);if(!q)made.set(run,q=run.make({RHW,clamp,mix,sst,noise,fbm}));({COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}=q)};
-use(coast);
+const made=new Map();export const use=run=>{RUN=run;if(!run)return;let q=made.get(run);if(!q)made.set(run,q=run.make({RHW,clamp,mix,sst,noise,fbm}));({COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}=q)};
 // JOINT: where a road is tied to the world: at which metre of it, at which place and height, and which way it heads there. without one it starts at 0,0, TOP high, heading 0
 export class Path{
   constructor(segs=COURSE,step=.5,tie=segs===COURSE&&JOINT){this.step=step;const X=[],Y=[],Z=[],H=[],K=[],G=[];let x=0,y=0,z=TOP,h=0,k0=0,g0=segs[0][2];
