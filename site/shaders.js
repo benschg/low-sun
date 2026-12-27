@@ -213,6 +213,8 @@ const ARM_E=vec3f(.38314,-.01585,1.17461);const ARM_V=vec3f(.50356,-.71770,-.480
 fn rnd(a:f32)->f32{return a-6.2831853*round(a/6.2831853);} // an angle as the short way round
 fn line(x:f32,w:f32,px:f32)->f32{return 1.-smoothstep(w-px,w+px,abs(x));}
 fn x3(r:vec3f)->f32{return r.x;}
+// n ribs round a collar, q: from the middle of the neck. they fade as they get smaller in the picture, seen slantwise as well: all of them where one is eight dots wide, none where it is three. finer ones turn into large stripes that are not there
+fn ribs(q:vec2f,n:f32)->f32{let f=length(vec2f(q.y*dX.x+q.x*dX.y,q.y*dY.x+q.x*dY.y))*n/(max(dot(q,q),1e-6)*6.2831853);return sin(atan2(q.x,q.y)*n)*smoothstep(.27,.10,f);}
 var<private> hgtF:f32=0.;
 var<private> cot_:vec3f=vec3f(.4); // the cotton of this place, before anything is printed on it
 ${WEAR}
@@ -260,7 +262,7 @@ fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m
   let sl=(.1837-t);let hem=r.z-hz;var s=max(line(sl-.020,.0008,px),line(sl-.0255,.0008,px))*onArm;s=max(s,max(line(hem-.020,.0008,px),line(hem-.0255,.0008,px))*(1.-onArm));
   let cd=dot(vec3f(r.x,r.y,r.z)-vec3f(0.,-.023,1.487),vec3f(0.,-.4886,.8725));let nearN=1.-smoothstep(.16,.17,length(r-vec3f(0.,-.02,1.48)));let col_=smoothstep(-.0225-e,-.0225+e,cd)*nearN;
   var sm=line(t-.004,.0012,px)*step(.15,ax);sm=max(sm,line(r.y+.022,.0010,px)*step(r.z,1.26)*step(.10,ax));sm=max(sm,line(cd+.0235,.0011,px)*nearN);
-  let ph=atan2(r.x,-(r.y+.03));let fn_=smoothstep(.0021,.0007,px);hgt=(-.0010*sm-.0005*s)*fn_+.0007*smoothstep(.0205,.0195,select(hem,sl,onArm>.5))*mix(.4,1.,fn_)+(.0010+.0004*sin(ph*190.)*smoothstep(.0022,.0010,px))*col_;band_=col_;loose_=smoothstep(.012,.055,select(hem,sl,onArm>.5));m.alb*=1.-.26*sm-.24*s-.06*col_;hgt+=.00016*slub;thin_=max(smoothstep(.055,.0,sl)*onArm,smoothstep(.075,.005,hem)*(1.-onArm));
+  let fn_=smoothstep(.0021,.0007,px);hgt=(-.0010*sm-.0005*s)*fn_+.0007*smoothstep(.0205,.0195,select(hem,sl,onArm>.5))*mix(.4,1.,fn_)+(.0010+.0004*ribs(vec2f(r.x,-(r.y+.03)),190.))*col_;band_=col_;loose_=smoothstep(.012,.055,select(hem,sl,onArm>.5));m.alb*=1.-.26*sm-.24*s-.06*col_;hgt+=.00016*slub;thin_=max(smoothstep(.055,.0,sl)*onArm,smoothstep(.075,.005,hem)*(1.-onArm));
   if(worn(1)>0){let c=shirtAt(r,vec2f(su,sv),onArm,px);let l=dot(c,vec3f(.2126,.7152,.0722));m.alb=c*lumW(m.alb)/.46;m.tr=c*mix(1.3,.32,sat(l/.45));m.sheen=c*.028+.002;}cot_=m.alb;
   if(r.y>-.01&&F.dbg.x!=4.&&worn(1)==0){let mr=select(1.,-1.,F.free[1].y>.5);let uv=vec2f(.5-mr*r.x/.315,(1.405-r.z)/.315);if(all(uv>vec2f(0.))&&all(uv<vec2f(1.))){let k=textureSampleGrad(tArt,sW,uv,0,dX.xz*vec2f(mr,1.)/-.315,dY.xz*vec2f(mr,1.)/-.315);let cr=fb2(r.xz*vec2f(170.,150.));let old=fb2(r.xz*13.+4.);let wear=smoothstep(.20+.16*old,.42+.16*old,cr+.10);let ink=k.a*mix(.45,1.,wear)*(1.-.88*inside_);
    m.alb=mix(m.alb,pow(k.rgb/max(k.a,.02),vec3f(2.2))*(.80+.2*mt),ink*.93);m.tr*=1.-.8*ink;m.rough=mix(m.rough,.66,ink);m.sheen*=1.-.7*ink;ink_=ink;}}}

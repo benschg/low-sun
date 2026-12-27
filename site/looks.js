@@ -34,14 +34,16 @@ export const WEAR=`
 ${['skinC','shirtC','pantsC','shoeC','helmC'].map(table).join('\n')}
 fn worn(k:i32)->i32{return i32(select(F.free[0][min(k,3)],F.free[1].x,k==4)+.5);}
 fn lumW(c:vec3f)->f32{return dot(c,vec3f(.2126,.7152,.0722));}
+// where its patterns sit on him, metres at rest. a figure that is cut otherwise brings its own (MARKS in pictures.js, where each is explained)
+const MK_COLLAR=vec2f(1.470,.095);const MK_CROSS=vec2f(0.,1.250);const MK_BAND=vec2f(1.150,.088);const MK_CUFF=.115;const MK_RAGLAN=vec2f(.070,.53);
 // the colour of a shirt at a place of it at rest. w: across and along the cloth in metres, on a sleeve round it and along it. px: the size of a dot
 fn shirtAt(r:vec3f,w:vec2f,sleeve:f32,px:f32)->vec3f{let a=shirtC(0);let b=shirtC(1);let ax=abs(r.x);let e=px+.0004;let id=worn(1);
  if(id==3){let t=abs(fract(w.y/.030)-.5)*.030;return mix(b,a,smoothstep(.0052-e,.0052+e,t)*step(-1.,w.y));}
- if(id==4){let q=abs(vec2f(r.x,r.z-1.250));let c=min(max(q.x-.026,q.y-.091),max(q.x-.091,q.y-.026));return mix(a,b,smoothstep(e,-e,c)*step(-.01,r.y));}
- if(id==5){let s=ax-.070-(1.47-r.z)*.53;let k=max(smoothstep(-e,e,s)*step(1.10,r.z),smoothstep(-e,e,.030-length(vec2f(0.,max(1.470-r.z,0.)+max(ax-.095,0.)*2.))));return mix(a,b,k);}
+ if(id==4){let q=abs(r.xz-MK_CROSS);let c=min(max(q.x-.026,q.y-.091),max(q.x-.091,q.y-.026));return mix(a,b,smoothstep(e,-e,c)*step(-.01,r.y));}
+ if(id==5){let s=ax-MK_RAGLAN.x-(MK_COLLAR.x-r.z)*MK_RAGLAN.y;let k=max(smoothstep(-e,e,s)*step(1.10,r.z),smoothstep(-e,e,.030-length(vec2f(0.,max(MK_COLLAR.x-r.z,0.)+max(ax-MK_COLLAR.y,0.)*2.))));return mix(a,b,k);}
  if(id==6){let q=vec2f(r.x+.03,r.z-1.27);let l=length(q);let an=atan2(q.y,q.x);let n=fb2(q*17.+3.);let s=.5+.5*sin(an*2.+l*46.+n*3.6+sign(r.y)*1.3);let k=.5+.5*sin(an+l*23.-1.+n*2.);let c=mix(a,b,smoothstep(.22,.78,s));return mix(c,mix(vec3f(.62,.50,.10),vec3f(.40,.045,.20),k),smoothstep(.55,.95,abs(s*2.-1.)*n*1.7)*.85)+vec3f(.35,.34,.32)*smoothstep(.62,.80,fb2(q*31.+n*4.));}
  if(id==7){let g=abs(fract(w/.056)-.5)*.056;let s=smoothstep(vec2f(.014-e),vec2f(.014+e),g);let tw=mix(.5,step(.5,fract((w.x+w.y)*330.)),smoothstep(.0020,.0009,px));let k=(s.x+s.y)*.5;return mix(a,b,select(select(0.,tw,k>.25),1.,k>.75));}
  if(id==8){let c=.024;let row=floor(w.y/c);let q=vec2f(fract(w.x/c+.5*fract(row*.5)*2.)-.5,fract(w.y/c)-.5)*c;let l=length(q);let an=atan2(q.y,q.x);let pe=.0040+.0040*pow(abs(cos(an*3.5+row)),1.5);let f=smoothstep(e,-e,l-pe);let y=smoothstep(e,-e,l-.0017);let st=smoothstep(.0011+e,.0011-e,abs(fract(w.x/c+.25)-.5)*c);var o=mix(a,a*2.1,st*.55);o=mix(o,b,f);return mix(mix(o,vec3f(.60,.40,.05),y),a*1.35,smoothstep(.0035,.0080,px)*.0);}
- if(id==9){let h=select(abs(r.z-1.150),abs(w.y-.115),sleeve>.5);let v=select(abs(ax-.088)+step(r.z,1.150)*9.,9.,sleeve>.5);let d=min(h,v);let k=smoothstep(.0175+e,.0175-e,d);let y=smoothstep(.0290+e,.0290-e,d);return mix(mix(a,vec3f(.60,.66,.03),y),b,k);}
+ if(id==9){let h=select(abs(r.z-MK_BAND.x),abs(w.y-MK_CUFF),sleeve>.5);let v=select(abs(ax-MK_BAND.y)+step(r.z,MK_BAND.x)*9.,9.,sleeve>.5);let d=min(h,v);let k=smoothstep(.0175+e,.0175-e,d);let y=smoothstep(.0290+e,.0290-e,d);return mix(mix(a,vec3f(.60,.66,.03),y),b,k);}
  return a;}
 `;

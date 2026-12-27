@@ -1,5 +1,6 @@
 # every movement of the rider on the graphics card, as he rides in the game: one column for each moment, one row for each camera. with own=1 the movements of site/moves.js, else the stored ones
 # movepic.py at=tuck,stand,toe,heel own=1 view=game,side,front size=360x400 v=18 s=6484 goofy=0 out=/tmp/moves.jpg     cmp=1: each moment twice, stored on the left, own on the right
+# same=1: chance is taken out, so that two runs give the same picture dot by dot and what a change does can be told
 # at: name of a moment (SCENES) or name@seconds. a fourth value in SCENES: how fast he goes there, m/s. game: the camera of the game, moved closer by zoom. run=kueblis
 import sys,http.server,threading,functools,base64,io,os
 from playwright.sync_api import sync_playwright
@@ -21,7 +22,7 @@ at=[a.split('@') for a in A.get('at','tuck,up,stand,right,left,toein,toe,toeout,
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     for own in kinds:
-        g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
+        g=b.new_page();A.get('same')=='1' and g.add_init_script('{let x=7;Math.random=()=>(x=x*16807%2147483647)/2147483647}');g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
         g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}{"&moves=own" if own else ""}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
         for i,a in enumerate(at):
             T,keys,*u=SCENES[a[0]];T=float(a[1]) if len(a)>1 else T;r=g.evaluate(TAKE,[a[0],T,keys,views,dict(u=u[0] if u else 0,s=float(A.get('s','6484')),v=float(u[1] if len(u)>1 else A.get('v','18')),goofy=A.get('goofy')=='1',zoom=float(A.get('zoom','26')),D=float(A.get('D','4.6')),look=float(A.get('look','.72')))]);print(own,r['info'],flush=True)
