@@ -4,7 +4,7 @@ import {Sound} from './sound.js';
 import {clip} from './clip.js';
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';
-import {ROADS,keyOf,back} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';
+import {ROADS,keyOf,back} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
 
 export async function play(kit){if(kit.people>1)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go}=kit;
@@ -65,7 +65,7 @@ export async function play(kit){if(kit.people>1)return(await import('./duo.js'))
   // what a new ride clears away
   let seenAt=0;const past=x=>seenAt<=x&&g.s>x;   // seenAt: the place in the last picture. a picture takes several small steps, so g.ps would miss most crossings
   const showBest=()=>{$('clock').lastChild.textContent=top.t?`best ${top.t.toFixed(1)}`:''};   // the best time on the road that is ridden
-  const fresh=()=>{ended=0;seenAt=g.s;word=null;queue=null;stays=0;popE.style.opacity=TRACE;panel.shown=false;panel.e.classList.add('off');document.body.classList.remove('over');whole=true;showBest();$('clock').classList.toggle('off',!mine);if(mine&&rides)pop(next?'Next ride':'Same ride','',1300);next=false};
+  const fresh=()=>{closed();g.falls=0;ended=0;seenAt=g.s;word=null;queue=null;stays=0;popE.style.opacity=TRACE;panel.shown=false;panel.e.classList.add('off');document.body.classList.remove('over');whole=true;showBest();$('clock').classList.toggle('off',!mine);if(mine&&rides)pop(next?'Next ride':'Same ride','',1300);next=false};
   let told_=0,toldAt=-1e9;   // how often he has been told that he can push
   let next=false;   // Nico was beaten, so another ride comes
   // the words in the middle. their layer is there all the time, at least a trace of it, and only its opacity changes with the pictures: an animation that ends, or a layer that comes and goes over an HDR canvas, cost one picture of 65 ms each time
@@ -99,7 +99,7 @@ export async function play(kit){if(kit.people>1)return(await import('./duo.js'))
     if(rec){if(newT)top.t=t;if(newP)top.p=sum;delete top.d;if(first){road++;next=true;meet()}else top.l++;keep();map.mark(0)}
     const put=(k,v,w,best)=>{$(k).textContent=v;$(k+'_').textContent=w;$(k+'_').classList.toggle('new',!!best)};$('e_who').textContent=!m?t.toFixed(1)+' s':first?'You beat Nico':'Nico wins';$('e_by').textContent=!m?'':`by ${lead<.1?Math.max(.01,lead).toFixed(2):lead.toFixed(1)} s`;
     put('e_t',`${t.toFixed(1)} s`,!rec||oldT===undefined?'time':newT?'your best time':`time, best ${oldT.toFixed(1)}`,newT&&oldT!==undefined);put('e_a',num(sum),!rec||oldP===undefined?'points':newP?'points, your most':`points, most ${num(oldP)}`,newP&&oldP!==undefined);
-    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');$('e_do').textContent=first&&rec?'next ride':'same ride again';$('e_go').style.visibility=mine?'':'hidden'};
+    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');$('e_do').textContent=first&&rec?'next ride':'same ride again';$('e_go').style.visibility=mine?'':'hidden';if(rec)listed(RUN.name,[{no:0,time:t,falls:g.falls,before:$('e_go')}])};
   // ---------- film a clip: C starts the ride over and records the live picture and sound at 1920 x 1080. C again, or the end of the road, stops it
   const saver=window.claude?.use?.('downloads');let dl=null;saver?.then?.(d=>dl=d,()=>{});const card=$('card');let prep=false,rolled=0;
   const filmed=()=>{filming=null;lit();if(!force)rate=best=fits();cv.style.objectFit='';fit();cut()};
