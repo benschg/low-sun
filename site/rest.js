@@ -33,7 +33,8 @@ export class Rest{
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
     // each has numbers of his own: from his style, and from which of them he is
     const own=this.own=i=>h1(i,this.k.seed*3+this.no*17+1);this.pace=(1+.07*own(1))*(this.k.loose>1?1.05:1);
-    this.phase='roll';this.w=0;this.down=0;this.q=0;this.brake=0;this.fast=this.v>HAND;this.sl=0;this.steps=[];this.load=[[0,.5]];this.on=1;this.grab=0;
+    this.phase='roll';this.w=0;this.down=0;this.q=0;this.brake=0;// the ride lets go of a slide on the line itself. he holds it until he is slow enough
+    const m=this.moves,on=this.v>SLOW+.5&&m.state==='out'&&m.old[0]?.w>.9;if(on){m.t=m.old.shift().t;m.state='in'}this.fast=on||this.v>HAND;this.sl=on?m.clip?-1:1:0;if(m.hold<3)m.hold-=5/120;this.steps=[];this.load=[[0,.5]];this.on=1;this.grab=0;
     const c={hx:.0,hy:-.01,hz:.94,h:62,hp:6,hr:0,c:44,cp:16,cr:0,n:4,np:0,nr:0,fx:.05};this.c={};for(const k in c)this.c[k]=new Go(c[k]);
     this.arm=[[14,22,34],[2,26,30]].map(a=>a.map(x=>new Go(x)));
     this.feet=[{x:-.018,y:.272,yaw:43.9,p:0,z:0,on:1},{x:.037,y:-.140,yaw:70.1,p:0,z:0,on:1}];   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
@@ -55,9 +56,10 @@ export class Rest{
   // which way the ground slopes there, as the body has it
   level(x,y,d=.12){const a=(this.high(x+d,y)-this.high(x-d,y))/(2*d),b=(this.high(x,y+d)-this.high(x,y-d))/(2*d);return nrm([-a,-b,1])}
   // ---------- dt later
-  step(dt){const g=this.g;this.t+=dt;if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
+  step(dt){const g=this.g;if(!this.me)dt=0;this.t+=dt;   // in the step in which he goes over the line the ride has moved him already
+    if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
     // the clips and what moves on top of them, as in the ride
-    this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
+    this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
     if(this.rolls&&this.t<3){const e=min(abs(this.u)-halfAt(this.s),RUN.SIDES?over(this.path,this.s,this.u):9);if(e>.2)this.fall()}}
   // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is
@@ -75,7 +77,7 @@ export class Rest{
     U=max(U,-halfAt(this.S)+1);this.U=U;
     const peg=this.peg,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
     // a hand down and the board across takes the speed off first, if there is a lot of it
-    if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(v<SLOW)this.fast=false}
+    if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(this.sl)a=max(a,4*this.moves.depth);if(v<SLOW)this.fast=false}
     else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
       if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
     // nobody rolls into the back of another
@@ -256,7 +258,7 @@ export class Rest{
       const o={d,D:more,up,x,y,all};if(c<cost){cost=c;best=o}if(old&&old.all===all&&old.d===d&&old.D===more&&old.up===up){kept=c;var same=o}}
     // once all of them are in the picture it stays as it is, unless somebody is badly placed in it
     return all&&kept<cost+2.5?same:best}
-  lens(){const c=this.cam,[X,Y]=this.pos,z=this.ground(X,Y),t=this.t,j=mix(1,.55,sst(1,6,t)),az=(c.az.x+.5*j*drift(t*.21,61))*DEG,T=max(.1,c.T.x),at=[X+sin(az)*c.D.x,Y+cos(az)*c.D.x,z+c.H.x+.02*j*drift(t*.3,62)],gz=this.ground(at[0],at[1])+.45;if(at[2]<gz)at[2]=gz;
+  lens(){const c=this.cam,[X,Y]=this.pos,z=this.ground(X,Y),t=this.t,j=mix(1,.55,sst(1,6,t))*sst(0,.7,t),az=(c.az.x+.5*j*drift(t*.21,61))*DEG,T=max(.1,c.T.x),at=[X+sin(az)*c.D.x,Y+cos(az)*c.D.x,z+c.H.x+.02*j*drift(t*.3,62)],gz=this.ground(at[0],at[1])+.45;if(at[2]<gz)at[2]=gz;
     const d=nrm(sub([X,Y,z+.95],at)),wx=(c.x.x+.012*j*drift(t*.33,63)+.003*drift(t*1.7,64))*T,wy=(c.y.x+.010*j*drift(t*.29,65)+.003*drift(t*1.9,66))*T;let yaw=atan2(d[0],d[1])-Math.atan(wx),pit=Math.asin(d[2])-Math.atan(wy),F,R,U;
     for(let i=0;i<4;i++){F=[sin(yaw)*cos(pit),cos(yaw)*cos(pit),sin(pit)];R=nrm(cross(F,UPW));U=cross(R,F);const n=dot(d,F);yaw+=Math.atan(dot(d,R)/n)-Math.atan(wx);pit+=Math.atan(dot(d,U)/n)-Math.atan(wy)}
     const r=(c.roll.x+.25*j*drift(t*.27,67))*DEG,cr=cos(r),sr=sin(r);return{c:at,R:sub(mul(R,cr),mul(U,sr)),U:add(mul(U,cr),mul(R,sr)),F,fov:2*Math.atan(T)/DEG}}

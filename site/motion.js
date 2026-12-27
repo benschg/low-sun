@@ -29,7 +29,7 @@ export class Feel{
   struck(k,o,f){const S=this,a=k*sqrt(max(0,1-f*f));S.roll.kick+=o*a*5;S.x.kick+=o*a*.55;S.yaw.kick-=o*a*2;S.top.kick+=o*a*2.5;S.nod.kick+=-f*k*2.6-.4*a;S.y.kick+=f*k*.5;S.z.kick-=.35*k}
   any(){this.n=(this.n*48271+11)%2147483647;return this.n/2147483647}
   // everything here follows from the ride and changes nothing in it
-  step(dt,g){const k=this.k,m=g.moves,d=g.slideW,q=sst(6,24,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.done?.45:1,t=this.t+=dt,S=this;
+  step(dt,g){const k=this.k,m=g.moves,d=g.slideW,q=sst(6,24,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.still??(g.done?.45:1),t=this.t+=dt,S=this;
     // the wheels are about to let go: the board shakes from side to side under him, five to six times a second, and his shoulders work against it
     this.shake=(this.shake||0)+(g.strain-(this.shake||0))*min(1,dt*(g.strain>(this.shake||0)?14:6));
     // which way the bend pushes, a moment before the board and the body have followed
@@ -83,7 +83,7 @@ export class Feel{
     const toe=sg>0?1:0,peak=into?sst(1.80,2.10,mt):m.state==='hold'?1-sst(.04,.36,this.held):0;S.up.to(peak*mix(-.05,.34,toe)*k.arms+D*(1-peak)*(mix(-.22,-.42,toe)+.17*ar)-.14*wind,1.5,.6,dt);S.back.to(D*(.05+.16*far)+peak*.30*toe+W*(1-peak)*.26*(.6*ch+.4*ar)-.22*wind,1.15,.5,dt);S.elbow.to(w*mix(.22,.09,fold)*el,1.1,.6,dt);S.bend.to(W*(1-peak)*(.26*n(.8,11)-.12*ar)+.22*wind-.40*peak*toe,1.4,.6,dt)}
   // the body at this moment, for Figure. metres (right, ahead, up) and radians (nod back, lean to the right, turn to the left)
   life(g){const S=this,k=this.k,m=g.moves,t=this.t,d=g.slideW,q=sst(6,24,g.v),w=1-d,stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),sg=S.side.x,n=(f,i)=>drift(t*f,i),L=S.bank.x,lead=(S.hip.x-L)*(1-.8*d),lag=(S.top.x-L)*(1-.6*d),dip=S.dip.x*(1-.85*clamp(sg*L/.45,0,1)),lift=S.lift.x,gaze=g.gaze,l=k.loose,bend=sst(.04,.30,abs(gaze));
-    const gust=q*q*(.55+.45*n(.42,20))*stand,air=sin(t*2.7+k.seed+2.4*n(.35,58))*(.55+.45*n(.3,59)),z=clamp(S.z.x-stand*(.060+.030*q)*(g.done?.45:1)-.055*dip-.15*S.stay.x+w*l*mix(1,.45,fold)*(.024*n(.9,21)+q*(.016*n(2.1,22)+.0060*n(3.6,23)))+.003*air*w,-mix(.12,.26,max(m.up,S.stay.x)),.16);
+    const gust=q*q*(.55+.45*n(.42,20))*stand,air=sin(t*2.7+k.seed+2.4*n(.35,58))*(.55+.45*n(.3,59)),z=clamp(S.z.x-stand*(.060+.030*q)*(g.still??(g.done?.45:1))-.055*dip-.15*S.stay.x+w*l*mix(1,.45,fold)*(.024*n(.9,21)+q*(.016*n(2.1,22)+.0060*n(3.6,23)))+.003*air*w,-mix(.12,.26,max(m.up,S.stay.x)),.16);
     const reel=S.reel.x,under=S.under.x,fling=S.fling.x,give=(1-.4*d)*(1-.5*clamp(S.reel.x*L*8,0,1));
     const buzz=d*k.slide,sk=(this.shake||0)*w,wag=sk*(.8*sin(t*35.2)+.35*n(7.5,61)),hip=[.35*S.nod.x+w*.03*n(.8,24),-mix(.14,.03,stand)*L+.40*lead+(.5*d-.45*w)*S.roll.x+sg*.10*dip-.12*lift+w*.03*n(.6,25)+.26*give*under,.10*give*reel+clamp(-mix(.16,.26,m.up)*S.hip.x*k.turn+(.25*d-.15*w)*S.yaw.x+.35*S.board.x,-.35,.35)];
     const body=[clamp(S.nod.x+w*l*mix(1,.4,fold)*(.055*n(.7,26)+q*.028*n(2.2,27))+mix(.014,.008,fold)*air+.075*gust+fold*.022*S.chin.x,-.36,.30)+.34*lift+.042*S.start.x,clamp(-mix(.25,-.22,stand)*L*k.lean+.45*lag+S.roll.x+sg*(.30*dip+.16*S.high.x)+w*l*.065*n(.6,28)-.055*wag,-.50,.50)+mix(.17,.10,m.show)*S.quick.x*k.lean-lift*(.40-(z-.075)/.50)+.52*give*reel,-.30*give*reel+clamp(S.yaw.x-.07*wag-.18*gaze*w+w*l*.08*n(.5,29),-.45,.45)];

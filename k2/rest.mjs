@@ -45,6 +45,11 @@ for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run
     const over=Object.entries(w).filter(([k,[x]])=>x>(LIMIT[k]??1e9));for(const[k,q]of Object.entries(w))if(!(all_[k]?.[0]>=q[0]))all_[k]=[...q,`${n}, ${name}, ${goofy?'goofy':'regular'}, build ${no}`];bad+=over.length;
     if(all||over.length)console.log(over.length?'WRONG':'ok   ',n,name,goofy?'goofy':'regular',no,(all?Object.entries(w):over).map(([k,[x,t,p]])=>`${k} ${x.toFixed(2)} ${p} at ${t.toFixed(2)} s`).join(' | '))}
   delete W.RUN.REST;if(process.argv.includes("solo=1"))continue;if(rest0!==max(14,run.STOP-F-6))W.RUN.REST=rest0;
+  // ---------- over the line: from the pose of the ride into that of the end, and the picture of the camera with it. nothing may start with a jerk
+  {let most=[0],cam=[0],turn=[0];for(const goofy of[0,1])for(const v of[4,8,v0*.8,v0,v0*1.12])for(const slide of[0,1]){looks[0][5]=goofy;const g=new G.Ride(path);g.reset(F-14,v,slide?.8:-.6);g.traffic.clear();g.traffic.cars=[];let a=null,b=null,n=0;
+      for(let i=0;i<1200&&n<14;i++){g.step(1/120,{steer:slide?.3:0,slide:!!slide&&v>8,tuck:false});g.events.length=0;if(g.crash)break;if(i&1)continue;const V=g.view();fig.mix(list(V.cur),bq,bt);const Q=fig.pose(V,path),m=V.r.m,Z=[...JOINTS.map(k=>{const p=xf(Q[ix(k)],J[ix(k)]);return[0,1,2].map(j=>m[j]*p[0]+m[4+j]*p[1]+m[8+j]*p[2]+m[12+j])}),V.c.c,V.c.F.map(x=>x*100/57.3)];
+        if(g.rest)n++;if(a&&b&&g.s>F-1)Z.forEach((z,j)=>{const d=len(sub(sub(z,a[j]),sub(a[j],b[j])))*100,q=j<JOINTS.length?most:j===JOINTS.length?cam:turn;if(d>q[0]){q[0]=d;q[1]=`${JOINTS[j]||''} ${goofy?'goofy':'regular'} ${v.toFixed(0)} m/s${slide?', sliding':''}, ${g.rest?g.rest.t.toFixed(2)+' s after':'before'} the line`}});b=a;a=Z}}
+    looks[0][5]=0;const no=most[0]>4||cam[0]>5||turn[0]>100;bad+=!!no;console.log(no?'WRONG':'ok   ',n,`over the line: a joint jumps ${most[0].toFixed(1)} cm (${most[1]}) | the camera ${cam[0].toFixed(1)} cm (${cam[1]}) | its view ${(turn[0]/100).toFixed(2)} degrees (${turn[1]})`)}
   // ---------- together. as a ride with Nico and as a race, close behind each other and far apart
   let near=9,where='',car=9,cw='',left=0,falls=0;
   for(const P of[1,2,3,4])for(const gap of[3,8,20,45])for(let k=0;k<4;k++){looks.forEach((l,i)=>l[5]=(k>>(i&1))&1);let A,step;const u=i=>[.5,-.6,.1,-.9][(i+k)%4],v=v0*(1-.06*k);

@@ -86,7 +86,7 @@ Online since version `1798354968-f4b3`, 17 files. No pictures or worlds. What ca
 
 **Not checked:** ridden by hand, HDR, real gamepads, phones.
 
-**Known, left as it is:** a rider close behind covers one's own; a car can stand beside the camera after the finish; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
+**Known, left as it is:** a rider close behind covers one's own; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
 
 ## 6. Side streets and the shortcut
 
@@ -120,7 +120,7 @@ Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degree
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal): the same moments of the same rides before and after, with 1, 2 and 4 players, on Küblis at junctions 19, 28, 50, 58 and 79, on Schiers at s 8490, 8674, 8719, 9331 and 10001. Before a wall fills the picture, after it one sees the rider, unless another one right behind him covers him (section 5). One picture each of coast, forest, canyon, Küblis and Schiers after 3, 12 and 30 s: before and after differ by at most 2 of 255, no more than two runs of the same version. **Not seen:** by hand, a phone, a fall beside a house.
 
-**Left as it is:** whoever falls beside a house can come to lie inside it, for the fall does not know the walls. When the slide is pressed again while the last one fades, the picture turns by 5 to 9 degrees at once (`slideW`, `fit()`), on side streets above all. The board "Schiers" at s 10390 stands on the paving of the last junction.
+**Left as it is:** whoever falls beside a house can come to lie inside it, for the fall does not know the walls. (The walls of the underpass before the finish of Küblis it knows: `WALL` in `run-kueblis.js`, section 17.) When the slide is pressed again while the last one fades, the picture turns by 5 to 9 degrees at once (`slideW`, `fit()`), on side streets above all. The board "Schiers" at s 10390 stands on the paving of the last junction.
 
 ## 7. The fork: choosing between Küblis and Schiers
 
@@ -237,6 +237,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared |
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
+| `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
+| `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
+| `restpic.py run=coast n=1 goofy=1 v=30 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
@@ -351,3 +354,19 @@ Küblis can be ridden in three lights, chosen on page two of the start screen (m
 **Checked:** the shape with the evening laid into it is the old world byte for byte, on both roads; a fresh build of the evening on Küblis gives the stored files byte for byte. Seen on the real graphics card (Apple M1 Pro, headless Chromium on Metal): the three lights on Küblis from the rider's camera at up to twelve places, the start screen at five sizes, rides from it, that only the chosen light is fetched, and split screen with two in the morning. Simulated: the gamepad. Not checked: phones, a person riding in the new lights.
 
 **To know:** the low sun was chosen for Schiers. On Küblis it reaches 84 % of the way down to the fork and next to nothing after it: one rides in shade there, with lit mountains. In the morning it is the other way round: Schiers gets 16 % between fork and Buchen and nothing below. The script that made the morning sky is not in the repository, because it cannot do without the photograph and what it shows of the place.
+
+## 17. The end of a ride: he steps off and waits
+
+Behind the line he comes up, the arms sink, he rolls to a place at the right side of the road and brakes with a foot (from more than 42 km/h first with a slide, one hand down). He steps off, kicks the tail down so that the nose tips up into his hand, turns round with the board at his side and looks up the road for the others. All of it is `site/rest.js`; the other files only call it.
+
+**Two of him.** The ride of `game.js` goes on below exactly as before, unseen: the clock, the cars and the end of the race depend on it. What is seen from the line on is `ride.rest`, a `Rest` with a place, speed, body, board and camera of its own, in real time. So nothing before the line changes, and nothing behind it may be read from the ride: who wants to know where he is seen takes `rest.at_` (s, u), `rest.pos` (x, y), `rest.v`; sound and speed take `ride.heard`.
+
+- **Phases:** `roll` until he stands, `off` until the last step of turning round, `wait`. `go()` plans the steps, `line(load)` says which foot carries him, `deck` where the board is, `wait()` everything that moves while he waits, `gaze()` where he looks. `stand()` puts it on the bones. The numbers of each rider come from his style and his number (`own()`).
+- **Places:** `PLACES`, metres behind the place of the first one. Whoever comes later rides past all who stand there and stops beyond them, a little farther from the edge (`FAN`), so that they stand in a bow and nobody steps between another one and his camera. Two who roll out side by side keep apart (`apart()`).
+- **How far behind the line** the first one stops: `REST` in the run file, or else 6 m before `STOP`. There has to be room for 8 m more, and on fast roads for the slide (forest 80, canyon 60: a tunnel begins at about 85).
+- **Camera:** `side()` tries out about 40 directions, with distance and height, and takes the cheapest: his face to be seen, nobody before him now, in half a second, in a second and where the others are going to stand, not in the ground, not where cars come up. When all are there it goes as far away as it takes to have everybody beside or above the words. The free parts are those of section 15 (`L`, `low`); if the words move, change them there and in `SCREENS` in `k2/restcam.mjs`. Houses: `walls.js`, as in the ride.
+- **Cars** are drawn going round those who stand there (`around()`), and once everybody is there no more of them come from behind (`leave()`). Where they really are is not changed.
+- **Leaving it:** `reset()` and `getUp()` clear `ride.rest`. Falling behind the line (`Rest.fall()`) gives his place and camera back to the ride, and after getting up a new `Rest` begins.
+- **`play.js`** slows time down for a moment at the line, as before, and is back in real time after 1.9 s. A film ends 11 s after the line. The speed is not shown any more once somebody has stepped off.
+- **The underpass before the finish of Küblis:** its walls now hold whoever falls there, and the camera (`WALL` in `run-kueblis.js`, metres from the middle every 2 m, used like the rock of the canyon by `body.js` and `game.js`). Before, both could end up inside.
+
