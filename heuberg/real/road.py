@@ -73,6 +73,8 @@ if __name__=='__main__':
         D=sample(Q);L,R,src=width(D,S0);wd=R-L;base=np.array([np.percentile(wd[max(0,i-40):i+41],35) for i in range(len(wd))]);w=G1(np.clip(base,3.,6.6),15)
     for it in range(3):
         a,b=grey(Q,right(Q));o=np.nan_to_num(b-np.minimum(b-a,8.2)/2);o=G1(MF(o,9),3)*np.clip(np.minimum(S0-WIDE[0],WIDE[1]-S0)/12,0,1);print('needle curve moved by',abs(o).max().round(2));Q,S0=again(Q,S0,o)
+    # what both flights at a tenth of a metre, or one of them and the register, show otherwise (moved.json): the search above goes straight on where the road swings a little to the side
+    M=np.array(json.load(open(HERE+'moved.json'))['knots']);o=G1(np.interp(np.arange(len(Q)),M[:,0],M[:,1]),2);print('moved by hand',abs(o).max().round(2),'on',int((abs(o)>.1).sum()),'m');Q,S0=again(Q,S0,o)
     D=sample(Q);L,R,src=width(D,S0)
     # heights: the middle one of the ground beside the middle, a metre to each side. at the one bridge the ground is that of the track beneath it (metre 7550 to 7568), so there the deck of the surface model counts
     n=right(Q);u=np.arange(-1,1.01,.25);E=Q[:,None]+n[:,None]*u[None,:,None];g=lambda A:np.nanmedian(at(A,E[...,0].ravel(),E[...,1].ravel()).reshape(E.shape[:2]),1)

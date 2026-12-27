@@ -21,7 +21,7 @@ while a<M:
 z=TOPZ-np.cumsum(3*(np.r_[g[0],g[:-1]]+g));dz=z-zt
 # half widths every 20 metres, by what lies on both sides of the course itself. on the open road half the width without lay-bys and mouths of side streets, or more where both sides are wider than that for a while. in the tight bends, where the real road is wider, half of all its asphalt, between 2.35 and 2.95 m
 # BY_EYE: from, to, half width where shade of trees or a paved yard beside the road deceives the measuring, read off the strips (strips.py)
-BY_EYE=[(3765,3840,1.65),(5815,5862,1.75),(8330,8376,2.3),(10870,10996,2.2)]
+BY_EYE=[(3765,3840,1.65),(5815,5862,1.75),(8330,8376,2.3),(10870,10910,2.15),(10911,10950,1.9),(10951,10970,2),(10971,10996,2.1)]
 k=np.r_[0,np.repeat(segs,12)];l=np.where(L['src'][m]==1,off-L['L'][m],np.nan);r=np.where(L['src'][m]==1,L['R'][m]-off,np.nan);both=L['R'][m]-L['L'][m];HW=[];TIGHT=[]
 for s in range(0,END+40,20):
     i=min(len(XY)-1,max(0,int((s-2)*2)));q=slice(max(0,i-16),i+17);h=L['w'][m[i]]/2;v=np.minimum(l,r)[q];v=v[np.isfinite(v)]
