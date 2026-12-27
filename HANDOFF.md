@@ -253,7 +253,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
-| `builds.mjs feel\|alone\|drop\|traffic\|mixed [road] [rides]` | the three builds (section 19): what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
+| `builds.mjs given\|feel\|alone\|drop\|traffic\|mixed [road] [rides]` | the three builds (section 19): where a build comes from, and that a missing or broken one is strong; what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
@@ -455,7 +455,9 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 
 The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one that ride a little differently, chosen in the wardrobe ("Style" on the start screen). **How they ride and the choice are done. The choice is hidden** until their figures are in the game: `READY` in `site/builds.js`. `?builds=1` in the address shows it before. Until then everybody is strong, and strong is the ride of before to the last digit.
 
-**All numbers stand in one table, `BUILDS` in `site/builds.js`**, each explained above it. `game.js` takes them from the ride (`g.build`), nothing is written anywhere else. Every number of the strong one is the one that changes nothing, so leave his alone. Nico is always strong, also where he stands in for the second player.
+**All numbers stand in one table, `BUILDS` in `site/builds.js`**, each explained above it. nothing is written anywhere else. Every number of the strong one is the one that changes nothing, so leave his alone.
+
+**A ride goes by its own build and by nothing else:** `ride.build` in `game.js`. It is given as a word, `ride.build='heavy'`, and read as the entry of the table (`ride.build.key` is the word again). Missing, empty or unknown is strong. The flag counts only where somebody at this page has chosen: `build(i)` in `looks.js`, asked once when his ride is made (`Ride`, `Race`). Nico is never given one, so he is strong. A rider at another computer gets the word that was sent, and rides with it here whether this page shows the row or not; what goes out for player i is `build(i).key`, and his look stays the first six numbers.
 
 | | slim 62 kg | strong 80 kg | heavy 105 kg |
 |---|---|---|---|
@@ -471,12 +473,12 @@ The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one t
 
 Two who touch share the push by their weights; how hard it was for each goes by his own, so one may stay up where the other goes down. The strong one punches hardest, the heavy one is moved least.
 
-**Fair:** with the autopilot the three come down within 1 % of each other on every road. Alone, against the strong one: Küblis slim +0.1 %, heavy -0.6 %; Schiers -0.2, +0.4; Rüti 0.0, +0.4; Heuberge -0.2, -0.2. Slim gains in hairpins, heavy where it runs straight and fast. The autopilot knows what each can do (`own`, `late`, `can` in `steers`, `game.js`): it reckons with his real braking against the slope, and with the time he takes to change sides.
+**Fair:** with the autopilot the three come down within 1 % of each other on every road. Alone, against the strong one: Küblis slim +0.1 %, heavy -0.6 %; Schiers -0.2, +0.4; Rüti 0.0, +0.4; Heuberge -0.2, -0.2. With cars and Nico, and two to four mixed, no more than 0.9 % lies between them either, falls left out. Slim gains in hairpins, heavy where it runs straight and fast. The autopilot knows what each can do (`own`, `late`, `can` in `steers`, `game.js`): it reckons with his real braking against the slope, and with the time he takes to change sides.
 
 **To tune:** change a number of slim or heavy, or try it with `TUNE=` first, then `node k2/builds.mjs feel`, and `alone`, `drop`, `traffic` and `mixed` for each road. Heavy is quick on Küblis and slow on Schiers: `air` moves both, `wheels` mostly Küblis, `brake`, `turn`, `late` and `quick` mostly Schiers. `care` and `lead` are only for the autopilot. With cars a single run is off by 0.3 % by chance.
 
 **To hook in the figures.** One net, one skeleton and the names `slim`, `strong`, `heavy` are agreed.
-- `view().build` says which body each rider in the picture has, next to `goofy`; in the ride itself it is `g.build.key`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` has to change the body when it changes.
+- `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` has to change the body when it changes.
 - In `main.js` each of the four riders needs points at rest of his own (today all share `B.rest`), and `BUILD` in `rest.js`, by which `main.js` draws riders 2 to 4 a little broader, goes when the bodies differ by themselves.
 - Movements: `MOVES.build[i]` on the branch `moves` takes `view().build`; its `pace` may stay, it only changes what is seen.
 - Then set `READY=true`.
