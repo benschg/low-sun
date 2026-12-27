@@ -321,14 +321,16 @@ export class Ride{
   over(Q,F){const P=this.path.main||this.path,f=this.fall,on=(s,u)=>{const p=place(this.path,s,u);return project(Q,p[0],p[1],s)};if(P===Q)return;this.rocks=new Rocks(Q);this.cones=new Cones(this.rocks);this.parts=[];
     // whoever lies there stays where he is, and so does the camera. he gets up on the new road, or at the fork if he came off beyond it
     if(f){const c=this.cam;if(f.s>F){const x=on(f.s,f.u);[f.s,f.u]=abs(x[1])<RUN.HALF(x[0])+1?x:[F-6,0]}if(this.s>F)[this.s,this.u]=on(this.s,this.u);if(c.at)c.s=project(Q,c.at[0],c.at[1],c.s)[0];this.path=Q;return}
-    if(this.s<F&&!this.path.main){this.path=Q;return}const x=Q.mouth?Q.mouth.find(RUN,...place(this.path,this.s,this.u)):on(this.s,this.u);if(this.alone&&!this.mates){this.onto(Q,x,x[0]);return}
-    // the new line runs another way here, and the camera looks along it. so it goes over to where it belongs on the new one at once (aim), and what that changes in the picture is taken back at first, and let go of within TURNS seconds: the camera swings round the rider
-    const a=this.view().c;this.onto(Q,x,x[0]);this.aim(9,0);this.climb(9);this.hold(1/120);const b=this.view().c,P0=this.root().P,Z=[0,0,1],z=atan2(b.F[0],b.F[1])-atan2(a.F[0],a.F[1]),q=this.cam.turned={t:0,z:z-2*PI*round(z/2/PI)},A=[a.R,a.U,a.F].map(spun(Z,-q.z)),B=[b.R,b.U,b.F];
+    // far above the fork nothing of it is in the picture yet. nearer, the camera already looks along the road behind it
+    if(this.s<F-45&&!this.path.main){this.path=Q;return}const x=this.s<F?[this.s,this.u]:Q.mouth?Q.mouth.find(RUN,...place(this.path,this.s,this.u)):on(this.s,this.u);this.swing(Q,x,x[0])}
+  // as onto(), for somebody who is seen: the new line runs another way here, and the camera looks along it. so it goes over to where it belongs on the new one at once (aim), and what that changes in the picture is taken back at first, and let go of within TURNS seconds: the camera swings round the rider
+  swing(Q,x,at){if(this.alone&&!this.mates){this.onto(Q,x,at);return}
+    const c=this.cam;c.s=this.s-c.back;const a=this.view().c;c.turned=null;this.onto(Q,x,at);this.aim(9,0);this.climb(9);this.hold(1/120);const b=this.view().c,P0=this.root().P,Z=[0,0,1],z=atan2(b.F[0],b.F[1])-atan2(a.F[0],a.F[1]),q=c.turned={t:0,z:z-2*PI*round(z/2/PI)},A=[a.R,a.U,a.F].map(spun(Z,-q.z)),B=[b.R,b.U,b.F];
     // z: how far about the plumb line, w and a: what is left without that, about the axis w, p: what is left of the place
     const w=[0,1,2].map(j=>A.reduce((t,v,i)=>t+cross(B[i],v)[j],0)),l=Math.hypot(...w);q.w=l>1e-6?mul(w,1/l):Z;q.a=atan2(l,A.reduce((t,v,i)=>t+dot(v,B[i]),0)-1);q.p=sub(sub(a.c,P0),spun(Z,q.z)(sub(b.c,P0)))}
   // set back to a place he has been past already, through no fault of his own: as after a fall, but none is counted
   setBack(s,u=0){if(this.alone){this.reset(s,4,u);this.pose=null;return}const n=this.falls;this.fall=null;this.s=s;this.getUp();this.falls=n;this.u=u;this.cam.u=u*.8}
-  lane(){const P=this.path,C=P.main?P:laneOf(P);if(!C)return;const s=this.s,to=(Q,x,at)=>this.onto(Q,x,at);
+  lane(){const P=this.path,C=P.main?P:laneOf(P);if(!C)return;const s=this.s,to=(Q,x,at)=>this.swing(Q,x,at);
     if(P.main){if(s>P.a+P.L+9){const d=P.skip;this.path=P.main;this.s+=d;this.ps+=d;this.cam.s+=d;return}
       if(s>P.a&&s<P.a+P.L&&abs(this.u)>P.half(s)-.05){const p=place(P,s,this.u);for(const g of s<P.a+60?[P.a+(s-P.a)]:s>P.a+P.L-45?[P.b-(P.a+P.L-s),P.b-20,P.b-32]:[]){const x=project(P.main,p[0],p[1],g);if(abs(x[1])<RUN.HALF(x[0])+.05){to(P.main,x,g);return}}}return}
     if(s>C.a+1&&s<C.a+60&&abs(this.u)>RUN.HALF(s)-.05){const p=place(P,s,this.u),x=project(C,p[0],p[1],s);if(x[0]>C.a&&x[0]<C.a+75&&abs(x[1])<C.half(x[0])+.05){to(C,x,s);this.events.push(['lane'])}}}
