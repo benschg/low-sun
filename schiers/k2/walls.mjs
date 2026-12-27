@@ -1,5 +1,5 @@
 // The houses the camera has to know, for either road: every drawn building (walls, town.mjs) that stands closer than NEAR metres to paving one can ride on, written to site/run-<name>-walls.js. It takes the paving as the game reads it, so it runs after the build has written run-<name>-sides.js (build.mjs calls it at the end). node walls.mjs [schiers]
-import fs from 'fs';import {run,path,lane,W,SD} from './land.mjs';import {walls,KEEP} from './houses.mjs';import {NEW,NAME,SITE} from './place.mjs';
+import fs from 'fs';import {run,path,lane,W,SD} from './land.mjs';import {walls,KEEP} from './houses.mjs';import {OFF as NEW,NAME,SITE} from './place.mjs';
 // node walls.mjs paving [schiers]: only the paving for the game, without building the world
 if(process.argv.includes('paving')){console.log('squares of paving',SD.give(SITE+`run-${NAME}-sides.js`,walls));process.exit()}
 const{over,bound,widthOf}=await import(SITE+'sides.js'),NEAR=10,R=48;

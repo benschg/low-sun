@@ -1,7 +1,7 @@
 // the end of a ride (site/rest.js) with the real rider's bones and skin, on every road, on slopes and in tilted bends, both ways round, all four builds: do the feet stand still, do knees and elbows bend as far as they may, does a joint jump, is the hand on the board, does the board go through him? node rest.mjs [road] [all=1: what every one did]
 // and then two to four of them together: does anybody stand in, or roll through, another one or a car?
 import fs from 'fs';import zlib from 'zlib';
-const S=new URL(process.env.SITE?`file://${process.env.SITE}/`:'../site/',import.meta.url).href,A=new URL('assets/',S),want=process.argv[2]&&!process.argv[2].includes('=')?[process.argv[2]]:['kueblis','schiers','rueti'],all=process.argv.includes('all=1');
+const S=new URL(process.env.SITE?`file://${process.env.SITE}/`:'../site/',import.meta.url).href,A=new URL('assets/',S),want=process.argv[2]&&!process.argv[2].includes('=')?[process.argv[2]]:['kueblis','schiers','rueti','heuberg'],all=process.argv.includes('all=1');
 const{Figure,Feel,STYLES,rotv,xf}=await import(S+'motion.js'),{unpack}=await import(S+'unpack.js'),W=await import(S+'world.js'),G=await import(S+'game.js'),{Rest,BUILD,around}=await import(S+'rest.js'),{Race}=await import(S+'race.js'),{looks}=await import(S+'looks.js');
 const{abs,min,max,hypot,acos,floor,round,PI}=Math,DEG=PI/180,{sub,add,mul,dot,nrm,cross,mix,clamp}=W,len=a=>hypot(...a);
 // ---------- the rider: his file is a few pictures whose pixels are the bytes (main.js)
@@ -38,7 +38,7 @@ function one(R,path,secs=17){const w={},top=(k,x,t,p='')=>{if(!(w[k]?.[0]>=x))w[
   return w}
 const LIMIT={'jump':9,'jump of a hand':5,'jump of a foot':6,'jump of the board':5.5,'foot slides, cm':.6,'foot over or in the ground, cm':1.5,'knee bent, degrees':112,'knee off the way of toes and hips, degrees':50,'foot turned in against the hips, degrees':45,'foot turned out, degrees':75,'elbow bent, degrees':120,'chest against hips, degrees':50,'head against chest, degrees':72,'hand off the board, cm':1.6,'board in the ground, cm':1.5,'board in him, cm':1.6,fell:0};
 let bad=0;const all_={};
-for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run);G.begin(run);const path=new W.Path(),F=W.FINISH,rest0=run.REST??max(14,run.STOP-F-6),v0=/kueblis|schiers|rueti/.test(n)?10:32;
+for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run);G.begin(run);const path=new W.Path(),F=W.FINISH,rest0=run.REST??max(14,run.STOP-F-6),v0={kueblis:10,schiers:10,rueti:10,heuberg:17}[n]??32;
   // the finish, and the steepest and the most tilted places of the road besides, where nobody ever stops: what holds there holds everywhere
   const places=[['finish',F,rest0]];{let st=[0,0],le=[0,0],ri=[0,0];for(let s=150;s<F-150;s+=5){const p=path.at(s),k=p.k;if(abs(p.g)>st[0])st=[abs(p.g),s];if(k>ri[0])ri=[k,s];if(-k>le[0])le=[-k,s]}places.push([`${(st[0]*100).toFixed(0)} % steep`,st[1]-30,30],['bend to the right',ri[1]-28,30],['bend to the left',le[1]-28,30])}
   for(const[name,s,far]of places)for(const goofy of[false,true])for(const no of[0,1,2,3]){const g=new G.Ride(path,false);g.reset(s,name==='finish'?v0:9,[.4,-.9,1.2,-.2][no]);g.traffic.clear();g.traffic.cars=[];g.no=no;Object.defineProperty(g,'goofy',{value:goofy});g.feel=new Feel(no===1?STYLES.nico:STYLES.rider);g.mate.r.s=10;g.time=100;g.done={t:100};run.REST=s+far-F;W.RUN.REST=run.REST;g.rest=new Rest(g);const w=one(g.rest,path);
