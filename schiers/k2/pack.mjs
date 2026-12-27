@@ -1,0 +1,30 @@
+// how a world is kept: its shape and what the sun has nothing to do with in one place, the light of every time of day in a folder of its own beside it, so that whoever rides fetches one light and not all of them (site/lights.js). build.mjs writes with it, base.mjs reads with it; main.js puts the two together in the same way
+import fs from 'fs';import zlib from 'zlib';
+const{unpack,laying}=await import(new URL('../site/unpack.js',import.meta.url));
+const crc=b=>zlib.crc32(b)>>>0,chunk=(t,d)=>{const b=Buffer.alloc(12+d.length);b.writeUInt32BE(d.length,0);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc(b.subarray(4,8+d.length)),8+d.length);return b};
+// where in a record the light lies, four half numbers: by the size of the record
+const AT={48:40,28:20};
+// columns apart, only differences kept: main.js and unpack.js put them back. u8 is changed in place
+export function squeeze(u8,plan){const F=new Float32Array(u8.buffer),U_=new Uint32Array(u8.buffer),H=new Uint16Array(u8.buffer);for(const[o,n,stride,cols]of plan){const out=new Uint8Array(n*stride),x=new Int32Array(n);let p=0;for(const[a,w,k,g]of cols){for(let i=0;i<n;i++){const q=o+i*stride+a;x[i]=w===4?(k===null?U_[q>>2]|0:Math.round(F[q>>2]*2**k)):w===2?H[q>>1]:u8[q]}
+   if(g){const c=Math.abs(g),y=new Int32Array(n);if(g>0)for(let i=0;i<n;i++)y[i]=i<g?x[i]:x[i]-x[i-g];else for(let i=0;i<n;i++)y[i]=i===0?x[0]:i<c?x[i]-x[i-1]:i%c?x[i]-x[i-1]-x[i-c]+x[i-c-1]:x[i]-x[i-c];const lim=w===2?0xffff:-1;for(let i=0;i<n;i++)x[i]=(y[i]<<1)^(y[i]>>31)}
+   if(w===2&&g)for(let i=0;i<n;i++)if(x[i]<0||x[i]>65535)throw new Error('a step too wide for two bytes at '+o+' '+a);
+   for(let b=0;b<w;b++)for(let i=0;i<n;i++)out[p+b*n+i]=x[i]>>>(8*b);p+=w*n}u8.set(out,o)}return u8}
+// as pictures whose pixels are the bytes, N of them
+function pictures(raw,name,N,dir,level){const w=4096,row=w*3,total=raw.length,rows=Math.ceil(total/row),ps=[];let y=0,all=0;for(const f of fs.readdirSync(dir))if(new RegExp(`^${name}_\\d+\\.png$`).test(f))fs.rmSync(dir+f);
+  for(let i=0;i<N;i++){const h=i<N-1?Math.floor(rows/N):rows-y,b=Buffer.alloc(h*(row+1));for(let r=0;r<h;r++)b.set(raw.subarray((y+r)*row,Math.min(total,(y+r+1)*row)),r*(row+1)+1);const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih.set([8,2,0,0,0],8);const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(b,{level,memLevel:9})),chunk('IEND',Buffer.alloc(0))]);fs.writeFileSync(dir+`${name}_${i}.png`,png);all+=png.length;ps.push([h,y*row]);y+=h}
+  return{size:total,w,parts:ps,all}}
+// raw, plan, J: the whole world with this light in it, as build.mjs has it, the sky and what surrounds the road last. LJ: the light for whoever moves on the road. shape: whether to write that too. if not, it has to be the very shape that lies there
+export function store({raw,plan,J,LJ,dir,light,shape,parts=[3,3],quick,log}){const end=J.sky.off,level=quick?4:9,out=dir+light+'/',put=[],lp=[],{sunE,sun,Es,sky,env,...W}=J;let at=end;
+  // the light: sky and surroundings, then four half numbers for every point and every plant, taken from what the world holds
+  const from=v=>v-end,n8=plan.filter(p=>AT[p[2]]).reduce((s,p)=>s+p[1]*8,0),L=new Uint8Array(raw.length-end+n8);L.set(raw.subarray(end));at=raw.length-end;for(const p of plan)if(p[0]>=end)lp.push([from(p[0]),...p.slice(1)]);
+  const S=raw.slice(0,end),s32=new Uint32Array(S.buffer),l32=new Uint32Array(L.buffer),sp=[];for(const[o,n,stride,cols]of plan){if(o>=end)continue;const a=AT[stride];if(!a){sp.push([o,n,stride,cols]);continue}
+    for(let i=0;i<n;i++)for(const k of[0,1]){const q=(o+a+i*stride>>2)+k;l32[(at>>2)+i*2+k]=s32[q];s32[q]=0}put.push([o+a,stride,n,at]);lp.push([at,n,8,cols.filter(c=>c[0]>=a).map(([c,...r])=>[c-a,...r])]);sp.push([o,n,stride,cols.filter(c=>c[0]<a)]);at+=n*8}
+  // id: the shape in one number. a light laid over another shape would be nonsense
+  const id=crc(S),was=fs.existsSync(dir+'world.json')?JSON.parse(fs.readFileSync(dir+'world.json')).id:null;if(!shape&&was!==id)throw new Error(`this light was worked out for another shape of the land (${id}) than the one that lies in ${dir} (${was}). build that one again first, both in full or both quick`);fs.mkdirSync(out,{recursive:true});
+  if(shape){const p=pictures(squeeze(S,sp),'world',parts[0],dir,level);log('shape',(p.all/1e6).toFixed(2)+' MB in',parts[0],'parts,',(p.size/1e6).toFixed(1),'raw');fs.writeFileSync(dir+'packed.json',JSON.stringify({world:{size:p.size,w:p.w,parts:p.parts,plan:sp}}));fs.writeFileSync(dir+'world.json',JSON.stringify({id,...W}))}
+  const p=pictures(squeeze(L,lp),'light',parts[1],out,level);log('light',light,(p.all/1e6).toFixed(2)+' MB in',parts[1],'parts,',(p.size/1e6).toFixed(1),'raw');fs.writeFileSync(out+'packed.json',JSON.stringify({light:{size:p.size,w:p.w,parts:p.parts,plan:lp}}));
+  fs.writeFileSync(out+'light.json',JSON.stringify({id,sunE,sun,Es,sky:{...sky,off:from(sky.off)},env:{...env,off:from(env.off)},put}));fs.writeFileSync(out+'probes.json',JSON.stringify(LJ))}
+// a packed file, whole again
+export function open(dir,n){const P=JSON.parse(fs.readFileSync(dir+'packed.json'))[n],o=new Uint8Array(P.size),row=P.w*3;P.parts.forEach(([h,at],i)=>{const f=fs.readFileSync(dir+`${n}_${i}.png`),z=[];for(let p=8;p<f.length;){const l=f.readUInt32BE(p);if(f.toString('latin1',p+4,p+8)==='IDAT')z.push(f.subarray(p+8,p+8+l));p+=l+12}const b=zlib.inflateSync(Buffer.concat(z));for(let r=0;r<h;r++){const to=at+r*row;if(to<P.size)o.set(b.subarray(r*(row+1)+1,r*(row+1)+1+Math.min(row,P.size-to)),to)}});return unpack(o,P.plan)}
+// a finished world with one of its lights: J as build.mjs wrote it, raw the numbers of the shape with the light in it, L those of sky and surroundings
+export function world(dir,light){const W=JSON.parse(fs.readFileSync(dir+'world.json')),J=JSON.parse(fs.readFileSync(dir+light+'/light.json'));if(J.id!==W.id)throw new Error(`${dir}${light} belongs to another shape`);const raw=open(dir,'world'),L=open(dir+light+'/','light');for(const _ of laying(raw,L,J.put));return{J:{...W,...J},raw,L,LJ:JSON.parse(fs.readFileSync(dir+light+'/probes.json'))}}
