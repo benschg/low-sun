@@ -557,7 +557,8 @@ export class Glance{
     const c=v.c,z=p=>[p[0]*cos(a)+p[1]*sin(a),p[1]*cos(a)-p[0]*sin(a),p[2]];let F=z(c.F),R=z(c.R),U=z(c.U);const up=clamp(b+Math.asin(clamp(F[2],-1,1)),-1.2,1.2)-Math.asin(clamp(F[2],-1,1)),F1=add(mul(F,cos(up)),mul(U,sin(up)));U=sub(mul(U,cos(up)),mul(F,sin(up)));return{...v,c:{...c,F:F1,R,U}}}
 }
 // ---------- a rider that plays by itself: used before anyone takes over, and for test pictures
-const dodge=(g,u)=>{let lo=-9,hi=9;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<-3||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5;if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else if(q.dir<0)lo=max(lo,.05+(g.room||0),RUN.HALF?1.38-laneAt(q.s):-9);else hi=min(hi,-.36-(g.room||0))}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
+// slim and heavy look farther back than the strong one always did, for they are slower in one place or another and are caught up there. and they leave more room for whoever cuts a bend: a slide may still pull them over that way
+const dodge=(g,u)=>{let lo=-9,hi=9;const own=g.build!==STRONG,back=own?16:3;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<(q.dir>0&&q.v>g.v?-back:-3)||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5+(own?.5:0);if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else if(q.dir<0)lo=max(lo,.05+(g.room||0),RUN.HALF?1.38-laneAt(q.s):-9);else hi=min(hi,-.36-(g.room||0))}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
   // stones or cones ahead leave one way past. with a car coming as well it goes between the two
   const w=g.rocks?.way(g.s,g.v)||g.cones?.way(g.s,g.v);if(w){g.duck=true;return clamp(u,lo>-9?-.60:w[0]+.75,w[1]-(lo>-9?.35:.75))}
   g.duck=false;return u};
