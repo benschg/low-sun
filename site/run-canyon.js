@@ -38,7 +38,7 @@ FALLS:[[3,.65,-1],[9,.4,-1],[9,.65,1],[15,.15,1],[16,.65,1],[17,.15,1]],
 EVENTS:{rocks:ROCKS,works:[{at:on(14,.35),len:42,u:.75},{at:on(8,.55),len:42,u:.72}],slow:[{at:on(3,.8),v:7.5},{at:on(9,.9),v:7}],queue:[{at:on(14,.45),len:42}]},
 // from the outer side of the road, so that the hairpin ahead stays in the picture
 FLY:[[0,RIGHT],[on(4),RIGHT],[on(5,.1),BEHIND],[on(5,.9),BEHIND],[on(6),HIGH],[on(7,.1),BEHIND],[on(9,.9),BEHIND],[on(12),RIGHT],[on(14,.2),RIGHT],[on(14,.6),BEHIND],[on(16),RIGHT]],
-MIDDLE:[430,-420],PLACES:[on(1),on(3),on(5),on(6),on(7),on(8),on(9),on(11),on(14),on(15),on(18)],STOP:FINISH+37,PAR:78,EVEN:true,LEE:false,HIDDEN:'lee-canyon.js',SHADE:true,GLOOM:.12,
+MIDDLE:[430,-420],PLACES:[on(1),on(3),on(5),on(6),on(7),on(8),on(9),on(11),on(14),on(15),on(18)],STOP:FINISH+37,REST:60,PAR:78,EVEN:true,LEE:false,HIDDEN:'lee-canyon.js',SHADE:true,GLOOM:.12,
 NICO:{FIRST:67.5,FASTEST:56.1,SLOWEST:75.5,NEAR:[56.6,62.4],TIGHT:[56.1,61],DEMO:63.7,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.41),part(.62)],RISE:[part(.0),part(.19)],TIRE:[part(.54),part(.91)],MOST:90},
 // the shaders of the coast, with what is different up here, and the lining of the tunnel (fsTun).
 // steep ground is papered along the road, which draws the picture out where a face runs across it, as inside these bends: there it goes by the distance from the road

@@ -58,7 +58,7 @@ MEET:[on(2,.93),on(5,.45),on(7,.93),on(9,.7),on(10,.5),on(19,.3),on(19,.75)],PAI
 EVENTS:{rocks:[{at:on(9,.86),tree:{foot:-15,tip:.35,slant:2.5,r:[.46,.24]},v:33},{at:on(9,.55),tree:{foot:13,tip:-.35,slant:3,r:[.42,.22]},v:30},{at:on(19,.68),tree:{foot:-14,tip:.3,slant:2,r:[.44,.24]},v:25}],
   works:[{at:on(9,.2),len:42,u:.75},{at:on(19,.12),len:42,u:.72}],slow:[{at:on(9,.55),v:8},{at:on(14,.7),v:8}],queue:[{at:on(9,.75),len:42}]},
 FLY:[[0,RIGHT],[on(1,.6),RIGHT],[on(2,.3),BEHIND],[on(8,.8),BEHIND],[on(9,.4),RIGHT],[on(11),RIGHT],[on(12,.4),HIGH],[on(13,.6),HIGH],[on(15,.2),BEHIND],[on(17),BEHIND],[on(18,.8),RIGHT]],
-MIDDLE:[1240,-930],PLACES:[on(1),on(2),on(4),on(5),on(8),on(9,.3),on(10),on(12),on(13),on(15),on(16),on(17),on(18),on(19),on(20)],STOP:FINISH+37,PAR:76,EVEN:true,LEE:false,SHADE:true,GLOOM:.12,
+MIDDLE:[1240,-930],PLACES:[on(1),on(2),on(4),on(5),on(8),on(9,.3),on(10),on(12),on(13),on(15),on(16),on(17),on(18),on(19),on(20)],STOP:FINISH+37,REST:80,PAR:76,EVEN:true,LEE:false,SHADE:true,GLOOM:.12,
 NICO:{FIRST:65,FASTEST:56.8,SLOWEST:76,NEAR:[60,70],TIGHT:[56.8,62],DEMO:63,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.7),part(.95)],RISE:[part(.0),part(.19)],TIRE:[part(.54),part(.91)],MOST:95},
 // the shaders of the coast, with what is different up here: the ground is brown with needles on both sides of the road, a trunk beside the road keeps the sun it stands in, the camera may open wider in the dip, and what is green is fir: every tree a little bluer or yellower, no broad leaves drawn into it close by, no boughs left out
 shaders(name,s){const swap=(a,b)=>{if(!s.includes(a))throw new Error('forest: not in the shaders: '+a);s=s.replace(a,()=>b)};if(name==='post'){swap('.75,3.6)','.75,5.2)');
