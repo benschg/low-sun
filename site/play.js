@@ -1,7 +1,7 @@
 // Plays the ride on screen: keys, even frame pacing, the small display, starting over.
 import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
 import {Sound} from './sound.js';
-import {clip} from './clip.js';
+import {clip} from './clip.js';import {LITE} from './lite.js';
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';
 import {Glass} from './touch.js';
@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 
 export async function play(kit){if(kit.people>1)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go}=kit;
   // ---------- picture size: fills the window. about as many pixels as 1080p are drawn, and on a screen that has more of them the steadying pass builds the picture up to out pixels, from many slightly shifted ones
-  const force=+(Q.get('fps')||0);let scale=+(Q.get('scale')||1),area=1920*1080,out=+(Q.get('out')||5.4)*1e6;
+  const force=+(Q.get('fps')||0);let scale=+(Q.get('scale')||1),area=LITE?1e6:1920*1080,out=+(Q.get('out')||(LITE?2:5.4))*1e6;
   let filming=null;const fit=()=>{if(filming){setSize(1920,1080,scale);return}const w=innerWidth,h=innerHeight,q=devicePixelRatio||1,k=Math.min(q,Math.sqrt(area/(w*h))),o=Math.min(q,Math.sqrt(out/(w*h))),f=o>k*1.12?o:k;setSize(Math.max(320,Math.round(w*f)&~1),Math.max(180,Math.round(h*f)&~1),scale*k/f)};
   // HDR: the sun and its glints brighter than white, on screens that can show it. X turns it off and on, and the choice is kept
   let hdr=Q.get('hdr')!=='0';try{if(localStorage.getItem('low-sun-hdr')==='0')hdr=false}catch(e){}const lit=()=>{$('hx').hidden=!bright();return light(hdr&&!filming)};matchMedia('(dynamic-range: high)').addEventListener?.('change',lit);
