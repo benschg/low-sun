@@ -255,6 +255,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
+| `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
 | `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
 | `ladder.py [phone=1] [road=]`, `laddertest.mjs` | effects that come and go with the speed: in the real page, and the reckoning alone |
 | `lite.py [check=1]` | the half-size pictures for phones; run it when pictures change |
