@@ -527,7 +527,9 @@ Friends race each other by a link. On the page with the model the button "Race o
 
 **Seen on the real graphics card** (Apple M1 Pro, headless Chromium, room server and bots on the same computer, so hardly any delay): lobby, count, ride, finish, result, next race; 1, 2 and 4 players at the screen; a phone-sized page with buttons; somebody who comes late, loads the page again, or looks away. One at the screen and three others: 30 pictures a second. Two at the screen and two others: 24, at 76 % size, then 30. Two real pages in one race show each other within about 10 cm.
 
-**Through the rooms online** (all from one Mac at the owner's, 27 December 2026): 52 to 65 ms there and back, 180 ms at worst. News are 62 to 87 ms old, the longest silence was 0.2 s, others are drawn 4 cm off, 95 % within 13 cm, the worst 0.4 m (`line.mjs`). The real page with two players and two bots: lobby, race, finish, next race, 30 pictures a second at 76 % size, others 6 cm off.
+**Through the rooms online** (all from one Mac at the owner's, 27 December 2026): 52 to 65 ms there and back, 180 ms at worst. News are 62 to 87 ms old, the longest silence was 0.2 s, others are drawn 4 cm off, 95 % within 13 cm, the worst 0.4 m (`line.mjs`). The real page with two players and two bots: lobby, race, finish, next race, 30 pictures a second at 76 % size, others 6 cm off. One player and three bots: 30 pictures a second at 94 % size. An upright page of a phone's size (390x844): lobby, ride and result.
+
+**The published game** (merged on 27 December 2026, pull request 8): two real pages in one race, a wrong link, a page loaded anew, one that looks away, all right (`AT=https://low-sun-rose.vercel.app python k2/twopages.py`; the pictures come from this disk there). A first visit fetches 122 MB, about 60 s on the line here.
 
 **Not tried:** by hand, with friends at other places, on a real phone, with gamepads.
 
