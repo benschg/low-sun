@@ -13,6 +13,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
+| Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online is version `1798354968-f4b3`, with the first two of these. `site/` holds all of them together: side streets, fork and start screen were joined on 27 December (branch `join`). Everything asked for before is done and online (list in section 11).
 
@@ -23,7 +24,7 @@ Online is version `1798354968-f4b3`, with the first two of these. `site/` holds 
 1. All archives unpack into the same folder `low-sun`. The first holds the game, the scripts and all notes; `low-sun-2-…` (`k/`, `schiers/real/`, `leaf/`) the survey data, which is only needed to rebuild a world. Unpack them in a terminal, in one place: `for z in low-sun-*.zip; do unzip -q "$z"; done`. (A double click in the Finder makes a folder of its own for each.)
 2. `node setup.mjs` (Node 22 or newer). It turns every path in the scripts and notes into the one of this folder, fills in what is stored only once, compiles `ray.c`, takes the switches for a software graphics card out of the test scripts, and says what is missing. It can be run again at any time.
 3. For the picture tests: `python3 -m venv .venv && source .venv/bin/activate`, then `pip install playwright pillow numpy` and `playwright install chromium`; for the survey scripts also `opencv-python scipy matplotlib`; `strip.py` needs `cairocffi`.
-4. Play: `python3 -m http.server 8000 --directory site`, then `http://localhost:8000` in Chrome. Straight to a course: `?run=kueblis&players=3`.
+4. Play: `python3 k2/serve.py`, then `http://localhost:8000` in Chrome. It also keeps the best times (section 15); `python3 -m http.server 8000 --directory site` works too, but then each browser keeps its own. Straight to a course: `?run=kueblis&players=3`.
 
 `setup.mjs` was tried on Linux only: the package unpacked in another folder, set up, and there the simulations, the shortcut test, the course line of the Schiers road (rebuilt from the raw pictures, the same file), the real page with two players and a quick build of the Küblis world (3 minutes) ran. On the Mac, if a test finds no graphics adapter, start its browser with `headless=False`.
 
@@ -49,7 +50,7 @@ The older test scripts do without: they put a jointed mannequin in the rider's p
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `sound.js`.
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `board.js` (best times, section 15), `sound.js`.
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
@@ -202,6 +203,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
+| `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
+| `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
@@ -264,7 +267,42 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 
 **Checked on the Mac** (27 December, Apple M1 Pro, real rider, headless Chromium on Metal): page one with both mountains, page two with Küblis, Schiers (`?roads=all`) and Coast at 1440x810, 1512x982, 960x1080, 960x540, 2560x1440 and 390x844 (touch, simulated), tilted, with the pointer on the profile, loading, and the first seconds of the ride on Küblis and Coast. Overlapping writing was searched for on both pages in 289 window sizes from 640x480 to 1920x1200, with one and with four players, nearly square ones among them, and in 14 upright phone sizes: none but one number that touches a ring on the model at 1180x820, and the credit, which runs over the Ride button at 320x454. The list of roads fits without scrolling from 320x568 and from 960x520 on, also with four players and a kept best time. A slow line and a missing or late picture were simulated: page one goes dark, the road fills on the bare relief, the ride starts. (`?off=1` draws the ride beside the canvas, for reading it back: on a photograph of the page it is black.) **Not checked:** a real phone or tablet, a real gamepad, Safari, Firefox.
 
-## 15. The light: morning, evening, low sun
+## 15. Best times with names
+
+Every road has its list: one line for each name, its best, with the date. All of it is `site/board.js`; `top(road)` reads, `add(line)` writes. A line is `{road,name,time,falls,players,date}`, and nothing else is stored.
+
+**What counts.** Alone the same rides as for the own best time (`rec` in `play.js`: ridden by hand, from the top to the finish); with 2 to 4 players everybody who comes down. The road is the one the ride ended on. A time faster than half of Nico's fastest is refused. The own best time that sets Nico's pace (`keyOf`) is kept apart, as before.
+
+**The name.** At the finish the line stands there under the name this player had last, or "Player 1". Whoever is among the best ten can change it: with his punch button (E, enter, O or 9 on the keyboard, X on a gamepad), or by touching the field. On a gamepad up and down change the letter, right goes on, left takes back, the lowest button ends it. Meanwhile the game hears neither keys nor gamepads (`quiet` in `pad.js`). The name can be changed until the next ride begins or the page is left; only then is the line sent.
+
+**Where it is kept.** Three places, tried in this order. Nobody waits for them, and one that fails is not noticed.
+1. Online, the database of the artifact (below). Not in use yet.
+2. `python3 k2/serve.py [port] [file]`: SQLite, in `times.db` beside `site/` (each worktree has its own; git ignores it). `GET /board/top?road=kueblis`, `POST /board/add`. Only from this computer and only for a page of this server. A road is known by its run file, so a new one needs nothing here.
+3. The browser (`low-sun-board`). Every line goes there first and leaves it once one of the other two has it. What was ridden without the server is sent with the next visit to it.
+
+**On the screen.** The words at the end of a ride stand at one side, and only that side is dark, so that the rider can be seen. All positions are in `STYLE` in `board.js`; they override those in `index.html`. Free for the rider, in per cent of a part:
+
+| | words | free |
+|---|---|---|
+| alone, desktop | left, to 43 % of the width | the right 55 % |
+| alone, phone upright | below, from 47 % of the height | the upper 45 % |
+| 2, side by side | below, from 61 % of the height | the upper 60 % |
+| 2, one above the other; 3 and 4 | left, to 48 % of the width | the right 50 % |
+
+On the second page of the start screen one line over the profile shows as many of the best ten as there is room for. It takes no room from anything else and does not depend on how many roads there are. It is gone while the pointer is on the profile.
+
+**When it is published** (only when the owner asks for it):
+- The page needs two more capabilities. A declaration always replaces the whole one, so ask for the present one first (`read_declaration`; on 27 December it was `{"downloads":{},"ui":{"claims":"all"}}`) and declare that plus `"user":{},"db":{"rules":[{"path":"board","read":"view","write":"owner"},{"path":"board/{self}","read":"view","write":"interact"}]}`. First declare, then publish the code.
+- With these rules everybody who may open the page reads all lines, and each account writes only its own document `board/<its id>`. The owner can also take out what somebody else wrote; with `"write":"self"` in the first rule not even he could.
+- Who can save there: the owner, members of the organization from the level Contributor on, and Editors. People from outside the organization cannot, unless they are Editors, and neither can Viewers and Commenters. They see the list, and their own lines stay in their browser. Without signing in there is no list but the one of the browser.
+- Whoever closes the page at the end of a ride may take the line along: it is sent when he opens the game the next time.
+- Afterwards look with `db_list` (collection `board`) whether a ride has arrived. The calls were written after the description of the capability and tried against a stand-in only.
+
+**Checked** (27 December). *Simulated:* `node k2/board.mjs`, 62 checks of the three places. *On the graphics card* (Apple M1 Pro, real rider, headless Chromium on Metal; the riders were set down shortly before the finish): the end alone, with 2, 3 and 4 players and as a phone, on Küblis and Coast, from 844x390 to 2560x1440; names by keyboard, simulated gamepads and a simulated finger; back to the start screen with a server, without one, with one that does not answer and with the stand-in for the database; a ride that Nico led to Schiers at the fork. The start screen with 0, 3 and 10 lines at 1440x810, 960x540, 2560x1440 and 390x844, and with three and four roads. **Not checked:** a real phone and its keyboard, a real gamepad, Safari, the database online.
+
+With four roads the list on the start screen has to be scrolled at 960x540 and 390x844. That is so without the best times too. The row for the light takes another 40 px from it.
+
+## 16. The light: morning, evening, low sun
 
 Küblis can be ridden in three lights, chosen on page two of the start screen (mouse, touch, `L`, arrows on the row, left shoulder of a gamepad; kept in the browser as `low-sun-light`) or with `?light=morning|evening|low`. **Schiers and Rüti still have the evening only**; the same three are to follow with the same sun, for the light must not jump at the fork. A road without the light one rides in stays closed there.
 
