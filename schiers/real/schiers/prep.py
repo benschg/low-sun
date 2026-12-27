@@ -127,7 +127,8 @@ R1=half1(road)
 R1.tofile(HERE+'roads.u8')
 tri(road,9,230,1.7,.7,full);# the land register colours the whole bed of a stream as water. near the road it is a bed of gravel (bed=1), with the thread of water that brooks.json tells
 tri(MW,8,150,2.6,.9,bed=1);tri(MW,8,900,9,2.2,inner=146);tri(MR,10,420,6,2)
-print('surfaces',[(k,len([1 for s in SURF if s['kind']==k]),sum(len(s['v']) for s in SURF if s['kind']==k),sum(len(s['t'])//3 for s in SURF if s['kind']==k)) for k in(8,9,10)]);json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'))
+print('surfaces',[(k,len([1 for s in SURF if s['kind']==k]),sum(len(s['v']) for s in SURF if s['kind']==k),sum(len(s['t'])//3 for s in SURF if s['kind']==k)) for k in(8,9,10)]);SURF=[s for s in SURF if s['kind']!=9 or abs(s['v'][0][0]-2772393)>16 or abs(s['v'][0][1]-1203412)>16]   # a wall in the meadow at s 10332, no path, as the picture at a tenth of a metre shows
+json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'))
 # ---------- the brooks below the bridges, from the ground model: from the lowest point under the deck step by step to where it lies lowest ahead, 130 m up and down. a turn has its price, or in a broad bed the way up would soon lead down again. how wide the water is, is a guess
 def brook(a,b,w):
     s=np.arange(a,b+.1,.5);P=np.c_[np.interp(s,np.arange(len(WAY)),WAY[:,0]),np.interp(s,np.arange(len(WAY)),WAY[:,1])];i=int(np.argmin(h16(P[:,0],P[:,1])));d=P[min(i+3,len(P)-1)]-P[max(i-3,0)];right=math.atan2(-d[0],d[1]);o=[];turn=np.linspace(-1,1,21)

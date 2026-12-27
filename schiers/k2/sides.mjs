@@ -12,8 +12,9 @@ const Z=new Map(),mix=(a,b,t)=>a+(b-a)*t;let toEN,toXY,foot,HALF,top,lane,mouth,
 const cell=(x,y)=>{const[e,n]=toEN(x,y),f=e-E0,g=n-N0,i=Math.floor(f),j=Math.floor(g);return i<0||j<0||i>=W_-1||j>=H_-1?null:[i,j,f-i,g-j]};
 const blend=(A,x,y)=>{const c=cell(x,y);if(!c)return-8;const[i,j,u,v]=c,q=at(i,j);return mix(mix(A[q],A[q+1],u),mix(A[q+W_],A[q+W_+1],u),v)/16};
 export const room=(x,y)=>blend(ROOM,x,y),by=(x,y)=>blend(BY,x,y);
-// whether an old net of the town has to go here: it lies on the paving or runs along beside it, and is not where a street goes on beyond the grid
-export const gone=(x,y)=>{const b=by(x,y);if(b>-1.4)return true;if(b<-5||NEW)return false;const c=cell(x,y);return!MORE[at(c[0],c[1])]};
+// whether an old net of the town has to go here: it lies on the paving or runs along beside it, and is not where a street goes on beyond the grid: there it stays right up to the end of the paving. nets: whether the old nets go on at a place. on the road to Schiers that says where a street goes on, three metres farther away from the paving
+export const gone=(x,y,nets)=>{const b=by(x,y);if(b<-5)return false;if(!NEW){const c=cell(x,y);return b>(MORE[at(c[0],c[1])]?-.1:-5)}
+  if(b<-1.4||b>-.1||!nets)return b>-1.4;const e=.5,X=by(x+e,y)-by(x-e,y),Y=by(x,y+e)-by(x,y-e),l=Math.hypot(X,Y)||1;return!nets(x-X/l*3,y-Y/l*3)};
 // how high the paving lies at a place, or as it would go on a little way beyond its edge. null farther off
 export const high=(x,y)=>{const c=cell(x,y);if(!c)return null;const[i,j,u,v]=c,q=at(i,j);let s=0,w=0;for(const[k,g]of[[q,(1-u)*(1-v)],[q+1,u*(1-v)],[q+W_,(1-u)*v],[q+W_+1,u*v]]){const z=Z.get(k);if(z!==undefined){s+=z*g;w+=g}}return w>.2?s/w:null};
 // the height of all of it. the edge of the road is given; from there it goes over into the slope of the land within some ten metres, measured along the paving. land: the height of the terrain, metres

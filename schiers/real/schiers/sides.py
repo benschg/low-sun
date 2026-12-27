@@ -31,7 +31,8 @@ for s in range(S0,L-1,100):
     # where the real road is only a little wider than the course, that is no side street
     want=cv2.dilate(net,disc(.12))&(1-house)&(1-cv2.dilate(way,disc(.2)));want&=cv2.dilate(cv2.morphologyEx(want,cv2.MORPH_OPEN,disc(1)),disc(1.2))
     # lanes read off by eye, as wide as they are
-    for w_,_,l in LANES:lane(want,l,w_,1)
+    eye=np.zeros((h,w),np.uint8)
+    for w_,_,l in LANES:lane(want,l,w_,1);lane(eye,l,w_,1)
     want&=1-way&(1-house)
     # joined to the road, and a disc rolled along the inner corners makes a mouth of each
     U=want|(cv2.morphologyEx(want|way,cv2.MORPH_CLOSE,disc(1.7))&cv2.dilate(want,disc(2.6))&(1-house));U=cv2.morphologyEx(U|way,cv2.MORPH_OPEN,disc(.8))|way
@@ -44,6 +45,8 @@ for s in range(S0,L-1,100):
     side&=1-cut;deep=cv2.distanceTransform(side,cv2.DIST_L2,5)/K
     n,lab,st,_=cv2.connectedComponentsWithStats(side,connectivity=4)
     for i in range(1,n):
+        # what was read off by eye stays, however small
+        if eye[lab==i].any():continue
         # pieces that hang on nothing: a patch in a meadow or the end of a track the picture shows only here and there
         if st[i,4]<(16 if (way[cv2.dilate((lab==i).astype(np.uint8),disc(.6))>0]).any() else 90)*K*K or st[i,4]<45*K*K and deep[lab==i].max()<1.45:side[lab==i]=0   # nor slivers along the road, where it is a little wider than the course
     a,b=cells(x0,y0,h,w);side&=big(cKDTree(WAY[max(S0,s-6):s+107]).query(q)[0]<FAR);p=ALL[a,b];p|=(side|way<<1)[max(0,(GN-y0)*K):,max(0,(GE-x0)*K):][:p.shape[0],:p.shape[1]]
