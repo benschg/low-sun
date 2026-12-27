@@ -3,9 +3,9 @@
 import {RUN,clamp,mix,sst,crown,halfOf} from './world.js';
 export const bytes=t=>{const b=atob(t),o=new Uint8Array(b.length);for(let i=0;i<o.length;i++)o[i]=b.charCodeAt(i);return o};   // by hand, since a second world brings its tables while somebody rides: Uint8Array.from takes 20 ms for the grid, this 2
 export class Sides{
-  constructor({G,AT,KEYS,ROOM,HIGH}){this.G=G;this.AT=AT;this.R=new Int8Array(bytes(ROOM).buffer);this.H=new Int16Array(bytes(HIGH).buffer);const K=new Int32Array(bytes(KEYS).buffer);this.at=new Map();this.low=new Float32Array(K.length/2);for(let t=0;t<K.length/2;t++){this.at.set(K[t*2],t);this.low[t]=K[t*2+1]/100}}
+  constructor({G,AT,KEYS,ROOM,HIGH,ROW=512}){this.G=G;this.ROW=ROW;this.AT=AT;this.R=new Int8Array(bytes(ROOM).buffer);this.H=new Int16Array(bytes(HIGH).buffer);const K=new Int32Array(bytes(KEYS).buffer);this.at=new Map();this.low=new Float32Array(K.length/2);for(let t=0;t<K.length/2;t++){this.at.set(K[t*2],t);this.low[t]=K[t*2+1]/100}}
   // looks a place up. room: metres inside everything paved, the road with it, less than 0 outside. high: the height of the paving in the world, null where there is none
-  find(x,y){const[a,b,c,s]=this.AT,f=a+x*c-y*s,g=b+y*c+x*s,i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,G=this.G;let room=0,z=0,w=0;for(let k=0;k<4;k++){const p=i+(k&1),q=j+(k>>1),m=(k&1?u:1-u)*(k>>1?v:1-v),t=this.at.get(Math.floor(q/G)*512+Math.floor(p/G));if(t===undefined){room-=8*m;continue}const o=t*G*G+q%G*G+p%G,h=this.H[o];room+=this.R[o]/16*m;if(h>=0){z+=(this.low[t]+h/100)*m;w+=m}}
+  find(x,y){const[a,b,c,s]=this.AT,f=a+x*c-y*s,g=b+y*c+x*s,i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,G=this.G;let room=0,z=0,w=0;for(let k=0;k<4;k++){const p=i+(k&1),q=j+(k>>1),m=(k&1?u:1-u)*(k>>1?v:1-v),t=this.at.get(Math.floor(q/G)*this.ROW+Math.floor(p/G));if(t===undefined){room-=8*m;continue}const o=t*G*G+q%G*G+p%G,h=this.H[o];room+=this.R[o]/16*m;if(h>=0){z+=(this.low[t]+h/100)*m;w+=m}}
     this.room=room;this.high=w>.5?z/w:null;return this}
 }
 const HERE={x:0,y:0,z:0,h:0,k:0},spot=(path,s,u)=>{const p=path.at(s);HERE.x=p.x+Math.cos(p.h)*u;HERE.y=p.y-Math.sin(p.h)*u;HERE.z=p.z;HERE.h=p.h;HERE.k=p.k;return HERE};
