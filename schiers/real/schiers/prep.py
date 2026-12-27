@@ -48,11 +48,11 @@ def paved():
     m=np.zeros((HM,WM),np.uint8);p=np.int32(np.c_[WAY[::2,0]-E0,TOP-WAY[::2,1]]).reshape(-1,1,2);cv2.polylines(m,[p],False,1,5);# a lane may vanish under a tree for a few metres
     n,lab,st,_=cv2.connectedComponentsWithStats(cv2.dilate(q|m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))),connectivity=8);ok=np.zeros(n,bool);ok[np.unique(lab[m>0])]=True;ok[0]=False;return(ok[lab]&(q>0)).astype(np.uint8)
 PV=paved()
-# lanes the search loses under trees, by eye: metres beyond 2770000 and 1200000, and how wide
-LANES=[(2.6,[(4027,1445),(4041,1434),(4062,1416),(4078,1387),(4094,1359),(4103,1344),(4109,1345)])]
-for w,l in LANES:cv2.polylines(PV,[np.int32([[(2770000+e-E0)*8,(TOP-1200000-n)*8] for e,n in l]).reshape(-1,1,2)],False,1,max(1,round(w)),cv2.LINE_8,3)
+# and the lanes and tracks it loses (LANES in way.py)
+for w,_,l in LANES:cv2.polylines(PV,[np.int32([[(2770000+e-E0)*8,(TOP-1200000-n)*8] for e,n in l]).reshape(-1,1,2)],False,1,max(1,round(w)),cv2.LINE_8,3)
+for e,n,r in NOT:cv2.circle(PV,(int(2770000+e-E0),int(TOP-1200000-n)),r,0,-1)
 print('paved ground from the air: %d square metres, of which in the land register too %d'%(PV.sum(),(PV&RD).sum()))
-bad=cv2.dilate(BM|RD|PV,np.ones((3,3),np.uint8))
+bad=cv2.dilate(BM|RD|PV|half1(MW),np.ones((3,3),np.uint8))
 # leafy or spruce. colour alone does not tell them apart in these pictures, so by eye: from about 1200 m down the woods are beech and other leafy trees, above it spruce. SHARE: where that is not so, [E from, to, N from, to, share of leafy trees], in metres beyond 2770000 and 1200000. alike stand together, and what is darker than its surroundings is rather a spruce
 SHARE=[(4180,4265,1345,1430,.08),(4380,6000,1500,3000,.10),(4120,4380,1640,2600,.25),(3700,4120,1700,2300,.62),(3250,3900,2080,2560,.50),(3100,3700,2560,3500,.55),(2540,2632,2950,3280,.35),(1100,2560,2500,3260,.45)]
 can0=((VH>4)|(W1>0)).astype(np.float32);cl=cv2.GaussianBlur(A.sum(2).astype(np.float32)/3*can0,(0,0),2.2)/(cv2.GaussianBlur(can0,(0,0),2.2)+1e-3);cw=cv2.GaussianBlur(cl*can0,(0,0),25)/(cv2.GaussianBlur(can0,(0,0),25)+1e-3);_n=np.random.default_rng(5).random((HM//24+3,WM//24+3)).astype(np.float32);_n=cv2.resize(_n,(WM,HM),interpolation=cv2.INTER_CUBIC)
@@ -91,7 +91,7 @@ def smooth(P,s):
     if len(P)<12:return P
     from scipy.ndimage import gaussian_filter1d as f;P=P.astype(float);return np.c_[f(P[:,0],s,mode='wrap'),f(P[:,1],s,mode='wrap')]
 SURF=[]
-def tri(m,kind,reach,step,eps,whole=None):
+def tri(m,kind,reach,step,eps,whole=None,inner=0,**more):
     n,lab,st,_=cv2.connectedComponentsWithStats(m,connectivity=4);dt=cv2.distanceTransform(m if whole is None else whole,cv2.DIST_L2,5)
     for i in range(1,n):
         if st[i,4]<120:continue
@@ -113,15 +113,33 @@ def tri(m,kind,reach,step,eps,whole=None):
         t=Delaunay(V).simplices;c_=V[t].mean(1);mid=[(V[t[:,a]]+V[t[:,(a+1)%3]])/2 for a in range(3)];Q_=cv2.dilate(q,np.ones((3,3),np.uint8));I=lambda p:Q_[p[:,1].round().astype(int),p[:,0].round().astype(int)]>0
         t=t[I(c_)&I(mid[0])&I(mid[1])&I(mid[2])];vv=np.array(en(V[:,0]-1+x0,V[:,1]-1+y0)).T
         if not len(t):continue
-        t=t[TA.query(vv[t].mean(1))[0]<reach]
+        o=TA.query(vv[t].mean(1))[0];t=t[(o<reach)&(o>=inner)]
         if not len(t):continue
-        u,inv=np.unique(t,return_inverse=True);SURF.append(dict(kind=kind,e=[round(float(dt[min(H-1,max(0,int(round(y0+V[i,1]-1)))),min(W-1,max(0,int(round(x0+V[i,0]-1))))])/2,2) for i in u],v=np.round(vv[u],2).tolist(),t=inv.reshape(-1).tolist()))
-g=[(WAY[i,0],WAY[i,1],float(hw(i))) for i in range(0,len(WAY),2)];u=cv2.GaussianBlur(cv2.resize(PV*255,(W,H),interpolation=cv2.INTER_LINEAR),(0,0),1.6);MRd|=(u>88).astype(np.uint8);MRd[cv2.resize(BM,(W,H),interpolation=cv2.INTER_NEAREST)>0]=0;del u;full=MRd.copy();road=MRd
+        u,inv=np.unique(t,return_inverse=True);SURF.append(dict(kind=kind,e=[round(float(dt[min(H-1,max(0,int(round(y0+V[i,1]-1)))),min(W-1,max(0,int(round(x0+V[i,0]-1))))])/2,2) for i in u],v=np.round(vv[u],2).tolist(),t=inv.reshape(-1).tolist(),**(dict(g=[int(v<3) for v in GRAVEL.query(vv[u])[0]]) if kind==9 and GRAVEL.query(vv[u])[0].min()<3 else {}),**more))
+g=[(WAY[i,0],WAY[i,1],float(hw(i))) for i in range(0,len(WAY),2)];u=cv2.GaussianBlur(cv2.resize(PV*255,(W,H),interpolation=cv2.INTER_LINEAR),(0,0),1.6);MRd|=(u>112).astype(np.uint8);MRd[cv2.resize(BM,(W,H),interpolation=cv2.INTER_NEAREST)>0]=0;del u;full=MRd.copy();road=MRd
 P8=lambda e,n:tuple(int(round(v*8)) for v in px(e,n))
 for(a,b,w),(a2,b2,_)in zip(g,g[1:]):cv2.line(full,P8(a,b),P8(a2,b2),1,int(round((w+.3)*4)),cv2.LINE_8,3)
 for(a,b,w),(a2,b2,_)in zip(g,g[1:]):cv2.line(road,P8(a,b),P8(a2,b2),0,int(round((w+.15)*4)),cv2.LINE_8,3)
 road=cv2.morphologyEx(road,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)));road=((cv2.dilate(road,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)))>0)&(full>0)).astype(np.uint8)
+# nothing is paved beside a bridge but its deck
+for a,b in BRIDGES:cv2.fillPoly(road,[np.int32([P8(*q) for q in beam(a-1,b+1,13)])],0,cv2.LINE_8,3)
 R1=half1(road)
 R1.tofile(HERE+'roads.u8')
-tri(road,9,230,1.7,.7,full);tri(MW,8,900,9,2.2);tri(MR,10,420,6,2)
-print('surfaces',[(k,len([1 for s in SURF if s['kind']==k]),sum(len(s['v']) for s in SURF if s['kind']==k),sum(len(s['t'])//3 for s in SURF if s['kind']==k)) for k in(8,9,10)]);json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'))
+tri(road,9,230,1.7,.7,full);# the land register colours the whole bed of a stream as water. near the road it is a bed of gravel (bed=1), with the thread of water that brooks.json tells
+tri(MW,8,150,2.6,.9,bed=1);tri(MW,8,900,9,2.2,inner=146);tri(MR,10,420,6,2)
+print('surfaces',[(k,len([1 for s in SURF if s['kind']==k]),sum(len(s['v']) for s in SURF if s['kind']==k),sum(len(s['t'])//3 for s in SURF if s['kind']==k)) for k in(8,9,10)]);SURF=[s for s in SURF if s['kind']!=9 or abs(s['v'][0][0]-2772393)>16 or abs(s['v'][0][1]-1203412)>16]   # a wall in the meadow at s 10332, no path, as the picture at a tenth of a metre shows
+json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'))
+# ---------- the brooks below the bridges, from the ground model: from the lowest point under the deck step by step to where it lies lowest ahead, 130 m up and down. a turn has its price, or in a broad bed the way up would soon lead down again. how wide the water is, is a guess
+def brook(a,b,w):
+    s=np.arange(a,b+.1,.5);P=np.c_[np.interp(s,np.arange(len(WAY)),WAY[:,0]),np.interp(s,np.arange(len(WAY)),WAY[:,1])];i=int(np.argmin(h16(P[:,0],P[:,1])));d=P[min(i+3,len(P)-1)]-P[max(i-3,0)];right=math.atan2(-d[0],d[1]);o=[];turn=np.linspace(-1,1,21)
+    for h in(right,right+math.pi):          # to the right of the road, which is up the valley here, and to its left
+        p=P[i];q=[]
+        for k in range(65):
+            c=p+2*np.c_[np.cos(h+turn),np.sin(h+turn)];z=np.mean([h16(c[:,0]+x,c[:,1]+y) for x,y in((0,0),(.6,0),(-.6,0),(0,.6),(0,-.6))],0)+.55*turn**2
+            if np.isnan(z).any():break
+            j=int(np.argmin(z));p=c[j];q.append(p);h+=turn[j]*.5
+        o.append(q)
+    L=np.array(o[0][::-1]+[P[i]]+o[1])
+    for k in range(3):L[1:-1]=(L[:-2]+2*L[1:-1]+L[2:])/4
+    return dict(s=[a,b],w=w,p=np.round(L,2).tolist())       # downhill
+B=[brook(a,b,w) for (a,b),w in zip(BRIDGES,(1.7,1.6,.9,.9))];json.dump(B,open(HERE+'brooks.json','w'),separators=(',',':'));print('brooks',[(b['s'][0],len(b['p'])) for b in B])

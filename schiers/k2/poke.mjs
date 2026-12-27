@@ -1,0 +1,7 @@
+// where the ground stands higher than the paving that is drawn there (sides.mjs), by metre of the road: it would lie over the asphalt. node poke.mjs [schiers]
+import {net} from './finished.mjs';import * as L from './land.mjs';import * as SD from './sides.mjs';
+const bad={};let n=0;const look=(x,y,z,w)=>{const q=SD.by(x,y);if(q<.05)return;const h=SD.high(x,y);if(h===null)return;const e=z-h;if(e>-.02){n++;const f=L.foot(x,y);if(f.d>60)return;const k=Math.round(f.s/5)*5;const b=bad[k]||(bad[k]={n:0,m:-9,u:0});b.n++;if(e>b.m){b.m=e;b.u=f.u;b.w=w}}};
+const tri=(F,a,b,c,w)=>{const n=4;for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,t=1-u-v;look(F[a]*u+F[b]*v+F[c]*t,F[a+1]*u+F[b+1]*v+F[c+1]*t,F[a+2]*u+F[b+2]*v+F[c+2]*t,w)}};
+for(const k of['terrR','terrL']){const{F,grid:{rows,cols}}=net(k);for(let r=0;r<rows-1;r++)for(let c=3;c<cols-1;c++){const q=(r*cols+c)*12;if(SD.by(F[q],F[q+1])<-2)continue;tri(F,q,q+12,q+cols*12,k);tri(F,q+12,q+cols*12,q+cols*12+12,k)}}
+{const{F,I}=net('far');for(let t=0;t<I.length;t+=3){const[a,b,c]=[I[t]*12,I[t+1]*12,I[t+2]*12];if(SD.by(F[a],F[a+1])<-7.5&&SD.by(F[b],F[b+1])<-7.5&&SD.by(F[c],F[c+1])<-7.5)continue;tri(F,a,b,c,'far')}}
+console.log(n,'points',Object.keys(bad).length,'places');console.log(Object.entries(bad).sort((a,b)=>b[1].n-a[1].n).slice(0,40).map(([s,b])=>`s ${s} u ${b.u.toFixed(1)}: ${(b.m*100).toFixed(0)}cm x${b.n} ${b.w}`).join(' | '));

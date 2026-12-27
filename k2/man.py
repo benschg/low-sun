@@ -46,13 +46,14 @@ flat={};
 def pic(n,s,col):
     if n not in flat:b_=io.BytesIO();Image.new('RGB',s,col).save(b_,'JPEG' if n.endswith('jpg') else 'WEBP');flat[n]=b_.getvalue()
     return flat[n]
+MAN=args.get('man')=='1' or not os.path.exists(ROOT+'/assets/rider_0.png')   # the mannequin only if the real rider isn't there, or with man=1
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
     def do_GET(s):
         p=s.path.split('?')[0].lstrip('/')
         body=None
-        if p=='assets/rider_0.png':body=rp
-        elif p=='assets/packed.json':body=pk.encode()
+        if MAN and p=='assets/rider_0.png':body=rp
+        elif MAN and p=='assets/packed.json':body=pk.encode()
         elif p=='fitting.js':t_=open(ROOT+'/fitting.js').read();a_='D.queue.submit([e.finish()]);n=(n+1)%64};';assert a_ in t_;c_="ctx.configure({device:D,format:fmt,alphaMode:'opaque'})";assert c_ in t_;body=t_.replace(a_,'D.queue.submit([e.finish()]);cv.after?.(D,ctx,fmt);n=(n+1)%64};').replace(c_,"ctx.configure({device:D,format:fmt,alphaMode:'opaque',usage:17})").encode()
         elif not os.path.exists(ROOT+'/'+p):
             m=os.path.basename(p)

@@ -1,8 +1,8 @@
-> **Added when this was packed.** `schiers/base` is not in the package. `schiers/site` holds the scripts, `setup.mjs` fills in the pictures and the survey rasters of the Küblis road in `schiers/real/`, and turns the paths in all scripts, so the `sed` in section 6 is not needed. The course files and the hidden entry in `roads.js` are already in `fork/site/`, with the full `FORK` data; further work belongs in the one game folder (`HANDOFF.md` at the top, section 9), and `schiers/site` can go once the scripts write there. Section 9, step 3: the side streets are not built yet.
+> **Added when this was packed.** `schiers/base` is not in the package. `schiers/site` holds the scripts, `setup.mjs` fills in the pictures and the survey rasters of the Küblis road in `schiers/real/`, and turns the paths in all scripts, so the `sed` in section 6 is not needed. The course files and the hidden entry in `roads.js` are already in `fork/site/`, with the full `FORK` data; further work belongs in the one game folder (`HANDOFF.md` at the top, section 9), and `schiers/site` can go once the scripts write there. The side streets are built since.
 
 # Handoff: the second road, Tratza to Schiers
 
-Written on 26 December 2026 for a Claude that has not seen the earlier conversation. The work stopped part-way because it moves to the owner's Mac. **Finished: finding the road, downloading the survey data, the course line. Not begun: the whole visible world of the new road.** Times are for the old machine (2 slow cores, 8 GB, no graphics card).
+Written on 26 December 2026, continued on the 27th on the owner's Mac. **The road can be ridden from Tratza to Schiers, with land, houses, woods, streams, four bridges, side streets, signs and traffic (`index.html?run=schiers`).** Section 9 says what was done and what is left. Times in sections 3 to 7 are for the old machine (2 slow cores, 8 GB, no graphics card).
 
 ## 1. What was asked
 
@@ -29,17 +29,18 @@ A separate agent was improving side streets for Küblis at the same time (the ow
 | What | State |
 |---|---|
 | `site/run-schiers-course.js` | **done** (line, heights, widths). Made by `real/schiers/course.py`; a rebuild from the raw pictures gave the same bytes |
-| `site/run-schiers.js` | **half done**. Loads in Node and gives a Path. Start, finish, bends, `BRAKE` are real. `CARS, MEET, WILD, BUSY, WILDS, FLY, PLACES, SURVEY` are placeholders, not checked for sight lines. `NICO` and `PAR` are the Küblis numbers scaled by what he can ride here (557 to 745 s), never tried in a race |
-| `site/run-schiers-ground.js` | **placeholder**: a level table. The world build writes the real one |
+| `site/run-schiers.js` | **done**. Places of cars, wild Subarus, slow car and queue come from `k2/sight.mjs`; Nico's times are tried in simulated rides only. `PAINT` holds the white lines of the real road |
+| `site/run-schiers-ground.js`, `run-schiers-sides.js` | **done**, written by the build |
+| `site/assets-schiers/` | **done**: 34.2 MB in 9 files, the largest 10.5 MB. All pictures come from `assets-kueblis/` and `assets/` |
+| `site/assets-kueblis/` | the world of the first road, **built again** with the fork, its signs and all side streets. The two worlds belong together: section 6 |
+| `site/run-kueblis-look.js` | the look of **both** roads. New in it: concrete, white lines where they really are, the same colour of paving and road in the shade |
+| four new pictures in `site/assets-kueblis/` | `pd_29`, `pn_29` (near aerial picture of the slope), `pd_30`, `pn_30` (the signs): 1.1 MB. Both roads load them |
 | `site/roads.js` | **done**: entry `schiers`, `hidden:true`, `own:/^(world|probes)/`; `chosen()` skips hidden roads |
 | `site/play.js` | one small change: the "next road" after a win skips hidden roads (else Küblis would lead on to schiers) |
-| `site/assets-schiers/` | **not begun**, folder does not exist. So `?run=schiers` cannot start yet; it was never opened in a browser |
-| `TOTAL` in `main.js`, loading shared pictures from `assets-kueblis/` | **not begun** |
-| signs at the fork, `site/lines-schiers.js` | **not begun** |
-| houses, trees, cover, side roads, near heights for the new area | **not begun**. Two scripts are drafted in `real/schiers/drafts/`; they compile but were never run |
-| pictures of the game | none taken |
-
-Changed against `base/`: `site/roads.js`, `site/play.js`. New in `site/`: the three `run-schiers*.js`. New in `k2/`: `same.mjs`, `tune.mjs`, `facts.mjs`. Everything in `real/schiers/` and `real/raw-kueblis/` is new.
+| `TOTAL` in `main.js`, loading shared pictures from `assets-kueblis/` | **done** (`WITH`) |
+| signs at the fork | **done**, in both worlds (`forkpost` in `k2/town.mjs` takes the road and the metre) |
+| `site/lines-schiers.js` | **not made on purpose**: the start screen of the branch `select` draws all roads from `mountains.js`, and Schiers is in it |
+| houses, trees, woods, side streets, streams, near heights | **done**, section 9 |
 
 ## 3. The road
 
@@ -75,15 +76,23 @@ The finish lies on the road into Schiers, 60 m after the last corner; beyond it 
 
 Needle curves after the fork, s from-to: 2214-2243, 2843-2878, 3010-3065, 3077-3102, 3199-3226, 4001-4031, 4110-4143, 4927-4960, 5345-5382, 5855-5891, 6168-6207, 6355-6387, 6731-6771 (Buchen), 7117-7140, 7295-7323, 7581-7616, 7793-7834, 8489-8514, 9002-9041.
 
-**Width as surveyed** (grey of the land register plus its black edge): Börtji to Buchen 3.3 / 4.2 / 5.2 m (10 / 50 / 90 %), below 4.4 / 5.6 / 6.8 m. **Surface:** swissTLM3D says hard (`belagsart` 100) for Nuoiserstrasse from the fork to about E 2774902, N 1200794; `objektart` 11, which I read from memory as "3 m road". The rest looks like asphalt in the aerial picture but was not looked up.
+**Width as surveyed** (grey of the land register plus its black edge): Börtji to Buchen 3.3 / 4.2 / 5.2 m (10 / 50 / 90 %), below 4.4 / 5.6 / 6.8 m. **Surface**, seen in the aerial picture at a tenth of a metre: pale concrete in lengths of 5 m from the mouth (s 2222) to s 3219 and from 5272.5 to 5285.8, asphalt everywhere else.
 
 **At the fork.** x, y, z and heading of the two paths are identical (difference 0) up to s 2204 and differ from 2204.25 on, the half width from 2200.25. Schiers turns **right**, s 2216 to 2240, radius 9.0 m, about 175 degrees in all, 10 % down. Half width there 1.90 (s 2200), 2.12 (2220), 2.90 (2240), 2.35 (2260), 1.82 (2280). Before the curve it swings out to the left: 0.4 m from the Küblis middle at 2210, 1.7 m at 2216, back across it at about 2224; then 4.7 m apart at 2228, 13 m at 2234, 24 m at 2240. Küblis goes straight on. In the land register the mouth is flared and the real curve is tighter than 9 m.
 
 **Decisions made while fitting the line**
 - Smallest radius 9.0 m, not 10.2 m as for Küblis: the traced middle of the real hairpins has radii of 4 to 10 m, and with 9 m the course stays much nearer to them. Distance of the course from the traced middle: median 0.05 m, 99 % under 1.8 m, worst 4.3 m (exit of the needle curve in Buchen, s 6764, towards the house on parcel 1136), 3.3 m at s 6200.
-- Grade never under +1.2 %, as in Küblis. In truth the road dips at Mittellunden and then **climbs 4.4 m** (lowest at s 8582, where a stream crosses, highest at 8690, up to 6 % over 50 m). The game multiplies the pull of a slope by 2.9, so a rider would nearly stop there. The course lies **4.5 m above** the real road in the dip (more than 1 m only from s 8546 to 8600) and up to 1.5 m below the hump (s 8738). Everywhere else heights are within 0.24 m (95 %), median 0.05 m, worst 1.3 m near s 10142.
+- Grade never under +1.2 %, as in Küblis: the course never climbs. The game multiplies the pull of a slope by 2.9, so a rider would nearly stop on a rise. The real road rises once, **1.1 m over about 97 m** just after the bridge of Mittellunden (776.1 to 777.2 m, s 8590 to 8690); so the course lies up to 1.1 m above the real road at that bridge and up to 1.6 m below it at s 8668 to 8790. Everywhere else heights are within 0.24 m (95 %), median 0.05 m, worst 1.3 m near s 10142.
+- **Four bridges.** The ground model (terrain tiles, `trace.npz`) is cut out below them and falls into the stream bed; an earlier version of this text took the first hole for a dip of the road, 4.5 m deep. Both banks have the same height, and swisstopo's surface model (swissSURFACE3D, 0.5 m) shows the decks. Read by another agent; the holes and the banks were checked here on our own tiles at all four, the deck heights were not read a second time.
+
+| Bridge | E / N | s of the hole | Depth | Deck | Course |
+|---|---|---|---|---|---|
+| Mittellunden, stream | 2773083 / 1202064 | 8573-8595 | 5 m | 776.1-776.2 | 777.4-777.1 |
+| Seebach | 2773168 / 1202429 | 9020-9032 | 4 m | 765.3, falling | 765.2-764.2 |
+| below Lunden | 2772809 / 1202858 | 9600-9614 | 3 m | 731.1-729.2 | 730.2-729.1 |
+| above the T junction | 2772526 / 1203283 | 10136-10148 | 3.5 m | 687.1-685.2 | 686.3-684.9 |
 - Half width: (surveyed + 0.55 m)/2, kept between 1.70 and 2.45 m down to s 6745, then 2.15 to 3.60 m; in needle curves counted across the course, 2.35 to about 3.6 m. Four values at the fork are set by hand in `course.py` (`HW[111]` to `HW[114]`).
-- `BRAKE:[9,6.4,3.6,2.4,1.1]` in run-schiers.js makes the autopilot brake earlier; with the standard values it falls once, at s 4943.
+- `BRAKE:[10,6.4,2,.6,.8]` in run-schiers.js makes the autopilot brake earlier. Found for the third road and tried here: in six simulated races of four riders 3 falls without another rider or a car in it, with the numbers used before (`9,6.4,3.6,2.4,1.1`) 42. With the standard values it falls once on the empty road, at s 4943.
 
 ## 4. Coordinates and formats
 
@@ -149,45 +158,100 @@ The caches are deleted; `course.py` needs `grey.npy`, so run `road.py` first. He
 
 **Tests**, in `k2/`: `node same.mjs` (both paths equal up to the fork), `node facts.mjs schiers kueblis` (the table above), `node tune.mjs schiers 9,6.4,3.6,2.4,1.1` (autopilot, empty road, for given `BRAKE`), `node sim.mjs schiers`, `node pace.mjs schiers`, `node race4.mjs schiers`, `python3 shot.py run=schiers s=2000,2600 out=…` (needs Playwright; starts Chromium with a software GPU, to be changed on the Mac; free camera `s=s:u:up:yaw:pitch:fov`). `flock /tmp/browser.lock` was a rule of the old shared machine only.
 
-**World, the chain of Küblis** (not yet usable for schiers, all of it is written for Küblis): survey `real/`: `bld.py` house outlines → b0.json; `gwr.py`; `merge.py` → b1.json; `parts.py` → houses.json; `prep.py` → course.json, near.f32, cover.u8, roads.u8, trees.json, surf.json; `range.py`; `relief.py` (writes far pictures into `site/assets-kueblis/`). Then `k2/`: `course.py`, `cut.mjs`, and `node build.mjs [quick]`, which pulls in `land.mjs` (terrain, light), `town.mjs` (houses, streets, barriers, signs), `shapes.mjs` (plants) and writes `assets-kueblis/world_0..3.png, world.json, packed.json, probes.json`, `site/run-kueblis-ground.js`, `k2/world.bin`. I was told 8 to 9 minutes; I never ran it. `real/road.py`, `ext*.py`, `gwr.py` cannot be run again as they are: they need folders outside this one (`/home/claude/k/real_bak*`, old transcripts); their results are all here.
+**The world, for both roads.** One builder makes them: `k2/` here is the copy of the first road's that takes the name of the road. In `k2/`:
+
+| Command | Time | Writes |
+|---|---|---|
+| `node build.mjs [quick]` | 5.5 min, quick 3 min | the road to Küblis: `site/assets-kueblis/world*`, `packed.json`, `probes.json`, `site/run-kueblis-ground.js`, `run-kueblis-sides.js` |
+| `node build.mjs [quick] schiers` | 4 to 6 min, quick 2 min | the same for Schiers. **Always after the one above**: it copies the shared stretch out of the finished world of Küblis |
+
+- Give Node memory: `node --max-old-space-size=6000 build.mjs`.
+- **Whenever Küblis is built again, Schiers has to be built again too.** Up to s 2150, and wherever the land lies nearer to the first road, `base.mjs` takes plants, houses, ground and light from `assets-kueblis/` to the last digit, plants even up to s 2200, and every tree within 300 m of the fork that stands in both worlds is the same one (`twins`), so that the change of worlds at the fork does not show. A quick Küblis under a full Schiers leaves thin grass on the shared stretch.
+- The strips of ground beside the road end in a hem (`HEM`), and the wide nets dip at their edges (`dip`), so that one goes in below the other. Before that one saw the sky through slits of up to 50 cm when looking up at them.
+- `place.mjs` says where the survey of a road lies and what differs between the two. `sides.mjs` holds what is paved beside the road (one grid of 1 m: `k2/sides.bin` for Küblis, `k2/sides-schiers.bin`), and from that come the ground below it, the drawn asphalt and the room to ride.
+- The mouth at the fork comes from `site/mouth.js` (branch `fork`) in both worlds: its outline is burnt into both grids, and the strip of the road to Schiers follows its height from s 2204 to 2246, up to 13 cm off the course.
+- Before the first build in a new copy, in `real/schiers/`: `python3 houses.py`, `prep.py` (1 min), `sides.py` (25 s), and only when the pictures are to be made again `relief.py` and `signs.py`. They need opencv, scipy, matplotlib.
+- Küblis' own survey chain in `real/`: `bld.py` house outlines → b0.json; `gwr.py`; `merge.py` → b1.json; `parts.py` → houses.json; `prep.py`; `range.py`; `relief.py`. `real/road.py`, `ext*.py`, `gwr.py` cannot be run again as they are: they need folders outside this one; their results are all here.
+
+Checks of a finished world, each a few seconds: `node holes.mjs [schiers]` (holes in the ground, seen from above), `node slits.mjs [schiers]` (edges of the nets of ground under which one could look in), `node poke.mjs [schiers]` (ground that stands above the paving), `node gaps.mjs [schiers]` (holes in the paving of the side streets, 1 to 2 min), `node sight.mjs schiers` (how far before a place one sees a car there).
 
 ## 7. Checked, and not checked
 
-Checked:
-- Paths equal up to s 2204: greatest difference 0 in x, y, z and heading, half width up to 2200 (`same.mjs`).
-- Traced middle: 90 % of the points found in the grey, the rest interpolated (letters and plot lines cover it). Heights of the fine tiles against the coarse: median 0.04 m, 95 % 0.23 m.
-- The course drawn over the land register at the fork, in Buchen and at s 6200 looked right. The other needle curves were **not** looked at one by one.
-- Autopilot on the empty road: 652 s, no falls, top 95 km/h (Küblis: 507 s, no falls, 105 km/h).
-- `roads.js`, `play.js`, `run-schiers*.js` pass Node's syntax check; the hidden road does not come up as start or next road.
+**Seen on the real graphics card** (Mac, Metal, with the real rider, 27 December 2026), in single pictures from `shot.py` and in films of the autopilot:
+- The fork from seven places in both worlds: ground, trees, houses, signs and light the same up to s 2204.
+- All 20 needle curves after the fork from above beside the aerial picture: line, side streets, yards, houses, woods lie where the picture has them.
+- The rider's view at 84 places from s 2150 to 10470, the four bridges from the road, from above and from both sides.
+- The concrete, the white lines and the junction marks beside the pictures at a tenth of a metre.
+- The change of worlds in a copy of the joined game (branch `join` with this world put in by `join.mjs`): the first picture after the change (0.5 ms) differs no more than two pictures of the same world do (2.8 against 3.1 of 255); he rides on through the fork to 150 m beyond it without a fall; the second world is made in 8.6 s during the ride, with no picture over 34 ms.
+- No errors of the graphics card. The shaders of all five roads compile (`wgsl.py`).
 
-Not checked: anything in a browser; `pace.mjs`, `race4.mjs` and rides with traffic on schiers; whether Küblis still builds from this copy (its files are unchanged apart from `roads.js` and `play.js`); how game parts that never met a radius under 10.2 m behave at 9 m (falls, camera inside a hairpin, four riders abreast).
+**Only simulated** (Node, no picture):
+- Autopilot, empty road: 664.5 s, no falls, top 95 km/h. With traffic: 665.4 s, no falls.
+- Nico: in four races he needs 662 s and does not fall. What he can do on this road: 557 to 745 s.
+- Two, three and four riders (`race4.mjs`): all arrive, no broken numbers.
+- Both courses are equal up to s 2204: greatest difference 0 (`same.mjs`).
+
+**Not checked:** riding there by hand; memory of both worlds together on a weak machine; several people on screen beyond the fork; a phone.
 
 ## 8. Traps
 
 - The two old mosaics loaded at once with 64-bit numbers fill several GB. The scripts in `real/schiers/` use memory maps and pieces for that reason.
 - `line.py` and `course.py` write their files at the very end. Piping their output into `head` kills them before that.
 - Buildings: an answer to WebFetch is cut after 100 000 characters, about 57 buildings; ask again with an offset of 98 000 for the rest.
-- `main.js` line 31: a file comes from `RUN.dir` if `RUN.own` matches its name, else from `assets/`. The new road's pictures `pd_19.jpg` and so on lie in `assets-kueblis/`, so `own:/^(world|probes)/` alone will look in the wrong place. A third place is needed.
-- While loading `?run=schiers`, `start.js` finds no line for it in `lines.js` and shows the first road's picture.
-- Fixed to Küblis inside the build scripts: imports of `run-kueblis.js`, output paths, raster origins and sizes, `known()` in `land.mjs`; in `town.mjs` everything counted with `SH` (shift), the alp style `b.s<2150`, the named monuments by year 1487/1651/1652, the boards Pany/Luzein/Küblis, barriers and posts only after `1700+SH` / `1230+SH`, and **the railway bridge, which would be built at the finish of any road**.
-- The look file `run-kueblis-look.js` has the places of the aerial pictures as fixed numbers. Its sharp ones (layers 19 and 28, 3.5 m/px) cover E 2774700 to 2778300 only; layers 20 to 23 (4.9 m/px) end at E 2772250, N 1204300, right at the finish. The new slope needs a near picture of its own, and `aer()` and `field()` a line for it.
+- Pictures that both roads use lie in `assets-kueblis/` only. `WITH:'kueblis'` in `run-schiers.js` tells `main.js` where to look for what is not its own.
+- While loading `?run=schiers`, `start.js` finds no line for it in `lines.js` and shows the first road's picture (gone with the branch `select`).
+- Both roads use the same look file, `run-kueblis-look.js`, with `LAYERS:31`. Whoever adds a land picture raises that number for both.
+- The strips of ground beside the road are rows 0.8 m apart and 38 points wide. In a loop they end on the line between its two arms. Where two strips do not quite touch, the wide net shows, so a square of it may only be left out where strips or road really cover it (`full` in `build.mjs`), or one looks into the sky through the meadow.
+- The low sun (6.8 degrees) draws a shadow of 25 cm behind every step of 3 cm.
+- **Bridges:** the ground there is not lifted to the road. `RUN.BRIDGES` keeps the game from drawing earth over the rim (`aloft` in `main.js`), and `land.mjs` leaves the bed of the stream as surveyed.
 - In Küblis no cars come on the one-lane part. Here the lane lasts to s 6745, two thirds of the ride.
 
-## 9. Next steps, in order
+## 9. Done, and left
 
-**Done so far**
-- Step 1. The three scripts run on the Mac in about 15 seconds. With scipy 1.13 instead of 1.18 the fitted line comes out slightly different (widths by up to 12 cm), so the course files that were received stay as they are: do not commit a rebuilt `run-schiers-course.js`, `course.json`, `bends.npz`, `profile.npz` or `trace.npz`. `same.mjs` finds no difference up to s 2204. `run-schiers.js` has the `FORK` object of `fork/site/`.
-- Step 2. In `real/schiers/`: `python3 houses.py` (6 s), then `python3 prep.py` (1 min). They write `houses.json` (1014 houses, 404 of them in the register), `trees.json` (133 000), `surf.json` (side roads, yards, water, railway) and the rasters `near.f32` (2400 x 2100 cells of 2.5 m from E 2771100, N 1199500, on the lattice of Küblis), `cover.u8` and `roads.u8` (6000 x 4950 cells of 1 m, top left E 2771100, N 1204735; in `cover.u8` 255 means that nobody has looked). The rasters are not in git, so run `prep.py` before building. Round the shared stretch heights, trees and woods are those of Küblis.
-  - Surveyed: outlines of houses, woods, water, heights, height of the vegetation. From the aerial picture by colour: side streets, yards and tracks up to 95 m from the road that the land register leaves white (`paved()`; one lane by hand, `LANES`). By eye from the aerial picture: which woods are leafy (`SHARE`, and by height above the sea).
-  - `check.py out.jpg <s> <metres> <pixels per metre>` draws all of it over the aerial picture. Looked at so at 13 places: houses, streams, woods and streets lie where the picture has them.
+**Done, one commit per step** (branch `schiers`)
 
-1. Set up as in section 6; run `road.py`, `line.py 367`, `course.py 10586`, and compare `site/run-schiers-course.js` with the copy you received (`cmp`): it must not change. Run `same.mjs`.
-2. Survey layers for the new area, into `real/schiers/`: finish and run the drafts (`drafts/houses.py`), then a sibling of `prep.py` for near heights (keep the 2.5 m lattice of Küblis: E 2774300 + 2.5 i, N 1197300 + 2.5 j), cover, roads, trees and side roads. Near the shared stretch and the fork take over the trees and houses of Küblis unchanged; add new ones only beyond. Include the arm to Castanna for 300 m after the fork.
-3. Take over the side-street work from the other agent, if finished.
-4. Let `land.mjs`, `town.mjs`, `build.mjs`, `shapes.mjs` take the course name; keep Küblis' results. For equal ground and light in both worlds lay the terrain net on the same 20 m lattice as Küblis and seed every tree, house and light sample by its place. After that Küblis has to be built again too, or its trees will differ from those here.
-5. Guard the railway bridge, boards and monuments; add boards for Buchen, Lunden, Schiers and the direction signs (new cells in picture sheet 9, `pd_9.jpg`).
-6. Near aerial picture for the slope Buchen to Schiers; the third loading place in `main.js`. If both roads use the same look file and the same picture list, the later swap can keep all textures.
-7. `node build.mjs`, split into parts under 16 MB; enter `TOTAL`.
-8. Look at pictures: fork first, then every needle curve from above against the aerial picture, then every few hundred metres from the rider's height. Special care: Buchen s 6731 to 6771 (house on parcel 1136), the filled dip at s 8582 with its stream, the T junction s 10390.
-9. Cars, wild Subarus, camera, places; then `sim`, `pace`, `race4` and Nico's times.
-10. `lines-schiers.js`, and the report the owner asked for: names, length, fall, hairpins against Küblis, what is surveyed and what is guessed.
+| Step | What |
+|---|---|
+| 1 | The three course scripts run on the Mac in about 15 s. With scipy 1.13 instead of 1.18 the line comes out slightly different (widths by up to 12 cm), so the received course files stay: do not commit a rebuilt `run-schiers-course.js`, `course.json`, `bends.npz`, `profile.npz` or `trace.npz` |
+| 2 | Survey layers: `houses.json` (1014 houses, 404 of them in the register), `trees.json` (133 000), `surf.json` (side roads, yards, water, railway), `brooks.json`; rasters `near.f32`, `cover.u8` (255: nobody has looked), `roads.u8` are not in git |
+| 3 | Side streets beside the whole course, 20 479 m2, on the same grid as those of Küblis (`real/schiers/sides.py`) |
+| 4 | One builder for both roads |
+| 5 | Railway bridge, monuments and boards of Küblis stay there; boards Buchen, Lunden, Schiers, direction signs at the fork; four bridges on the course, two over the Landquart |
+| 6 | Near aerial picture of the slope, `WITH` in `main.js` |
+| 7 | Both worlds built in full, `TOTAL` entered |
+| 8 | Pictures along the whole course, section 7 |
+| 9 | Cars, wild Subarus, slow car, queue, camera flights, places by sight (`k2/sight.mjs`); `sim`, `pace`, `race4`, Nico |
+| 10 | The table below. `lines-schiers.js` is not needed any more |
+
+**The first pictures at a tenth of a metre** (`real/schiers/close.py`, 66 squares of 150 m, `raw/near_<E/150>_<N/150>.jpg`) showed what the coarser ones hide, and it is built:
+- From the mouth (s 2222) to s 3219 the road is **pale concrete** in lengths of 5 m, and again from 5272.5 to 5285.8; so is the parking place above the fork (s 2168 to 2204). `CA`, `CB`, `CO` and `concRoad` in `run-kueblis-look.js`. The road itself is asked for concrete only where its points carry the code of `PAINT` (from s 2206 on, `code` in `build.mjs`). It must not hang on a constant in the shader: in the joined game the shaders are made once, by the road that is loaded first.
+- **White lines** only at 7277 to 7850, along the left edge as far as 8034, and from the T junction on; there also in the middle. `PAINT` in `run-schiers.js` for the course, `real/schiers/paint.json` for the main road beside it. Between them the road has none.
+
+**Putting it into the one game folder:** `node schiers/join.mjs <site folder>` copies 27 files there (both worlds, the look, the course) and changes single places in `main.js`, `roads.js` and `run-kueblis.js` word for word; it stops if one of them has changed. Tried on a copy of the branch `join` (27 files copied, all places changed; the change of worlds and a ride through the fork tested in it). It leaves `hidden:true` in `roads.js`: whether the start screen offers this road is for the owner to decide. `site/assets-kueblis/` must come along, since the two worlds were built together. The builder is not copied by it: `schiers/k2/` (with `schiers/real/`) takes the place of the first road's `k2/`, for it builds both and has the newer checks; from the branch `streets` it already has the gap at the end of the old street nets closed.
+
+**The third road (Rüti)** shares this one down to s 7790. Nothing here stands in the way of building it into the same world: the land net, the near aerial picture and the survey layers reach past its fork. `base.mjs` can take the shared stretch from `assets-schiers/` as it now takes it from `assets-kueblis/`.
+
+**Left, the largest first**
+1. **Ridden by hand:** nobody has. All rides are the autopilot's.
+2. **Houses of the place itself.** Küblis has the church of Luzein, the Rathaus and other houses built after photographs. Here every house stands where it stands, with its size, roof, storeys and age, but its front is one of the general kinds.
+3. **From Buchen down the road lies in evening shade**, as the terrain has it for the sun of this game (6.8 degrees). True, but darker than Küblis. A brighter evening would need another sun for this road.
+4. Guessed and easy to correct with photographs: width of the brooks, crash barriers (by a rule: steep below and nothing at the edge), which woods are leafy.
+5. Small things seen in the pictures: slivers of water near s 8583; straight edges of the gravel in the beds of the streams; grey patches of rock at 7598 and 9600; a mark on the left lane at 7268 to 7273 that cannot be read in the picture and is left out; the south arm of the last junction is 0.7 to 1 m wider than its white lines.
+6. What the checks still count, all of it small: 5 m2 of holes in the ground in 20 places of 0.25 m2, 2.5 m2 in the paving of side streets in 97 places (the largest 37 cm across, s 3197 and 7090), 44 m of edges under which one could look in, all before s 760 or far off, and 14 places where ground stands up to 26 cm above far paving.
+7. In races, when the riders are more than 300 m apart, cars can come towards the last one on the one-lane part, as on the road to Küblis.
+
+**The report the owner asked for**
+
+| | Schiers | Küblis |
+|---|---|---|
+| Way | Tratzastrasse, Nuoiserstrasse, Plattiserstrasse, Buchnerstrasse, Lundnerstrasse | Tratza, Castanna, Pany, Luzein |
+| Length, start to finish | 10 375 m | 9426 m |
+| Fall | 974 m | 845 m |
+| Needle curves over 100 degrees | 21 | 10 |
+| Bends over 45 degrees | 41 | 20 |
+| Tightest radius | 9.0 m | 10.2 m |
+| Autopilot, empty road | 664.5 s | 507 s |
+
+*Surveyed:* the line, heights and widths of the road; bridges; outlines of houses, woods, water and railway; height of the vegetation and so of every tree; year, kind and storeys of the houses in the register; colours of the roofs and fields; white lines and concrete.
+*Read off the aerial picture by eye or by colour:* side streets, yards and tracks; which woods are leafy.
+*Guessed:* the look of house walls, windows and balconies; how wide the brooks are; barriers and walls where the picture does not show them; the words on the direction signs beyond the names; the height of the Landquart bridges' railings.

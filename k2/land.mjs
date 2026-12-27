@@ -1,6 +1,6 @@
 // the real terrain round the road, and the light on it. heights, woods, houses and streams come from real/ (swisstopo, land register)
 import fs from 'fs';import * as W from '/home/claude/site/world.js';import run,{TURN,HALF} from '/home/claude/site/run-kueblis.js';
-W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/site/lane.js';export {W,run,HALF};const DIR='/home/claude/k/real/',BASE=690;
+W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/site/lane.js';import * as SD from './sides.mjs';export {W,run,HALF,SD};const DIR='/home/claude/k/real/',BASE=690;
 export const path=new W.Path(),FIN=W.FINISH,lane=laneOf(path);const D=Math.PI/180,cT=Math.cos(TURN*D),sT=Math.sin(TURN*D),X0=0,Y0=0,C0=JSON.parse(fs.readFileSync(DIR+'course.json')),OE=C0.e,ON=C0.n;
 // e, n: Swiss grid
 export const TURN_=TURN;export const toEN=(x,y)=>{x-=X0;y-=Y0;return[OE+x*cT-y*sT,ON+y*cT+x*sT]},toXY=(e,n)=>{e-=OE;n-=ON;return[X0+e*cT+n*sT,Y0+n*cT-e*sT]};
@@ -17,10 +17,18 @@ export const dist=new Float32Array(NX*NY).fill(1e3),near=new Float32Array(NX*NY)
 export const d2=new Float32Array(NX*NY).fill(1e3),n2=new Float32Array(NX*NY);
 if(lane){const R=Math.ceil(16/CELL);for(let s=lane.a+8;s<lane.a+lane.L-8;s+=.5){const p=lane.at(s),ci=Math.round((p.x-GX)/CELL),cj=Math.round((p.y-GY)/CELL);for(let j=cj-R;j<=cj+R;j++)for(let k=ci-R;k<=ci+R;k++){const d=Math.hypot(GX+k*CELL-p.x,GY+j*CELL-p.y),q=j*NX+k;if(d<d2[q]){d2[q]=d;n2[q]=s}}}}
 // where a point lies beside the lane, or null
-export const onLane=(x,y)=>{if(!lane||!inside(x,y))return null;const q=Math.round((y-GY)/CELL)*NX+Math.round((x-GX)/CELL);if(d2[q]>13)return null;let[s,u]=project(lane,x,y,n2[q]),p=lane.at(s);if(Math.abs(Math.hypot(x-p.x,y-p.y)-Math.abs(u))>.15||Math.abs(s-n2[q])>5){s=n2[q];let b=1e9;for(let k=-4;k<=4;k+=.5){const o=lane.at(n2[q]+k),e=Math.hypot(x-o.x,y-o.y);if(e<b){b=e;s=n2[q]+k}}p=lane.at(s);u=b*Math.sign((x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h)||1)}return s>lane.a+2&&s<lane.a+lane.L-2?{s,u,d:Math.abs(u)}:null}
-// how far its asphalt goes to either side. where it leaves the road the two are one surface, until the gap between them is wide enough for grass
-const MOUTH=[];export const laneW=(s,o=1)=>{const w=1.55;if(o>0||!lane)return w;const i=Math.round(s-lane.a);if(i<0||i>70)return w;if(!MOUTH.length)for(let k=0;k<=70;k++){const p=lane.at(lane.a+k),f=foot(p.x,p.y),g=f.u-edge(f.s);MOUTH.push(Math.max(w,mix(g+.4,w,Math.max(sst(2.3,3.3,g-w),sst(.55,1.0,path.at(f.s).z-p.z)))))}return MOUTH[i]};
-export const laneZ=(s,u)=>{const p=lane.at(s),w=laneW(s,-1);if(u>-1.2||w<1.7)return p.z;const f=foot(p.x,p.y);return mix(p.z,path.at(f.s).z-.02,clamp((-1.35-u)/(w-1.5),0,1))};
+export const onLane=(x,y)=>{if(!lane||!inside(x,y))return null;const q=Math.round((y-GY)/CELL)*NX+Math.round((x-GX)/CELL);if(d2[q]>13)return null;let[s,u]=project(lane,x,y,n2[q]),p=lane.at(s);if(Math.abs(Math.hypot(x-p.x,y-p.y)-Math.abs(u))>.15||Math.abs(s-n2[q])>5){s=n2[q];let b=1e9;for(let k=-4;k<=4;k+=.5){const o=lane.at(n2[q]+k),e=Math.hypot(x-o.x,y-o.y);if(e<b){b=e;s=n2[q]+k}}p=lane.at(s);u=b*Math.sign((x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h)||1)}return s>lane.a+2&&s<END+3?{s,u,d:Math.abs(u)}:null}
+// how far its asphalt goes to either side. where it leaves the road the two are one surface, until the gap between them is wide enough for grass. it opens bluntly, at once 1.3 m wide: the grid of 1 m that says where he can ride cannot show a narrower one
+// END: which metre of the lane comes back onto the asphalt of the road at the bottom. there it opens into a mouth, wide on the side up the road, as on the land register map
+export const END=lane?(()=>{for(let s=lane.a+60;s<lane.a+lane.L;s+=.25){const p=lane.at(s),f=foot(p.x,p.y);if(f.d<HALF(f.s))return s}return 0})():0;
+const MOUTH=[];export const laneW=(s,o=1)=>{const w=1.55;if(!lane)return w;const q=s-END;if(q>-8.5)return w+(o<0?4.7*clamp((q+8.5)/8.5,0,1)**1.4:1.5*sst(-7,0,q));if(o>0)return w;const i=clamp(s-lane.a,0,69.99),j=Math.floor(i);if(s-lane.a>70)return w;
+  if(!MOUTH.length){let M=[];const G=[];for(let k=0;k<=70;k++){const p=lane.at(lane.a+k),f=foot(p.x,p.y),g=f.u-edge(f.s);G.push(g);M.push(Math.max(w,mix(g+.4,w,Math.max(sst(2.3,3.3,g-w),sst(.35,.75,path.at(f.s).z-p.z)))))}for(let t=0;t<4;t++)M=M.map((v,k)=>(M[Math.max(0,k-1)]+2*v+M[Math.min(70,k+1)])/4);MOUTH.push(...M.map((v,k)=>G[k]-v<.5?Math.max(v,G[k]+.4):Math.min(v,G[k]-1.3)))}return mix(MOUTH[j],MOUTH[j+1],i-j)};
+// how far a point lies from paved ground beside the road, metres. 0 on it, 99 far from any
+export const beside=(x,y)=>{const l=onLane(x,y),q=SD.by(x,y);return Math.min(l?Math.max(0,l.d-laneW(l.s,l.u)):99,q>-7.5?Math.max(0,-q):99)};
+// at the bottom it meets the road square, so there its surface has to take on the slope of the road from side to side. at the top it is level over its own width, and only the wedge beside it climbs to the road
+export const laneZ=(s,u)=>{const p=lane.at(s),w=laneW(s,-1);if(s>END-9){const f=foot(p.x,p.y),g=foot(p.x+Math.cos(p.h)*u,p.y-Math.sin(p.h)*u);return p.z+(path.at(g.s).z-path.at(f.s).z)*sst(7,1,g.d-HALF(g.s))}if(u>-1.2||w<1.7)return p.z;const f=foot(p.x,p.y);return mix(p.z,path.at(f.s).z-.02,clamp((-1.2-u)/(w-1.35),0,1))};
+// the surface of its asphalt: that, and rounded a little like the road
+export const laneTop=(s,u)=>laneZ(s,u)+.035*(1-Math.min(1,Math.abs(u)/3.75)**2);
 export const M=new Float32Array(NX*NY),H=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)M[j*NX+i]=macro(...toEN(GX+i*CELL,GY+j*CELL));
 {let C=null;for(const f of[8,4,2,1]){const nx=(NX-1)/f+1,ny=(NY-1)/f+1,c=new Float32Array(nx*ny),pin=new Uint8Array(nx*ny);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(C){const x=i/2,y=j/2,a=Math.min(Math.floor(x),C.nx-2),b=Math.min(Math.floor(y),C.ny-2),u=x-a,v=y-b,g=(p,r)=>C.c[r*C.nx+p];c[q]=mix(mix(g(a,b),g(a+1,b),u),mix(g(a,b+1),g(a+1,b+1),u),v)}const o=j*f*NX+i*f;if(dist[o]<Math.max(4.2,f*CELL*.75)){c[q]=path.at(near[o]).z-.1-M[o];pin[q]=1}else if(d2[o]<Math.max(2.1,f*CELL*.6)){c[q]=lane.at(n2[o]).z-.1-M[o];pin[q]=1}else if(!i||!j||i===nx-1||j===ny-1){c[q]=0;pin[q]=1}}
@@ -32,8 +40,11 @@ export const inside=(x,y)=>x>GX+2*CELL&&y>GY+2*CELL&&x<GX+(NX-3)*CELL&&y<GY+(NY-
 const cub=(G,x,y)=>{const f=clamp((x-GX)/CELL,1,NX-3.001),g=clamp((y-GY)/CELL,1,NY-3.001),i=Math.floor(f),j=Math.floor(g),w=t=>{const a=1-t;return[a*a*a/6,(3*t*t*t-6*t*t+4)/6,(3*a*a*a-6*a*a+4)/6,t*t*t/6]},U=w(f-i),V=w(g-j);let s=0;for(let b=0;b<4;b++)for(let a=0;a<4;a++)s+=U[a]*V[b]*G[(j+b-1)*NX+i+a-1];return s};
 // how high the ground lies. d: how far from the middle of the road, s: which metre of it. both are looked up when left out
 export const edge=s=>HALF(s)+.35;
+SD.lay({toEN,toXY,foot,HALF,path,crown:W.crown,land:(x,y)=>cub(H,x,y),lane:(x,y)=>{const l=onLane(x,y);if(!l||l.s>END+2)return null;const w=laneW(l.s,l.u);return{lane:1,e:l.d-w,z:laneTop(l.s,clamp(l.u,-laneW(l.s,-1),laneW(l.s,1))),on:laneTop(l.s,l.u)}}});
 export function ground(x,y,d,s){if(!inside(x,y))return macro(...toEN(x,y));if(d===undefined){d=grid(dist,x,y);if(d<16){const q=foot(x,y);d=q.d;s=q.s}}
   const b=cub(H,x,y)+fbm(x*.085,y*.085,3)*.28*sst(6,16,d);let z=b;if(d<=13){const p=path.at(s),w=edge(s),zr=p.z;if(d<w)return zr-.07;z=mix(zr-.07-.10*Math.exp(-(((d-w-1.2)/.5)**2))+.06*sst(w,w+.5,d),b,sst(w+.9,w+6.2,d))}
+  // below the paving of a side street, and beside it up or down to the land
+  const q=SD.by(x,y);if(q>-2.95){const zp=SD.high(x,y);if(zp!==null)z=q>-.35?zp-.13:mix(zp-.10,z,sst(.35,2.95,-q))}
   const l=onLane(x,y);if(l){const w=laneW(l.s,l.u)+.35,zl=laneZ(l.s,l.u);z=l.d<w?zl-.13:mix(zl-.10,z,sst(w,w+2.6,l.d))}return z}
 export function foot(x,y,s){if(s===undefined){const i=clamp(Math.round((x-GX)/CELL),0,NX-1),j=clamp(Math.round((y-GY)/CELL),0,NY-1);s=near[j*NX+i]}let p;for(let k=0;k<5;k++){p=path.at(s);s=clamp(s+(x-p.x)*Math.sin(p.h)+(y-p.y)*Math.cos(p.h),0,path.len-1)}p=path.at(s);const u=(x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h);return{s,u,d:Math.hypot(x-p.x,y-p.y)}}
 // ---------- what covers it: how much wood, 0 to 1. near the road as surveyed, farther off after height and slope
