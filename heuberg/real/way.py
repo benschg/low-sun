@@ -18,6 +18,10 @@ def tm(name):   # one kind of thing out of raw/tlm.json: kind, name, its line, o
 def ways():return [(k,h,n,i,np.array(l,float)) for k,h,n,i,l in json.load(open(HERE+'raw/ways.json'))]        # streets and tracks: kind, surface (100 hard), name, number, line
 def beside(p):   # places given as metre of the course and metres to the right of its middle, as E, N
     p=np.reshape(np.array(p,float),(-1,2));f=np.clip(p[:,0],0,len(WAY)-1.001);i=f.astype(int);t=(f-i)[:,None];return (WAY[i]*(1-t)+WAY[i+1]*t)+(RIGHT[i]*(1-t)+RIGHT[i+1]*t)*p[:,1:]
+def follow(q,closed=False):   # the same for a line or an outline that follows the road between its corners
+    q=np.reshape(np.array(q,float),(-1,2));q=np.r_[q,q[:1]] if closed else q;o=[q[:1]]
+    for a,b in zip(q,q[1:]):k=max(1,int(np.ceil(abs(b[0]-a[0])/4)));o.append(a+(b-a)*np.arange(1,k+1)[:,None]/k)
+    return beside(np.concatenate(o))
 # lanes and tracks that no map has or that are wider than such ways are, read off by eye from the straightened picture (check.py strips .. bare): how wide, 1 if of gravel, the middle by metre of the course and distance to the right (+) or left (-)
 LANES=[(2.,0,[(1326,-3),(1323,-10),(1321.5,-17)]),(2.,0,[(7056,2.5),(7066,10),(7078,18),(7089,24)]),(4.,0,[(547,3),(540,11),(530,18),(519,26)]),(1.6,1,[(2572,-2.5),(2580,-12),(2590,-21),(2600,-26)]),(2.2,1,[(4393,-2.5),(4405,-9),(4414,-17),(4421,-26)]),(1.8,1,[(4026,2.5),(4010,7),(3995,16),(3988,25)]),(2.,1,[(765,-2),(764,-5),(766,-12)]),(4.,1,[(895,-2.5),(896,-5.5)]),(1.8,1,[(3452,2.),(3460,9),(3470,13),(3485,15),(3508,18)]),(2.,1,[(12430,-3),(12437,-6),(12439,-8)]),(1.8,1,[(11699,4),(11704,10),(11706,20),(11706,27)])]
 # yards and mouths of side roads, where cars or shade hide the ground from the measuring: 1 if of gravel, the outline in the same way. houses are cut out of them

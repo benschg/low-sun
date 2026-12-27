@@ -5,10 +5,7 @@
 from way import *
 OUT=[];S_=lambda q:int(TW.query(np.mean(np.reshape(q,(-1,2)),0))[1])
 def add(kind,q,**m):q=np.reshape(np.array(q,float),(-1,2));OUT.append(dict(kind=kind,p=np.round(q,1).tolist(),s=S_(q),**m))
-def sea(kind,q,**m):          # places given as metre of the course and distance to the right of its middle. a line follows the road between its points
-    q=np.reshape(np.array(q,float),(-1,2));o=[q[:1]]
-    for a,b in zip(q,q[1:]):k=max(1,int(np.ceil(abs(b[0]-a[0])/4)));o.append(a+(b-a)*np.arange(1,k+1)[:,None]/k)
-    add(kind,beside(np.concatenate(o)),**m)
+sea=lambda kind,q,**m:add(kind,follow(q),**m)          # places given as metre of the course and distance to the right of its middle
 # ---------- walls and fences
 sea('wall',[(3300,-4.4),(3304,-4.2),(3310,-3.4)],h=.8,of='white')
 sea('wall',[(4568,-9.5),(4578,-5.5),(4590,-4.3)],h=.9,of='stone');sea('wall',[(4622,-13),(4627,-8),(4633,-5)],h=.8,of='stone')

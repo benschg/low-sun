@@ -26,6 +26,7 @@ def paved():
     # the streets of the topographic model, as wide as such streets are. where the register has them they are as wide as there
     q=np.zeros((H,W),np.uint8);gr=q.copy();P=lambda l:np.int32(np.round(np.c_[(l[:,0]-E0)*16,(TOP-l[:,1])*16])).reshape(-1,1,2);WIDE={9:5.,10:3.9,11:3.,15:2.2,20:2.4}
     for k,h,nm,i,l in ways():
+        if np.median(TW.query(even(l,2.) if len(l)>1 else l)[0])<3:continue      # the road itself, which the model has up to 3 m beside its true place
         if k in WIDE:cv2.polylines(q,[P(l)],False,1,max(1,round(WIDE[k]*2)),cv2.LINE_8,3)
         if k in WIDE and h!=100:cv2.polylines(gr,[P(l)],False,1,7,cv2.LINE_8,3)
     near=cv2.distanceTransform(1-q,cv2.DIST_L2,3)/2;r&=(near<7).astype(np.uint8)           # a grey blot of the register far from any street is lettering
@@ -44,8 +45,8 @@ def paved():
     for m_,u_,rr in NOT:
         for M in(c,r):cv2.circle(M,tuple(int(v) for v in(beside((m_,u_))[0]-[E0,TOP])*[2,-2]),int(rr*2),0,-1)
     yard=np.zeros((H,W),np.uint8)
-    for w_,gv,l in LANES:cv2.polylines(q,[P(beside(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(beside(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(beside(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
-    for gv,l in YARDS:cv2.fillPoly(yard,[P(beside(l))],1+gv,cv2.LINE_8,3)
+    for w_,gv,l in LANES:cv2.polylines(q,[P(follow(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(follow(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(follow(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
+    for gv,l in YARDS:cv2.fillPoly(yard,[P(follow(l,True))],1+gv,cv2.LINE_8,3)
     # joined to the road or to a street, and larger than a parked car
     n_,lab,st,_=cv2.connectedComponentsWithStats(c|cv2.dilate(q|r|road,np.ones((3,3),np.uint8)),connectivity=4);ok=np.zeros(n_,bool);ok[np.unique(lab[(q|r|road)>0])]=True;ok[0]=False;c&=ok[lab].astype(np.uint8);del lab
     al=(q|r|c|(yard>0))&(1-b);al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&(1-b)
