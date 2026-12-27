@@ -1,5 +1,5 @@
 // The road from the Fideriser Heuberge, 2000 m up on the other side of the Prättigau (Graubünden), down to Fideris and on to its station by the main road through the valley: Heubergstrasse and Fideriserstrasse, 12.8 km and 1232 m of fall. The real one, metre for metre, like the road to Küblis: line, heights and widths from the surveyors (run-heuberg-course.js).
-// What a run may hold is told in run-coast.js. As far as PANZER the road lies under slabs of concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges and none in the middle. It never rises
+// What a run may hold is told in run-coast.js. As far as PANZER the road lies under slabs of concrete, in truth as well. As far as NARROW, the village of Fideris, it is a lane for one car, without lines; from there on it is six metres wide, with white lines along its edges from 11280 on and none in the middle. It never rises
 import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-heuberg-ground.js';
 import {TURN,BASE,START,FINISH,PANZER,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-heuberg-course.js';
@@ -19,23 +19,22 @@ export default{name:'heuberg',title:'Low Sun',dir:'assets-heuberg/',own:ROADS.fi
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,10,0],ENTRY:'tuck',GUIDED,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:WARN.map(p=>({at:Math.round(p.from-45),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[GUIDED+20,155],   // the hint for sliding comes up as the board is thrown for him the first time
-// four cars on the eleven kilometres of the lane and six on the road below Fideris, on the very first ride. dir 1: goes the rider's way
+// cars come up only where two get past each other, as on the other roads: below the village, and at six places of the lane that have four metres of asphalt for 20 m to each side. at all of them, and 18 m to each side, one has the car in view for two and a half seconds and mostly for four and more before one meets it, by the height models of the surveyors (LIST=1 k2/meet.mjs)
+// CARS: on the very first ride. dir 1: goes the rider's way
 CARS:[
-  {at:2050,dir:-1,v:12,col:[.34,.045,.028]},
-  {at:4384,dir:-1,v:12,col:[.40,.40,.38]},
-  {at:6060,dir:-1,v:12.5,col:[.62,.46,.03]},
-  {at:9515,dir:-1,v:12.5,col:[.09,.10,.12]},
+  {at:5176,dir:-1,v:12,col:[.34,.045,.028]},
+  {at:8606,dir:-1,v:12.5,col:[.62,.46,.03]},
+  {at:10230,dir:-1,v:12.5,col:[.09,.10,.12]},
   {at:11245,dir:-1,v:13,col:[.55,.50,.42]},
   {at:11500,dir:-1,v:13.5,col:[.030,.08,.13]},
   {at:11782,dir:-1,v:22,col:[.008,.045,.34],wild:1},
   {at:11990,dir:-1,v:13,col:[.16,.035,.05]},
   {at:12252,dir:-1,v:13,col:[.050,.10,.050]},
   {at:12790,dir:-1,v:12.5,col:[.58,.52,.40]}],
-// at all of these places, and 18 m to each side of them, one has the car in view for two and a half seconds and mostly for four and more before one meets it, by the height models of the surveyors (LIST=1 k2/meet.mjs). few of them lie on the lane, the first eleven: lay-bys, and pieces where a metre and a half of asphalt is left beside a car
-MEET:[2050,2390,2590,2905,4384,5250,6060,8600,9330,9520,10590,11170,11250,11430,11510,11590,11770,11910,11990,12180,12252,12430,12770,12835],
-// NARROW: with several people a car turns in now and then where the road between them is empty (race.js). nobody in a hurry on the lane
+MEET:[5176,8606,9310,10230,10590,10752,11170,11250,11430,11510,11590,11770,11910,11990,12180,12252,12430,12770,12835],
+// WIDE: with several people a car turns in now and then where the road between them is empty (race.js), only from here to there
 // BUSY: how many cars come up on one ride, from and to. WILD: right-hand bends one can see into, where somebody in a hurry may come up on the wrong side of the line, and how many of them there are
-NARROW,BUSY:[9,12],WILD:[11780,12425],WILDS:[1,2],PLATES:'GR',PAIRS:[11490],FLOCKS:[],
+NARROW,WIDE:[NARROW,1e9],BUSY:[8,10],WILD:[11780,12425],WILDS:[1,2],PLATES:'GR',PAIRS:[11490],FLOCKS:[],
 EVENTS:{rocks:[],works:[],slow:[{at:11905,v:8},{at:12440,v:8}],queue:[{at:11440,len:42}]},
 FLY:[[0,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT],[11700,RIGHT],[11745,BEHIND],[11850,BEHIND],[11910,HIGH],[12200,HIGH],[12280,BEHIND],[12390,BEHIND],[12460,RIGHT],[12630,RIGHT],[12680,BEHIND],[12760,BEHIND],[12830,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,240,580,1040,1640,2170,2300,2910,3300,3960,4660,5180,5890,6500,6940,7560,8280,8620,9100,9640,10200,10400,10700,10930,11060,11400,11790,12270,12690,12880],SURVEY:[0,1040,2300,4660,6500,8620,10400,11060],STOP:FINISH+30,PAR:868,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
