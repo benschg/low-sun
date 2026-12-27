@@ -12,5 +12,11 @@ def place(e,n):   # which metre of the course lies nearest, and how far to the r
     p=np.c_[np.atleast_1d(e),np.atleast_1d(n)];d,s=TW.query(p);u=((p-WAY[s])*RIGHT[s]).sum(1);return s,np.where(u<0,-d,d)
 def beam(a,b,r):   # the ground a stretch of the road takes up with r metres on either side, as an outline
     P=WAY[a:b+1];q=RIGHT[a:b+1]*r;return np.r_[P-q,(P+q)[::-1]]
-def tm(name):   # one kind of thing out of raw/tlm.json: kind, name, its line
-    return [(k,n,np.array(g if not isinstance(g[0][0],list) else g[0],float)) for k,n,g in json.load(open(HERE+'raw/tlm.json'))[name] if g]
+def tm(name):   # one kind of thing out of raw/tlm.json: kind, name, its line, one entry a part
+    def parts(g):return [np.array(g,float)] if not isinstance(g[0][0],list) else [q for p in g for q in parts(p)]
+    return [(k,n,q) for k,n,g in json.load(open(HERE+'raw/tlm.json'))[name] if g for q in parts(g)]
+def ways():return [(k,h,n,i,np.array(l,float)) for k,h,n,i,l in json.load(open(HERE+'raw/ways.json'))]        # streets and tracks: kind, surface (100 hard), name, number, line
+# lanes and tracks that no map has or that are wider than such ways are, read off by eye: how wide, 1 if of gravel, the middle in the Swiss grid
+LANES=[]
+# what looks paved from the air and is not: E, N, radius
+NOT=[]

@@ -1,5 +1,6 @@
 # everything that stands and lies round the road, drawn over the aerial picture, to see whether it is where it should be: python3 check.py out.jpg <metre or E,N> <half the width in metres> <pixels a metre> [bare] [only=houses,trees,...]
-# houses: white outline, blue their boxes, red the ridge. trees: yellow leafy, red spruce, pink filled in. bushes: orange green alder and other leafy scrub, light red young spruce, yellow-green low growth. streets: green nets, water: blue, railway: violet, streams: light blue lines. things: magenta. the course: cyan
+# houses: white outline, blue their boxes, red the ridge. trees: yellow leafy, red spruce, pink filled in. bushes: orange green alder and other leafy scrub, light red young spruce, yellow-green low growth. streets and yards: pink, of gravel yellow, water and stream beds: blue, railway: violet, streams: light blue lines. things: magenta. the course: cyan
+# python3 check.py strips <folder> <from> <to> [half=45] [bare] [skip=trees,...]: the road pulled straight, 240 m a row from left to right, three rows a picture. what lies to the left of the rider is above
 import sys
 from way import *
 def base(e,n,r,k):   # the picture under it: a fifth of a metre near the road, half a metre within 300 m, a metre beyond
@@ -15,7 +16,10 @@ def draw(a,e,n,r,k,only=None,skip=()):
     if say('surf'):
         for q in load_('surf'):
             v=np.array(q['v']);t=np.array(q['t']).reshape(-1,3);c=v[t].mean(1);t=t[(abs(c[:,0]-e)<r+9)&(abs(c[:,1]-n)<r+9)]
-            if len(t):cv2.polylines(b,[P(v[i]) for i in t],True,{9:(60,255,60),8:(60,160,255),10:(255,60,255)}[q['kind']],1,cv2.LINE_AA,3)
+            if not len(t):continue
+            g=np.array(q.get('g') or [0]*len(v))[t].max(1)>0
+            for m_,c_ in((~g,{9:(255,90,255),8:(60,150,255),10:(150,60,255)}[q['kind']]),(g,(255,190,40))):
+                if m_.any():f=np.zeros(b.shape[:2],np.uint8);[cv2.fillPoly(f,[P(v[i])],1,cv2.LINE_8,3) for i in t[m_]];b[f>0]=(b[f>0]*.62+np.array(c_)*.38).astype(np.uint8)
     if say('brooks'):
         for q in load_('brooks'):
             v=np.array(q['p'])
@@ -49,5 +53,16 @@ def draw(a,e,n,r,k,only=None,skip=()):
         for m in s[s%(50 if r<200 else 100)==0]:
             if inb(*WAY[m]):x,y=P([WAY[m]])[0,0]//8;cv2.putText(b,str(m),(int(x)+4,int(y)),0,.45,(0,0,0),3,cv2.LINE_AA);cv2.putText(b,str(m),(int(x)+4,int(y)),0,.45,(255,255,0),1,cv2.LINE_AA)
     return b
-if __name__=='__main__':
+def strip(a,half,k,bare,only,skip):   # 240 m of the road from metre a on
+    S=np.arange(a,a+240,1/k);S=S.clip(0,len(WAY)-1.001);i=S.astype(int);t=(S-i)[:,None];C_=WAY[i]*(1-t)+WAY[np.minimum(i+1,len(WAY)-1)]*t;R_=RIGHT[i];U=np.arange(-half,half,1/k);Q=C_[None]+R_[None]*U[:,None,None];c=(Q.reshape(-1,2).min(0)+Q.reshape(-1,2).max(0))/2;r=float((Q.reshape(-1,2).max(0)-Q.reshape(-1,2).min(0)).max()/2+3);k2=min(6.,2600/2/r);I=base(*c,r,k2)
+    if not bare:I=draw(I,*c,r,k2,only,skip)
+    o=cv2.remap(I,np.float32((Q[...,0]-c[0]+r)*k2-.5),np.float32((c[1]+r-Q[...,1])*k2-.5),cv2.INTER_LINEAR)
+    for m in range(int(a)//20*20,int(a)+241,20):
+        x=int((m-a)*k)
+        if 0<=x<o.shape[1]-9:cv2.line(o,(x,0),(x,14 if m%100 else 30),(255,255,0),2);cv2.putText(o,str(m),(x+4,14),0,.5,(0,0,0),3,cv2.LINE_AA);cv2.putText(o,str(m),(x+4,14),0,.5,(255,255,0),1,cv2.LINE_AA)
+    return o
+if __name__=='__main__' and sys.argv[1]=='strips':
+    a0,a1=int(sys.argv[3]),int(sys.argv[4]);opt=lambda n,d:next((x.split('=')[1] for x in sys.argv if x.startswith(n+'=')),d);h=float(opt('half','45'));k=float(opt('k','7'));n=int(opt('rows','3'));only=opt('only',None);skip=opt('skip','').split(',')
+    for a in range(a0,a1,240*n):cv2.imwrite(f'{sys.argv[2]}/s{a:05d}.jpg',np.vstack([np.vstack([strip(b,h,k,'bare' in sys.argv,only and only.split(','),skip),np.full((8,int(240*k),3),255,np.uint8)]) for b in range(a,min(a1,a+240*n),240)])[...,::-1],[1,88])
+elif __name__=='__main__':
     out,w,r,k=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]);e,n=map(float,w.split(',')) if ',' in w else WAY[int(w)];only=next((x[5:].split(',') for x in sys.argv if x.startswith('only=')),None);a=base(e,n,r,k);cv2.imwrite(out,(a if 'bare' in sys.argv else draw(a,e,n,r,k,only))[...,::-1],[1,90])
