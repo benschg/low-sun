@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Shoe</title>
+<style>html,body{margin:0;height:100%;background:#e9e9e7}canvas{width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}p{position:fixed;left:16px;bottom:12px;margin:0;font:13px system-ui;color:#555}</style>
+<canvas id=c></canvas><p>Drag to turn, scroll to zoom</p>
+<script>
+const b=Uint8Array.from(atob('@@GLB@@'),c=>c.charCodeAt(0)).buffer,D=new DataView(b),jl=D.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,jl))),B=28+jl;
+const g=c.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}),sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,'#version 300 es\nprecision highp float;'+s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
+const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,`layout(location=0)in vec3 p;layout(location=1)in vec3 n;uniform mat4 M;out vec3 P,N;void main(){P=p;N=n;gl_Position=M*vec4(p,1);}`));
+g.attachShader(pr,sh(g.FRAGMENT_SHADER,`in vec3 P,N;uniform vec3 E,C;uniform float R;out vec4 o;
+void main(){vec3 v=normalize(E-P),n=normalize(N);if(R<0.){float d=length(P.xz/vec2(.062,.165));o=vec4(0,0,0,.42*(1.-smoothstep(.55,1.25,d)));return;}
+vec3 c=vec3(0);float a=R*R,a2=a*a;vec3 L[3]=vec3[](normalize(vec3(-.5,.9,.5)),normalize(vec3(.8,.5,.3)),normalize(vec3(-.6,.35,-.8)));float I[3]=float[](2.1,.9,.9);
+for(int i=0;i<3;i++){vec3 l=L[i],h=normalize(l+v);float nl=max(dot(n,l),0.),nh=max(dot(n,h),0.),nv=max(dot(n,v),.05),d=nh*nh*(a2-1.)+1.;float k=(a+1.)/2.;k*=k/2.;k=(R+1.)*(R+1.)/8.;
+float s=a2/(3.14159*d*d)*(.04+.96*pow(1.-max(dot(h,v),0.),5.))/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));c+=I[i]*nl*(C/3.14159+s);}
+float ao=mix(.55,1.,smoothstep(0.,.05,P.y));c+=C*mix(vec3(.20),vec3(.42),n.y*.5+.5)*ao+.04*(1.-R)*max(reflect(-v,n).y,0.);
+c=c*1.05;c=mix(c,1.-exp(-c*1.6),.35);o=vec4(pow(c,vec3(1./2.2)),1);}`));g.linkProgram(pr);g.useProgram(pr);const U=n=>g.getUniformLocation(pr,n);
+const buf=(t,d)=>{const x=g.createBuffer();g.bindBuffer(t,x);g.bufferData(t,d,g.STATIC_DRAW)},att=i=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,3,g.FLOAT,false,0,0)};
+const make=(p,n,x,c,r)=>{const a=g.createVertexArray();g.bindVertexArray(a);buf(g.ARRAY_BUFFER,p);att(0);buf(g.ARRAY_BUFFER,n);att(1);buf(g.ELEMENT_ARRAY_BUFFER,x);return{a,n:x.length,c,r}};
+const get=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView];return a.type=='VEC3'?new Float32Array(b,B+v.byteOffset,a.count*3):new Uint32Array(b,B+v.byteOffset,a.count)};
+const S=J.meshes[0].primitives.map(p=>{const m=J.materials[p.material].pbrMetallicRoughness;return make(get(p.attributes.POSITION),get(p.attributes.NORMAL),get(p.indices),m.baseColorFactor.slice(0,3),m.roughnessFactor)});
+S.push(make(new Float32Array([-.2,0,-.3,.2,0,-.3,.2,0,.3,-.2,0,.3]),new Float32Array(12).fill(1),new Uint32Array([0,2,1,0,3,2]),[0,0,0],-1));
+const q=new URLSearchParams(location.search);let yaw=+(q.get('yaw')??-60)*Math.PI/180,pit=+(q.get('pitch')??14)*Math.PI/180,dist=+(q.get('dist')??.8);
+const mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
+function draw(){const w=c.width=innerWidth*devicePixelRatio,h=c.height=innerHeight*devicePixelRatio;g.viewport(0,0,w,h);const cp=Math.cos(pit),f=[Math.sin(yaw)*cp,Math.sin(pit),Math.cos(yaw)*cp],T=[0,.085,0],dd=dist*Math.max(1,1.3*h/w),E=f.map((x,i)=>T[i]+x*dd);
+const r=[Math.cos(yaw),0,-Math.sin(yaw)],u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],V=[r[0],u[0],f[0],0,r[1],u[1],f[1],0,r[2],u[2],f[2],0,-dot(r,E),-dot(u,E),-dot(f,E),1],F=4,n=.05,z=10;
+g.uniformMatrix4fv(U('M'),false,mul([F*h/w,0,0,0,0,F,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0],V));g.uniform3fv(U('E'),E);g.clearColor(.913,.913,.906,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);
+for(const s of S){g[s.r<0?'enable':'disable'](g.BLEND);g.bindVertexArray(s.a);g.uniform3fv(U('C'),s.c);g.uniform1f(U('R'),s.r);g.drawElements(g.TRIANGLES,s.n,g.UNSIGNED_INT,0)}}
+draw();onresize=draw;c.onpointermove=e=>{if(!e.buttons)return;yaw-=e.movementX*.008;pit=Math.max(-1.5,Math.min(1.5,pit+e.movementY*.008));draw()};c.onpointerdown=e=>c.setPointerCapture(e.pointerId);c.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.35,Math.min(3,dist*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+</script>
