@@ -28,11 +28,14 @@ By the same measure as the other roads (`k2/facts.mjs`, start to finish):
 | length / fall | 12,825 m / 1231.6 m | 9426 m / 845.1 m | 10,375 m / 974.2 m |
 | mean grade | 9.6 % | 9.0 % | 9.4 % |
 | steepest 100 m | 16.9 % at metre 151 | 14.6 % at 1981 | 14.6 % |
-| steeper than 10 % | 36 % | 46 % | 55 % |
+| steeper than 10 % | 37 % | 46 % | 55 % |
 | needle curves (over 100° in one go) | 15 | 10 | 21 |
 | tightest radius | 9.0 m | 10.2 m | 9.0 m |
-| straights (radius over 150 m for at least 60 m, bend as the mean over 13 m) | 23.9 %, in 32 | 30.1 % | 11.0 % |
-| longest straight | 335 m at 11,359 | 310 m | 177 m |
+| straights of 60 m and more, every bend wider than 150 m | 18 % | 19 % | 5 % |
+| longest straight (nowhere more than 1 m off the line between its ends) | 229 m, from 11,104 on | 251 m | 213 m |
+| steepest 50 m | 17.2 % at 187 | 18.3 % at 2042 | 18.3 % |
+
+**For the start screen** (`facts.mjs`, last line; for the other two roads it gives the same numbers as `mountains.js` on the branch `select`; metres from the start): km 12.8, down 1232, hairpins 15, straight 18, longest 229, nico 774, steep [112,17.2,50], tight [161,9.0]. A new entry goes into `MOUNTAINS` in `k2/model.mjs`. The box of the Prättigau there (N 1197800 to 1204200) does not hold this road (N 1193100 to 1199300): it needs a larger box or a picture of its own.
 
 Parts: 75 to 2166 concrete, 10.5 %; to 7560 alp and meadows, 9.6 %; to 11,060 woods, 10.1 %; to the finish 7.5 %. Three needle curves and one more tight bend follow each other without a pause at 178 to 332, at the foot of the steepest piece of the whole road.
 
@@ -44,10 +47,14 @@ Parts: 75 to 2166 concrete, 10.5 %; to 7560 alp and meadows, 9.6 %; to 11,060 wo
 
 | | |
 |---|---|
-| middle of the road, beside the surveyed one | median 0.04 m, 95 % under 0.17 m, 99 % under 0.71 m, worst 2.3 m |
-| height | median 0.00 m, 98 % within 0.25 m, worst 0.57 m |
+| middle of the road, beside independent witnesses | median 0.11 m, 95 % under 0.35 m, 99 % under 0.51 m, outside the tight bends |
+| middle, beside the survey it was made from | median 0.05 m, 95 % under 0.17 m, worst 2.3 m |
+| height | median 0.00 m, 98 % within 0.25 m, worst 0.58 m. The profile service of swisstopo says the same, 95 % within 0.22 m |
 | width, outside the tight bends (12.1 of 12.8 km) | median 0.01 m, 90 % between 0.05 m narrower and 0.57 m wider. On 79 % of the road it was read from the picture, elsewhere from the register plus 1.0 m |
 
+- **Checked again on 27 December, against the author's own work.** Witnesses: the edges of the asphalt in two flights at 10 cm (2022 and 2025), found by another method, and the land register; where two of the three agree (68 % of the road). The first line ran 0.6 to 1.35 m beside the road in 45 places (561 to 615, 1368 to 1516, 8464 to 8637, 10,882 to 11,010, 11,513 to 11,550 and others), because the search through the pictures goes straight on where the road swings a little to the side. In the village house walls stood up to 1.2 m inside the asphalt. `real/moved.json` moves the middle there, by 1.24 m at most, on 2265 m in all; the metres of the course changed by half a metre at most. Now no wall stands inside by more than 2 cm.
+- The right road over the whole length: all 66 ways of swissTLM3D in their order. No climb before the finish, also by the profile service. **The finish at 12,900 has room:** straight, white lines on both sides, the wood ends there (picture of 2025).
+- The course is 0.2 m narrower than the asphalt on the median (independent, 10 cm; 5 to 95 %: 0.5 m narrower to 0.4 wider), on the slabs 0.2 m wider.
 - More than 0.8 m beside it only in needle curves whose real middle has a radius of 7 to 8 m, since the game needs 9 m: 2290 to 2320 (2.3 m), 3290 to 3310 (1.7), 5160 (1.0), 5870 to 5900 (2.0), 6910 to 6950 (1.6). There the asphalt bulges up to 2 m over the real outer edge. The world has to make room for that.
 - **In the tight bends (750 m in all) the asphalt is at least 4.7 m wide**, as on the road to Schiers, since a radius of 9 m needs room. On the lane that is 0.8 m more than in truth in the middle and 2.3 m at most (2460).
 - The other way round, real asphalt reaches beyond the course at the turning pad outside the needle curve at 2458 (4 m), at lay-bys in the bends at 2280, 5200 and 9655, in the yard at 10,390 and on the village square. `real/places.json` has the metres and sides. The world should show it.
@@ -58,7 +65,7 @@ Parts: 75 to 2166 concrete, 10.5 %; to 7560 alp and meadows, 9.6 %; to 11,060 wo
 - The land register does not show the road on 0 to 45, and lies 2 to 5 m west of the real one between 3590 and 4480 (an old survey). There the aerial picture, the ground model and swissTLM3D decide.
 - Every metre was looked at over the aerial picture and the register (`strips.py`), and every needle curve, start and finish from above as well (`draw.py`).
 
-Surface: slabs of concrete 58 to 2166 (in truth as well), a patch of asphalt 2167 to 2172, **gravel with cross drains about 3140 to 3417**, asphalt everywhere else. White lines along the edges from 11,280 down, none in the middle (`real/paint.json`; what looks like a line from 11,060 to 11,280 is a pale kerb). `real/places.json` lists side roads, tracks, lay-bys, yards and names along the way, read by eye to about 5 m.
+Surface: slabs of concrete 58 to 2166 (in truth as well), a patch of asphalt 2167 to 2172, **gravel with cross drains 3136 to 3417**, asphalt everywhere else. White lines along the edges from 11,280 down, none in the middle (`real/paint.json`; what looks like a line from 11,060 to 11,280 is a pale kerb). `real/places.json` lists side roads, tracks, lay-bys, yards and names along the way, read by eye to about 5 m.
 
 ## 3. Coordinates
 
@@ -69,53 +76,67 @@ As in `schiers/HANDOFF.md`, section 4, with other numbers. They stand in `real/f
 - Back: E = 2775000 + x·cos T - y·sin T, N = 1196250 + x·sin T + y·cos T. In Python: `toXY`, `toEN` in `real/kpath.py`.
 - Format of the course as on the other roads: 6 m pieces after a lead-in of 2 m, `SEGS` (bend at the end of the piece in 1e-5 1/m, + right; grade in 1e-4, + down), `HW` half width in cm every 20 m from 0.
 
-**The turn is a liberty.** The sun of these worlds stands at one place of the sky, 6.8° high. With 63° that is north-north-west (328° on the compass), and 71 % of the road lies in its light (Küblis 86 %). In truth it never stands there at that height: in June it gets as far as 297°, and then 40 % of the road is lit. The first 2.1 km lie in the shade of the ridge either way. Whoever wants the true evening sun sets `TURN` to 94 in `frame.json` and runs `course.py`, before the world is built.
+**The turn of 63° is only the frame of the geometry and stays.** The owner wants to choose between morning light, evening light and the shifted sun; light and shape are being separated on the branch `light`. For whoever makes the lights of this road:
 
-**It also decides how the mountains look.** The rider looks north to north-east, at the south sides of the Rätikon. With 63° the sun stands behind them: of the mountains in view between 3.5 and 14 km it reaches 10 to 22 %. With 94° it is 30 to 48 % on most of the road (11 % at the finish), so the summits would glow (`real/horizon.py sun`). Lit road or lit mountains: the owner should choose before the world is built. Changing it later means `course.py`, `heights.py range`, `relief.py` and the world once more; the rest of the survey is in the Swiss grid and stays.
+- The sun of the game as it is stands at one place of its world, 6.8° high. With 63° that is 328° on the compass (north-north-west). In truth it never stands there at that height: on 21 June it is 6.8° high at 297° (and at 63° in the morning), at every other date farther south.
+- By the author's calculation, not checked again: at 328° 71 % of the road lies in the light (Küblis 86 %), at 297° 40 %; the first 2.1 km lie in the shade of the ridge either way. Of the mountains in view (Rätikon, from the south) between 3.5 and 14 km the sun at 328° reaches 10 to 22 %, at 297° 30 to 48 %, at the finish 11 % (`real/horizon.py sun`).
 
 ## 4. The run file, `site/run-heuberg.js`
 
-Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE` (as Schiers) and `NARROW` (see section 6).
+Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARROW` and `WIDE` (where cars may turn in between riders far apart, for the repair of `race.js` on the branch `look`).
 
-- **Newcomers** are guided to 335, through the first four tight bends; to let go before or between them would be to let them fall. Their keys count all the same. The hint for sliding comes at 155, the one for tucking at 355, warnings before the bend at 596 and the needle curves at 2282 and 2440.
-- **Cars:** 9 to 12 a ride, about four of them on the 11 km of lane. 24 places, each tried with the scatter of 18 m the game gives it, at three speeds of the car: 1512 meetings, none hit, the car in view for at least 2.5 s and mostly over 4. Two places for somebody in a hurry (11,780 and 12,425), both right-hand bends one sees into. On the lane a car leaves a metre and a half of asphalt.
-- **Nico:** his times come from his own plan, at the same place between slowest and fastest as on Küblis: first ride 772 s, fastest 627, slowest 861. In the demo he rides 694 s, so that he stays in sight without touching.
-- `BRAKE:[10,6.4,2.5,1.5,.8]` is a cautious one of 75 settings tried, 69 of which come down without a fall. The fastest needs 9 s less, but those brake so late that a small change brings a fall.
+- **Newcomers** are guided to 335, through the first four tight bends; to let go before or between them would be to let them fall. The hint for sliding comes at 155, the one for tucking at 355, warnings before the bend at 596 and the needle curves at 2282 and 2440. **Without the correction of `play.js` (section 6) they fall as soon as they hold the key for tucking.**
+- **Cars only where two get past each other**, as on the other roads: 13 places below the village and six on the lane that have at least 4 m of asphalt for 20 m to each side (5176, 8606, 9310, 10,230, 10,590, 10,752). 8 to 10 cars a ride, two or three of them on the lane. Before, nine places of the lane were 3.0 to 3.9 m wide. Each is tried with the scatter of 18 m the game gives it, at three speeds of the car: none hit, the car in view for at least 2.5 s and mostly over 4. That is harder than what Schiers asks for (a standing car seen from 60 m): of 16 places on the lane that pass that test, 14 show the moving car for only 1.0 to 1.8 s. Two places for somebody in a hurry (11,780 and 12,425), both right-hand bends one sees into.
+- **With several riders no car comes on the lane at all**: `WIDE` takes it away. The six places are for one who rides alone against Nico.
+- **Nico:** his times come from his own plan (874.7 to 620.3 s on this line), at the same place between slowest and fastest as on Küblis: first ride 774 s, fastest 624, slowest 862.
+- **`DEMO:695` hangs by a thread.** In the demo the autopilot needs 702 s, so the two ride close together, and with 694, 700 or 706 they throw each other down. With 695: 48 rides, no touch, Nico nearer than 60 m for 45 % of the time. After every change of the line, of `BRAKE` or of `NICO`: `k2/demo.mjs`.
+- `BRAKE:[10,6.4,2,.6,.8]`, the values of Schiers. 72 settings tried, all of them come down alone; with these nobody falls either when three or four start together and steer cleanly. The ones of before were 6 s faster, but one or two of three or four were pushed off the road at 260 in every race.
 - `shaders` is still `alpine` of the road to Küblis, a stand-in (section 7).
 - `site/run-heuberg-ground.js` is a level stand-in for the ground beside the road.
-- `site/lines-heuberg.js` is the outline for the start screen, an entry in the form of `lines.js`. It goes into that list when the road is shown. **With three players the game needs it** (`board_` in `duo.js` stops with an error without it), as it does for Schiers.
+- The outline `lines-heuberg.js` is gone: today's game takes the roads from `mountains.js`, and the board of three players makes its own outline for a road that is not in there (`shape` in `duo.js`).
 
 ## 5. Rides
 
-Made by the computer in steps of 1/120 s, as the game does, with the game of `fork/site` and the corrections of section 6.
+**Simulated only**, in steps of 1/120 s as the game does, with the game of the branch `look` (`join` and the repairs of 27 December) and the corrections of section 6.
 
-- Alone on the empty road: 696.8 s, **no falls**, mean 66 km/h, top 107 km/h at 10,291, never nearer than 0.46 m to the edge. Nico at his fastest reaches 120 km/h (Küblis 128). The 17 % at the top does no harm: the needle curves come 100 m later.
-- Against Nico with cars: 48 rides with different cars and goals, no falls, nobody touched. He comes home within 0.3 s of his goal; on the very first ride 6 s later, because he waits there for whoever is behind him, as on the other roads.
-- 2, 3 and 4 riders, three rides each, the last with punches: **all come down**, no bad numbers, at most 10 cars at once (the game allows 12 to 14). They fall 35 times in these nine rides, on Küblis 23 times in the same test, which is as often by the kilometre: pushed by the others, above all in the needle curves at 226 and 257, or hit by a car.
-- The run-out needs 30 m (`STOP`), as on the other roads: alone the page lets the time run out over them, in a group the riders brake to a stand. That is how the code has it; it was not watched here. The autopilot crosses the line with about 60 km/h.
+- Alone on the empty road: 702.6 s, **no falls**, mean 66 km/h, top 100 km/h at 10,298, never nearer than 0.46 m to the edge. Fastest places: 929 to 1142 (behind Nico), 3882 to 3955, 10,257 to 10,322, 10,750 to 10,958, 11,425 to 11,695, all over 90 km/h.
+- With cars and Nico at six goals, 60 rides: **no fall by a car.** Nico keeps every goal to 0.7 s, on the very first ride up to 7 s late, because he waits. With 720 s as his goal he and the autopilot, who are equally fast then, throw each other down at 3280 in every one of these rides; for the autopilot only, no person rides like it.
+- **2, 3 and 4 riders, 30 races each: all come home.** Falls in all 2, 22 and 20 (Küblis in ten races each 15, 24, 44; Schiers 27, 49, 62), none on the lane by a car. In half of the races they steer a little unsteadily: then one of three falls at 261, one of four at 4127.
+- People, by a model that sees late, steers with keys and misjudges the brakes. Falls a ride for a good, a usual, a weak one: 3.4, 15.5, 37 with cars, 3.4, 13.8, 36 on the empty road (with cars Küblis 1.8, 6.1, 14, Schiers 5.1, 13.7, 30). By the kilometre it is a little easier than Schiers and twice as hard as Küblis.
+- **The start is the hardest place of the road.** Whoever brakes as late as he may on Küblis falls once or twice in the four tight bends at 178 to 332, below the steepest piece, every time. A good one who brakes as early as the autopilot does not fall there in 24 rides. A slower start (7 or 8 m/s) hardly helps a group.
+- One habit from top to bottom: upright and sliding where needed 760 s, no fall. Always tucked, sliding where needed: 28 falls, the first at 1009. Always tucked, never sliding: 95. Never sliding, upright: 25.
+- **Behind the finish:** alone the rider stands at 12,930, groups at 12,933 to 12,937, no falls, nobody over the edge in 240 crossings by people and autopilots. The path goes on for 218 m.
+- **The two known faults of the game hold here too, and the repairs of the branch `look` cure them.** Riders far apart: one who is 450 m behind met 108 to 122 cars a race, about 100 of them on the lane, and fell 41 to 44 times; now 6 cars and no fall. Touching behind the finish: 9 of 25 races with two riders and 23 of 25 with four rolled on, up to 210 of the 218 m; now none, 37 m at most.
 
 ## 6. What this road needs of the game
 
-`site/` and `fork/site/` were not touched. `k2/mix.mjs` copies a game together in `play/` (not in git) and makes four corrections there. **They belong into the game:**
+`site/` and `fork/site/` were not touched. **`k2/game.patch` holds five corrections, for `site/` of the branches `join` and `look`** (`git apply heuberg/k2/game.patch` from the top of the tree; tried with `--check` on both). `k2/mix.mjs` makes them in `play/`. Küblis, canyon, forest and coast ride the same in every digit with them, except where a car came into being too near (Küblis, first ride) (`k2/same.mjs`).
 
-1. `game.js`, `need(s,t,to=1e4)` → `to=1e9`. Nico takes metre 10,000 for the end. Without it he rides the first 6 km flat out whatever his goal, and dawdles afterwards.
-2. `game.js`, `dodge`: on a lane of 3.3 m the autopilot keeps too little room from a car. It now takes the car's place and width into account.
-3. `race.js`, `between`: with several people, cars turn in anywhere and one in five cuts the bends. Not before `RUN.NARROW` any more.
-4. `map.js`, `fit`: the map in the corner draws the whole road on one canvas, here 12,600 x 5800 pixels, 290 MB, and with four players four times. Now at most 36 million pixels, 144 MB, as for Küblis (138 MB). Tried in a browser (`k2/map.py`).
+| | file | without it | right? |
+|---|---|---|---|
+| 1 | `game.js`, `need(…,to=1e4)` → `1e9` | Nico takes metre 10,000 for the end. With 774 s as his goal he is 52 s ahead of an even ride at half-way and crawls afterwards (at 1/4 of the road after 140 s instead of 185); held on the road by force 94 times instead of 53. Schiers has it too, 26 s at 1/4 | yes |
+| 2 | `game.js`, `dodge` | the autopilot and Nico keep 5 cm right of the middle for a car, too little on a road under 5.3 m. 12 falls over cars in 48 rides, all at the places on the lane | yes, and it changes nothing on Küblis |
+| 3 | `game.js`, `Traffic.step` (new) | a car that goes the rider's way (queue, slow car, pair) is set `135 - 135·v(car)/14` m ahead of him: 1 to 18 m for a slow rider, 18 of 24 of them on Küblis, on coast, canyon and forest too. If he is far behind Nico it happens again after every fall: one weak rider here fell 445 times in a row over the same car. Now at least 45 m ahead, and not before he is 285 m from the place | yes, on every road |
+| 4 | `play.js`, `guide` (new) | while the start rides by itself, the key for tucking takes the brakes off. Held, a newcomer falls at 187 with 95 km/h; keys at random: 191 of 200 fall. With it none and 8. No other road shows it: Küblis and Schiers are guided for 40 m on the straight | yes, needed here |
+| 5 | `map.js`, `fit` | the map draws the whole road on one canvas: 12,577 x 5760 pixels, 290 MB, four times with four players; Schiers 225 MB, Küblis 138. Now 144 MB at most, 0.7 times as sharp here | yes. Tried in a browser (`k2/map.py`) |
 
-Küblis, canyon, forest and coast ride the same in every digit with them (`k2/same.mjs`). On Schiers Nico keeps a steadier pace, the riders dodge a little more, and the map is a little coarser.
+**No longer needed: the correction of `race.js`** (nobody in a hurry on the lane). With the repair of the branch `look` and `WIDE` in the run file no car turns in there at all. Without that repair this road should not go online for several players.
 
-What else 13 km ask for:
-- **Light probes:** `ENV:52` (metres between two of them) instead of 40, because each is a layer of a texture and every graphics card is only sure to allow 256. With 52 it is about 254.
-- The path, the stretches of 20 m and the counts of cars hold. Nico's plan takes 3 s here (Küblis 1.9), spread over the loading.
+`node k2/proof.mjs` shows 3 and 4, `SITE=<folder>` in another game.
+
+What else 13 km ask for, looked for in all files of the game:
+- **Light probes:** `ENV:52` (metres between two of them) instead of 40, because each is a layer of a texture and every graphics card is only sure to allow 256. With 52 it is 254.
+- **`WINDS` and `REACH` end at 9000 m along the road** and the road is 13 km long. That holds: of 5253 pairs of places farther apart than that not one sees the other, by the ground model.
+- **No net of the world over 1,048,576 triangles**: `see.js` keeps the number of a triangle in 20 bits.
+- Path, tables of the paved ground, counts and numbers of cars hold. `MOST:1040` is enough for Nico's slowest plan (875 s). The plan takes 2.8 s here (Küblis 1.8), spread over the loading.
 - The world file of Küblis is about 126 MB unpacked. Expect a third more, if this one is built as densely.
 
 ## 7. What comes next
 
-1. The owner's choice of the turn (section 3).
+1. `k2/game.patch` into the game, together with the repairs of the branch `look`.
 2. The builder, in the order of section 12, then the world.
-3. The real ground file and the paved squares (`run-heuberg-ground.js`, `run-heuberg-sides.js`, the builder writes both), then the entry in `roads.js` (as in `mix.mjs`, `hidden:true` until it is done) and in `lines.js`.
-4. All of section 5 once more, `real/clear.py`, and a look at it on a real graphics card.
+3. The real ground file and the paved squares (`run-heuberg-ground.js`, `run-heuberg-sides.js`, the builder writes both), then the entry in `roads.js` (as in `mix.mjs`, `hidden:true` until it is done), and the entry for the start screen (section 1).
+4. All of section 5 once more, `real/clear.py`, and a look at it on a real graphics card. Then the places for cars again by the finished world, as `schiers/k2/sight.mjs` does.
 
 Seen on the way, not part of this road: on Schiers the autopilot falls at 7132 in about every second ride with cars, with or without the corrections above.
 
@@ -127,7 +148,7 @@ Python: `.venv-geo/bin/python` in the worktree, not in git; elsewhere `python3 -
 |---|---|
 | `fetch.py [fine] [heights]` | fetches what is missing, nothing twice. `raw/` (100 pictures, 21 MB) is in git; `fine/` (aerial picture at 0.2 m along the road, 20 MB) and `cog/` (height models at 0.5 m, 212 MB) are not |
 | `route.json` | the rough line from swissTLM3D, 66 ways with their numbers |
-| `road.py` → `trace.npz` | the true middle, height and width, every metre |
+| `road.py` → `trace.npz` | the true middle, height and width, every metre. Reads `moved.json`: how far the middle was moved by the two flights and the register |
 | `line.py 13118` → `bends.npz` | the bends of the course |
 | `course.py` → `profile.npz`, `../site/run-heuberg-course.js` | heights, widths, the file for the game |
 | `kpath.py` | the course in Python; run alone it compares it with the survey |
@@ -157,10 +178,13 @@ In this order everything from `road.py` on can be made again in less than a minu
 
 | In `k2/` | |
 |---|---|
-| `mix.mjs` | makes `play/`; run it first and after every change. `GAME=<folder>`: another game than `fork/site` |
-| `facts.mjs`, `tune.mjs`, `nico.mjs`, `meet.mjs` | numbers of the road, brakes of the autopilot, times of Nico, places for cars (`LIST=1`: those of the run file) |
-| `sim.mjs`, `pace.mjs`, `race4.mjs` | the rides of section 5 |
-| `same.mjs`, `map.py`, `lines.mjs` | the other roads unchanged, the map in the browser, the outline |
+| `mix.mjs` | makes `play/`; run it first and after every change. `GAME=<folder>`: another game than `site/` (if it has the forks) or `fork/site`. `mix.mjs patch`: writes `game.patch` |
+| `facts.mjs`, `tune.mjs`, `nico.mjs`, `meet.mjs` | numbers of the road and of the start screen, brakes of the autopilot, times of Nico, places for cars (`LIST=1`: those of the run file) |
+| `sim.mjs`, `pace.mjs`, `race4.mjs`, `demo.mjs` | rides alone, with Nico, in groups, and the demo |
+| `proof.mjs` | two faults of the game and whether they are gone |
+| `same.mjs`, `map.py` | the other roads unchanged, the map in the browser |
+
+After a change of the line: `course.py`, `sight.py`, `meet.mjs`, `nico.mjs`, `demo.mjs`, then the surroundings (section 9).
 
 ## 9. The surroundings
 
