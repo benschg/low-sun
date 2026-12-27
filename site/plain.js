@@ -41,6 +41,6 @@ const FX=[
   ['corners','var s=0.;const n=14;','var s=0.;const n=7;'],
   ['corners, smoothing','let b=vec2i(floor(q+.5));let mx=vec2i(textureDimensions(aoT))-1;','let b=vec2i(floor(q));let mx=vec2i(textureDimensions(aoT))-1;'],
   ['corners, smoothing 2','for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){let t=textureLoad(aoT,','for(var y=0;y<=1;y++){for(var x=0;x<=1;x++){let t=textureLoad(aoT,']];
-const OF={rider:[COMMON,RIDER],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
+const OF={rider:[COMMON,RIDER],own:[COMMON],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
 // c: the text of a shader, l: which one it is (mod() in main.js)
 export const plain=(c,l)=>{for(const list of OF[l]||[])for(const[name,a,b]of list){const d=c.replace(a,()=>b);if(d===c)console.error('plain.js: not found in '+l+': '+name);c=d}return c};
