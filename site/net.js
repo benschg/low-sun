@@ -7,6 +7,8 @@ export const rooms=(at=location,Q=new URLSearchParams(at.search))=>LOCAL.test(at
 // the name of a room: six letters and numbers, without those that are taken for one another
 const SIGNS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';export const CODE=/^[A-HJKMNP-Z2-9]{6}$/;
 export const fresh=(n=6)=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>SIGNS[x%SIGNS.length]).join('');
+// how many people have a place in the room. riders who ride by themselves (bot) take none away from them: they make room
+export const people=l=>l.filter(r=>!r.bot).length,taken=room=>room.seats.reduce((n,s)=>n+people(s.riders),0);
 // whether somebody who is there is still on his way down. room: as the server tells it, or the server's own (room/room.js)
 export const riding=({race,seats})=>!!race&&race.grid.some(n=>!race.ends[n]&&seats.some(s=>!s.lost&&!s.away&&s.riders.some(r=>r.no===n)));
 // whether the next race has to wait for that. two minutes after the first one is down it need not, nor after half an hour. t: the clock of the room, in milliseconds

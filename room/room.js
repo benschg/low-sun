@@ -1,6 +1,6 @@
 // One room of a race over the network: who is in it, how far each has loaded, when the race starts, and what is passed on from one computer to the others. It knows nothing of the road and nothing of Cloudflare (that is worker.js), so the tests run it as it is (k2/net.mjs)
-// A computer has a seat, and 1 to 4 riders on it. Every message is a list, its first entry says what it is. All that comes in is looked at field by field, and only what was looked at goes out again
-import {busy,riding} from '../site/net.js';
+// A computer has a seat, and up to 4 riders on it. Some of them may be bots, which ride by themselves at that computer. One without any rider only watches. Every message is a list, its first entry says what it is. All that comes in is looked at field by field, and only what was looked at goes out again
+import {busy,riding,people,taken} from '../site/net.js';
 export const MOST=4,EACH=4;   // riders in a room, riders at one computer
 export const GRACE=20000,LEAD=4500,BUNDLE=50;   // milliseconds: how long a lost connection keeps its place, from the word to the start, and between two bundles of states
 export const SILENT=90000,DEAF=10000,HAND=8000,PATIENCE=45000;   // after how long without a word a line counts as dead (a page nobody looks at says something once a minute at least), and while he rides, when he is heard 20 times a second. how long whoever starts the races may be without a line, and how long away or still loading, while somebody else is ready: then that one starts them
@@ -8,7 +8,9 @@ const LONG=4096,RATE=150,BURST=400,TURNS=1,TURNED=60;   // letters in a message,
 class Bad extends Error{}
 const num=(x,a,b,d=3)=>{if(typeof x!=='number'||!(x>=a&&x<=b))throw new Bad('number');return+x.toFixed(d)},whole=(x,a,b)=>{if(!Number.isInteger(x)||x<a||x>b)throw new Bad('whole');return x},word=(x,r)=>{if(typeof x!=='string'||!r.test(x))throw new Bad('word');return x},list=(x,a,b)=>{if(!Array.isArray(x)||x.length<a||x.length>b)throw new Bad('list');return x};
 const name=x=>typeof x==='string'?[...x.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/gu,' ').trim()].slice(0,12).join('').trim():'';
-const rider=o=>{if(!o||typeof o!=='object')throw new Bad('rider');return{name:name(o.name),look:list(o.look,6,6).map(x=>whole(x,0,31)),build:word(o.build??'',/^[a-z]{0,12}$/)}};
+const rider=o=>{if(!o||typeof o!=='object')throw new Bad('rider');return{name:name(o.name),look:list(o.look,6,6).map(x=>whole(x,0,31)),build:word(o.build??'',/^[a-z]{0,12}$/),...o.bot?{bot:1}:{}}},
+  // all at one computer, the people first. as: whether two lists have the same people and bots in them. numbered: whoever stays keeps his number
+  crew=l=>list(l,0,EACH).map(rider).sort((a,b)=>(a.bot||0)-(b.bot||0)),as=(a,b)=>a.length===b.length&&people(a)===people(b),numbered=(room,was,l)=>{const old=[was.filter(r=>!r.bot),was.filter(r=>r.bot)];return l.map(r=>({no:old[r.bot?1:0].shift()?.no??room.nos++,...r}))};
 // a rider's state (pack in site/net.js says what each number is): from where to where each may go, and how many places behind the point are passed on
 const ROW=[[-50,30000,3],[-400,400,3],[0,90,3],[-60,60,3],[0,1,2],[0,1,2],[0,1023,0],[-1,1,2],[0,2,2],[-1,1,0],[0,999,0]],row=r=>list(r,ROW.length,ROW.length).map((x,i)=>num(x,...ROW[i]));
 const CAR=[[0,99999,0],[-50,30000,2],[0,60,2],[0,15,0],[-1,31,0]],car=r=>list(r,CAR.length,CAR.length).map((x,i)=>num(x,...CAR[i]));
@@ -19,7 +21,7 @@ export class Room{
   get state(){const{road,light,seats,boss,driver,race,ids,nos,stuck}=this;return{road,light,seats,boss,driver,race,ids,nos,stuck}}
   seat(id){return this.seats.find(s=>s.id===id)}
   linkOf(s){for(const l of this.links)if(l.seat===s.id)return l}
-  count(){return this.seats.reduce((n,s)=>n+s.riders.length,0)}
+  count(){return taken(this)}
   // ---------- coming and going. link: {say(text), shut(code,why), seat}
   enter(link){this.links.add(link);link.seat??=-1;link.at=this.out.now();this.view(link)}
   view(link){const{road,light,boss,driver,race}=this;link.say(JSON.stringify(['room',{road,light,boss,driver,race,most:MOST,you:link.seat,now:this.out.now(),seats:this.seats.map(({key,...s})=>s)}]))}
@@ -57,24 +59,24 @@ const SAYS={
   // the clock of the room, for whoever wants to compare
   p(link,[,t]){link.say(JSON.stringify(['p',num(t,0,1e15,3),this.out.now()]))},
   // takes a seat, or the one he had. new: he opens the room. either all of his riders get in or none
-  hi(link,[,o]){if(!o||typeof o!=='object')throw new Bad('hi');const key=word(o.key,/^[\w-]{8,64}$/),riders=list(o.riders,1,EACH).map(rider),no=why=>link.say(JSON.stringify(['no',why]));let s=this.seats.find(s=>s.key===key);
+  hi(link,[,o]){if(!o||typeof o!=='object')throw new Bad('hi');const key=word(o.key,/^[\w-]{8,64}$/),riders=crew(o.riders),no=why=>link.say(JSON.stringify(['no',why]));let s=this.seats.find(s=>s.key===key);
     if(link.seat>=0&&link.seat!==s?.id)throw new Bad('seat');
     if(s){const old=this.linkOf(s);link.seat=s.id;if(old&&old!==link){old.seat=-1;old.shut(4001,'elsewhere')}s.lost=0;s.away=0;
       // back: only the line was lost, and he is still in the race. a page that was loaded anew is not: its riders get new numbers, and those of before are gone
-      if(!o.back||riders.length!==s.riders.length){if(this.count()-s.riders.length+riders.length>MOST)return no('full');s.in=0;s.riders=riders.map(r=>({no:this.nos++,...r}))}
+      if(!o.back||!as(riders,s.riders)){if(this.count()-people(s.riders)+people(riders)>MOST)return no('full');s.in=0;s.riders=riders.map(r=>({no:this.nos++,...r}))}
       else s.riders=riders.map((r,i)=>({no:s.riders[i].no,...r}))}
     else{if(!this.road){if(!o.new&&!(o.back&&o.road))return no('none');   // he was here, and everybody had gone for so long that the room was given up: it is there again
         this.road=word(o.road,/^[a-z]{1,20}$/);this.light=word(o.light??'',/^[a-z]{0,20}$/)}else if(o.new)return no('taken');
-      if(this.count()+riders.length>MOST)return no('full');
+      if(this.count()+people(riders)>MOST)return no('full');
       s={id:this.ids++,key,in:0,away:0,lost:0,riders:riders.map(r=>({no:this.nos++,...r}))};this.seats.push(s);link.seat=s.id}
     this.tell()},
   // other names or clothes, and between two races also another number of riders
-  me(link,[,l],s){const riders=list(l,1,EACH).map(rider),same=riders.length===s.riders.length;if(!same){if(this.count()-s.riders.length+riders.length>MOST)return link.say(JSON.stringify(['no','full']));if(s.riders.some(r=>this.race?.grid.includes(r.no)))return}s.riders=riders.map((r,i)=>({no:s.riders[i]?.no??this.nos++,...r}));this.tell()},
+  me(link,[,l],s){const riders=crew(l);if(!as(riders,s.riders)){if(this.count()-people(s.riders)+people(riders)>MOST)return link.say(JSON.stringify(['no','full']));if(busy(this,this.out.now())&&s.riders.some(r=>this.race.grid.includes(r.no)))return}s.riders=numbered(this,s.riders,riders);this.tell()},
   in(link,[,x],s){const v=num(x,0,1,2);if(v===s.in)return;s.in=v;this.tell()},
   away(link,[,x],s){const v=whole(x,0,1);if(v===s.away)return;s.away=v;this.tell()},
   bye(link,m,s){link.seat=-1;this.drop(s.id)},
-  // the next race, once the last one is over. everybody who is there and has loaded is in it. the first time it is drawn who stands where, afterwards whoever came down last stands in front
-  go(link,m,s){if(s.id!==this.boss)return;const t=this.out.now();if(busy(this,t))return;const l=this.seats.filter(s=>!s.lost&&!s.away&&s.in===1).flatMap(s=>s.riders.map(r=>r.no));if(!l.length)return;
+  // the next race, once the last one is over. everybody who is there and has loaded is in it, and bots as long as there is room. the first time it is drawn who stands where, afterwards whoever came down last stands in front
+  go(link,m,s){if(s.id!==this.boss)return;const t=this.out.now();if(busy(this,t))return;const l=this.seats.filter(s=>!s.lost&&!s.away&&s.in===1).flatMap(s=>s.riders).sort((a,b)=>(a.bot||0)-(b.bot||0)).slice(0,MOST).map(r=>r.no);if(!l.length)return;
     const was=this.race,ends=was?.ends||{},at=n=>was?ends[n]?ends[n][0]:was.grid.includes(n)?1e9:-1:0,lot=new Map(l.map(n=>[n,Math.random()]));l.sort((a,b)=>at(b)-at(a)||lot.get(a)-lot.get(b));
     this.race={n:(was?.n||0)+1,salt:Math.random()*1e5|0,start:t+LEAD,grid:l,ends:{}};this.driver=-1;this.waiting.clear();this.cars=0;this.tell()},
   // what somebody does with the keys goes out this moment, and so do a fall and getting up again

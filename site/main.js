@@ -69,7 +69,7 @@ const load=async(n,k,run)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace
   if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
 // PARTY: the room, in a race over the network. then PEOPLE are those at this screen, and there are others besides
-const PARTY=start.party,PEOPLE=PARTY?PARTY.riders.length:clamp(Math.round(+(Q.get('players')||(Q.has('two')?2:start.players)||1)),1,4),MANY=PEOPLE>2||!!PARTY,SLOTS=MANY?4:2;
+const PARTY=start.party,PEOPLE=PARTY?Math.max(1,PARTY.folk):clamp(Math.round(+(Q.get('players')||(Q.has('two')?2:start.players)||1)),1,4),MANY=PEOPLE>2||!!PARTY,SLOTS=MANY?4:2;
 if(PARTY)PARTY.fixed=true;   // from here on another number of players means loading the page again (online.js)
 const leave=()=>{PARTY?.leave();document.getElementById('meet')?.remove()};   // what went wrong is not to stand behind the lobby, and the others are not to wait
 async function boot(){
