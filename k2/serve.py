@@ -4,26 +4,31 @@
 import http.server,functools,sys,pathlib,sqlite3,json,re,math,datetime,contextlib,urllib.parse
 ROOT=pathlib.Path(__file__).resolve().parent.parent;KEEP=100;BODY=400   # so many names on a road, so many bytes for a line
 TABLE='CREATE TABLE IF NOT EXISTS best(road TEXT NOT NULL,name TEXT NOT NULL COLLATE NOCASE,time REAL NOT NULL,falls INTEGER NOT NULL,players INTEGER NOT NULL,date TEXT NOT NULL,PRIMARY KEY(road,name))'
-FIELDS='road,name,time,falls,players,date'.split(',')
+FIELDS='road,name,time,falls,players,date'.split(',');BUILDS='slim','strong','heavy'   # build, which of these rode, may be there or not (site/builds.js)
 class Refused(Exception):pass
 def need(ok,code=400):
     if not ok:raise Refused(code)
 def least(road):
     need(isinstance(road,str) and re.fullmatch('[a-z]{1,20}',road));f=ROOT/'site'/f'run-{road}.js';need(f.is_file());m=re.search(r'\bNICO:\{[^}]*?\bFASTEST:([\d.]+)',f.read_text('utf-8'));need(m);return float(m[1])/2
 def line(e):
-    need(isinstance(e,dict) and set(e)==set(FIELDS));n,t=e['name'],e['time'];whole=lambda x,a,b:type(x) is int and a<=x<=b
+    need(isinstance(e,dict) and set(e)-{'build'}==set(FIELDS) and e.get('build',BUILDS[0]) in BUILDS);n,t=e['name'],e['time'];whole=lambda x,a,b:type(x) is int and a<=x<=b
     need(isinstance(n,str) and 1<=len(n)<=12 and n==n.strip() and n.isprintable());need(type(t) in(int,float) and math.isfinite(t) and least(e['road'])<=t<=36000);need(whole(e['falls'],0,999) and whole(e['players'],1,4));need(isinstance(e['date'],str) and re.fullmatch(r'\d{4}-\d\d-\d\d',e['date'],re.A))
     try:datetime.date.fromisoformat(e['date'])
     except ValueError:raise Refused(400)
-    return[e[k] for k in FIELDS]
+    return[e.get(k) for k in(*FIELDS,'build')]
 # every request has a connection of its own, and what belongs together is one transaction: two at once wait for each other
 @contextlib.contextmanager
 def open_(file):
     with contextlib.closing(sqlite3.connect(file,timeout=5)) as c:
-        with c:c.execute(TABLE);yield c
-def top(c,road):return[dict(zip(FIELDS,r)) for r in c.execute('SELECT road,name,time,falls,players,date FROM best WHERE road=? ORDER BY time,date,rowid LIMIT ?',(road,KEEP))]
+        with c:
+            c.execute(TABLE);new=lambda:all(r[1]!='build' for r in c.execute('PRAGMA table_info(best)'))
+            if new():   # a file from before the builds
+                c.execute('BEGIN IMMEDIATE')
+                if new():c.execute('ALTER TABLE best ADD COLUMN build TEXT')
+            yield c
+def top(c,road):return[{k:v for k,v in zip((*FIELDS,'build'),r) if v is not None} for r in c.execute('SELECT road,name,time,falls,players,date,build FROM best WHERE road=? ORDER BY time,date,rowid LIMIT ?',(road,KEEP))]
 def add(c,l):
-    c.execute('INSERT INTO best(road,name,time,falls,players,date) VALUES(?,?,?,?,?,?) ON CONFLICT(road,name) DO UPDATE SET name=excluded.name,time=excluded.time,falls=excluded.falls,players=excluded.players,date=excluded.date WHERE excluded.time<best.time',l)
+    c.execute('INSERT INTO best(road,name,time,falls,players,date,build) VALUES(?,?,?,?,?,?,?) ON CONFLICT(road,name) DO UPDATE SET name=excluded.name,time=excluded.time,falls=excluded.falls,players=excluded.players,date=excluded.date,build=excluded.build WHERE excluded.time<best.time',l)
     c.execute('DELETE FROM best WHERE road=? AND rowid NOT IN(SELECT rowid FROM best WHERE road=? ORDER BY time,date,rowid LIMIT ?)',(l[0],l[0],KEEP))
 class Server(http.server.ThreadingHTTPServer):request_queue_size=128
 class Fresh(http.server.SimpleHTTPRequestHandler):

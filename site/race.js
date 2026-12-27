@@ -1,6 +1,6 @@
 // Two to four people on one road: riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {build} from './looks.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 class Cars extends Traffic{
@@ -19,7 +19,7 @@ const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,
 const RUBS=Mate.prototype.touch;
 export class Race{
   constructor(path=new Path(),n=2){const all=this.all=Array.from({length:n},()=>new Ride(path,true));this.path=path;this.traffic=new Cars(path);if(n>2)this.traffic.most=14;this.races=0;
-    all.forEach((q,i)=>{q.no=i;q.alone=false;q.traffic=this.traffic;q.birds=null;q.mates=all.filter(o=>o!==q);
+    all.forEach((q,i)=>{q.no=i;q.build=build(i);q.alone=false;q.traffic=this.traffic;q.birds=null;q.mates=all.filter(o=>o!==q);
       // mate: the nearest of the others
       q.mate={pal:1,get r(){return q.mates.reduce((a,b)=>abs(b.way-q.way)<abs(a.way-q.way)?b:a)},seen:false,get gap(){return this.r.way-q.way},step(){},reset(){},view(){return null}};q.plan=()=>{q.now={cars:[]};q.parts=[];q.birds=null}});
     // the same rules of touching as between the player and Nico (game.js), for every two of them
@@ -46,7 +46,7 @@ export class Race{
       // over the line he rolls out and stands, and waits for the others
       if(q.done){q.v=min(q.v,max(0,(RUN.STOP-q.s)*.9));if(!q.place)q.place=++this.home;if(!this.winner)this.winner=q}});
     for(const P of this.pairs){const{g:a,r:b}=P,n=P.bumps.length,ea=a.events.length;P.since+=dt;if(a.path!==b.path&&(a.aside_||b.aside_))continue;
-      if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump'){e[3]=b;b.events.push([e[0],e[1],e[2],a])}}}
+      if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump')e[3]=b;const his=P.bumps.at(-1).his;if(!b.crash&&!(a.rest&&b.rest))b.events.push(['bump',...his,a])}}
       else if(!(a.crash&&b.crash)){const[up,lies]=a.crash?[b,a]:[a,b],d=lies.s-up.s,w=up.v-(lies.fall?.P?lies.v:0);   // over whoever lies there
         if(!up.done&&lies.crash>(lies.fall?.jab?1.3:.35)&&d>-.3&&d<.55+w*dt&&abs(lies.u-up.u)<.45&&w>2&&(lies.fall?.P?.[2]??0)<up.root().P[2]+1){up.tumble(null,{o:sign(up.u-lies.u)||1,push:[0,-w*.3]});up.fall.from=lies}}}}
   get over(){return this.all.every(q=>q.done)}
