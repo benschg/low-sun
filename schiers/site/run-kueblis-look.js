@@ -1,7 +1,7 @@
 // How the land of the road to Küblis is coloured: the shaders of the coast, with green meadows, spruce wood, grey limestone and snow in place of dry grass and brush, a white broken line down the middle of the road, and the houses, fences and barriers (fsTun)
 // the land as it looks from the air (swisstopo, SWISSIMAGE), with the midday sun of the photographs taken out: layer 19 is the slope itself, 28 its upper part round Tratza, 29 the slope from the fork down to Schiers (4.1 m a point), 20 to 23 the valley, 24 to 27 the mountains. beside each lies which way the ground faces there and how much of the evening sun reaches it
 // x and y of this world turned back to the compass, metres from the middle of these pictures (2777050, 1199500)
-import {PANZER} from './run-kueblis-course.js';
+import {PANZER} from './run-kueblis-course.js';import {FRONT} from './fronts.js';
 const T_=119*Math.PI/180,n6=v=>v.toFixed(6),AIR=`
 const CT=${n6(Math.cos(T_))};const ST=${n6(Math.sin(T_))};
 struct Ae{a:vec3f,n:vec3f,v:f32};
@@ -127,16 +127,17 @@ fn gravel(p:vec2f,e:f32,ga:vec2f,gb:vec2f)->Sd{var o:Sd;let k0=nt(p/.62);let t=g
  else if(kind==10){let g=gd(5,P.xy/1.7,px_/1.7,py_/1.7);alb=vec3f(lum3(g))*vec3f(1.05,.92,.80);}
  else if(kind==11){let k=i32(round(o.a.w))-1;let col=vec3f(f32(k/256),f32((k/16)%16),f32(k%16))/15.;let st=vn2(uv*3.1+r*17.+P.xy)*.5+vn2(uv*11.+P.z*3.)*.5;alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}
  else if(street_){var s:Sd;var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){s=gravel(P.xy,o.a.x,px_,py_);}else{if(cc<1.){s=street(P.xy,o.a.x,px_,py_);}if(cc>0.){let b=P.xy/2.1;let d=gdn(0,b,px_/2.1,py_/2.1,nt(b))/.16;let w=max(length(px_),length(py_))*.6+.001;let g=smoothstep(.02+w,-.02-w,o.a.x-.14*vn2(P.xy*2.3)-.03);let z=dot(P.xy,vec2f(.7243,-.6895))/5.;let ca=mix(mix(beton(P.xy,px_,py_,d),vec3f(.050,.047,.038),stripe((z-round(z))*5.,.012,w)*.7),verge(P.xy,px_,py_),g);if(cc<1.){s.a=mix(s.a,ca,cc);s.k=mix(s.k,.75,cc);}else{s.a=ca;s.k=.75*(1.-g);s.n=vec3f(gnn(0,b,px_/2.1,py_/2.1,nt(b)).xy*smoothstep(.06,.01,w)*.5,1.);}}}alb=s.a;tn=s.n;gls=-s.k;rough=.8;}
+ else if(kind==12){let f=front_(r,uv,o.a.w,P,gx,gy,n1,n2);alb=f.a;tn=f.n;rough=f.r;f0=vec3f(.04+f.m);gls=f.g;}
  else{alb=vec3f(.40,.39,.37)*(.75+.5*n1);}
  var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8){N=normalize(vec3f(tn.xy,1.));}
  let nl=dot(N,L);let sh=shadowW(P,G,noiseT(o.p.xy),6,o.l.w)*shadowR(P,G,o.p.xy).x*step(-.01,dot(G,L))*carS(P)*select(1.,bodS(P)*looS(P),street_);let nv=max(dot(N,V),.03);
- let bounce=vec3f(1.12,1.04,.84)*lum3(o.l.rgb)*(.75+.25*sat(-N.z+.4));var am=alb*mix(o.l.rgb,bounce,select(.45,.25,street_));if(kind==11){am=mix(am,alb*lum3(o.l.rgb)*vec3f(1.04,1.,.94),.65);}if(street_){// in the shade the paving takes the same colour from the sky as the road it joins (fsRoad)
+ let bounce=vec3f(1.12,1.04,.84)*lum3(o.l.rgb)*(.75+.25*sat(-N.z+.4));var am=alb*mix(o.l.rgb,bounce,select(.45,.25,street_));if(kind==11||kind==12){am=mix(am,alb*lum3(o.l.rgb)*vec3f(1.04,1.,.94),.65);}if(street_){// in the shade the paving takes the same colour from the sky as the road it joins (fsRoad)
   let big=smoothstep(.55,1.,1.-min(sh,1.))*(1.-o.l.w);am=alb*mix(o.l.rgb,lum3(o.l.rgb)*mix(vec3f(1.05,.99,.95),vec3f(1.12,.965,.93),big),.45+.17*big)*(1.+.50*big);let un=under(P,G);am*=mix(un,1.,.72*sh)*looAO(P,G);}if(gls>.0){rough=.06;f0=vec3f(.06);alb*=.35;}
- let rf=envR(reflect(-V,N),rough)*envB(f0,rough,nv)*select(select(.8,.22,kind>8),3.2,gls>.5)*select(1.,-gls,street_);let c=(alb/PI*sat(nl)*mix(vec3f(1.),vec3f(lum3(E))/max(E,vec3f(.001)),select(0.,grey,street_))+sunSpec(N,V,L,max(rough,.12),f0)*select(1.,-gls*.6,street_))*E*sh+am*(1.-.6*max(gls,0.))+rf;
+ let rf=envR(reflect(-V,N),rough)*envB(f0,rough,nv)*select(select(.8,.22,kind>8),select(3.2,1.6,kind==12),gls>.5)*select(1.,-gls,street_);let c=(alb/PI*sat(nl)*mix(vec3f(1.),vec3f(lum3(E))/max(E,vec3f(.001)),select(0.,grey,street_))+sunSpec(N,V,L,max(rough,.12),f0)*select(1.,-gls*.6,street_))*E*sh+am*(1.-.6*max(gls,0.))+rf;
  var fo:FO;fo.v=vel(o,1.,shr(am,c));fo.c=vec4f(fog(c,P),1.);return fo;}
 `;
 export const alpine=(name,s)=>{if(name!=='world')return s;const no=a=>{throw new Error('kueblis: not in the shaders: '+a)},swap=(a,b)=>{if(!s.includes(a))no(a);s=s.replace(a,()=>b)},between=(a,b,c)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0||s.indexOf(a,i+1)>=0)no(a);s=s.slice(0,i)+c+s.slice(j)};
-  between('@fragment fn fsTerr(','const SW3=',TERR);between('@fragment fn fsFar(','// gulls: thirteen triangles',FAR);swap('fn frameOf(',AIR+GROUND+'fn frameOf(');
+  between('@fragment fn fsTerr(','const SW3=',TERR);between('@fragment fn fsFar(','// gulls: thirteen triangles',FAR);swap('fn frameOf(',AIR+GROUND+FRONT+'fn frameOf(');
   // grass that is green, with flowers in it, and light that comes through it
   between('let r=o.a.y;let dr=vn2(o.w.xy*.16+3.);','let N=normalize(mix(normalize(o.n),vec3f(0.,0.,1.),max(ff*.6,nf*.45)))',LEAF);between(' alb=mix(alb,mix(vec3f(lum3(alb)),alb,.4)*vec3f(1.22,1.,.68)',' let am=alb*lift(','');swap('let am=alb*lift(mix(o.l.rgb','let am=alb*keep(mix(o.l.rgb');swap('*mix(vec3f(1.),vec3f(1.38,1.10,.76),max(dim(o.l.rgb),1.-sh)*smoothstep(90.,30.,dc));',';');swap('let tr=alb*vec3f(1.0,.99,.93);','let tr=alb*vec3f(.92,1.18,.42);');
   // spruce: dark needles, a little bluer or yellower from tree to tree, and none of the broad leaves that are drawn into the other trees close by
