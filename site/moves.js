@@ -169,7 +169,7 @@ const over=e=>e<-16?0:e>16?e:2*Math.log(1+Math.exp(e/2)),far=(a,L)=>{const r=sha
 const sum=(a,b=a)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
 const least=(at,n,k,most)=>{let v=new Array(n).fill(0),o=at(v),c=sum(o.r),l=.01;while(k-->0){const J=v.map((_,j)=>{const x=v.slice();x[j]+=.5;const q=at(x).r;for(let i=0;i<q.length;i++)q[i]=(q[i]-o.r[i])*2;return q}),A=J.map((a,i)=>[...J.map((b,j)=>j<i?0:sum(a,b)),-sum(a,o.r)]);for(let i=0;i<n;i++)for(let j=0;j<i;j++)A[i][j]=A[j][i];let c1=c,still=false;
     for(let tries=0;tries<8;tries++){const M=A.map((a,i)=>{const x=a.slice();x[i]*=1+l;x[i]+=.002;return x});for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(j!==i){const q=M[j][i]/M[i][i];for(let m=i;m<=n;m++)M[j][m]-=q*M[i][m]}
-      const w=v.map((x,i)=>x+clamp(M[i][n]/M[i][i],-most,most)),p=at(w),e=sum(p.r);if(e<c){still=!tries&&w.every((x,i)=>abs(x-v[i])<.4);v=w;o=p;c=e;l*=.2;break}l=max(l,.02)*8}if(c===c1||still)break}o.v=v;return o};
+      const w=v.map((x,i)=>x+clamp(M[i][n]/M[i][i],-most,most)),p=at(w),e=sum(p.r);if(e<c){still=l<.3&&w.every((x,i)=>abs(x-v[i])<.2);v=w;o=p;c=e;l*=.2;break}l=max(l,.02)*8}if(c===c1||still)break}o.v=v;return o};
 // hips, belly and chest: R holds the turns the ride wants to give each part of the back
 export function trunk(fig,Q,R){const f=frames(fig),q=[f.pel,f.bel,f.che].map((b,i)=>qm(qm(R[[0,2,3][i]],Q[b]),f.t)),b=within(q[0],q[1],LIM.waist),c=within(b,q[2],LIM.back);if(b!==q[1]){R[2]=qm(b,inv(qm(Q[f.bel],f.t)));R[1]=between(R[0],R[2],.49)}if(c!==q[2]||b!==q[1])R[3]=qm(c,inv(qm(Q[f.che],f.t)))}
 export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
@@ -192,7 +192,7 @@ const COST=[.10,.40,.28,.16];
 function foot(fig,Q,g,f,t,i,stands){const hip=qm(Q[fig.back[0][0]],t),S=xf(Q[g.th],g.S),K=xf(Q[g.ca],g.E),W0=xf(Q[g.ft],g.W),B0=xf(Q[g.ft],f.ball),n=rotv(Q[fig.deck],UPW),off=stands?dot(sub(B0,xf(Q[fig.deck],[0,0,STAGE.GRIP+f.ball[2]])),n):0,W=sub(W0,mul(n,off)),B=sub(B0,mul(n,off)),toe=part(rotv(Q[g.ft],[0,-1,0]),n),lat=cross(toe,n),n0=nrm(sub(W0,S)),e0=part(sub(K,S),n0),h0=cross(n0,e0),w=sub(W,B),shin=qaxes(sub(K,W0),h0),A=g.A,L=g.B,tip=Math.asin(clamp(-dot(rotv(Q[g.ft],[0,-1,0]),n),-1,1))/DEG;
   const at=v=>{const Rb=qm(spin(n,v[2]*DEG),spin(toe,v[1]*DEG)),Rf=qm(Rb,spin(lat,-v[0]*DEG)),W1=add(B,rotv(Rf,w)),d=sub(W1,S),l=len(d),m=mul(d,1/l),D=min(l,A+L-.0015),c=clamp((A*A+D*D-L*L)/(2*A*D),-1,1),u=rotv(spin(m,v[3]*DEG),part(rotv(arc(n0,m),e0),m)),K1=add(S,add(mul(m,A*c),mul(u,A*sqrt(1-c*c)))),h1=cross(m,u),Rc=hinged(sub(W0,K),h0,sub(W1,K1),h1);
     const a=bent(qm(Rc,shin),qm(qm(Rf,Q[g.ft]),t)),o=far(a,LIM.ankle),h=far(bent(hip,qaxes(sub(S,K1),h1)),LIM.hip[i]),p=tip+v[0];return{r:[1.5*o[0],1.5*o[1],...h,max(0,p-58)+min(0,p),.8*max(0,abs(v[1])-8),2*over((.268-l)*100),COST[0]*v[0],COST[1]*v[1],COST[2]*v[2],COST[3]*v[3]],Rb,Rf,W1,K1,h1,Rc}};
-  const o0=at([0,0,0,0]).r;if(o0[0]+o0[1]+o0[2]+o0[3]<.01&&abs(off)<5e-4)return;const o=o0[0]+o0[1]+o0[2]+o0[3]<.01?at([0,0,0,0]):least(at,4,10,25);
+  const o0=at([0,0,0,0]).r;if(o0[0]+o0[1]+o0[2]+o0[3]<.01&&abs(off)<5e-4)return;const o=o0[0]+o0[1]+o0[2]+o0[3]<.01?at([0,0,0,0]):least(at,4,24,25);
   about(Q[g.ft],o.Rf,B0,B);about(Q[f.bb],o.Rb,xf(Q[f.bb],f.ball),B);about(Q[g.th],hinged(sub(K,S),h0,sub(o.K1,S),o.h1),S,S);about(Q[g.ca],o.Rc,K,o.K1)}
 // how he sits over his feet. where a thigh would have to come up or out farther than the hip lets it, or into his belly, the hips tip the other way, he sits a little higher, the knee swings aside or the back comes up: whichever takes least
 // at: joints of the back as they were, to: where they go, R: their turns, legs: hip, knee and ankle, hips: where the hips go, u: which way each knee goes. seven numbers: hips tipped, over to the side, turned (degrees), up (centimetres), knees, back (degrees)
@@ -206,7 +206,7 @@ export function seat(fig,Q,R,at,to,hips,W,u){const down=fig.arms.filter(a=>a.dow
     // the hand that is on the road has to stay there
     for(const a of down){const S=add(P1,rotv(B,a.S)),d=sub(a.W,S);const x=a.k*over((len(d)-a.L)*100),y=a.k*over((-d[2]-a.H)*100);r.push(x,y);low+=(x+y-.3)*a.on}
     const wa=far(bent(hq,qm(B,b)),LIM.waist);for(let i=0;i<4;i++)low+=r[i]+r[6+i];r.push(wa[0],wa[1]);for(let i=0;i<7;i++)r.push(SEAT[i]*v[i]);return{r,D,P1,B,S1,low:low+r[4]+r[5]+r[10]+r[11]}};
-  if(at_([0,0,0,0,0,0,0]).low<.02)return[0,0];const o=least(at_,7,12,14);const old=to.map(x=>x.slice());
+  if(at_([0,0,0,0,0,0,0]).low<.02)return[0,0];const o=least(at_,7,30,14);const old=to.map(x=>x.slice());
   R[0]=qm(o.D,R[0]);to[0]=add(o.P1,rotv(o.D,sub(old[0],P)));to[1]=o.P1;for(let i=2;i<4;i++){to[i]=add(o.P1,rotv(o.B,sub(old[i],P)));R[i]=qm(o.B,R[i])}R[1]=between(R[0],R[2],.49);hips.forEach((_,i)=>hips[i]=o.S1[i]);return[o.v[4]*DEG,o.v[5]*DEG]}
 // forearm and hand against thighs and shins: where they are too close the wrist gives way, square to both, and then the elbow
 const ROUND=[['th',.072],['ca',.056]];
