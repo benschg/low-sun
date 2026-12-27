@@ -5,7 +5,7 @@ import fs from 'fs';import {NAME as ROAD} from './place.mjs';import {LIGHTS} fro
 const NAME=(process.argv.find(a=>a.startsWith('light='))||'').slice(6),dir=new URL('./',import.meta.url).pathname,D=Math.PI/180,TURN=119,lum=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
 const table=n=>{const b=fs.readFileSync(dir+`sky-${n}.f32`),T=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),w=256,h=64,A=2*Math.PI;
   return d=>{const e=Math.asin(Math.max(0,Math.min(1,d[2]))),f=((Math.atan2(d[0],d[1])/A+1)%1)*w-.5,g=Math.max(0,Math.min(h-1.001,h*(1-Math.sqrt(e/(Math.PI/2)))-.5)),i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,a=((i+w)%w)*3,b_=((i+1)%w)*3,r=j*w*3;return[0,1,2].map(k=>(T[r+a+k]*(1-u)+T[r+b_+k]*u)*(1-v)+(T[r+w*3+a+k]*(1-u)+T[r+w*3+b_+k]*u)*v)}};
-const make=n=>{const o=LIGHTS[ROAD]?.[n];if(!o)throw new Error(`site/lights.js has no light "${n}" for the road ${ROAD}`);if(!o.sun)return null;const[a,e]=o.sun,z=(a+TURN)*D,c=Math.cos(e*D),sky=o.table?table(o.table):null,Es=sky?JSON.parse(fs.readFileSync(dir+`sky-${o.table}.json`)).Es:o.Es,[fill,p]=o.shade;
-  // shade: what the sky gives is brighter by fill, and what little gets to a dark place grows more than what lies in the open
-  return{name:n,sun:[Math.sin(z)*c,Math.cos(z)*c,Math.sin(e*D)],sunE:o.E,Es,sky,fill,shade(c){const k=fill*Math.min(2.2,Math.max(1e-3,Math.min(1,lum(c)/lum(Es)))**-p);return c.map(v=>v*k)}}};
+const make=n=>{const o=LIGHTS[ROAD]?.[n];if(!o)throw new Error(`site/lights.js has no light "${n}" for the road ${ROAD}`);if(!o.sun)return null;const[a,e]=o.sun,z=(a+TURN)*D,c=Math.cos(e*D),sky=o.table?table(o.table):null,Es=sky?JSON.parse(fs.readFileSync(dir+`sky-${o.table}.json`)).Es:o.Es,[fill,p,cap]=o.shade;
+  // shade: what the sky gives is brighter by fill, and what little gets to a dark place grows more than what lies in the open, up to cap times
+  return{name:n,sun:[Math.sin(z)*c,Math.cos(z)*c,Math.sin(e*D)],sunE:o.E,Es,sky,fill,shade(c){const k=fill*Math.min(cap,Math.max(1e-3,Math.min(1,lum(c)/lum(Es)))**-p);return c.map(v=>v*k)}}};
 export const LT=NAME?make(NAME):null,LIGHT=NAME||'evening';
