@@ -86,13 +86,13 @@ export async function play(kit){if(kit.people>1)return(await import('./duo.js'))
   const meet=()=>{top.g=goalFor(road>1?top.t:undefined);top.l=0;top.r=road};if(!(top.r===road&&top.g))meet();const begin=()=>{fork?.reset(salt+road*7);asked=0;g.ride=mine||demos<2?road:demos;g.salt=salt;g.goal=mine?goalOf(top.g,top.l):undefined;g.reset(...START);if(mine)g.ease()};
   let own=null;   // what the person's own keys ask for right now
   // the road forks (fork.js): whoever of the two gets there first chooses, the other one has to follow. each way has its own best time, and a time of its own for Nico
-  let asked=0;const arms=()=>{const o=fork.ready&&fork.other,A=o&&o.FORK;map.lay(g.path,o?{path:fork.line(o),a:A.AT,b:A.AT+260}:null);if(top.d&&top.t===undefined)map.mark(START[0]+top.d)},
+  let asked=0;const arms=()=>{const o=fork.ready&&fork.other,A=o&&fork.of(o);map.lay(g.path,o?{path:fork.line(o),a:A.AT,b:A.AT+260}:null);if(top.d&&top.t===undefined)map.mark(START[0]+top.d)},
     change=(path,F)=>{const m=g.mate;g.over(path,F);m.r.over(path,F);const was=g.traffic.cars;g.plan();const cars=g.traffic.cars;g.traffic.cars=was;g.traffic.over(path,cars,F);m.r.rocks=g.rocks;m.r.cones=g.cones},
-    ask=()=>{const q=fork.soon;if(!q||asked&&(!fork.first||q===asked)||RUN.FORK.AT-q.way>190)return;if(!asked)arms();asked=q;const o=fork.other.FORK,h=RUN.FORK;if(mine)q===g?pop('The road forks',`${h.NAME}: ${h.SAY}\n${o.NAME}: ${o.SAY}`,4200,1):pop('The road forks','Nico is first and chooses the way',3000,1)},
-    chosen=r=>{if(BEST!==keyOf(r.name)){BEST=keyOf(r.name);top=kept();top.s??=salt;road=top.r||(top.t?2:1);if(!(top.r===road&&top.g))meet();if(mine)g.goal=goalOf(top.g,top.l);showBest()}arms();
+    ask=()=>{const q=fork.soon;if(!q||asked&&(!fork.first||q===asked)||fork.of(RUN).AT-q.way>190)return;if(!asked)arms();asked=q;const o=fork.of(fork.other),h=fork.of(RUN);if(mine)q===g?pop('The road forks',`${h.NAME}: ${h.SAY}\n${o.NAME}: ${o.SAY}`,4200,1):pop('The road forks','Nico is first and chooses the way',3000,1)},
+    chosen=r=>{if(BEST!==keyOf(r.name)){BEST=keyOf(r.name);top=kept();top.s??=salt;road=top.r||(top.t?2:1);if(!(top.r===road&&top.g))meet();if(mine)g.goal=goalOf(top.g,top.l);showBest()}arms();asked=0;
       // whoever was past the fork on the other road is set back to it, and the picture opens out of white there
       const m=g.mate,back=fork.sent.includes(g);if(fork.sent.includes(m.r)){m.since=9;m.by=m.o=0;m.past=[]}if(back){fade=1;fadeTo=0;hurry=false;cut()}
-      if(mine)pop(`To ${r.FORK.NAME}`,fork.by===g?'your choice, Nico has to follow':`Nico chose: ${r.FORK.SAY}`+(back?'\nyou are back at the fork':''),3000,1)};
+      if(mine)pop(`To ${fork.of(r).NAME}`,fork.by===g?'your choice, Nico has to follow':`Nico chose: ${fork.of(r).SAY}`+(back?'\nyou are back at the fork':''),3000,1)};
   let ended=0;const panel={e:$('end'),shown:false};   // ended: seconds since the line
   // whether he was beaten and by how much, then the time, the points and one thing to tell others: the closest pass, or the top speed if no car came close
   const finish=()=>{const t=g.done.t,m=g.mate,first=!m||m.gap<0,lead=m?Math.abs(m.gap)/Math.max(first?m.r.v:g.v,8):0,sum=Math.round(g.slides)+g.passes+timeWorth(t)+(m&&first?500:0)+(RUN.extra?.(g)||[0])[0],rec=mine&&whole,oldT=top.t,oldP=top.p,newT=rec&&!(oldT<=t),newP=rec&&!(oldP>=sum),cm=Math.max(1,Math.round(g.close*100));ended=1e-6;g.score=sum;

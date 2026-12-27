@@ -1,0 +1,4 @@
+// how early the autopilot has to brake on a road: node tune.mjs rueti 9,6.4,3.4,2.2,1.1 [more]   (a copy of k2/tune.mjs that rides in ../play)
+const S=process.env.SITE||'/home/claude/site/',W=await import(S+'world.js'),run=(await import(S+`run-${process.argv[2]}.js`)).default;W.use(run);const G=await import(S+'game.js');G.begin(run);
+for(const b of process.argv.slice(3)){run.BRAKE=b==='-'?undefined:b.split(',').map(Number);const r=new G.Ride();r.traffic={list:[],step(){},clear(){}};r.alone=true;r.reset();let falls=[],mx=0,near=0;for(let i=0;i<900*120&&!r.done;i++){r.step(1/120,G.autopilot(r));if(r.crash>2.4){r.getUp()}if(r.crash&&!r.told){falls.push((r.s|0)+'@'+r.v.toFixed(0));r.told=1}if(!r.crash)r.told=0;mx=Math.max(mx,r.v);if(!r.crash&&Math.abs(r.u)-W.halfAt(r.s)>-.05)near++}
+ console.log(b,'t',r.done?.t.toFixed(1)??'not home '+(r.s|0),'falls',falls.length,falls.join(' '),'top km/h',(mx*3.6).toFixed(0),'on the edge',near)}

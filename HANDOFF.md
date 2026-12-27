@@ -13,6 +13,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **in the game folder, not online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
+| A third road: the short way down to Rüti, with a second fork below Buchen | **in the game folder, not online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
 | Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
 
@@ -133,6 +134,8 @@ Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degree
 
 The road does not fork if the second world is not ready in time or is missing. Then nobody sees anything of it. On phones it is not even fetched (`phone()` in `fork.js`: a finger as pointer and a screen under 600 points, or less than 4 GB of memory). Tablets do fetch it.
 
+**A second fork** lies at s 7790, below Buchen: right to Schiers, straight on to Rüti. Both lie in one world, so nothing is fetched there. `RUN.FORK2`, `fork.at` (0 or 1: which one is next), `fork.of(road)`, `MOUTHS`; `rueti/HANDOFF.md`, section 6.
+
 **After a restart** the road ridden last stays, with its world. At the fork both ways are open again, without cones, and the world is swapped there if the other way is taken. Both worlds stay in memory (138 MB each, unpacked). The start screen opens on the road ridden last.
 
 **Where it is**
@@ -192,7 +195,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
 2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
-3. The last kilometre of the road to Rüti goes into the world of Schiers (branch `rueti`), with a second fork.
+3. The road to Rüti with its second fork is built (branch `rueti`, which holds `join` and `light`): merge it, then `houses`, then `node schiers/k2/full.mjs` once.
 4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`): built, `heuberg/HANDOFF.md`. Its branch goes into `join`.
 5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
 
@@ -346,7 +349,9 @@ With four roads the list on the start screen has to be scrolled at 960x540 and 3
 
 ## 16. The light: morning, evening, low sun
 
-Küblis can be ridden in three lights, chosen on page two of the start screen (mouse, touch, `L`, arrows on the row, left shoulder of a gamepad; kept in the browser as `low-sun-light`) or with `?light=morning|evening|low`. **Schiers and Rüti still have the evening only**; the same three are to follow with the same sun, for the light must not jump at the fork. A road without the light one rides in stays closed there.
+Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of the start screen (mouse, touch, `L`, arrows on the row, left shoulder of a gamepad; kept in the browser as `low-sun-light`) or with `?light=morning|evening|low`. The sun is the same on all three, for the light must not jump at the fork: whoever rides over it keeps the light he came with. A road without the light one rides in stays closed there.
+
+**FOR THE TIME BEING:** the three lights of Schiers and Rüti in the folders are worked out for the world as it stood on the branch `rueti` at 8458b76, in full quality. The branch `houses` changes that shape once more. As soon as it is in, run `node schiers/k2/full.mjs` again (11 to 17 minutes), for the lights that lie here do not fit the new shape and the game refuses them.
 
 **Shape and light are kept apart.** The folder of a road holds its shape (`world_*.png`, `world.json`) and a folder for each light: `light_*.png` (sky, surroundings, and four half numbers for every point and every plant), `light.json` (sun, its strength, where the numbers belong), `probes.json` (the light on whoever moves), `far_*.jpg` (how much sun reaches the slopes one sees from afar; the evening has that in `pn_*` already). `laying()` in `unpack.js` puts the two together. `id` in both files is a number made from the shape: a light worked out for another shape is refused by the builder and by the game.
 
@@ -354,18 +359,28 @@ Küblis can be ridden in three lights, chosen on page two of the start screen (m
 |---|---|---|
 | `morning` | 113, 8.5 | from a photograph by the owner, only sky, carried on round the horizon: `schiers/k2/sky-morning.*` |
 | `evening` | 272, 6.8 | as it always was, to the last bit. First choice on Küblis |
-| `low` | 320, 9 | that of the evening, turned by 48 degrees. To be the first choice on Schiers and Rüti |
+| `low` | 320, 9 | that of the evening, turned by 48 degrees. First choice on Schiers and Rüti |
+
+**The evening on Schiers gets brighter shade on the way** (`from:[3000,5000]` in `lights.js`, `lift` in `lights.mjs`), because the village lies in the shade of its mountain and was too dark. It is a smooth field round the road and round the lane: nothing up to s 3100, half of it at 4000, all from 5000 on, as bright as the shade of the two new lights. Küblis and Schiers down to s 3100 are the same to the last bit as before.
+
+**Trees round the fork** that stand on both roads are real trees on Küblis and flat pictures on Schiers. In the new lights the flat ones there have the sun the real ones are drawn with (`flat` in `base.mjs`, `build.mjs` 112-113), or a whole wood went dark at the change of worlds. In the evening it was left as it was.
 
 **Where the values stand:** `schiers/site/lights.js`, one entry a road, one line a light, for the builder and the game (`join.mjs` copies it to `site/`). `shade` is how much brighter than calculated the light from the sky is, with what power dark places get more of it, and how many times at most.
 
-**Building:** `cd schiers/k2`, `node --max-old-space-size=6000 build.mjs [schiers] light=morning` writes that light and nothing else, neither the shape nor `run-*-ground.js`, `run-*-sides.js` or `world.bin`. Without `light=` it writes the shape and the evening. **After every change of the shape all lights have to be built again**, Küblis before Schiers, for Schiers takes the shared stretch from it in the same light. About 5 minutes each. `far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. Then `node schiers/join.mjs`, which also writes the sizes into `TOTAL` in `main.js`.
+**Building:** `cd schiers/k2`, `node --max-old-space-size=6000 build.mjs [schiers] light=morning` writes that light and nothing else, neither the shape nor `run-*-ground.js`, `run-*-sides.js` or `world.bin`. Without `light=` it writes the shape and the evening. **After every change of the shape all lights have to be built again**, Küblis before Schiers, for Schiers takes the shared stretch from it in the same light.
+
+**All of it with one command:** `node schiers/k2/full.mjs` builds Schiers with the lane to Rüti (shape and evening, then morning and low, side by side where the Mac has room), checks every light, puts it in place of the old one and runs `join.mjs`. It took 11.4 minutes on the owner's Mac (M1 Pro) with other work going on, evening 5.2, the two others about 6 side by side; one after the other it is about 16. `kueblis` builds that road (then Schiers has to follow), `quick` a rough one, `one` never two at once, `stay` leaves the game alone. Until everything is there and right the old world stays where it is.
+
+`far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. `join.mjs` also writes the sizes into `TOTAL` in `main.js`.
 
 **The Heuberge** have three lights of the same names but with suns of their own (`HEU` in `site/lights.js`; why: `heuberg/HANDOFF.md`, section 7). The builder reads `lights.js` from the folder of the road's own `SITE`, so the entry of the Heuberge stands in `site/`, and `TURN` comes from the table in `place.mjs`. Their far pictures come from `heuberg/real/far.py`.
 
 **A further road:** an entry in `lights.js`. The points are taken from what the world holds, so a second lane gets its light by itself. A world that is turned otherwise than by 119 degrees says so in `place.mjs` (`TURN`). `sky-morning.*` holds a sky for the sun at 113/8.5 in a world turned by 119; `turn` in `lights.js` turns it, and `table` in `lights.mjs` lifts what lies round the sun to another height, by a few degrees at most.
 
-**Changed in shared files** (lines as they are now): `schiers/k2/build.mjs` 1-2, 96, 109, 111, 113-119; `land.mjs` 2, 82, 84, 87, 105, 114; `base.mjs` 2-4, 8-10; `place.mjs` 3, 7; `schiers/join.mjs` 3-31; `site/main.js` 2, 16, 29-32, 39, 41, 45, 62, 75, 106-113, 119; `start.js` 3, 29-35, 43, 51-59, 68; `pad.js` 2, 14, 18; `index.html` 28, 41, 98; `unpack.js` 15-16. New: `lights.js`, `schiers/k2/pack.mjs`, `lights.mjs`, `far.py`, `sun.py`, `contacts.json` (the junctions the stored worlds were built with; the list of the side streets has grown by one since).
+**Changed in shared files** (lines as they are now): `schiers/k2/build.mjs` 1-2, 105, 112-113, 120, 125-126, 130-133; `land.mjs` 2, 89, 91, 94, 120, 122; `base.mjs` 2-4, 8-10, 17; `place.mjs` 3, 7; `schiers/join.mjs` 3, 9-17, 31; `site/main.js` 2, 16, 29-32, 39, 41, 45, 62, 75, 106-113, 119; `start.js` 3, 29-35, 43, 51-59, 68; `pad.js` 2, 14, 18; `index.html` 28, 41, 98; `unpack.js` 15-16. New: `lights.js`, `schiers/k2/pack.mjs`, `lights.mjs`, `full.mjs`, `far.py`, `sun.py`, `contacts.json` (the junctions the stored worlds were built with; the list of the side streets has grown by one since).
 
-**Checked:** the shape with the evening laid into it is the old world byte for byte, on both roads; a fresh build of the evening on Küblis gives the stored files byte for byte. Seen on the real graphics card (Apple M1 Pro, headless Chromium on Metal): the three lights on Küblis from the rider's camera at up to twelve places, the start screen at five sizes, rides from it, that only the chosen light is fetched, and split screen with two in the morning. Simulated: the gamepad. Not checked: phones, a person riding in the new lights.
+**Checked:** the shape with the evening laid into it is the old world byte for byte, on both roads; a fresh build of the evening on Küblis gives the stored files byte for byte. Seen on the real graphics card (Apple M1 Pro, headless Chromium on Metal): the three lights on Küblis from the rider's camera at up to twelve places, the start screen at five sizes, rides from it, that only the chosen light is fetched, and split screen with two in the morning. On Schiers: the three lights at nine places from the fork to the village and the evening before and after, the lane to Rüti in the three lights at three places, the start screen for all three roads. The fork at Börtji ridden in each light, to either side, with one and with two players: both roads fetch only the light that is ridden in. The second fork, below Buchen, in each light to either side with one player. Simulated: the gamepad; the riders in all of these rides steered themselves. Not checked: phones, a person riding in the new lights.
+
+**Seen, not of the light:** beside the concrete, after the fork and on the lane to Rüti, a hand's breadth of the edge is painted a bright yellow green that glows in the shade. It was there before.
 
 **To know:** the low sun was chosen for Schiers. On Küblis it reaches 84 % of the way down to the fork and next to nothing after it: one rides in shade there, with lit mountains. In the morning it is the other way round: Schiers gets 16 % between fork and Buchen and nothing below. The script that made the morning sky is not in the repository, because it cannot do without the photograph and what it shows of the place.

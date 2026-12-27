@@ -6,7 +6,7 @@ export class Land{
   // V: the points, twelve numbers each, the first three their place. I: three points for every triangle. road: asphalt, not earth. last: coarse land that counts only where there is no other
   add(V,I,road=false,last=false){const n=V.length/12,P=new Float32Array(n*3);for(let i=0;i<n;i++){P[i*3]=V[i*12];P[i*3+1]=V[i*12+1];P[i*3+2]=V[i*12+2]}this.S.push({P,I,road,last,from:this.n});this.n+=I.length/3;this.at0=null;this.cells.clear();return this}
   // a strip that follows the road, cut as gridIndex() of build/scenery.mjs cuts it
-  strip(V,rows,cols,road){const I=new Uint32Array((rows-1)*(cols-1)*6);let k=0;for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){const a=j*cols+i;I[k++]=a;I[k++]=a+1;I[k++]=a+cols+1;I[k++]=a;I[k++]=a+cols+1;I[k++]=a+cols}return this.add(V,I,road)}
+  strip(V,rows,cols,road,gap){const I=new Uint32Array((rows-1)*(cols-1)*6);let k=0;for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1&&!(gap&&j>=gap[0]&&j<gap[1]);i++){const a=j*cols+i;I[k++]=a;I[k++]=a+1;I[k++]=a+cols+1;I[k++]=a;I[k++]=a+cols+1;I[k++]=a+cols}return this.add(V,k<I.length?I.slice(0,k):I,road)}   // gap: see.js
   // which triangles lie in which bin
   sort(){for(const _ of this.sorting());}
   *sorting(){const{w,h}=this,at=new Uint32Array(w*h+1);for(const pass of[0,1]){if(pass){let s=0;for(let i=0;i<=w*h;i++){const c=at[i];at[i]=s;s+=c}this.list=new Uint32Array(s)}
@@ -26,7 +26,7 @@ export class Land{
   high(x,y,z){const t=this.at(x,y,z);return t?t.z+t.gx*x+t.gy*y:null}
 }
 // the land of one road: its strips, the road itself, the country around it with the lids over its holes, and what of that is kept apart because nobody on the road sees it (hidden: {V,I})
-export function*landOf(path,J,B,hidden,sides){const L=new Land(path),pts=m=>new Float32Array(B,m.off,m.n*12);for(const k of['terrR','terrL','road']){yield;const m=J.mesh[k];if(m)L.strip(pts(m),m.grid.rows,m.grid.cols,k==='road')}yield;const f=J.mesh.far;if(f){L.add(pts(f),new Uint32Array(B,f.ioff,f.ni));if(f.lid?.length)L.add(pts(f),Uint32Array.from(f.lid))}if(hidden)L.add(hidden.V,hidden.I,false,true);
+export function*landOf(path,J,B,hidden,sides){const L=new Land(path),pts=m=>new Float32Array(B,m.off,m.n*12);for(const k of['terrR','terrL','road']){yield;const m=J.mesh[k];if(m)L.strip(pts(m),m.grid.rows,m.grid.cols,k==='road',m.grid.gap)}yield;const f=J.mesh.far;if(f){L.add(pts(f),new Uint32Array(B,f.ioff,f.ni));if(f.lid?.length)L.add(pts(f),Uint32Array.from(f.lid))}if(hidden)L.add(hidden.V,hidden.I,false,true);
   // sides: what is paved beside the road lies among the houses (kind 9, with a fourth value)
   const t=sides&&J.mesh.tunnel;if(t){const V=pts(t),I=new Uint32Array(B,t.ioff,t.ni),q=[];for(let i=0;i<I.length;i+=3){if(!(i%98304))yield;const o=I[i]*12;if(V[o+8]>=9&&V[o+8]<10&&V[o+9]>.1)q.push(I[i],I[i+1],I[i+2])}yield;L.add(V,Uint32Array.from(q),true)}return L};
 // the outline of a trunk as it is drawn, from the ground up to where it is no longer wider than its post: how far the bark is from the middle, by height and direction. V: ten numbers a point, the first three its place. I: its triangles

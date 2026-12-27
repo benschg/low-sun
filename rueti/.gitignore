@@ -1,0 +1,5 @@
+# windows of the height models as they came, and what the scripts put together from raw/ in seconds
+/real/cog/
+/real/*.npy
+# both surveys put together, by real/join.py in seconds
+/real/world/
