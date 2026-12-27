@@ -4,7 +4,7 @@
 import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
 import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';
-const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI);
+const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
 // how much broader and taller than the first one the others are drawn (main.js)
 export const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]];
 // ---------- numbers. metres, seconds, degrees, m/s
@@ -66,6 +66,8 @@ export class Rest{
   struck(by){const g=this.g,h=halfAt(g.s)-.05;if(!by){g.u=clamp(g.u,-h,h);g.vu*=.3}}
   // how he is heard: his own speed, his own slide
   get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
+  // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
+  apart(){let a=0;for(const o of this.crew)if(o.rolls){const d=this.u-o.u,w=d||this.no-o.no,k=sst(1.5,.7,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
   roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=halfAt(this.S)-ASIDE;let U=W;
     // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
@@ -81,7 +83,7 @@ export class Rest{
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
     if(full>9||peg)a=max(a,full);this.dec+=(a-this.dec)*(1-exp(-dt*14));this.v=max(0,v-a*dt);
     // across: so that he gets there just before he stands
-    const T=max(.35,.78*(a>1?2*D/max(v,.3):min(3.2,1.35*D/max(v,.3)))),most=min(6,.8+v*.55),b=clamp(6*(U-this.u)/(T*T)-4*this.vu/T,-most,most);this.acc=b*sst(1,4,v);this.vu=clamp(this.vu+b*dt,-.5*this.v,.5*this.v);
+    const T=max(.35,.78*(a>1?2*D/max(v,.3):min(3.2,1.35*D/max(v,.3)))),most=min(6,.8+v*.55),b=clamp(6*(U-this.u)/(T*T)-4*this.vu/T,-most,most)+this.apart();this.acc=b*sst(1,4,v);this.vu=clamp(this.vu+b*dt,-.5*this.v,.5*this.v);
     const k=P.at(this.s).k;this.u+=this.vu*dt;this.s+=this.v*dt/max(.6,1-k*this.u);this.psi+=(atan2(this.vu,max(this.v,.4))-this.psi)*(1-exp(-dt*9))*sst(0,1.2,this.v);
     if(this.v<=.02||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
     // the last bit of the way: the foot stands still on the road, he comes to stand on it, and the board rolls on under the other one until its tail is beside him
@@ -202,7 +204,7 @@ export class Rest{
   // the board now
   get deck(){const n=this.n,q=this.q,sl=this.slope.bind(this);const a0=nrm([0,1,this.slope(0,1)]);if(this.rolls||this.tip===0)return{A:[0,0,0],c:mul(n,DECK),a:a0,n};
     const th=this.tip,up=n,N=th=>nrm(sub(mul(up,cos(th)),mul(a0,sin(th)))),L=th=>nrm(add(mul(a0,cos(th)),mul(up,sin(th)))),m=min(th,KICK),a=L(m),k=N(m),hub=add(mul(a0,-AXLE),mul(up,DECK-HUB));   // round the back axle until the tail is down
-    let C=add(add(hub,mul(a,AXLE)),mul(k,HUB)),a_=a,n_=k;if(th>KICK){let lean;const tail=sub(sub(C,mul(a,HALF)),mul(k,LOW));const q=spin(a0,-this.e*21*DEG*(lean=sst(KICK*1.1,this.top,th)));a_=rotv(q,L(th));n_=rotv(q,N(th));C=add(add(tail,mul(a_,HALF)),mul(n_,LOW));C[2]+=.024*lean}   // the hand pulls it over to its own side, clear of the knee
+    let C=add(add(hub,mul(a,AXLE)),mul(k,HUB)),a_=a,n_=k;if(th>KICK){let lean;const tail=sub(sub(C,mul(a,HALF)),mul(k,LOW));const q=spin(a0,-this.e*24*DEG*(lean=sst(KICK,this.top-6*DEG,th)));a_=rotv(q,L(th));n_=rotv(q,N(th));C=add(add(tail,mul(a_,HALF)),mul(n_,LOW));C[0]-=this.e*.06*lean;C[2]+=.026*lean}   // the hand pulls it over to its own side, clear of the knee
     const w=sst(this.kick[2]-.02,this.lift+.42*this.pace,q);if(w<=0||!this.carry)return{A:[0,0,0],c:C,a:a_,n:n_};
     // into the way it is carried: up, round its own axis and to his side
     const t=this.carry,a2=nrm(add(mul(a_,1-w),mul(t.a,w))),q1=hinged(AY,UPW,a_,n_),q2=hinged(AY,UPW,t.a,t.n),b=between(q1,q2,w),A2=rotv(b,AY),n2=rotv(b,UPW),t0=sub(C,mul(a_,HALF)),rise=.05*sin(PI*w),tail=t0.map((x,i)=>mix(x,t.tail[i],i?i<2?sst(.05,1,w):w:sst(0,.72,w))+(i===2?rise:0));return{A:[0,0,0],c:add(tail,mul(A2,HALF)),a:A2,n:n2}}
@@ -221,32 +223,39 @@ export class Rest{
   view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over
   // from behind him it swings a little to the side of the road and comes down to his chest. when he has turned round he looks past it, and the road runs on behind him
-  part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,q=n>2||n<2?h/w:w>h*1.15?2*h/w:h/w/2;return{q,k:n>1?.85:1,n}}   // a part of the screen: its height to its width, and how much closer several see (main.js)
+  part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,side=w<=h*1.15,q=n>2||n<2?h/w:side?h/w/2:2*h/w;return{q,k:n>1?.85:1,n,side}}   // a part of the screen: its height to its width, how much closer several see (main.js), and whether two of them are one above the other
   see(v){const[X,Y]=this.pos,z=this.ground(X,Y),d=sub(v.c,[X,Y,z+.95]),R=v.R,to=mul(d,-1),n=dot(to,v.F),T=Math.tan(v.fov*PI/360);const c={az:atan2(d[0],d[1])/DEG,D:hypot(d[0],d[1]),H:d[2]+.95,x:dot(to,R)/n/T,y:dot(to,v.U)/n/T,T,roll:Math.asin(clamp(-R[2],-1,1))/DEG};this.cam={};for(const k in c)this.cam[k]=new Go(c[k]);this.cam.az.x=this.near(c.az,180);this.aim=null}
   near(a,b){return a-360*round((a-b)/360)}
-  shot(dt){if(this.g.alone&&!this.g.mates)return;const c=this.cam,g=this.g,P=this.path,h=P.at(this.s).h/DEG,{q,k:nar,n}=this.part(),k=this.foot,wide=q<.9,on=this.rolls?0:sst(0,this.busy,this.q),[s,u]=this.at_;
+  shot(dt){if(this.g.alone&&!this.g.mates)return;const c=this.cam,g=this.g,P=this.path,h=P.at(this.s).h/DEG,{q,k:nar,n,side}=this.part(),k=this.foot,wide=n===2?side:n>2||q<.9,on=this.rolls?0:sst(0,this.busy,this.q),[s,u]=this.at_;
     // how he stands in the picture, as soon as there are words in it: at its right, beside the words (board.js), which take up to 43 % of the width, 48 % of a part of the screen. or in its upper part where they stand below him: from 47 % of the height on a phone, 61 % for two side by side
-    const words=n<2||g.crew.every(o=>o.done)?sst(.2,1.2,this.t):0,on_=max(on,words);let x=wide?mix(this.rolls?.06+.14*words:.14+.08*words,n>1?.42:.36,on):0,D=this.rolls?mix(4.3,4.0,k):mix(4.0,4.7,on);const fill=!wide&&words?mix(.56,n>1?.52:.42,on_):this.rolls?mix(.56,.66,k):mix(.66,wide?.76:n>1?.52:.42,on),y=wide?mix(-.10,-.05,on):mix(-.05,n>1?.36:.50,on_),T=1.9/(2*D*fill)/q/nar;
-    if(!(this.tick=(this.tick||0)+1&15)||!this.aim)this.aim=this.side(D,x,T,on,n,y,q);D+=this.aim.D;x+=this.aim.x;
-    const slow=.55+1.0*sst(0,1.6,this.t),w=(this.rolls?2.2:1.75)*slow;let az=h+180+this.aim.d,less=1;
+    const words=n<2||g.crew.every(o=>o.done)?sst(.2,1.2,this.t):0,on_=max(on,words),D=this.rolls?mix(4.3,4.0,k):mix(4.0,4.7,on),x=wide?mix(this.rolls?.06+.14*words:.14+.08*words,n>1?.42:.36,on):0,y=wide?mix(-.10,-.05,on):mix(-.05,n>1?.36:.50,on_),fill=!wide&&words?mix(.56,n>1?.52:.42,on_):this.rolls?mix(.56,.66,k):mix(.66,wide?.76:n>1?.52:.42,on),T=1.9/(2*D*fill)/q/nar;
+    if(!((this.tick=(this.tick??this.no*4)+1)&15)||!this.aim)this.aim=this.side(D,x,y,T*nar,q,on,words>.5&&wide?n>1?-.04:-.14:-.97,words>.5?wide?-.87:n>1?-.22:.10:-.97);
+    const slow=.55+1.0*sst(0,1.6,this.t),w=(this.rolls?2.2:1.75)*slow;let az=h+180+this.aim.d,less=1;const far=D+this.aim.D;
     // a house in the way: farther round, or nearer
-    const W=RUN.WALLS,[X,Y]=this.pos;if(W&&!(this.tick&3)){const B=W.near(X,Y);this.wall=null;if(B){const z=this.ground(X,Y),C=[X,Y,z+1],A=[X+sin(az*DEG)*D,Y+cos(az*DEG)*D,z+c.H.x];if(inWay(B,[[A,C]]))this.wall=open(B,[[A,C]],0)}}if(this.wall){az-=this.wall[0]/DEG*-1;less=this.wall[1]}
-    c.az.to(this.near(az,c.az.x),w,dt);c.D.to(D*less,w,dt);{const g_=this.ground(X+sin(c.az.x*DEG)*c.D.x,Y+cos(c.az.x*DEG)*c.D.x)-this.B.z,h_=mix(this.rolls?1.45:1.40,1.62,on);c.H.to(max(h_,g_*.8+1.1),w,dt)}c.x.to(x*T/T,w,dt);c.y.to(y*q,w,dt);c.T.to(T/less,w,dt);c.roll.to(0,2.4,dt)}
+    const W=RUN.WALLS,[X,Y]=this.pos;if(W&&!(this.tick&3)){const B=W.near(X,Y);this.wall=null;if(B){const z=this.ground(X,Y),C=[X,Y,z+1],A=[X+sin(az*DEG)*far,Y+cos(az*DEG)*far,z+c.H.x];if(inWay(B,[[A,C]]))this.wall=open(B,[[A,C]],0)}}if(this.wall){az-=this.wall[0]/DEG*-1;less=this.wall[1]}
+    c.az.to(this.near(az,c.az.x),w,dt);c.D.to(far*less,w,dt);{const g_=this.ground(X+sin(c.az.x*DEG)*c.D.x,Y+cos(c.az.x*DEG)*c.D.x)-this.B.z,h_=mix(this.rolls?1.45:1.40,1.62,on);c.H.to(max(h_,g_*.8+1.1)+this.aim.up,w,dt)}c.x.to(this.aim.x*nar,w,dt);c.y.to(this.aim.y*q*nar,w,dt);c.T.to(T/less,w,dt);c.roll.to(0,2.4,dt)}
   // everybody is there and off his board
   get all(){return!this.rolls&&this.crew.length===this.g.crew.length&&this.crew.every(o=>!o.rolls)}
   // somebody is still to come past him
-  get due(){return this.g.crew.some(o=>!o.rest||o.rest.rolls&&o.rest.s<this.at_[0]+.7)}
-  // from which side: his face is to be seen, and nobody covers him, neither who stands there nor who is still to come. those come past on the road, so until the last one has gone by the camera keeps to the side of the grass, and then it swings round until all of them are in the picture beside the words.
-  // it stands neither in the ground nor where cars come up the road. d: degrees from straight behind him toward the middle of the road, less than 0 toward the grass
-  side(D,x,T,on,n,y,q){const[s,u]=this.at_,p=this.path.at(this.s),W=halfAt(s),H=this.cam.H.x,lo=mix(-.9,this.all&&!this.g.traffic.list.some(q=>!q.parked&&q.dir>0&&!this.g.traffic.off?.has(q)&&q.s>s-40&&q.s<s+9)?-.15:.72,sst(.2,1,this.rolls?this.foot*.7:1)),[X,Y]=this.pos,z=this.B.z,crew=this.crew,was=this.aim?.d,due=this.due,to=this.rolls?mix(8,due?2:20,this.foot):due?-7:30;let best=null,cost=1e9,kept=1e9;const D0=D,x0=x,old=this.aim,all=on>.5&&!due&&crew.length,L=x>.1?(n>1?-.05:-.10):-.94;
-    // where those who are still to come ride: past whoever stands here
-    const lane=min(W-ASIDE,...[this,...crew].map(o=>o.at_[1]-PASS))+.95;
-    for(const[more,by]of all?[0,.8,1.7,2.8,4,5.4,6.8,8.4].flatMap(m=>[-.3,-.2,-.1,0,.15,.3].map(b=>[m,b])):[[0,0]])for(let d=-64;d<=84;d+=all?6:4){D=D0+more;x=x0+by;const a=p.h+PI+d*DEG,cx=X+sin(a)*D,cy=Y+cos(a)*D,cu=u-D*sin(d*DEG);let c=((d-to)/24)**2+(was===undefined?0:((d-was)/40)**2)+max(0,lo-cu)*6+(max(0,cu-W-.5)/1.6)**2+(due&&!this.rolls?max(0,min(1,(lane-cu)*2))*5:0);
-      c+=more*.16+by*by*4+(all?5*min(1,2.5*max(0,x+.46/D/T-.93,L-x+.3/D/T)):0);if(cu>W)c+=max(0,this.ground(cx,cy)-z+.6-H)*9;
-      for(const o of crew){const[ox,oy]=o.pos,A=atan2(X-cx,Y-cy),B=atan2(ox-cx,oy-cy),b=turn_(B-A),l=hypot(ox-cx,oy-cy),e=x+Math.tan(clamp(b,-1.2,1.2))/T;if(l<1.1)c+=8*on;if(abs(b)>1.3)continue;const wide=.42/l+.34/D;if(abs(b)<wide)c+=(l<D?9:3)*(1.15-abs(b)/wide)*on;if(on>.5&&!o.rolls){const half=.46/l/T,top=y+((1.98-H)/l-(.95-H)/D)/T/q;c+=7*min(1,2.5*max(0,e+half-.93,L-e+half*.7,top-.95))}}
-      if(c<cost){cost=c;best={d,D:more,x:x-x0,all}}if(all&&old?.all&&abs(old.d-d)<.1&&abs(old.D-more)<.1&&abs(old.x-x+x0)<.01)kept=c}
+  get due(){return this.g.crew.some(o=>!o.rest||o.rest.rolls&&o.rest.S>this.S&&o.rest.s<this.at_[0]+.7)}
+  get next_(){return this.g.crew.some(o=>!o.rest||o.rest.rolls&&o.rest.S>this.S&&o.rest.s<this.at_[0]-.6)}
+  // where the camera goes: d, how many degrees from straight behind him toward the middle of the road, less than 0 toward the grass. D, how much farther away than usual, up, how much higher. x, y, where in the picture he is then.
+  // his face is to be seen, and nobody comes between: neither who stands there nor who rolls or walks by, now and in a second. those come past on the road, so until the last one has gone by the camera keeps to the side of the grass. then it swings round and goes back until all of them are in the picture, right of L and above low, where the words are. it stands neither in the ground nor where cars come up the road
+  side(D0,x0,y0,T,q,on,L,low){const[s,u]=this.at_,P=this.path,p=P.at(this.s),W=halfAt(s),H0=this.cam.H.x-(this.aim?.up||0),now=(this.cam.az.x-p.h/DEG-180)-360*round((this.cam.az.x-p.h/DEG-180)/360),tr=this.g.traffic,[X,Y]=this.pos,z=this.ground(X,Y),old=this.aim,due=this.due,next=this.next_,all=on>.5&&!due&&this.crew.length>0,
+      lo=mix(-.9,all&&!tr.list.some(q=>!q.parked&&q.dir>0&&!tr.off?.has(q)&&q.s>s-60&&q.s<s+9)?-.15:.72,sst(.2,1,this.rolls?this.foot*.7:1)),to=this.rolls?mix(8,due?2:20,this.foot):due?-7:30,lane=min(W-ASIDE,...[this,...this.crew].map(o=>o.at_[1]-PASS))+.95;   // lane: where those who are still to come ride, past whoever stands here
+    // where each of the others is from him: now, in half a second and in a second, and where he is going to stand
+    const to_=r=>[...place(P,r.stand[0],r.stand[1])],[X1,Y1,Z1]=to_(this),who=this.g.crew.filter(o=>!o.crash).map(o=>{const r=o.rest,b=r||o,h=P.at(b.s),[x,y]=r?r.pos:[h.x+cos(h.h)*b.u,h.y-sin(h.h)*b.u],v=b.v-this.v,w=(b.vu||0)-(this.rolls?this.vu:0),walks=r&&!r.rolls&&!this.rolls&&r.q<r.busy+3,z_=(r?this.ground(x,y):h.z)-z,l=(abs(v)>.2?[0,.5,1,1.6]:[0]).map(t=>[x-X+sin(p.h)*v*t+cos(p.h)*w*t,y-Y+cos(p.h)*v*t-sin(p.h)*w*t,z_,walks&&all?.6:1]);if(walks){const[a,b,c]=to_(r);l.push([a-X1,b-Y1,c-Z1,all?1:.5])}return l}).filter(l=>hypot(l[0][0],l[0][1])<26),group=[[0,0,0],...all?who.flat():[]];
+    let best=null,cost=1e9,kept=1e9;const by=who.filter(l=>hypot(l[0][0],l[0][1])<D0).map(l=>turn_(atan2(l[0][0],l[0][1])-p.h-PI)/DEG);
+    for(const up of who.length&&!all?[0,1.2,2.4]:[0])for(const more of all?[0,.8,1.7,2.8,4,5.4,6.8,8.4,10.2,12.5,15]:who.length?[0,1.2]:[0])for(let d=-64;d<=84;d+=4){const H=H0+up,D=D0+more,a=p.h+PI+d*DEG,cx=sin(a)*D,cy=cos(a)*D,cu=u-D*sin(d*DEG),see=o=>[turn_(atan2(o[0]-cx,o[1]-cy)-a-PI),hypot(o[0]-cx,o[1]-cy),o[2]];
+      let c=((d-to)/24)**2+(old?((d-old.d)/40)**2:0)+more*(all?.16:.8)+up*1.2+max(0,lo-cu)*6+(max(0,cu-W-.5)/1.6)**2+(next&&!this.rolls?max(0,min(1,(lane-cu)*2))*4:0);if(cu>W)c+=max(0,this.ground(X+cx,Y+cy)-z+.6-H)*9;
+      for(const e of by)if((e-now)*(e-d)<0)c+=4;
+      for(const o of who)for(const q of o){const[b,l]=see(q),wide=.36/l+.30/D;if(l<1.5)c+=7*(1.5-l);if(abs(b)<wide)c+=q[3]*(l<D?14*[.5,.3,.2].reduce((s,k,i)=>s+(H+([1.6,1.1,.5][i]-H)*l/D<1.9+q[2]?k:0),0):all?3:0)*(1.1-abs(b)/wide);else if(l<D*.65&&abs(tan_(Math.atan(x0*T)+b)/T)<1.15)c+=1.5}
+      // as far to the side and as high as it takes to have them in the free part
+      let x=x0,y=y0;const S=group.map(see),fit=(e0,e1,a,b)=>{const r=max(0,a-e0),l=max(0,e1-b);return r&&l?(r-l)/2:r-l};let e;for(let i=0;i<3;i++){const X=Math.atan(x*T),U=Math.atan((.95-H)/D)-Math.atan(y*q*T);e=[9,-9,9,-9];for(const[b,l,z]of S){const m=tan_(X+b)/T,h=.54/l/T;e[0]=min(e[0],m-h);e[1]=max(e[1],m+h);e[2]=min(e[2],tan_(Math.atan((z-H-.03)/l)-U)/T/q);e[3]=max(e[3],tan_(Math.atan((z+1.98-H)/l)-U)/T/q)}if(i<2){x+=fit(e[0],e[1],L+.07,.92);const h=fit(e[2],e[3],low+.03,.92);y+=e[3]+h>.92?.92-e[3]:h}}
+      c+=min(14,50*(max(0,L+.04-e[0])+max(0,e[1]-.95)+max(0,e[3]-.94)))+min(4,8*max(0,low-e[2]))+abs(x-x0)*1.5+abs(y-y0)*1.5;
+      const o={d,D:more,up,x,y,all};if(c<cost){cost=c;best=o}if(old&&old.all===all&&old.d===d&&old.D===more&&old.up===up){kept=c;var same=o}}
     // once all of them are in the picture it stays as it is, unless somebody is badly placed in it
-    return all&&kept<cost+1?old:best}
+    return all&&kept<cost+2.5?same:best}
   lens(){const c=this.cam,[X,Y]=this.pos,z=this.ground(X,Y),t=this.t,j=mix(1,.55,sst(1,6,t)),az=(c.az.x+.5*j*drift(t*.21,61))*DEG,T=max(.1,c.T.x),at=[X+sin(az)*c.D.x,Y+cos(az)*c.D.x,z+c.H.x+.02*j*drift(t*.3,62)],gz=this.ground(at[0],at[1])+.45;if(at[2]<gz)at[2]=gz;
     const d=nrm(sub([X,Y,z+.95],at)),wx=(c.x.x+.012*j*drift(t*.33,63)+.003*drift(t*1.7,64))*T,wy=(c.y.x+.010*j*drift(t*.29,65)+.003*drift(t*1.9,66))*T;let yaw=atan2(d[0],d[1])-Math.atan(wx),pit=Math.asin(d[2])-Math.atan(wy),F,R,U;
     for(let i=0;i<4;i++){F=[sin(yaw)*cos(pit),cos(yaw)*cos(pit),sin(pit)];R=nrm(cross(F,UPW));U=cross(R,F);const n=dot(d,F);yaw+=Math.atan(dot(d,R)/n)-Math.atan(wx);pit+=Math.atan(dot(d,U)/n)-Math.atan(wy)}

@@ -424,7 +424,7 @@ export class Ride{
       for(let i=0;i<2;i++){c.vel[i]=ease(c.vel[i],V[i],8,dt);c.at[i]+=c.vel[i]*dt;c.at[i]=ease(c.at[i],B[i]+o[i]*k,2.8,dt)}
       // where that is beside the road: not inside the rock, and how high the ground is there
       const land=(x,y)=>{let s=c.s;for(let i=0;i<2;i++){const p=P.at(s);s+=clamp((x-p.x)*sin(p.h)+(y-p.y)*cos(p.h),-4,4)}const p=P.at(s),u=(x-p.x)*cos(p.h)-(y-p.y)*sin(p.h);return[s,u,(abs(u)>RHW?this.fall.sim?.land?.high(x,y,B[2]+4):null)??p.z+(abs(u)<RHW?crown(u):profile(s,u))]};
-      let[s,u,z]=land(...c.at);c.s=s;const T=this.fall.sim?.wall;if(T){const l=T[u>0?'R':'L'],m=l[clamp(round(s/2),0,l.length-1)]-.7;if(abs(u)>m&&m>0){const p=P.at(s),d=(abs(u)-m)*sign(u);c.at[0]-=cos(p.h)*d;c.at[1]+=sin(p.h)*d;u-=d;z=land(...c.at)[2]}}c.u=u;
+      let[s,u,z]=land(...c.at);c.s=s;const T=this.fall.sim?.wall;if(T&&!(T.behind&&abs(land(B[0],B[1])[1])>4.6)){const l=T[u>0?'R':'L'],m=l[clamp(round(s/2),0,l.length-1)]-.7;if(abs(u)>m&&m>0){const p=P.at(s),d=(abs(u)-m)*sign(u);c.at[0]-=cos(p.h)*d;c.at[1]+=sin(p.h)*d;u-=d;z=land(...c.at)[2]}}c.u=u;
       // it steps around trunks, poles and signs, both those it would stand against and those between it and the body, and looks up to half a second ahead, since it flies along with the body
       const A=c.at,lx=B[0]-A[0],ly=B[1]-A[1],L=Math.hypot(lx,ly)||1;
       for(const T of this.fall.sim?.things||[]){if(abs(A[0]-T[0])>16||abs(A[1]-T[1])>16||T[3]<z+c.up-.6)continue;let m=0,wx=0,wy=0;for(const t of[0,.15,.3,.45]){const x=A[0]+V[0]*t-T[0],y=A[1]+V[1]*t-T[1],a=clamp(-(x*lx+y*ly)/L,0,L-.6),px=x+lx/L*a,py=y+ly/L*a,d=Math.hypot(px,py)||1e-3,room=T[4]+mix(1.15,.3,a/L),k=(room-d)/max(.35,1-a/L)*(1-t);if(k>m){m=k;wx=px/d*k;wy=py/d*k}}w[0]+=wx;w[1]+=wy}
