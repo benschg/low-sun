@@ -118,7 +118,7 @@ Read `streets/HANDOFF.md`: table of the 106 junctions, causes with line numbers,
 1. **He falls when he turns into the Schiers road**, at s 2230, just off the right edge of the Küblis road. Between the two roads is a wedge that counts as grass there. The curve has a radius of 9 m, so everybody runs wide into it. The mouth must be asphalt and must count as room, which is junction 11 in the streets plan.
 2. **The wrong one chooses.** Whoever passes s 2262 first on the straight decides, so somebody right behind overtakes the first rider, who has to brake for the needle curve. The first rider should be fixed as the one who chooses when he passes the fork (`AT`), and be let go only if he falls or stands still. Then somebody else may already be beyond the fork on the wrong road: `Ride.over()` would throw him far off the new one. He has to be set back to the fork, as after a fall but without counting one.
 
-**The start screen is newer in `site/` than here:** two pages, and `mountains.js` instead of `lines.js`. When this folder is copied over `site/`, `index.html` and `start.js` stay as they are in `site/`, `lines.js` stays away, and in `duo.js` and `roads.js` the changes of both are brought together. Schiers then shows there by itself once its entry in `roads.js` is no longer `hidden`; until then `?all=1` shows it, to look at only.
+**The start screen is newer in `site/` than here:** two pages, and `mountains.js` instead of `lines.js`. When this folder is copied over `site/`, `index.html` and `start.js` stay as they are in `site/`, `lines.js` stays away, and in `duo.js` and `roads.js` the changes of both are brought together. Schiers then shows there by itself once its entry in `roads.js` is no longer `hidden`; until then `?roads=all` shows it, to look at only.
 
 **Still to write:** the world of Schiers (section 8); `TOTAL.schiers`; no second world on phones, because of the memory; what happens at a restart after Schiers was ridden (meant: the world stays until the fork and is swapped again there); Nico choosing (`fork.toss`, written, not run on screen); the third place to load pictures from (`schiers/HANDOFF.md`, section 8).
 
@@ -174,6 +174,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
 | `snd.py` | do all sounds play |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
+| `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared (on `fork/site`) |
 
@@ -199,7 +200,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `site/start.js` | page one, players, keys, gamepad, and what `main.js` calls while it loads |
 | `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
 | `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
-| `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?all=1` shows it, to look at only |
+| `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?roads=all` shows it, to look at only. `goal()` there is the time Nico rides now, as the game keeps it |
 | `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 4.2 MB for both mountains. They do not count in `TOTAL` |
 | `k2/model.mjs`, `modelsea.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
 
@@ -207,9 +208,21 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 
 **Building:** `node k2/model.mjs`, then `.venv/bin/python k2/model.py` (needs the network the first time, for the maps; keeps them in `k2/model/`). `.venv/bin/python k2/modelsee.py <folder>` reads the files back and draws them from above. The facts of a road are measured on the course from START to FINISH; only `level` is a judgement.
 
-**Looking at it:** `k2/st.py q=all=1` photographs both pages with every road, on a desktop and a phone.
+**What the facts mean** (all measured by `k2/model.mjs`, the same way on every road): a straight is a stretch that nowhere leaves the line between its ends by more than 1 m; steepness counts over 50 m, in the word on the profile and under the pointer alike. Nico's time is the one he really rides next: the one kept in the browser once he has been beaten, else that of his first ride. On a road that cannot be ridden yet it is left out, for there it is only a guess (679 s on Schiers).
+
+**Start picture of the Prättigau:** Taken with the real rider by `k2/startpic.py run=kueblis at=8019:-5.8:2.5:.85:52:.01:-.21 size=2560x1440 q=.97 web=site/assets/start_kueblis.webp` (WebP quality 86, 316 kB): he carves towards the camera below Luzein, at s 8019, with the bend behind him, the church and the snowy range in the evening sun, and calm asphalt at the lower right for the mountain list. He stands a little left of the middle, so he stays whole on an upright phone. The same picture, blurred, lies behind page two.
+
+**Looking at it:** `k2/st.py q=roads=all` photographs both pages with every road, on a desktop and a phone.
 
 - The Prättigau must keep the line "Maps: © swisstopo".
-- An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading.
+- An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading. A name that cannot be ridden opens page two to look at it, an unknown one page one.
+- With one road on a mountain the button says "See the road" and the hint for choosing one is left out. Both change by themselves with the second road.
+- The credit stands in one line at the foot of both pages (`#by` in `index.html`). It keeps the 68 px at the right edge that the page has always kept free there.
+- Whoever tilts the model sees another outline: `view()` keeps it in the middle and steps back if it no longer fits between the top and the profile.
+- The start pictures are cropped from the top in wide windows and from the sides in upright ones, about 42 % from the left: whatever must be seen belongs near there.
 - The model gives its graphics memory back as soon as somebody presses Ride; what is seen while loading is a still picture.
 - The models are fetched before the files for the ride (`start.seen`), or 100 MB would stand in their way.
+
+**What still has to be sent** (`node k2/changed.mjs`): 12 files, 4.7 MB. New: `mountains.js`, `plan.js` and the four `assets/model_*`. Changed: `assets/start_kueblis.webp`, `duo.js`, `index.html`, `main.js`, `roads.js`, `start.js`. `TOTAL` stays as it is. Online but no longer used by this version: `lines.js`, `assets/start_canyon.webp`, `assets/start_forest.webp` (the older start screens in `fork/site/` and `schiers/site/` still ask for the two pictures, and `setup.mjs` no longer finds them in `site/`: those two roads have no picture there).
+
+**Checked on the Mac** (27 December, Apple M1 Pro, real rider, headless Chromium on Metal): page one with both mountains, page two with Küblis, Schiers (`?roads=all`) and Coast at 1440x810, 1512x982, 960x1080, 960x540, 2560x1440 and 390x844 (touch, simulated), tilted, with the pointer on the profile, loading, and the first seconds of the ride on Küblis and Coast. Overlapping writing was searched for in about 55 window sizes, with one and with four players: none but one number that touches a ring on the model at 1180x820. **Not checked:** a real phone or tablet, a real gamepad, Safari, Firefox.
