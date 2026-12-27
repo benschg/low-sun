@@ -5,7 +5,7 @@ const HC=[0,-.050,1.652],mul=L.mul;
 const shell=(x,y,z)=>{const q=[x/.121,(y-HC[1])/.141,(z-HC[2])/.119],l=hypot(...q);let d=(l-1)*.121;const c=[x/.097,(y+.092)/.112,(z-1.572)/.064];d=smin(d,(pow(pow(abs(c[0]),2.5)+pow(abs(c[1]),2.3)+pow(abs(c[2]),2.4),1/2.4)-1)*.066,.045);const e=[x/.082,(y-.022)/.092,(z-1.662)/.074];return smin(d,(hypot(...e)-1)*.070,.05)};
 const visor=(x,y,z)=>{if(y>.05)return 1;const u=atan2(abs(x),-(y+.045))*.115,v=z-1.634+.18*sqrt(u*u+.0004);return hypot(max(u-.118,0),max(abs(v)-.030,0))-.018};
 const cap=(p,a,b)=>{const q=sub(p,a),e=sub(b,a);return hypot(...sub(q,mul(e,L.clamp(dot(q,e)/dot(e,e)))))};
-const slots=(x,y,z)=>{const p=[abs(x),y,z];return min(min(cap(p,[.030,-.198,1.560],[.060,-.182,1.563]),cap([x,y,z],[-.013,-.203,1.560],[.013,-.203,1.560]))-.0068,min(cap(p,[.038,-.115,1.758],[.044,-.055,1.775]),cap(p,[.030,.118,1.70],[.034,.128,1.650]))-.0072)};
+const slots=(x,y,z)=>{const p=[abs(x),y,z];return min(min(cap(p,[.030,-.198,1.560],[.060,-.182,1.563]),cap([x,y,z],[-.013,-.203,1.560],[.013,-.203,1.560]))-.0068,cap(p,[.0361,-.1126,1.7525],[.0399,-.0691,1.7632])-.0068)};
 const band=(x,y,z)=>z-1.576-.14*(y+.02)-.02*Math.sin(y*17),rim=(x,y,z)=>z-1.528-.10*max(y+.02,0);
 const body=(x,y,z)=>smax(smax(shell(x,y,z),-(shell(x,y,z)+.020),.004),1.528+.10*max(y+.02,0)-z,.008);
 let m=L.onto(L.mesh(body,[-.15,-.24,1.49],[.15,.17,1.80],.0062),body,5);{const k=[];for(let t=0;t<m.T.length;t+=3){const deep=[0,1,2].every(j=>{const i=m.T[t+j]*3;return shell(m.P[i],m.P[i+1],m.P[i+2])<-.013&&m.P[i+2]>1.575});if(!deep)k.push(m.T[t],m.T[t+1],m.T[t+2])}m=L.tidy(m.P,k)}
