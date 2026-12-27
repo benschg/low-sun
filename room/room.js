@@ -50,6 +50,8 @@ const SAYS={
       if(this.count()+riders.length>MOST)return no('full');
       s={id:this.ids++,key,in:0,away:0,lost:0,riders:riders.map(r=>({no:this.nos++,...r}))};this.seats.push(s);link.seat=s.id}
     this.tell()},
+  // other names or clothes, and between two races also another number of riders
+  me(link,[,l],s){const riders=list(l,1,EACH).map(rider),same=riders.length===s.riders.length;if(!same){if(this.count()-s.riders.length+riders.length>MOST)return link.say(JSON.stringify(['no','full']));if(s.riders.some(r=>this.race?.grid.includes(r.no)))return}s.riders=riders.map((r,i)=>({no:s.riders[i]?.no??this.nos++,...r}));this.tell()},
   in(link,[,x],s){const v=num(x,0,1,2);if(v===s.in)return;s.in=v;this.tell()},
   away(link,[,x],s){const v=whole(x,0,1);if(v===s.away)return;s.away=v;this.tell()},
   bye(link,m,s){link.seat=-1;this.drop(s.id)},

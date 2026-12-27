@@ -15,7 +15,7 @@ import {KINDS} from './rocks.js';
 import {Cage,Shirt} from './cloth.js';
 import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
 import {ROADS,chosen,rides} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
-import {start} from './start.js';import {packed} from './looks.js';
+import {start} from './start.js';import {CODE,rooms} from './net.js';import {packed} from './looks.js';
 import {landOf,thingsOf} from './land.js';import {LITE} from './lite.js';import {plain} from './plain.js';
 const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
 for(const n of[0,1,2])if(Q.get('cam')===String(n)||Q.has('cam'+n))HAND.k=n;   // ?cam=2, or #cam2 where nothing with = gets through
@@ -62,10 +62,13 @@ const load=async(n,k,run)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
 {const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||rides(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
-  if(!quiet&&asked)start.only(asked);else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false}
-  if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}LIGHT=lightOf(road,Q.get('light')||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
+  // an address with a room in it (?race=) goes there, and the room says which road it is
+  if(!quiet&&CODE.test(Q.get('race')||'')&&rooms()&&await navigator.gpu?.requestAdapter()){start.party=await(await import('./online.js')).enter(Q.get('race'));road=start.party.room.road;start.only(road)}
+  else if(!quiet&&asked)start.only(asked);else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false}
+  if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
-const PEOPLE=clamp(Math.round(+(Q.get('players')||(Q.has('two')?2:start.players)||1)),1,4),MANY=PEOPLE>2,SLOTS=MANY?4:2;
+// PARTY: the room, in a race over the network. then PEOPLE are those at this screen, and there are others besides
+const PARTY=start.party,PEOPLE=PARTY?PARTY.riders.length:clamp(Math.round(+(Q.get('players')||(Q.has('two')?2:start.players)||1)),1,4),MANY=PEOPLE>2||!!PARTY,SLOTS=MANY?4:2;
 async function boot(){
   if(!navigator.gpu)throw new Error('This needs a browser with WebGPU, such as a current Chrome.');
   const ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!ad)throw new Error('No graphics adapter found.');
@@ -106,7 +109,7 @@ async function boot(){
   // ---------- textures
   const img=async(n,pre)=>createImageBitmap(await load(n,'blob'),{colorSpaceConversion:'none',premultiplyAlpha:pre?'premultiply':'none'}),tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l,less,run)=>{if(run.shaders)c=tried(c=>run.shaders(l,c),c);if(less)c=plain(c,l);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},text=(c,l,less,run)=>D.createShaderModule({code:(MANY?crowd:c=>c)(dress(c,l,less,run)).replace('const GLOOM=.084;',`const GLOOM=${(run.GLOOM||.084).toFixed(3)};`),label:l}),twins_=new Map(),
     // each shader, and how to get its plainer twin (plain.js). on a phone there is only the plainer one
-    mod=(c,l)=>{const run=RUN,m=text(c,l,LITE&&!MANY,run);let q;if(!LITE&&!MANY)twins_.set(m,()=>q??=text(c,l,true,run));return m},line=s=>s.replace('const DEEP=false;',`const DEEP=${!!RUN.SHADE};`);
+    mod=(c,l)=>{const run=RUN,m=text(c,l,LITE&&(!MANY||!!PARTY),run);let q;if(!LITE&&!MANY)twins_.set(m,()=>q??=text(c,l,true,run));return m},line=s=>s.replace('const DEEP=false;',`const DEEP=${!!RUN.SHADE};`);
   const mipM=mod(`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var s:sampler;struct O{@builtin(position) p:vec4f,@location(0) u:vec2f};@vertex fn vs(@builtin(vertex_index) i:u32)->O{var o:O;let q=vec2f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.);o.p=vec4f(q,0.,1.);o.u=q*vec2f(.5,-.5)+.5;return o;}@fragment fn fs(o:O)->@location(0) vec4f{return textureSampleLevel(t,s,o.u,0.);}`,'mip');
   const linear={magFilter:'linear',minFilter:'linear'},sL=D.createSampler({...linear,mipmapFilter:'linear'}),sW=D.createSampler({...linear,mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',maxAnisotropy:8}),sC=D.createSampler({...linear,compare:'less-equal'}),sEdge=D.createSampler(linear);   // sEdge: for whole pictures, whose left edge has nothing to do with the right one
   // on a phone (LITE, lite.js): the same pictures without their finest step, at a quarter of the memory. they come that way (half, above), or lose it here. they are unpacked one after the other, for all of them at once take 600 MB, and each is let go as soon as it is on the card
@@ -348,7 +351,8 @@ async function boot(){
   const now=()=>performance.now(),split=stats.split=[0,0,0,0]; // how long the script took for the body, for the shadow maps, for the picture, and for handing it all over
   // cur: the rider, with the other one as cur.mate. crew: split screen: all who ride, each with a picture of his own. the riders, their shade and their dust are the same in all of them, so they are worked out once
   const NARROW=.85,near2=(c,v)=>{const{c:e,F}=v,far=q=>{const x=q.P[0]-e[0],y=q.P[1]-e[1],z=q.P[2]-e[2];return Math.hypot(x,y,z)*(x*F[0]+y*F[1]+z*F[2]<-5?4:1)};return c&&(c.length<4?c:[...c].sort((a,b)=>far(a)-far(b)).slice(0,3))};   // the three that are drawn: the nearest in front of the camera
-  function frame(cur,dt,clock,crew){if(!crew){const q={...cur,cars:near2(cur.cars,cur.c)};return picture([q,q.mate],dt,clock,q,0,1)}crew.forEach((q,i)=>picture(crew,dt,clock,{...q,cars:near2(q.cars,q.c),c:{...q.c,fov:Math.atan(Math.tan(q.c.fov*Math.PI/360)*NARROW)*360/Math.PI}},i,crew.length))}
+  // seen: how many of the crew have a picture. in a race over the network only the first ones, who sit here
+  function frame(cur,dt,clock,crew,seen=crew?.length){if(crew&&seen===1){const q={...cur,cars:near2(cur.cars,cur.c)};return picture([q,...crew.slice(1)],dt,clock,q,0,1)}if(!crew){const q={...cur,cars:near2(cur.cars,cur.c)};return picture([q,q.mate],dt,clock,q,0,1)}crew.slice(0,seen).forEach((q,i)=>picture(crew,dt,clock,{...q,cars:near2(q.cars,q.c),c:{...q.c,fov:Math.atan(Math.tan(q.c.fov*Math.PI/360)*NARROW)*360/Math.PI}},i,seen))}
   function picture(crew,dt,clock,who,nth,many){const cur=crew[0],t0=now(),V=side(nth),{wide,fine,bg,bgO,fbg}=V,first=nth===0,duo=both=many>1;use(who.fall&&V.lesser||V.whole);
     const p=prev||cur,pw=V.prev||who,n=fr,jn=n%(S.up_?32:16)+1,jx=halton(jn,2)-.5,jy=halton(jn,3)-.5,c=who.c,q=pw.c,fx=1/Math.tan(c.fov*Math.PI/360),fy=fx*RW/RH,gx=1/Math.tan(q.fov*Math.PI/360),gy=gx*RW/RH,s=who.r.s,put=(o,a)=>fA.set(a,o);
     put(0,camMat(c,fx,fy,2*jx/RW,-2*jy/RH));put(16,camMat(c,fx,fy));put(32,camMat(q,gx,gy));
@@ -360,7 +364,7 @@ async function boot(){
       fallen=[who,cur,...rest.map(q=>q.v)].filter(v=>v.fall).sort((a,b)=>(a!==who)-(b!==who)||(b.fall.sim?1:0)-(a.fall.sim?1:0)||Math.hypot(...[0,1,2].map(i=>(a.fall.P||a.r.P)[i]-c.c[i]))-Math.hypot(...[0,1,2].map(i=>(b.fall.P||b.r.P)[i]-c.c[i])))[0];   // fallen: who lies there, himself or else the nearest
     put(156,[clock,gf,Math.min(1/(who.fall?150:96)/Math.max(dt,1/240),4),n, 1.5,.045,-jx,-jy, stored(RUN,s)/(RUN.ENV||20),WJ.ns,STEP?0:1,HEM, .001,16.5,half*2,hv*2, stats.dbg??+(Q.get('dbg')||0),.85,+(Q.get('lens')||.05),who.lean, CW,CH,+(Q.get('wr')??1),+(Q.get('haze')||6)*1e-4, .11/(2*WH),.11/(2*WV),.0007,+(Q.get('shp')||.5)]);
     for(let i=0;i<3;i++){const a=who.cars?.[i],b=a&&pw.cars?.find(x=>x.id===a.id)||a;put(348+i*4,a?[...a.P,a.h]:[0,0,-1e4,0]);put(360+i*4,b?[...b.P,b.h]:[0,0,-1e4,0]);put(372+i*4,a?[a.col[0]+(a.stop?2:0),a.col[1]+(a.wild?2:0),a.col[2],a.g]:[0,0,0,0])}
-    {const f=(who.fall||(many>2?fallen?.fall:cur.fall))?.sim,i=f?.b0!==undefined&&who.cars?who.cars.findIndex(a=>a.id===f.at.by?.id):-1;put(184,i>=0&&i<3?[f.b0,1.78,sst(0,.14,f.t),i]:[0,0,0,-1])}{const N=(many>2?fallen?.fall:who.fall||cur.fall||mt?.fall)?.sim?.N;for(let i=0;i<6;i++)if(N){const m=(a,b,r)=>[(a.x[0]+b.x[0])/2,(a.x[1]+b.x[1])/2,(a.x[2]+b.x[2])/2,r];put(228+i*4,[m(N.hl,N.hr,.155),m(N.sl,N.sr,.165),m(N.d,N.d,.14),m(N.kl,N.kl,.088),m(N.al,N.al,.075),m(N.ar,N.ar,.075)][i])}else put(228+i*4,[0,0,0,0]);['kr','sl','sr','el','er','wl','wr'].forEach((n,i)=>put(384+i*4,N?[...N[n].x,[.088,.112,.112,.062,.062,.056,.056][i]]:[0,0,0,0]));put(412,N?[(N.bl.x[0]+N.al.x[0])/2,(N.bl.x[1]+N.al.x[1])/2,(N.bl.x[2]+N.al.x[2])/2,.06]:[0,0,0,0])}
+    {const f=(who.fall||(MANY?fallen?.fall:cur.fall))?.sim,i=f?.b0!==undefined&&who.cars?who.cars.findIndex(a=>a.id===f.at.by?.id):-1;put(184,i>=0&&i<3?[f.b0,1.78,sst(0,.14,f.t),i]:[0,0,0,-1])}{const N=(MANY?fallen?.fall:who.fall||cur.fall||mt?.fall)?.sim?.N;for(let i=0;i<6;i++)if(N){const m=(a,b,r)=>[(a.x[0]+b.x[0])/2,(a.x[1]+b.x[1])/2,(a.x[2]+b.x[2])/2,r];put(228+i*4,[m(N.hl,N.hr,.155),m(N.sl,N.sr,.165),m(N.d,N.d,.14),m(N.kl,N.kl,.088),m(N.al,N.al,.075),m(N.ar,N.ar,.075)][i])}else put(228+i*4,[0,0,0,0]);['kr','sl','sr','el','er','wl','wr'].forEach((n,i)=>put(384+i*4,N?[...N[n].x,[.088,.112,.112,.062,.062,.056,.056][i]]:[0,0,0,0]));put(412,N?[(N.bl.x[0]+N.al.x[0])/2,(N.bl.x[1]+N.al.x[1])/2,(N.bl.x[2]+N.al.x[2])/2,.06]:[0,0,0,0])}
     for(const{v}of rest)if(v.fall?.sim){const f=v.fall;f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V}   // his light and his size go by where he lies in this very picture
     put(268,[0,0,0,0]);const lightOf=v=>ortho(v.fall?.P?add(v.fall.P,[0,0,.25]):add(v.r.P,mul(v.r.up,.85)),sun,half,2.5,14,hv);if(mt){put(252,lightOf(mt));put(272,[...(mt.fall?.P||mt.r.P),1,...mt.r.f,floorAt(mt.cur)])}else{put(252,ZERO);fA[267]=1;fA[266]=2;put(272,ZERO.subarray(0,8))}
     if(MANY){views4.fill(0);for(let i=0;i<4;i++){views4[i*16+15]=1;views4[i*16+14]=2}views4.set(fA.subarray(48,64));for(const{v,i}of rest)views4.set(lightOf(v),i*16)}
@@ -412,7 +416,7 @@ async function boot(){
   // code that has never run takes three times as long, and a fall would begin with that, in the very picture of the hit. so there are three short falls out of sight before the ride begins, one of them his
   const game=import('./play.js');[null,null,{o:1,push:[2,1]}].forEach((hit,k)=>{const g=new Ride();g.ride=1;g.reset(...START);g.v=20+k;for(let i=1;i<=120;i++){if(i===40)g.tumble(null,hit);g.step(1/120,autopilot(g));if(i%4)continue;const v=g.view();if(k===1)pose(v,1);else smoke([v,v.mate],1/30)}});for(const s of shirts)s.reset();dust.clear();
   land.warm(path);
-  const{play}=await game;await play({people:PEOPLE,ease,coarser,parts,prepare,go,places,frame,stats,D,cv,say,Q,setSize,ts,light,bright,lab,cut(i){if(i>=0){SIDES[i].prev=null;return}prev=null;for(const v of SIDES)v.prev=null;fr=0;dust.clear()},size:()=>[RW,RH,CW,CH]});
+  const{play}=await game;await play({people:PEOPLE,party:PARTY,ease,coarser,parts,prepare,go,places,frame,stats,D,cv,say,Q,setSize,ts,light,bright,lab,cut(i){if(i>=0){SIDES[i].prev=null;return}prev=null;for(const v of SIDES)v.prev=null;fr=0;dust.clear()},size:()=>[RW,RH,CW,CH]});
 }
 boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;say(e.message,1)});
 addEventListener('unhandledrejection',e=>say(String(e.reason?.message||e.reason),1));

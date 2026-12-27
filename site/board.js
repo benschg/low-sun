@@ -8,6 +8,8 @@ const LONG=12,TEN=10,FIVE=5,KEEP=100,MINE='low-sun-board',NOW='low-sun-board-now
 // where the browser keeps nothing it lasts until the page is closed
 const mem={},read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem[k]},list=k=>{const v=read(k);return Array.isArray(v)?v:[]},write=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
+// what somebody is called, player i at this computer
+export const called=i=>clean(list(NAMES)[i]),rename=(i,n)=>{const l=list(NAMES).slice(0,4);while(l.length<i)l.push('');l[i]=n;write(NAMES,l)};
 // ---------- lines: what is one, and in which order they stand
 export const clean=n=>typeof n==='string'?[...n.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/gu,' ').trim()].slice(0,LONG).join('').trim():'';
 // nobody is faster than half of Nico's fastest ride. for a road that is not being ridden there is only the time of his first ride (mountains.js), and .4 of that is a little less on every road. a road that nobody knows here keeps its lines
@@ -60,7 +62,7 @@ const draw=()=>{const L=known(road);for(const w of W)w.line=lineOf(w);for(const 
     const p=padded=document.body.classList.contains('pad'),his=w.pad>=0||w.pad===undefined&&p;w.p.hidden=!w.can;w.p.classList.toggle('on',!!w.on);w.p.classList.toggle('waits',!w.on&&!his&&!!open());w.field.hidden=w.on==='pad';w.letters.hidden=w.on!=='pad';w.press.textContent=w.on==='pad'?label(0):w.on?'enter':his?label(3):w.k[0].replace(/^(Key|Digit|Numpad)/,'').replace('Enter','enter');w.what.textContent=w.on?'done':'name';
     w.how.textContent=w.on==='pad'?'stick ↕ letter, → next, ← back':'';if(w.on==='pad')w.letters.replaceChildren(el('span','',[...w.text].slice(0,-1).join('')),el('u','',[...w.text].at(-1)))}};
 const start=(w,on)=>{const o=open();if(o&&o!==w)done(o);w.old=w.name;w.on=on;hush();if(on==='keys'){w.field.focus({preventScroll:true});w.field.select()}else{w.text=/^Player \d$/.test(w.name)?'A':w.name;w.name=clean(w.text);w.dir=''}draw()};
-const done=(w,back)=>{const n=back?'':clean(w.on==='pad'?w.text:w.field.value);w.on=null;w.name=n||w.old;w.field.value=w.name;w.field.blur();if(n){const l=list(NAMES).slice(0,4);while(l.length<w.no)l.push('');l[w.no]=n;write(NAMES,l)}hold();draw()};
+const done=(w,back)=>{const n=back?'':clean(w.on==='pad'?w.text:w.field.value);w.on=null;w.name=n||w.old;w.field.value=w.name;w.field.blur();if(n)rename(w.no,n);hold();draw()};
 // while somebody writes, the game hears no gamepad, and hears them again only when nothing is held any more
 const hush=()=>{mute=true;quiet(true)};
 // a new ride, or the page is left: names are settled, and the lines go to their place
