@@ -42,6 +42,9 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
   swap('// gravel along the asphalt, trodden into the grass','a=mix(a,vec3f(lum3(a))*vec3f(.98,1.05,.60),.24*smoothstep(700.,1150.,P.z)*(1.-wd)*(1.-rk)*(1.-sn));\n // gravel along the asphalt, trodden into the grass');
   // it is summer: the meadows on the slopes are greener than the late pictures from the air
   swap('alb=mix(alb,c*mix(vec3f(1.02,.98,.80),vec3f(1.),max(gry,sn)),fr);','alb=mix(alb,c*mix(vec3f(.87,1.03,.80),vec3f(1.),max(gry,sn)),fr);');
+  // between the trees across the gorge one sees the floor of the wood, and not what the picture shows there: their crowns. in the shade the sky colours the land less blue
+  swap('var c=e.a;let l=lum3(c);','var c=e.a;let wf=smoothstep(.25,.6,o.a.y)*smoothstep(2600.,1700.,d);c=mix(c,vec3f(.030,.034,.017)*(.55+.9*vn2(P.xy*.13))+.12*lum3(c)*vec3f(1.05,1.,.7),wf*.85);let l=lum3(c);');
+  swap('*vec3f(1.04,1.,.92),o.l.rgb,.55)','*vec3f(1.04,1.,.92),o.l.rgb,.34)');
   // tufts take on the colour of the ground they stand in, or they would be dark spots on a pale pasture
   swap('if(!bloom_){alb*=mix(vec3f(1.),field(o.w.xy),.55);}','if(!bloom_){let hi=smoothstep(700.,1150.,o.w.z);alb*=mix(vec3f(1.),field(o.w.xy),.55+.35*hi)*mix(1.,mix(1.55,1.02,up_),hi);alb=mix(alb,vec3f(lum3(alb))*vec3f(.98,1.05,.60),.24*hi);}');
   // no place of the other two roads is paved with concrete here
@@ -51,10 +54,12 @@ export const alpine=(name,src)=>{let s=base(name,src);if(name!=='world')return s
   swap('alb=s.a;tn=s.n;gls=-s.k;rough=.8;','if(gk>0.&&gk<1.){let g2=gravel(P.xy,o.a.x,px_,py_);s.a=mix(s.a,g2.a,gk);s.n=mix(s.n,g2.n,gk);s.k=mix(s.k,g2.k,gk);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;');
   between('if(su.x<PLE){m=slabs(','let E=F.sunE.rgb;let lh=',`let kc=stripe(su.x-${((CONC[0]+CONC[1])/2).toFixed(1)},${((CONC[1]-CONC[0])/2).toFixed(1)},e.x);let kg=stripe(su.x-${((GRAVEL[0]+GRAVEL[1])/2).toFixed(1)},${((GRAVEL[1]-GRAVEL[0])/2).toFixed(1)},e.x+.3);if(kc>0.){let b=pale(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kc);m.k=mix(m.k,b.k,kc);m.p*=1.-kc;rel*=1.-.55*kc;}if(kg>0.){let b=stony(su,e,ms,gx,gy,det);m.a=mix(m.a,b.a,kg);m.k=mix(m.k,b.k,kg);m.p*=1.-kg;rel*=1.+.4*kg;}
  // below the concrete the asphalt was laid in two halves: a dark seam along the middle. the newest, from 12700 on, is still black
- if(su.x>${CONC[1].toFixed(1)}&&kg<1.&&HWv<2.4){m.a=mix(m.a,m.a*.42,stripe(su.y+.05*(vn2(vec2f(su.x*.21,3.))-.5),.018,e.y+.004)*.75*smoothstep(.30,.55,vn2(vec2f(su.x*.043,8.))));}m.a*=mix(1.,.52,smoothstep(12690.,12712.,su.x)*(1.-m.p));let E=F.sunE.rgb;let lh=`.replace('let E=F.sunE.rgb;let lh=',''));
+ if(su.x>${CONC[1].toFixed(1)}&&kg<1.&&HWv<2.4){m.a=mix(m.a,m.a*.42,stripe(su.y+.05*(vn2(vec2f(su.x*.21,3.))-.5),.018,e.y+.004)*.75*smoothstep(.30,.55,vn2(vec2f(su.x*.043,8.))));}m.a*=mix(1.,.78,smoothstep(12690.,12712.,su.x)*(1.-m.p));let E=F.sunE.rgb;let lh=`.replace('let E=F.sunE.rgb;let lh=',''));
   s=s.replace('struct Rd{a:vec3f,p:f32,k:f32};',()=>'struct Rd{a:vec3f,p:f32,k:f32};'+CONCRETE);
   // lacquer on parked cars: even, and it shines
   swap('alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}','alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;if(r>.96){alb=col*col;rough=.24;}}');swap('select(select(.8,.22,kind>8),3.2,gls>.5)','select(select(select(.8,.22,kind>8),1.5,kind==11&&r>.96),3.2,gls>.5)');
+  // outside the map of the shade a plant has the sun that was worked out for it. the shaders ask for it in a place where the builder of the real roads writes a half for all of them, and trees in the shade of a mountain would shine
+  if(!s.includes(',o.sd.y)'))no(',o.sd.y)');s=s.replaceAll(',o.sd.y)',',o.l.w)');
   // beside the concrete the gravel is broader than beside asphalt
   swap('fn alp(P:vec3f','var<private> GVw:f32=0.;\nfn alp(P:vec3f');swap('let gv=1.-smoothstep(.04,.46,dr+(n3-.5)*.7+(n2-.5)*.5);','let gv=1.-smoothstep(.04,.46,dr-GVw+(n3-.5)*.7+(n2-.5)*.5);');swap('let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);',`GVw=.16*step(o.a.x,${CONC[1].toFixed(1)});let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);`);
   return s};
