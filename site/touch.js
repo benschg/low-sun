@@ -11,6 +11,8 @@ const DEAD=1.5,FULL=22;   // up to so many degrees he rides straight on, and fro
 export const steered=deg=>Math.sign(deg)*clamp((Math.abs(deg)-DEAD)/(FULL-DEAD),0,1)**1.25;
 const KEPT='low-sun-steer',el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e},arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
+// the screen must not go dark on somebody who only tilts, or who waits for the start. a phone may allow it only from within a tap, so it is asked again
+let lock=null,asked=false;const stay=()=>{if(!document.hidden&&(!lock||lock.released))navigator.wakeLock?.request('screen').then(l=>{lock=l},()=>{})};export const awake=()=>{if(!GLASS)return;stay();if(!asked){asked=true;document.addEventListener('visibilitychange',stay)}};
 export class Glass{
   // take(k): something was pressed, k as for the keys: l, r, u or s. jab: a punch. wake: the sound may begin. then what the buttons of the pause do
   constructor({take,jab,wake,pause,go,again,leave}){Object.assign(this,{take,wake,on:false,mode:'buttons',left:false,right:false,slide:false,stand:false,tilt:null});try{if(localStorage.getItem(KEPT)==='tilt')this.mode='tilt'}catch(e){}
@@ -32,9 +34,7 @@ export class Glass{
   clear(){this.pts.clear();this.read()}
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
-  begin(){this.awake();this.take('s')}
-  // the screen must not go dark on somebody who only tilts
-  awake(){if(!GLASS||this.lock)return;this.lock=true;const ask=()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})};ask();document.addEventListener('visibilitychange',ask)}
+  begin(){awake();this.take('s')}
   // an iPhone asks its owner whether the page may feel how it is held, and only from within a tap, once each time the page is loaded. where there is nothing to feel it stays with the buttons, and says so
   async steer(m){this.wake();let no='';if(m==='tilt'&&!this.feels){const E=globalThis.DeviceOrientationEvent;let ok=!!E;if(E?.requestPermission)try{ok=await E.requestPermission()==='granted';if(!ok)no='The phone does not allow it. Steering with buttons.'}catch(e){ok=false}
       if(ok)ok=await new Promise(f=>{const t=setTimeout(()=>f(false),1200);addEventListener('deviceorientation',e=>{if(e.beta===null||e.gamma===null)return;this.tilt=level(e.beta,e.gamma,globalThis.orientation??screen.orientation?.angle??0);if(!this.feels){this.feels=true;clearTimeout(t);f(true)}})});

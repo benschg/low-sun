@@ -85,7 +85,8 @@ export class Online extends Race{
   fell(q,at,r,h){const F=q.far;if(q.end)return;if(q.done){q.done=null;q.rest=null}F.at=at;if(q.crash)return;const[from,car,jab,o,x,y]=h||[-1,-1,0,0,0,0],by=car>=0?this.traffic.list.find(c=>c.id===car)||null:null,e=clamp(r[0]-q.s+r[2]*(this.T-at),-2,2);
     this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(3,r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y]}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
     const c=F.claim;if(jab&&who&&!who.far&&c?.by===who&&this.T-c.t<1.5)who.events.push(['jab','down',c.o,q]);F.claim=null}
-  state(no,at,r){const q=this.by(no);if(!q?.far)return;const F=q.far,late=max(0,this.T-at),b=r[6];
+  state(no,at,r){const q=this.by(no);if(!q?.far||this.T-at>LOST)return;   // so old: his computer has slept, and its clock is not right yet
+    const F=q.far,late=max(0,this.T-at),b=r[6];
     // the longest time without a word, and how old news are: both can be seen with the key F
     F.stall=max(F.stall||0,this.T-F.heard);F.lag=F.lag===undefined?late:F.lag+(late-F.lag)*.1;F.heard=this.T;if(q.absent&&!F.out){this.away(no,false)}
     if(at<=F.at)return;F.at=at;if(at>=F.keyed){F.x=r[7];F.b=b&3}if(b&SELF)q.mine=true;if(q.end||q.rest)return;
@@ -103,7 +104,7 @@ export class Online extends Race{
 // ---------- what a page has of a room: the line, the room as it was last told, and the race, once the road is there
 export class Party{
   // key: what this page is known by, so that it finds its seat again. riders: {name,look,build} of those here. made: {road,light} if this page opens the room. changed(): the room is another. starts(): a race has been set. missed(): one has been set in which nobody from here rides. no(why): something is not possible
-  constructor({url,key,riders,made=null,open,now,changed=()=>{},starts=()=>{},missed=()=>{},no=()=>{}}){Object.assign(this,{key,riders,made,changed,starts,missed,no,room:null,race:null,n:0,start:0,share:0,gone:0,in_:false,where:null,asks:false,out:''});this.net=new Net({url,open,now,hears:m=>this.hears(m),hello:()=>this.hello()})}
+  constructor({url,key,riders,made=null,open,now,changed=()=>{},starts=()=>{},missed=()=>{},no=()=>{}}){Object.assign(this,{key,riders,made,changed,starts,missed,no,room:null,race:null,n:0,start:0,hurry:0,share:0,gone:0,in_:false,where:null,asks:false,out:''});this.net=new Net({url,open,now,hears:m=>this.hears(m),hello:()=>this.hello()})}
   // back: only the line was lost. the road goes along, in case the room has been given up meanwhile
   hello(){this.asks=true;return{key:this.key,riders:this.riders,...this.in_?{back:true,...this.where}:this.made?{new:true,...this.made}:{}}}
   get you(){return this.room?.seats.find(s=>s.id===this.room.you)}
@@ -116,11 +117,12 @@ export class Party{
   is(r){return r.n===this.n&&r.start===this.start}
   get riding(){return this.at!==null&&!!this.race}
   // for the line: while somebody rides it is watched more closely
-  get racing(){return this.riding&&!this.race.over}
+  get racing(){const r=this.room?.race;return this.riding&&(!this.race.over||!!this.you&&this.race.here.some(q=>q.end&&r.grid.includes(q.nr)&&!r.ends[q.nr]))}   // or an end from here has not arrived yet
   loaded(x){x=x>=1?1:Math.min(.99,Math.floor(x*20)/20);if(x>this.share){this.share=x;this.net.send('in',x)}}
   // the road is there, and this is the race on it
   ready(race){this.race=race;race.send=(...m)=>this.net.send(...m);this.loaded(1);this.look()}
-  go(){this.net.send('go')}
+  // hurry: whoever has pressed the button wants to know soon whether the line is dead
+  go(){this.net.send('go');this.net.asked=-1e9;this.hurry=this.net.clock()+8000}
   away(on){if(!!on===!!this.gone)return;this.gone=on?1:0;this.net.send('away',this.gone)}
   leave(){this.net.close()}
   hears(m){const[what,x,...y]=m;
@@ -132,7 +134,7 @@ export class Party{
       this.look();this.changed()}
     else if(what==='no'){if(this.asks&&/^(none|full|taken)$/.test(x)){this.asks=false;if(this.in_){this.out=x;this.room={...this.room,you:-1}}}this.no(x,y[0])}
     else{const r=this.room?.race;if(what==='end'&&r)r.ends[x]=y;if(this.race&&r&&this.is(r))this.race.hears(m);if(what==='end')this.changed()}}
-  look(){const r=this.room?.race,race=this.race,me=this.you;if(!r||!race||!me)return;const mine=me.riders.map(q=>q.no),all=this.room.seats.flatMap(s=>s.riders.map(q=>({...q,seat:s})));
+  look(){const r=this.room?.race,race=this.race,me=this.you;if(!r||!race||!me){if(race&&this.n&&!(r&&this.is(r)))this.missed();return}const mine=me.riders.map(q=>q.no),all=this.room.seats.flatMap(s=>s.riders.map(q=>({...q,seat:s})));
     if(!this.is(r)){if(!mine.some(n=>r.grid.includes(n))||this.share<1){this.missed();return}this.n=r.n;this.start=r.start;this.net.fast=6;this.net.asked=-1e9;race.begin(r,mine,all.filter(q=>!mine.includes(q.no)));this.starts(all)}
     // who came down while the line was gone has told nobody. the room takes the first word only, so it may be said again
     for(const q of race.here)if(q.end&&r.grid.includes(q.nr)&&!r.ends[q.nr])this.net.send('end',q.seat,...q.end);

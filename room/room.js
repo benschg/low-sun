@@ -3,7 +3,7 @@
 import {busy,riding} from '../site/net.js';
 export const MOST=4,EACH=4;   // riders in a room, riders at one computer
 export const GRACE=20000,LEAD=4500,BUNDLE=50;   // milliseconds: how long a lost connection keeps its place, from the word to the start, and between two bundles of states
-export const SILENT=90000,HAND=8000,PATIENCE=45000;   // after how long without a word a line counts as dead (a page nobody looks at says something once a minute at least). how long whoever starts the races may be without a line, and how long away or still loading, while somebody else is ready: then that one starts them
+export const SILENT=90000,DEAF=10000,HAND=8000,PATIENCE=45000;   // after how long without a word a line counts as dead (a page nobody looks at says something once a minute at least), and while he rides, when he is heard 20 times a second. how long whoever starts the races may be without a line, and how long away or still loading, while somebody else is ready: then that one starts them
 const LONG=4096,RATE=150,BURST=400,TURNS=1,TURNED=60;   // letters in a message, messages a second from one computer, and how many it may have saved up. the same for what changes the room: that is told to everybody and written down each time
 class Bad extends Error{}
 const num=(x,a,b,d=3)=>{if(typeof x!=='number'||!(x>=a&&x<=b))throw new Bad('number');return+x.toFixed(d)},whole=(x,a,b)=>{if(!Number.isInteger(x)||x<a||x>b)throw new Bad('whole');return x},word=(x,r)=>{if(typeof x!=='string'||!r.test(x))throw new Bad('word');return x},list=(x,a,b)=>{if(!Array.isArray(x)||x.length<a||x.length>b)throw new Bad('list');return x};
@@ -33,7 +33,8 @@ export class Room{
   // the same once more, and told only if something has changed
   again(more){const was=this.boss+' '+this.driver;this.roles();if(more||was!==this.boss+' '+this.driver)this.tell()}
   // not every line that is dead gets closed (a computer that was shut, a radio that is gone). whenever somebody is heard, at most once a second, the others are looked at as well
-  look(t){if(t-(this.looked??0)<1000)return;this.looked=t;for(const l of[...this.links]){l.at??=t;if(l.seat>=0&&t-l.at>SILENT){l.shut(4000,'silent');this.left(l)}}this.again()}
+  look(t){if(t-(this.looked??0)<1000)return;this.looked=t;for(const l of[...this.links]){l.at??=t;if(l.seat>=0&&t-l.at>(this.rides(l,t)?DEAF:SILENT)){l.shut(4000,'silent');this.left(l)}}this.again()}
+  rides(l,t){const r=this.race,s=this.seat(l.seat);return !!r&&!!s&&t>r.start+5000&&!s.away&&s.riders.some(q=>r.grid.includes(q.no)&&!r.ends[q.no])}
   left(link){if(!this.links.delete(link))return;const s=this.seat(link.seat);if(!s||this.linkOf(s)){if(this.road&&!this.seats.length&&!this.links.size)this.out.wake(this.out.now()+1000);return}s.lost=this.out.now();this.out.wake(s.lost+GRACE);this.tell();const b=this.seat(this.boss);if(b&&this.stuck)this.out.wake(this.turn(b))}
   // the server was started anew, and not all lines have come through it: whoever has none is lost from now on
   woke(){const t=this.out.now(),l=this.seats.filter(s=>!s.lost&&!this.linkOf(s));if(!l.length)return;for(const s of l)s.lost=t;this.out.wake(t+GRACE);this.tell()}
@@ -42,6 +43,8 @@ export class Room{
   // ---------- what comes in
   hear(link,text){const t=this.out.now();link.saved=Math.min(BURST,(link.saved??BURST)+(t-(link.at??t))/1000*RATE)-1;link.at=t;if(link.saved<0)return link.shut(4008,'too much');this.look(t);
     try{if(typeof text!=='string'||text.length>LONG)throw new Bad('size');const m=JSON.parse(text);list(m,1,8);const f=Object.hasOwn(SAYS,m[0])?SAYS[m[0]]:null;if(!f)throw new Bad('what');const s=this.seat(link.seat);if(!s&&m[0]!=='hi'&&m[0]!=='p')return;
+      // a page says how far it has loaded until it hears that this has arrived. what changes nothing costs nothing
+      if(s&&/^(in|away)$/.test(m[0])&&m[1]===s[m[0]])return;
       if(!/^([pskfu]|end)$/.test(m[0])){link.turns=Math.min(TURNED,(link.turns??TURNED)+(t-(link.turned??t))/1000*TURNS)-1;link.turned=t;if(link.turns<0)return link.shut(4008,'too much')}f.call(this,link,m,s)}
     catch(e){if(!(e instanceof Bad)&&!(e instanceof SyntaxError))throw e;link.say(JSON.stringify(['no','odd',e.message]))}}
   // which of the riders at this computer, and only while he rides. t: the time of the race it is about. what the race cannot have reached yet comes from the one before: it was on its way when the next one was set
