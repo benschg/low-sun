@@ -1,7 +1,7 @@
 # film strips of the end of a ride (site/rest.js) with the real rider on the graphics card: one cell for each moment, from a camera that goes along with him, or from the one of the game
 # restpic.py run=kueblis n=1 who=0 goofy=0 v=10 u=0 gap=25 first=me at=.3,1,2 view=side,front,cam size=360x480 cols=8 out=/tmp/rest.png
 # n: how many ride, 1: one with Nico. who: whom it shows. goofy: 1 for each who rides so, 0110. gap: how far the next one is behind, metres. first=nico: the other one is there first. at: seconds since he went over the line
-# view: side, front, back, right: from where, seen along the road, cam: the camera of the game. look: how high it looks, metres, D: how far away it stands
+# view: side, front, back, right: from where, seen along the road, cam: the camera of the game (true to the game for n=1 only: with more of them it places him for a part of the screen). look: how high it looks, metres, D: how far away it stands
 import sys,http.server,threading,functools,base64,io,os
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
