@@ -2,6 +2,8 @@
 import fs from 'fs';import{fileURLToPath}from'url';
 export const SITE=process.env.SITE||fileURLToPath(new URL('../site',import.meta.url));const {Fall}=await import(SITE+'/body.js'),mo=await import(SITE+'/motion.js'),W=await import(SITE+'/world.js');const{qm,rotv,xf,arc,about,Figure}=mo;
 export const M=JSON.parse(fs.readFileSync(SITE+'/assets/rider.json')).meta,bone=n=>M.bones.indexOf(n);
+// how thick each build is, from the files the game loads (own.js): the test sees the body that rides
+for(const b of['strong','slim','heavy']){const f=`${SITE}/assets/own/${b==='strong'?'rider':b}.json`;if(fs.existsSync(f)){const h=JSON.parse(fs.readFileSync(f)),{joints,measures}=h.meta||h;(M.builds??={})[b]={joints,measures}}}
 // middle of the wheels and of the pucks: from the mesh in the game. here by hand, so that the test needs no pictures
 export const spots=[['wheel_fl',-.089,.335,-.083],['wheel_fr',.090,.335,-.083],['wheel_bl',-.089,-.335,-.083],['wheel_br',.090,-.335,-.083],['hand_l',.513,-.256,.991],['hand_r',-.513,-.256,.991]].map(([n,...c])=>({b:bone(n),c}));
 export const fig=new Figure(M.bones,M.joints,spots),J0=fig.skel.J,J=J0,ID=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],flat={at:s=>({x:0,y:s,z:0,h:0,k:0,g:0}),len:1e6};

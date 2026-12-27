@@ -62,25 +62,25 @@ export class Body{
 }
 // ---------- builds
 // how thick he is, in metres, written as the figures' files write it (rider.json, slim.json, heavy.json: measures). belly, waist and chest: height, half width, half depth, where the middle lies front to back. thigh, upper arm: radius. a figure's file can bring its own (rig)
-export const BUILDS={strong:{belly:[.96,.160,.105,-.052],waist:[1.11,.137,.096,-.054],chest:[1.30,.199,.124,-.043],thigh:.086,upperarm:.067},
-  slim:{belly:[.96,.152,.091,-.048],waist:[1.09,.115,.077,-.057],chest:[1.31,.171,.104,-.037],thigh:.061,upperarm:.044},
-  heavy:{belly:[.96,.180,.158,-.078],waist:[1.12,.161,.148,-.081],chest:[1.26,.196,.138,-.041],thigh:.099,upperarm:.078}};
+export const BUILDS={strong:{belly:[.96,.162,.105,-.052],waist:[1.11,.141,.096,-.054],chest:[1.29,.210,.123,-.043],thigh:.086,upperarm:.081},
+  slim:{belly:[.96,.136,.094,-.048],waist:[1.08,.110,.077,-.056],chest:[1.29,.157,.109,-.034],thigh:.072,upperarm:.052},
+  heavy:{belly:[.96,.221,.210,-.106],waist:[1.15,.189,.176,-.084],chest:[1.24,.214,.148,-.046],thigh:.107,upperarm:.087}};
 // how quickly a build follows what the ride does to it: only how it looks, not how it rides
 const PACE={strong:1,slim:1.12,heavy:.84};export const pace=g=>PACE[MOVES.build[g.no??(g.alone?1:0)]||g.build?.key]??1;
 // what a build has more than the strong one: how much farther belly and chest stand out ahead of him, how much wider he is to a side, thigh and upper arm
 const ahead=q=>q[2]-q[3],extra=(m,s=BUILDS.strong)=>({belly:max(ahead(m.waist),ahead(m.belly))-max(ahead(s.waist),ahead(s.belly)),chest:ahead(m.chest)-ahead(s.chest),wide:m.waist[1]-s.waist[1],thigh:m.thigh-s.thigh,arm:m.upperarm-s.upperarm});
 // a key pose for somebody thicker or thinner. a little by rule: a thin one folds deeper in the tuck, the hands lie on his back wherever that is, the arms hang clear of his sides and go along when the chest comes up. the rest is looked for (least): belly and chest get room over the thighs, by hips that sit higher, a back that comes up or leans, knees that open, whichever takes least, and no joint goes too far for it. room and joints are counted from what the strong one has in the same pose (was). thirteen numbers: hips right, ahead, up (centimetres), hips and chest tipped, to the side, turned (degrees), knees (degrees), the hand on the road right and ahead (centimetres)
 const TAILOR=[.3,.3,.25,.10,.14,.12,.12,.28,.24,.04,.03,.35,.35];
-const tailored=(B,fig,p0,e)=>{const thin=p0.roadL[0]+p0.roadR[0]>.4?0:Math.min(0,e.belly),fold=clamp((.92-p0.hips[2])/.30,0,1),o=max(0,e.belly)*.5+e.chest*.4+e.wide,out=(u,on)=>[u[0]+(on?0:1.6*o*(u[2]<0?1:.3)),u[1],u[2]],back=q=>[q[0],q[1],q[2]+.35*e.belly,q[3]],turn=(k,a)=>{const c=cos(a*DEG),s=sin(a*DEG);return[k[0]*c+k[1]*s,k[1]*c-k[0]*s,k[2]]},f=frames(fig),road=p0.roadL[0]>.4?'roadL':p0.roadR[0]>.4?'roadR':'',arm=fig.arms[road==='roadL'?0:1],lb=[0,1].map(i=>B.b('calf_'+'lr'[i]));
+const tailored=(B,fig,p00,e)=>{const w=clamp(e.belly/.16,0,1),fat=w&&STOUT.get(p00),p0=fat?Object.fromEntries(Object.keys(p00).map(k=>[k,p00[k].map((x,i)=>mix(x,(fat[k]||p00[k])[i],w))])):p00,thin=p0.roadL[0]+p0.roadR[0]>.4?0:Math.min(0,e.belly),fold=clamp((.92-p0.hips[2])/.30,0,1),o=max(0,e.belly)*.5+e.chest*.4+e.wide,out=(u,on)=>[u[0]+(on?0:1.6*o*(u[2]<0?1:.3)),u[1],u[2]],back=q=>[q[0],q[1],q[2]+.35*e.belly,q[3]],turn=(k,a)=>{const c=cos(a*DEG),s=sin(a*DEG);return[k[0]*c+k[1]*s,k[1]*c-k[0]*s,k[2]]},f=frames(fig),road=p0.roadL[0]>.4?'roadL':p0.roadR[0]>.4?'roadR':'',arm=fig.arms[road==='roadL'?0:1],lb=[0,1].map(i=>B.b('calf_'+'lr'[i]));
   const c0=p0.chest[0]*DEG,arms=a=>{const q=spin([-cos(c0),sin(c0),0],(road?.15:.8)*a*DEG),o={};for(const k of['L','R'])if(p0['road'+k][0]<.4)for(const n of['up','fore'])o[n+k]=rotv(q,p[n+k]);return o};
   const p={...p0,hips:add(p0.hips,[0,0,1.6*thin*fold]),backL:back(p0.backL),backR:back(p0.backR),upL:out(p0.upL,p0.roadL[0]>.4),upR:out(p0.upR,p0.roadR[0]>.4)},put=v=>({...p,hips:add(p.hips,[v[0]*.01,v[1]*.01,v[2]*.01]),pelvis:[p.pelvis[0]+v[5],p.pelvis[1]+v[3],p.pelvis[2]+v[4]],chest:[p.chest[0]+v[8],p.chest[1]+v[6],p.chest[2]+v[7]],...arms(v[6]),kneeF:turn(p.kneeF,-v[9]),kneeR:turn(p.kneeR,v[10]),...(road?{[road]:[p[road][0],p[road][1]+v[11]*.01,p[road][2]+v[12]*.01,p[road][3]]}:{})});
   const rests=(q,e)=>{const{ra,rc,h}=room(e,road?1:0),P=B.pose(q),hip=qm(P[f.pel],f.t),bel=qm(P[f.bel],f.t),r=[];fig.legs.forEach((g,i)=>{const S=xf(P[g.th],g.S),K=xf(P[g.th],g.E),W=xf(P[g.ft],g.W),l=len(sub(W,S)),n=nrm(sub(W,S)),h1=cross(n,part(sub(K,S),n)),T=add(S,mul(sub(K,S),.2));r.push(...far(bent(hip,qaxes(sub(S,K),h1)),LIM.hip[i]),...far(bent(qaxes(sub(K,W),h1),qm(P[g.ft],f.t)),LIM.ankle),over((.270-l)*100),over((l-(g.A+g.B)*.99)*100));
       r.push(2*over((ra-near(xf(P[f.bel],[-h,-.005-.5*e.belly,1.13]),xf(P[f.bel],[h,-.005-.5*e.belly,1.13]),T,K)[2])*100),over((rc-near(xf(P[f.che],[-h,-.04-.4*e.chest,1.30]),xf(P[f.che],[h,-.04-.4*e.chest,1.30]),T,K)[2])*100))});
-    r.push(...far(bent(hip,bel),LIM.waist),...far(bent(bel,qm(P[f.che],f.t)),LIM.back));return[r,P]},[was,P0]=rests(p0,NONE),K0=road&&xf(P0[arm.hand],arm.puck);
+    r.push(...far(bent(hip,bel),LIM.waist),...far(bent(bel,qm(P[f.che],f.t)),LIM.back));return[r,P]},[was,P0]=rests(p00,NONE),K0=road&&add(xf(P0[arm.hand],arm.puck),[p0[road][1]-p00[road][1],p0[road][2]-p00[road][2],0]);
   const at=v=>{const q=put(v),[r0,P]=rests(q,e),r=r0.map((x,i)=>max(0,x-was[i]));if(road){const k=xf(P[arm.hand],arm.puck),w=100*q[road][0];r.push(w*(k[0]-K0[0]-v[11]*.01),w*(k[1]-K0[1]-v[12]*.01),w*(k[2]-K0[2]))}for(let i=0;i<13;i++)r.push(TAILOR[i]*v[i]);return{r}};
   return put(least(at,13,14,8).v)};
 // how much room belly and chest need over a thigh, from the middle of one to the middle of the other, and how wide the belly is to both sides. low: a hand is on the road. folded up in the tuck he is pressed together more than that
-const room=(e,low)=>({ra:mix(.134,.15,low)+mix(.50,.34,low)*e.belly+mix(.55,.85,low)*e.thigh,rc:.165+.5*e.chest+e.thigh,h:e.belly>.005?.065:.03});
+const room=(e,low)=>({ra:mix(.134,.15,low)+mix(-.2,.15,low)*e.belly+mix(.55,.85,low)*e.thigh,rc:.165+mix(.1,.5,low)*e.chest+mix(.1,1,low)*e.thigh,h:e.belly>.005?.065:.03});
 // everything one rider needs to move: his figure and his movements. file: names of the bones, joints, and for each build, if it has any, joints and measures of its own
 export function rig(file,spots,build='strong',NC=313){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),fig=new Figure(file.bones,joints,own?.spots||spots);fig.more=m;return{fig,joints,...clips(file.bones,joints,own?.spots||spots,NC,m)}}
 // ---------- the poses
@@ -126,12 +126,17 @@ const HEEL2={...HEEL,board:[.055,.125,-29,2],front:[.038,.26,32,0],rear:[.046,-.
   upL:[.32,-.4,-.91],foreL:[.32,.05,-.94],upR:[.85,.36,.02],foreR:[.42,.88,.12],roadL:[1,-.514,-.043,-73],bladeL:[-20,22],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
 const HEEL4={...HEEL,hips:[.036,-.215,.374],pelvis:[-10,-20,-30],chest:[-4,30,-37],
   upR:[.62,.72,0],foreR:[.16,.96,.08],bladeL:[-6,0],board:[.132,.288,-64,0],front:[.028,.26,39,0],rear:[.033,-.12,68,0],head:[2,12,-4],kneeF:[-.11,.97,.24],kneeR:[.23,1,.25],upL:[.3,-.35,-.88],foreL:[.3,.05,-.95],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
+// ---------- a stout man
+// he gets as low as the others another way: the belly goes between the thighs, for that the rear knee opens to his right and the front one a little to his left, the hips stay farther back, and the belly gives way where it lies on the thighs. what he does otherwise than the pose of that name; the more belly, the more of it (tailored)
+const TUCK_={hips:[-.033,-.15,.67],pelvis:[18,20,2],chest:[15,81,2],head:[-3,46,-5],kneeF:[-.07,1,.22],kneeR:[.71,.85,-.4],front:[.031,.258,18,0],rear:[.046,-.112,55,41],backL:[1,.105,.142,1.045],backR:[1,-.125,.155,1.01],upL:[.42,-.64,.29],upR:[.39,-.65,.34]};
+const STOUT=new Map([[TUCK,TUCK_]]);
 // ball of the foot and which way the toes point as he stands upright, front and rear: from there rest.js takes over
 export const STANCE=[STAND.front,STAND.rear].map(f=>f.slice(0,3));
 export const POSES={TUCK,STAND,WIDE,TOE,HEEL,RISE1,RISE2,STAND2,STAND3,WIDE2,TOE1,TOE2,TOE4,HEEL1,HEEL2,HEEL4};
 // ---------- movements
 const TUCK2={...TUCK,hips:[-.032,-.125,.664],chest:[10,93,4],head:[1,47,0],pelvis:[6,35,12]};
 // which pose at what second. the times are those of the ride (game.js, Moves): folded up to 1.15, the board goes round to 2.30, holds, lets go from 3.38 and is straight again by 4.1; folded up at 4.75
+STOUT.set(TUCK2,{...TUCK_,hips:[-.029,-.145,.678],chest:[14,79,3],head:[-2,44,-4]});
 const idle=[[0,TUCK],[.06,TUCK],[.55,TUCK2],[1.04,TUCK],[1.15,TUCK]],round=(a,b,c,d)=>[...idle,[1.47,a],[1.80,b],[2.34,c],[3.26,d]];
 export const TRACKS=[round(TOE1,TOE2,TOE,TOE4),round(HEEL1,HEEL2,HEEL,HEEL4),[[0,TUCK],[.2,TUCK],[.51,RISE1],[.83,RISE2],[1.1,STAND],[1.15,STAND],[1.76,STAND2],[2.42,STAND3],[3,STAND],[3.05,STAND],[4.02,WIDE],[4.56,WIDE2],[5.1,WIDE]]];
 // on the way out of a slide he goes back the way he came: which second of the way in belongs to which of the way out. so he can turn back at any moment without a jump
