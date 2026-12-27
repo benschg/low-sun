@@ -1,0 +1,32 @@
+{
+"note":"What lies along the road, read by eye from the straightened pictures (strips.py) and the plan views (draw.py). Metres of the course, to about 5 m; left and right as the rider sees them. One number: a place, two numbers: from and to.",
+"tracks and side roads":{
+  "left":[378,765,1142,1325,1655,1970,2300,2575,3140,4040,5172,6100,6480,6935,8935,9075,9640,10050,10205,10435,11290,11685,11785,12435,12700,12860,13018,13070],
+  "right":[325,545,[1400,1430],1775,2365,2885,3105,3450,4040,4668,4953,5887,6320,6510,7060,8180,8283,8360,8935,9930,10205,10390,10655,11390,11610,11975,12270,13018]},
+"lay-bys":{
+  "left":[[1615,1665],2675,4060,4555,5283,5640,5715,7155,7200,9195,9320,9515,[9880,9900]],
+  "right":[[750,770],[815,835],[1020,1053],[1482,1505],[2268,2300],2455,2615,[2905,2930],3655,3800,3960,4370,5035,5200,6190,[6350,6385],6760,8075,[8780,8805],9100,9970,10090],
+  "both sides":[4820,[8590,8670]]},
+"yards and squares":{
+  "car park, right":[[548,612],[13080,13110]],
+  "yard, left":[[3470,3500],[4660,4695],7350,7855,8360,10390],
+  "village square of Fideris":[[11000,11090]],
+  "lane beside the road, right":[[12200,12270]],
+  "gravel inside the last needle curve":[[12705,12725]]},
+"asphalt beyond the edge of the course in and by the tight bends: from, to, metres farther at most (6: as far as it was measured)":{
+  "left":[[2299,2303,3.1],[9638,9641,2]],
+  "right":[[2263,2296,3.9],[2452,2463,4],[5194,5208,3],[9623,9632,2.2],[9650,9664,6]],
+  "both sides":[[10383,10409,6],[11040,11082,6]]},
+"surface":{
+  "slabs of concrete":[58,2166],
+  "patch of asphalt":[2167,2172],
+  "gravel with cross drains":[3136,3417],
+  "asphalt":"everywhere else",
+  "white lines along the edges, none in the middle":[11280,13118]},
+"buildings and walls":{
+  "Berghaus Arflina, on its forecourt":[0,45],
+  "barn close to the road, right":[43,58],
+  "white parapet of the bridge over the stream (Val Maladersch), left":3300,
+  "bridge of the road over a track, 4 m high":[7552,7563],
+  "stop line at the Prättigauerstrasse":13116},
+"names on the way, from the top":["Heuberge","Tschess","Märki","Laflina","Rona","Valzigg","Rütland","Egga","Matalta","Selva","Gagullerwald","Gagull","Rözawald","Oberfäld","Fideris","Röza","Chleifeld","Schelmarain"]}

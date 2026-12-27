@@ -190,4 +190,6 @@ fn slabs(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f,j:f32)->Rd{var o:R
 fn glyG(p:vec2f)->f32{if(p.x<0.||p.x>4.||p.y<0.||p.y>6.){return 0.;}let k=u32(p.y)*5u+u32(p.x);return f32((select(0xa31e862eu,0x7u,k>31u)>>(k%32u))&1u);}
 `);
   swap('o.w=W.xyz;o.p=F.vp*W;','o.w=W.xyz;o.p=F.vp*W;if(v.a.x<9.&&((v.a.x>4.5&&v.a.x<5.5)||v.p.z>1.50)){o.p=vec4f(0.,0.,-1.,1.);}');swap('v*=1.-smoothstep(1.+w,1.-w,h)*step(0.,t)*min(1.,.05/e);','if(F.carC[i].y>1.5){let t2=(1.31-p.z)/l.z;let q2=abs(p.xy+l.xy*t2-vec2f(0.,-2.05))-vec2f(.72,.15);let w2=e*5.+.02;v*=1.-smoothstep(w2,-w2,max(q2.x,q2.y))*step(0.,t2);}');
+  // outside the map of the shade a plant has the sun that was worked out for it. the shaders ask for it in a place where the builder of the real roads writes a half for all of them, and trees in the shade of a mountain would shine
+  if(!s.includes(',o.sd.y)'))no(',o.sd.y)');s=s.replaceAll(',o.sd.y)',',o.l.w)');
   return s+TOWN};
