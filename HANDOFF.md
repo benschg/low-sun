@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
 
-1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it.
+1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it. The skeleton stays (owner, 27 December): same bones, names and structure, joints moved to fit the new body.
 2. **Movements** of our own: tuck, standing up, slide both ways, arms wide; today they come from the author's clips (`Moves` in `game.js`). Push, falls and the end of a ride are reckoned already and only need fitting.
 3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
 4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
