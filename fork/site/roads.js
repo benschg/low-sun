@@ -1,8 +1,8 @@
 // The roads, all of them open from the first visit. name: its run file (run-<name>.js). title, say: how the start screen calls it and what it is like to ride
 // own: the files that lie in the road's own folder although a file of that name is in assets/ too, or that are its world
-// hidden: a road one gets onto by riding (from the fork above Castanna, or with ?run=<name>), not from the start screen. it stands last
+// hidden: a road one gets onto by riding (from the fork above Castanna, or with ?run=<name>), not from the start screen. it stands last. from: the road of the start screen that it belongs to
 // The order is the one a new player should take them in: the first is the one the start screen opens on
-export const ROADS=[{name:'coast',title:'Coast',say:'Fast, open bends above the sea'},{name:'canyon',title:'Canyon',say:'Three hairpins, then a gorge'},{name:'forest',title:'Forest',say:'Linked bends between old trees',own:/^(world|probes|t[an]_6\.|p[dn]_([012456]|1[578])\.|(withered_grass|dry_ground_rocks|cliff_side)_)/},{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2[0-8])\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',hidden:true,own:/^(world|probes)/}];
+export const ROADS=[{name:'coast',title:'Coast',say:'Fast, open bends above the sea'},{name:'canyon',title:'Canyon',say:'Three hairpins, then a gorge'},{name:'forest',title:'Forest',say:'Linked bends between old trees',own:/^(world|probes|t[an]_6\.|p[dn]_([012456]|1[578])\.|(withered_grass|dry_ground_rocks|cliff_side)_)/},{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2[0-8])\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',hidden:true,from:'kueblis',own:/^(world|probes)/}];
 // what the browser keeps of a road (told in play.js): every road its own
 export const keyOf=n=>'low-sun-best-2'+(n==='coast'?'':'-'+n+(n==='kueblis'?'-3':''));
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
@@ -10,5 +10,5 @@ export const best=n=>read(keyOf(n))?.t;
 // the road the start screen opens on: the one the address asks for (#pick=, for browsers that keep nothing), else the one ridden last
 export const chosen=pick=>[pick,read(PICK)].find(n=>ROADS.some(r=>r.name===n&&!r.hidden))||ROADS[0].name;
 export const remember=n=>{try{localStorage.setItem(PICK,JSON.stringify(n))}catch(e){}};
-// back to the start screen, with road n picked
-export const back=n=>{remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};
+// back to the start screen, with road n picked, or the one from which it forks off
+export const back=n=>{n=ROADS.find(r=>r.name===n)?.from||n;remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};

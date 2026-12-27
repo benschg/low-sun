@@ -11,8 +11,10 @@ const BARS=[ // from joint to joint: radius, how far along the first end sits, h
   ['thigh_l','calf_l',.082,.08,1],['thigh_r','calf_r',.082,.08,1],['calf_l','foot_l',.056,0,1],['calf_r','foot_r',.056,0,1],['heel_l','toe_l',.040,0,1],['heel_r','toe_r',.040,0,1]];
 const lum=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
 export class Soft{
-  constructor(head,M,bnd,spots,path,n=2){const e=new Uint32Array(Uint8Array.from(atob(head.light),c=>c.charCodeAt(0)).buffer),f=this.C=new Float32Array(e.length*3);for(let i=0;i<e.length;i++){const v=e[i],k=2**((v>>>27)-24);f[i*3]=(v&511)*k;f[i*3+1]=(v>>>9&511)*k;f[i*3+2]=(v>>>18&511)*k}
-    const K=(n+3)*12,B=K+n,D=B+36*n;Object.assign(this,{head,path,spots,at_:{K,B,D,R:D+4*n},a:new Float32Array(SOFT(n)*4),bone:n=>M.bones.indexOf(n)});
+  // the colours of all places, unpacked: every yield is a place where that may stop for now
+  static*colours({light}){const s=atob(light),n=s.length>>2,f=new Float32Array(n*3),c=i=>s.charCodeAt(i);for(let i=0;i<n;i++){if(!(i&16383))yield;const o=i*4,v=c(o)|c(o+1)<<8|c(o+2)<<16|c(o+3)<<24,k=2**((v>>>27)-24);f[i*3]=(v&511)*k;f[i*3+1]=(v>>>9&511)*k;f[i*3+2]=(v>>>18&511)*k}return f}
+  // C: the colours, if they have been unpacked already
+  constructor(head,M,bnd,spots,path,n=2,C=null){if(!C){const g=Soft.colours(head);let r;do r=g.next();while(!r.done);C=r.value}this.C=C;const K=(n+3)*12,B=K+n,D=B+36*n;Object.assign(this,{head,path,spots,at_:{K,B,D,R:D+4*n},a:new Float32Array(SOFT(n)*4),bone:n=>M.bones.indexOf(n)});
     const J=this.J={...M.joints};for(const s of['l','r']){const x=s==='l'?1:-1,E=J['lowerarm_'+s],W=J['hand_'+s];J['palm_'+s]=W.map((w,i)=>w+(w-E[i])*.42);J['heel_'+s]=[x*.198,.030,.042];J['toe_'+s]=[x*.206,-.165,.034]}
     this.of={palm_l:'middle_01_l',palm_r:'middle_01_r',heel_l:'foot_l',heel_r:'foot_r',toe_l:'foot_l',toe_r:'foot_r'};
     const p=M.parts.find(q=>q.name==='deck'),lo=[9,9,9],hi=[-9,-9,-9];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++){const v=bnd[i*3+j];lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v)}this.deck={c:lo.map((v,i)=>(v+hi[i])/2),h:lo.map((v,i)=>(hi[i]-v)/2)};this.P=Array(n).fill(null)}

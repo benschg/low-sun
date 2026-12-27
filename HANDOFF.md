@@ -11,7 +11,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | 1 to 4 players | **written, not online.** Tested in simulation and on a software graphics card; section 5 says what nobody has seen yet | `site/` |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **written, not online**, same tests | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji; the shortcut joined at both ends | `streets/HANDOFF.md`, section 0 |
-| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **course line finished, choosing works in simulation with two known faults, the world (land, houses, trees) not begun** | `schiers/HANDOFF.md`, `fork/site/`, section 7 |
+| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **course line finished, choosing works, the world (land, houses, trees) not begun** | `schiers/HANDOFF.md`, `fork/site/`, section 7 |
 
 Online is version `1798308077-d03f`. It has none of the above. Everything asked for before these four points is done and online (list in section 11).
 
@@ -94,26 +94,38 @@ Every file starts with a comment that says what it is for. The main ones: `world
 
 ## 7. The fork: choosing between Küblis and Schiers (`fork/site/`)
 
-**How it is meant to work.** Both roads are the same as far as s = 2204, so both worlds are the same there. While the riders come down to it, the second world is fetched and built in small pieces, 3 ms a picture. Whoever gets to the fork first chooses by simply riding one way; from that moment that road is the road for everybody, the world is swapped between two pictures, and five cones close the other way. If the second world is not ready in time, or missing, the road does not fork.
+**How it works.** Both roads are the same as far as s = 2204 (`AT`), so both worlds are the same there. While the riders come down to it, the second world is fetched and built in small pieces, 3 ms a picture. The first one past the fork chooses, by simply riding one way, and he stays the one who chooses, whoever overtakes him. He is let go only if he falls, or hardly moves for two seconds while somebody else is there. From the choice on that road is the road for everybody: the world is swapped between two pictures, the camera swings round to where the new road goes, five cones close the other way. Whoever is then beyond the fork on the wrong road, or comes too fast to get round into the needle curve, is set back to the fork, as after a fall but without one being counted, and is told so.
 
-**Written**
-- `fork.js`: `Fork` with `load()`, `step(all, over)`, `take()`, `shut()`. Data is `RUN.FORK={AT,TO,NAME,SAY,PAST,SHUT}` in `run-kueblis.js` and `run-schiers.js`, explained at the top of `fork.js`.
-- `main.js`: everything that belongs to one place is made by the generator `scene()`; `prepare(run)` builds a second one in pieces, `go(name)` changes over. `see.js`, `land.js`, `world.js` were taken apart for that.
-- `game.js` `Ride.over()`, `Traffic.over()`, `paces()`; `race.js` `change()`; `rocks.js` the cones; `map.js` `lay()` draws the arm that branches off; `play.js` and `duo.js` the messages, and a best time for each road.
-- `run-schiers*.js` and the hidden entry in `roads.js` from the other helper.
+The road does not fork if the second world is not ready in time or is missing, **which is always the case until `fork/site/assets-schiers/` exists.** On phones it is not even fetched (`phone()` in `fork.js`: a finger as pointer and a screen under 600 points, or less than 4 GB of memory). Tablets do fetch it.
 
-**Checked**
-- `fork.mjs` (no graphics), with the real line of the Schiers road: straight on works with 1 to 3 riders; turning right changes the road and he rides on (followed for 300 m), but only after falling in the mouth (first fault below).
-- Küblis alone rides exactly as in `site/` (`sim.mjs`, same numbers to the last digit).
-- `swap.py` (real renderer, two riders, a copy of the Küblis world standing in as the second one): built in pieces while the first was on, then changed over in 1.5 ms; the picture after it differs no more from the one before than any two pictures in a row do. One piece of the building took 0.45 s in one go on the old machine: that would be a hitch while riding, so find it (`BIT` in `main.js` sets the time a picture may give).
-- In that test a real mistake came up and was repaired: inside `main.js` `use` means which side of the split picture is drawn; the one of `world.js` is called `onRoad` there.
-- `play.js`, `duo.js` and `map.js` of this folder have **never run in a browser**.
+**After a restart** the road ridden last stays, with its world. At the fork both ways are open again, without cones, and the world is swapped there if the other way is taken. Both worlds stay in memory (138 MB each, unpacked). The start screen opens on Küblis after Schiers was ridden (`from` in `roads.js`).
 
-**Two faults the simulation shows, both to be repaired**
-1. **He falls when he turns into the Schiers road**, at s 2230, just off the right edge of the Küblis road. Between the two roads is a wedge that counts as grass there. The curve has a radius of 9 m, so everybody runs wide into it. The mouth must be asphalt and must count as room, which is junction 11 in the streets plan.
-2. **The wrong one chooses.** Whoever passes s 2262 first on the straight decides, so somebody right behind overtakes the first rider, who has to brake for the needle curve. The first rider should be fixed as the one who chooses when he passes the fork (`AT`), and be let go only if he falls or stands still. Then somebody else may already be beyond the fork on the wrong road: `Ride.over()` would throw him far off the new one. He has to be set back to the fork, as after a fall but without counting one.
+**Where it is**
+- `fork.js`: `Fork` with `load()`, `step(all, over)`, `chooser()`, `goes()`, `take()`, `shut()`. Data is `RUN.FORK={AT,TO,NAME,SAY,PAST,SHUT,SLOW}` in `run-kueblis.js` and `run-schiers.js`, explained at the top of `fork.js`.
+- **`mouth.js`: the mouth of the Schiers road, junction 11. The only place that says how far the asphalt reaches there and how high it lies.** `MOUTH.poly` has its corners in the form of `streets/k2/j/contacts.json` ([u,s] along the Küblis road), `Mouth.high(x,y)` the heights, `Mouth.out(x,y)` how far outside a place is. The riding takes its room from there. Whoever builds either world draws the asphalt after the same corners and heights. **Until that is done the wedge between the two roads can be ridden on but is still drawn as grass**, and he rolls 4 to 60 cm above it.
+- `main.js`: `scene()` makes everything that belongs to one place, `prepare(run)` a second one in pieces, `go(name)` changes over. `breath()` is for whatever works outside of `scene()`: fetching and unpacking.
+- `game.js` `Ride.over()`, `setBack()`, `Traffic.over()`, `paces()`; `race.js` `change()`; `rocks.js` the cones; `map.js` `lay()` draws the arm that branches off; `play.js` and `duo.js` the messages, and a best time for each road.
 
-**Still to write:** the world of Schiers (section 8); the overview on the start screen with both ways (`lines-schiers.js`); `TOTAL.schiers`; no second world on phones, because of the memory; what happens at a restart after Schiers was ridden (meant: the world stays until the fork and is swapped again there); Nico choosing (`fork.toss`, written, not run on screen); the third place to load pictures from (`schiers/HANDOFF.md`, section 8).
+**Seen in the browser**, on the graphics card of the owner's Mac, with a copy of the Küblis world standing in for Schiers, but the real line of the Schiers road (`forkplay.py`)
+- 1 to 4 players, the first one going right or left; Nico choosing either way; a second one who rides out before the first has chosen; a restart after Schiers, then Küblis, and the other way round; the page as on a phone. Messages, places, map, overview, cones and setting back are right, no errors from the graphics card. With the real rider; `man=1` puts the mannequin in his place.
+- The change of worlds takes 0.6 ms, and the picture after it differs no more from the one before than any two pictures in a row do (`swap.py`).
+- The pieces of the second world (`pieces.py`): longest 6 to 7 ms, before 330 ms. It was the unpacking, which stood outside of what `BIT` limits. In a ride from the top (`forkplay.py ride=1`) the second world is ready after 8 s, and the pictures come as regularly meanwhile as on the same stretch with nothing to make: with 1 player every 25 ms, the longest 32 (otherwise 27); with 2 every 33 ms, the longest 51 right at the start and 36 after that (36); with 4 every 50 ms, the longest 65 (68). Four are that slow in `site/` too, although the page goes down to half size for them.
+- All four courses look as in `site/`: the same picture from both folders differs no more than from one folder drawn twice.
+
+**Only simulated** (`fork.mjs all`): 372 rides with 1 to 4 riders, left and right, ten gaps, three different starts, from either road; the same again with the others overtaking at the fork (`TIGHT=1`); and five rides in a row with the same race (`fork.mjs again`). The right one always chooses, nobody falls in the mouth. Küblis alone rides exactly as in `site/` (`sim.mjs`, 507.4278455682364 s on the empty road).
+
+**Good to know**
+- One gets round into the needle curve at up to about 65 km/h at s 2196 and 45 km/h at s 2214. Whoever comes faster goes straight on, and so chooses Küblis.
+- The strip of the Schiers road should follow `Mouth.high` where the two roads lie side by side; there they differ by up to 13 cm.
+- On the left the line of the Schiers road swings out up to 1.9 m beyond the edge of the Küblis road (s 2210 to 2221). That is no room for somebody on the Küblis road.
+
+**Joining with the side streets** (branch `streets`). It works with a grid of what is paved (`sides.js`) and leaves out junction 11; the mouth here is an outline.
+- `MOUTH.poly` goes into `contacts_make.py` as the outline of 11, and `Mouth.high` gives its heights in `k2/sides.mjs`. Then what is drawn and what is ridden have one shape there too.
+- `game.js` was changed in the same eight places by both. What has to hold afterwards: the room is the larger one of `Mouth.room` and the grid; in the mouth height and tilt come from `Mouth.high`, elsewhere from `lift`; nobody is led back (`guide`) while he is in the mouth; `paces()` stays in pieces and sets `tied`.
+- `land.js`, `main.js`, `motion.js` and `run-kueblis.js` collide in one place each; the first two because here the world is built in pieces (`yield`).
+- With the start screen of branch `select`: the overview for three players has to be made anew when the road changes, as `board_()` in `duo.js` does here.
+
+**Still to write:** the world of Schiers (section 8), with the mouth drawn in both worlds; the overview on the start screen with both ways (`lines-schiers.js`); `TOTAL.schiers`; the third place to load pictures from (`schiers/HANDOFF.md`, section 8). With the real second world look once more at the fork, at the time it takes to fetch, and at the memory.
 
 ## 8. The world of Schiers
 
@@ -127,7 +139,7 @@ Read `schiers/HANDOFF.md`. The road exists and is official: Nuoiserstrasse, Plat
 2. Copy `fork/site/*.js` over `site/`. One folder from here on.
 3. The shortcut and the side streets are built (section 6): ride them by hand, publish.
 4. Junction 11, the mouth at Börtji, with the line from `run-schiers-course.js`. Build, simulate, publish.
-5. The two faults of the fork.
+5. The two faults of the fork: repaired, see section 7.
 6. The world of Schiers. Then swap, choosing with 1 to 4 riders and with Nico, memory, loading time, publish (its pictures in several calls).
 
 ## 10. Publishing
@@ -153,9 +165,11 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | | |
 |---|---|
 | `changed.mjs` | what differs from online, and `TOTAL` |
-| `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls |
+| `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
-| `fork.mjs <riders> right\|left [gap in m]` | the fork. `LOG=1` prints the leader's way |
+| `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |
+| `forkplay.py n=2 way=right gap=45 out=/tmp/x` | the fork on the real page, pictures and a film of the choice. Also `nico=`, `slow=1`, `again=1 then=left`, `phone=1`, `ride=1`, explained in its first lines |
+| `pieces.py` | how long the pieces are in which the second world is made, and where in the source each ends |
 | `lane.mjs` | the shortcut at four speeds |
 | `gait.mjs`, `pushgame.mjs`, `pushjump.mjs` | the push in numbers; in a ride; looking for jumps |
 | `clips.mjs`, then `pushpic.py cam=side\|game\|rear v=5 n=12 step=.08 goofy=1 out=/tmp/x` | the push in the real renderer |
