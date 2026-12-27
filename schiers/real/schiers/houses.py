@@ -1,4 +1,4 @@
-# DRAFT, never run. the houses: outlines from the land register, storeys and year from the building register, the colour of the roof from the air, each as upright boxes (houses.json). the same steps as ../../bld.py, ../../merge.py and ../../parts.py, tile by tile so that it needs little memory
+# the houses: outlines from the land register, storeys and year from the building register, the colour of the roof from the air, each as upright boxes (houses.json). the same steps as ../bld.py, ../merge.py and ../parts.py, tile by tile so that it needs little memory
 from way import *
 from matplotlib.path import Path as MP
 c=cad();A=air();T=cKDTree(WAY);TK=cKDTree(KWAY[:FORK+500]);G=json.load(open(HERE+'gwr.json'));B=[]
