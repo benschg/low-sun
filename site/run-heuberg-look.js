@@ -1,11 +1,13 @@
 // How the land of the road from the Fideriser Heuberge is coloured: the shaders of the road to Küblis, turned to this world, with its own pictures from the air, and with what only this road has: a lane of nearly white concrete down from the start, a stretch of gravel in the wood, and an alp of pale grass, dark heath, fen and alder in place of one green
-// layers of its own: 19 the upper half of the road from the air, 28 the lower half (each 3.6 km wide), 20 to 23 the land round them, 24 to 27 the mountains, 29 the boards beside the road
+// layers of its own: 19 the upper half of the road from the air, 28 the lower half (each 3.6 km wide), 20 to 23 the land round them, 24 to 27 the mountains, 29 the boards beside the road, 30 and 31 the open bowl of the first two kilometres (1.9 km wide)
 import {alpine as base} from './run-kueblis-look.js';
 export const TURN=63,CONC=[58,2166],GRAVEL=[3140,3417];   // metres of the road
 const T_=TURN*Math.PI/180,n6=v=>v.toFixed(6);
 const AER=`fn aer(P:vec3f,gx:vec2f,gy:vec2f)->Ae{let q=swiss(P.xy);let ga=turnE(gx);let gb=turnE(gy);let i=select(vec2i(0),vec2i(1),q>vec2f(0.));let k=i.x+2*i.y;let nr=smoothstep(1500.,700.,distance(F.cam.xyz,P));let e=abs(q-vec2f(0.,-1850.));let wA=smoothstep(1795.,1640.,max(e.x,e.y))*nr;let e2=abs(q-vec2f(0.,1550.));let wN=smoothstep(1795.,1640.,max(e2.x,e2.y))*nr;let wB=smoothstep(4780.,4400.,max(abs(q.x),abs(q.y)));var o:Ae;
  if(wB<1.){o=aeAt(24+k,q,vec2f(i)*14400.-14688.,14976.,ga,gb);}if(wB>0.&&max(wA,wN)<1.){let b=aeAt(20+k,q,vec2f(i)*4800.-4896.,4992.,ga,gb);if(wB<1.){o=mixA(o,b,wB);}else{o=b;}}
- if(wN>0.&&wA<1.){let a=aeAt(28,q,vec2f(-1800.,-250.),3600.,ga,gb);o=mixA(o,a,wN);}if(wA>0.){let a=aeAt(19,q,vec2f(-1800.,-3650.),3600.,ga,gb);if(wA<1.){o=mixA(o,a,wA);}else{o=a;}}return o;}
+ if(wN>0.&&wA<1.){let a=aeAt(28,q,vec2f(-1800.,-250.),3600.,ga,gb);o=mixA(o,a,wN);}if(wA>0.){let a=aeAt(19,q,vec2f(-1800.,-3650.),3600.,ga,gb);if(wA<1.){o=mixA(o,a,wA);}else{o=a;}}
+ // the bowl round the start lies open: there the pictures are twice as fine, and serve farther out
+ let nf=smoothstep(2700.,1800.,distance(F.cam.xyz,P));if(nf>0.){let s1=abs(q-vec2f(450.,-1600.));let w1=smoothstep(945.,790.,max(s1.x,s1.y))*nf;if(w1>0.){o=mixA(o,aeAt(31,q,vec2f(-500.,-2550.),1900.,ga,gb),w1);}let s0=abs(q-vec2f(-350.,-3400.));let w0=smoothstep(945.,790.,max(s0.x,s0.y))*nf;if(w0>0.){o=mixA(o,aeAt(30,q,vec2f(-1300.,-4350.),1900.,ga,gb),w0);}}return o;}
 `,FIELD=`// how the ground near by differs in colour, against a usual green: the same picture, a little out of focus. heath and scrub are far darker than any meadow
 // what is grey there is a roof or a road, and does not colour the grass beside it
 fn tint(l:i32,u:vec2f,s:f32)->vec3f{let c=textureSampleGrad(tProp,sW,vec2f(u.x,1.-u.y),l,vec2f(s,0.),vec2f(0.,s)).rgb;return mix(clamp(c/vec3f(0.0718,0.1420,0.0342),vec3f(.34,.30,.34),vec3f(2.1)),vec3f(1.),smoothstep(.66,.86,c.b/max(c.g,.001))*smoothstep(.05,.09,c.g));}
