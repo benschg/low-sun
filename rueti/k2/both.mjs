@@ -3,16 +3,16 @@
 // what has to come out: at either fork the first one there has his way, everybody ends on that road and gets home, and never are more than two worlds kept. falls in the two mouths are counted only: in a group the autopilot now and then falls in the needle curve at Börtji, without any fork as well
 import fs from 'fs';import {execFileSync} from 'child_process';
 const ROOT='/home/claude/',OUT=ROOT+'rueti/play2/';execFileSync(process.execPath,[ROOT+'rueti/k2/mix.mjs'],{env:{...process.env,OUT}});
-const read=f=>fs.readFileSync(OUT+f,'utf8'),put=(f,from,...l)=>{let[t,...more]=read(f).split(from),c=more.join(from);for(const[a,b,times=1]of l){const n=c.split(a).length-1;if(n!==times)throw new Error(`${f} looks different: ${n} times ${a}`);c=c.split(a).join(b)}fs.writeFileSync(OUT+f,t+from+c)};   // changes what stands behind the words from
+const read=f=>fs.readFileSync(OUT+f,'utf8'),put=(f,from,...l)=>{let[t,...more]=read(f).split(from),c=more.join(from);for(const[a,b,times=1]of l){const n=c.split(a).length-1;if(times?n!==times:!n)throw new Error(`${f} looks different: ${n} times ${a}`);c=c.split(a).join(b)}fs.writeFileSync(OUT+f,t+from+c)};   // changes what stands behind the words from. times: how often it has to be there, 0: as often as it is
 // ---------- what has to change
 // the roads: a list of forks, the one that comes first first. at Börtji the other two are one road still, and are named together
 const{SECOND}=await import(OUT+'run-rueti.js?as it was'),of=n=>read(`run-${n}.js`).match(/\bFORK:(\{[^}]*\})/)[1];
 for(const n of['kueblis','schiers','rueti'])put(`run-${n}.js`,'export default{',['FORK:'+of(n),`FORKS:[${of(n).replace(/NAME:'(Schiers|Rüti)'/,"NAME:'Schiers and Rüti'")}${SECOND[n]?','+JSON.stringify(SECOND[n]):''}]`]);
 // the mouths: one for each fork, and every Mouth knows which one it is
 {const t=read('mouth.js'),c='export class Mouth{';put('mouth.js',c,['constructor(ways,paths){','constructor(ways,paths,M){this.M=M;'],['MOUTH.','this.M.',t.split(c)[1].split('MOUTH.').length-1]);fs.writeFileSync(OUT+'mouth.js',read('mouth.js').replace(c,`export const MOUTHS=[MOUTH,${JSON.stringify(SECOND.MOUTH)}];\n`+c))}
-put('fork.js','import {Mouth,',["MOUTH} from","MOUTHS} from"],['MOUTH.','this.mouth.M.',4],["{prepare,go}){Object.assign(this,{prepare,go,","{prepare,go,drop}){Object.assign(this,{prepare,go,drop,at:0,"],
+put('fork.js','import {Mouth,',["MOUTH} from","MOUTHS} from"],['MOUTH.','this.mouth.M.',0],["{prepare,go}){Object.assign(this,{prepare,go,","{prepare,go,drop}){Object.assign(this,{prepare,go,drop,at:0,"],
   // which fork is next: at. it has the same number on both roads that part there
-  ['const F=RUN.FORK;if(!F||this.way)return null;',"if(this.way&&!this.next())return null;const F=this.of(RUN);if(!F)return null;"],['RUN.FORK','this.of(RUN)',3],['o.FORK','this.of(o)',3],['r.FORK','this.of(r)',3],['was.FORK','this.of(was)'],
+  ['const F=RUN.FORK;if(!F||this.way)return null;',"if(this.way&&!this.next())return null;const F=this.of(RUN);if(!F)return null;"],['RUN.FORK','this.of(RUN)',0],['o.FORK','this.of(o)',0],['r.FORK','this.of(r)',0],['was.FORK','this.of(was)',0],
   // from the top again: the first fork is the next one, and its other road may have to be fetched again
   ['reset(salt=0){',"reset(salt=0){this.salt=salt;if(this.at){this.at=0;this.again()}"],
   // the road is chosen: the one that nobody takes is let go of, and the other road of the next fork is fetched while they ride down to it
@@ -21,9 +21,9 @@ put('fork.js','import {Mouth,',["MOUTH} from","MOUTHS} from"],['MOUTH.','this.mo
   again(){this.asked=this.ready=false;for(const r of this.ways)if(r!==RUN&&r.name!==this.of(RUN).TO)this.drop(r.name);this.load()}
   async load(){`],
   // whoever begins again while the other road is still being made waits for that one no longer
-  ['this.asked=true;\n',"this.asked=true;const job=this.job={};\n"],['this.ways=[here,other];this.paths=this.ways.map(line);this.mouth=new Mouth(this.ways,this.paths);',"if(job!==this.job)return;const mine=this.line(here)||line(here);this.ways=[here,other];this.paths=[mine,line(other)];this.mouth=new Mouth(this.ways,this.paths,MOUTHS[this.at]);"],['await this.prepare(other,()=>paces());this.ready=true',"await this.prepare(other,()=>paces());if(job===this.job)this.ready=true"]);
+  ['this.asked=true;\n',"this.asked=true;const job=this.job={};\n"],['this.ways=[here,other];this.paths=[on(here,line),there];this.mouth=new Mouth(this.ways,this.paths);',"if(job!==this.job)return;const mine=this.line(here)||on(here,line);this.ways=[here,other];this.paths=[mine,there];this.mouth=new Mouth(this.ways,this.paths,MOUTHS[this.at]);"],['await this.prepare(other,()=>paces());this.ready=true',"await this.prepare(other,()=>paces());if(job===this.job)this.ready=true"]);
 // the car that waits behind the finish has the number 9, and is taken for the tenth of those that come up as soon as so many are planned: then it stands on the road. after a fork there always are
-put('game.js','export class Traffic{',['{id:9,s:PARK[0]','{id:999,s:PARK[0]']);
+if(!read('game.js').includes('{id:999,s:PARK[0]'))put('game.js','export class Traffic{',['{id:9,s:PARK[0]','{id:999,s:PARK[0]']);
 // ---------- the rides
 const W=await import(OUT+'world.js'),roads=Object.fromEntries(await Promise.all(['kueblis','schiers','rueti'].map(async n=>[n,(await import(OUT+`run-${n}.js`)).default])));W.use(roads.kueblis);
 const G=await import(OUT+'game.js'),{Race}=await import(OUT+'race.js'),{Fork}=await import(OUT+'fork.js'),{project}=await import(OUT+'lane.js'),DT=1/120,CARE=roads.rueti.BRAKE,K='kueblis',S='schiers',U='rueti',AT=[2204,7790],far=l=>l.reduce((a,b)=>b.way>a.way?b:a),soon=()=>new Promise(f=>setImmediate(f));
