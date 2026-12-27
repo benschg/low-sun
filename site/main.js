@@ -13,7 +13,7 @@ import {Loose,cone,dead,shape,FLOATS} from './loose.js';
 import {KINDS} from './rocks.js';
 import {Cage,Shirt} from './cloth.js';
 import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
-import {ROADS,chosen} from './roads.js';
+import {ROADS,chosen,rides} from './roads.js';
 import {start} from './start.js';import {packed} from './looks.js';
 import {landOf,thingsOf} from './land.js';
 const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
@@ -51,7 +51,7 @@ const rider=()=>rider.p??=Promise.all([load('rider.json','json'),load('rider.bin
 const load=async(n,k)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace('.bin',''));const b=await fetched(n);return k==='json'?JSON.parse(new TextDecoder().decode(b)):k==='blob'?new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?'image/webp':'image/jpeg'}):b.buffer};
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
-{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
+{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||rides(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
   if(!quiet&&asked)start.only(asked);else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false}
   if(road!==RUN.name){use((await import(`./run-${road}.js`)).default);begin(RUN)}for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
