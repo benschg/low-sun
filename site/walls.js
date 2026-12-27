@@ -1,5 +1,5 @@
 // The houses the camera has to know: those close to paving one can ride on (run-<name>-walls.js, RUN.WALLS). Where one would stand between the camera and the rider, the camera swings round him to the open side, and comes nearer where that alone would be a long way (game.js, free()). It does so only while a house is in the way: everywhere else nothing of this is in the picture
-// The table is made from the very houses that are drawn (k2/walls.mjs)
+// The table is made from the very houses that are drawn (schiers/k2/walls.mjs)
 const {abs,min,max,hypot,sin,cos,floor}=Math;
 const CELL=16,NEAR=8,STEPS=14;   // NEAR: farther than this from the rider the camera never stands
 export const LEAST=2.5;   // no nearer than this, or the picture no longer holds all of him

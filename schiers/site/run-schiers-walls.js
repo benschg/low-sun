@@ -1,4 +1,4 @@
-// The houses close to paving one can ride on, for the camera (walls.js), eight numbers each, in centimetres: the middle x and y, which way its width points (1/10000 radian), half the width and half the depth, the height of its eaves and of its ridge, how far the roof hangs over. Written by the build of this road (k2/walls.mjs)
+// The houses close to paving one can ride on, for the camera (walls.js), eight numbers each, in centimetres: the middle x and y, which way its width points (1/10000 radian), half the width and half the depth, the height of its eaves and of its ridge, how far the roof hangs over. Written by the build of this road (schiers/k2/walls.mjs)
 export default[
 433200,185010,7429,443,655,-1445,-1236,89,
 411460,172569,-2147,443,530,1726,1872,89,
