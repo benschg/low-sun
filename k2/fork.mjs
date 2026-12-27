@@ -9,7 +9,8 @@ const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},
 // CARE: how soon the autopilot brakes here (RUN.BRAKE): a needle curve with a radius of 9 m leaves nothing to spare, and somebody who means to take it knows that
 const CARE=[8,5.5,2.2,.6,.8],DT=1/120,AT=K.FORK.AT,SIDE={left:K,right:S};
 // R: a race that has been ridden before and begins again, on the road that was chosen last
-async function race(home,n,want,gap,salt,{tight=false,log=false,R=null}={}){if(!R){go(home.name);R=new Race(undefined,n);R.fork=new Fork({prepare,go})}const fork=R.fork;await fork.load();if(!fork.ready)throw new Error('the fork is not ready');R.reset(salt);if(fork.way||R.all.some(q=>q.cones.list.length||q.cones.site))throw new Error('something is left of the last ride');
+// whoever took the road to Schiers has the second fork before him by the end of a ride here (FORK2). beginning again fetches the first one back, a little a picture, and no picture is drawn here: so it is waited for
+async function race(home,n,want,gap,salt,{tight=false,log=false,R=null}={}){if(!R){go(home.name);R=new Race(undefined,n);R.fork=new Fork({prepare,go})}const fork=R.fork,ready=async()=>{for(let i=0;i<3000&&!fork.ready;i++)await new Promise(f=>setTimeout(f,1));if(!fork.ready)throw new Error('the fork is not ready')};fork.load();await ready();R.reset(salt);await ready();if(fork.way||R.all.some(q=>q.cones.list.length||q.cones.site))throw new Error('something is left of the last ride');
   // they begin a little above the fork, the first one ahead. tight: the others are as fast as he was before he brakes
   R.all.forEach((q,i)=>{q.reset(AT-120-i*gap*(1+.07*(salt%3)),(i&&tight?20:12)+salt%3*1.5,(i%2?-.6:.6)*(salt%2?1:-1));q.own=true;q.mine=true;q.brake=CARE;
     // whoever has somebody close before him rides past him on the other side, if he can, but not in a needle curve
