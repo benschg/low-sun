@@ -8,12 +8,12 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 
 | What the owner asked for | State | Where |
 |---|---|---|
-| 1 to 4 players | **written, not online.** Tested in simulation and on a software graphics card; section 5 says what nobody has seen yet | `site/` |
-| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **written, not online**, same tests | `site/` |
+| 1 to 4 players | **online since 27 December.** Section 5 says what was seen and what was not | `site/` |
+| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online since 27 December**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **surveyed and planned, nothing built.** 106 junctions listed, causes found | `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **course line finished, choosing works in simulation with two known faults, the world (land, houses, trees) not begun** | `schiers/HANDOFF.md`, `fork/site/`, section 7 |
 
-Online is version `1798308077-d03f`. It has none of the above. Everything asked for before these four points is done and online (list in section 11).
+Online is version `1798354968-f4b3`, with the first two of these. Everything asked for before these four points is done and online (list in section 11).
 
 **Order I would go on in:** section 9.
 
@@ -27,6 +27,8 @@ Online is version `1798308077-d03f`. It has none of the above. Everything asked 
 `setup.mjs` was tried on Linux only: the package unpacked in another folder, set up, and there the simulations, the shortcut test, the course line of the Schiers road (rebuilt from the raw pictures, the same file), the real page with two players and a quick build of the Küblis world (3 minutes) ran. On the Mac, if a test finds no graphics adapter, start its browser with `headless=False`.
 
 ### The seven files
+They are on the Mac now, in `site/`, equal to those online, and not in Git. What follows is for somebody who starts without them.
+
 `site/` is complete except for seven files that my tool could not read (over 4 MB each): `assets/rider_0.png`, `rider_1.png`, `rider_2.png` (the rider: **without them no course starts**), `assets/world_1.png`, `world_2.png` (coast), `assets-canyon/world_2.png`, `assets-forest/world_1.png`. They are pictures whose pixels are packed bytes, so they must be saved as they are, not re-encoded. They are in the artifact and stay there when something else is published in patch mode.
 
 Ways to get them, none of them tried by me: the built-in Artifact tool, if this session has one, reading those paths into `site/`; or the owner opens the artifact in Chrome, starts a course of the kind needed, and saves the files from the developer tools (Network, filter `rider_`). Check them with `node k2/changed.mjs`: a file that is right is not in its list. Or do without: once the 17 files of section 5 are published, the real rider can be seen online, where the seven are in place. The artifact is private, and it keeps its older versions.
@@ -57,9 +59,11 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - **World files:** `world_0..3.png` hold packed numbers, three bytes to a pixel, undone by `pixels()` in `main.js` and `unpack.js`. `node k2/build.mjs` writes them (8 to 9 minutes on the old machine, `quick` for a rough one) together with `run-kueblis-ground.js`. Afterwards `TOTAL` in `main.js` must follow: `node k2/changed.mjs` gives the number.
 - Style: compact code, comments in plain full sentences, no libraries.
 
-## 5. Ready to go online: 1 to 4 players and the push (`site/`)
+## 5. 1 to 4 players and the push (`site/`)
 
-24 files differ from what is online (`node k2/changed.mjs`). For players and push 17: duo, fitting, fx, game, index.html, light, looks, main, map, motion, play, push (new), race, shaders, sound, start, wardrobe. For the start screen (section 14) also roads, plan (new), mountains (new) and the four pictures `assets/model_*` (new). No worlds. `lines.js` is still online, but nothing asks for it any more.
+Went online with version `1798354968-f4b3`, 17 files: duo, fitting, fx, game, index.html, light, looks, main, map, motion, play, push (new), race, shaders, sound, start, wardrobe. No pictures or worlds.
+
+What still has to be sent is the start screen: section 14, and `node k2/changed.mjs` for the list.
 
 **Players.** Chosen on the start screen, or `players=N`. `main.js`: `PEOPLE`, `MANY` (more than two), `SLOTS` (2 or 4); with more than two, `crowd()` widens the arrays in the shaders. `race.js` runs 2 to 4 riders and the contact between every two of them, `duo.js` draws halves or quarters, with a board of standings in the free quarter for three, gamepads first, then shares of the keyboard. The race ends when all are down, or two minutes after the first.
 
@@ -74,13 +78,16 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - Four players on screen, two of them on gamepads: display and the board at the end are right.
 - Three players on screen, one on a gamepad: map, order and gaps in the free quarter and the board at the end are right.
 
-**Not checked**
-- The real rider in the push (section 2).
-- The numbers over the heads with three or four players, after a repair: they stood up to a metre beside the riders, because `duo.js` took the lens from the height of a part instead of its width. Worked out against a finished picture they are right now (`tags.py` draws both).
-- Coast, forest and canyon with the new code on screen. Their shaders compile and the riding is simulated.
-- How fast three or four pictures are on a real graphics card, and anything on a phone.
+**Checked on the Mac (27 December, Apple M1 Pro, real rider, headless Chromium on Metal)**
+- The push with the real rider looks right, regular and goofy. Coast, forest, canyon and Küblis look as they do online, apart from the repair below. Start 5 to 17 s.
+- **Box round the rider, repaired.** In about one picture in five a smeared rectangle stood round him, with coloured dots at the belt; the version before this one has it too. Cause and rule: section 13. None in the 28 pictures taken since.
+- Pictures a second: one and two players 30 (what the game aims for there), three 29, four 22 on Küblis and 19 to 23 on the coast. With three and four, riders farther off are drawn coarser (`main.js`, `wider`).
+- The numbers over the heads hang at the head bone (`v.head`) and are right.
+- Simulations after the repairs: Küblis 507.4 s, coast 44.9, forest 62.3, canyon 63.6, no falls; with traffic the one known fall at s 5506; 2 to 4 riders all get down.
 
-**Then:** look at these on the Mac, publish as in section 10.
+**Not checked:** ridden by hand, HDR, real gamepads, phones.
+
+**Known, left as it is:** a rider close behind covers one's own; a car can stand beside the camera after the finish; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
 
 ## 6. Side streets and the shortcut
 
@@ -123,7 +130,7 @@ Read `schiers/HANDOFF.md`. The road exists and is official: Nuoiserstrasse, Plat
 
 ## 9. Order of work
 
-1. Set up, get the seven files, play `site/`, look at the push with the real rider and at 3 and 4 players. Correct, publish.
+1. Done: the seven files, the push with the real rider, 3 and 4 players, published.
 2. Copy `fork/site/*.js` over `site/`. One folder from here on.
 3. Bottom and top of the shortcut (`cut.mjs`), build, look, publish.
 4. The side streets after the plan, first a few along Pany (45 to 59) to see whether it holds, then all. Junction 11, the mouth at Börtji, with the line from `run-schiers-course.js`. Build, simulate, publish.
@@ -178,6 +185,7 @@ Scripts that are not in this list are older and may no longer run.
 - `race.js`: the getter `over` (is the race over) and the method `change()` are two things; `Ride.over()` is a third.
 - Traffic in a test must stay a `Traffic` object with its `view`; for an empty road give it an empty list and a `step` that does nothing.
 - WGSL wants brackets where `&&` and `||` are mixed.
+- **One `discard` in a shader that writes colour, motion and depth, never several in a row.** On Apple cards a dot dropped by a second or third one keeps its depth but not its colour and motion, and one dot with a wild motion smears a whole box. `shaders.js`, `gone_`.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
 - More of them in the two other handoffs, in the section "Traps".

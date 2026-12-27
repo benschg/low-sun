@@ -35,6 +35,7 @@ const tell_=()=>{const n=Math.min(crew,plugged()),left=crew-n,list=(a,b)=>{const
 const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road()))return;start.players=$('s_crew').offsetParent?crew:1;const{name}=road();remember(name);wait();start.picked=true;pick(name)};
 const wait=()=>{mode='load';for(const id of['p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);plan.wait()};
 const go=()=>page==='plan'?ride():on();
+const goes=()=>page!=='plan'?$('s_next'):can(road())?$('s_ride'):$('plan');   // what Enter presses on this page
 const KEYS={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1},MORE={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1},TURN={KeyQ:-.12,KeyE:.12};
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;if(e.code==='Enter'&&e.target.closest?.('a'))return;const d=KEYS[e.code],m=MORE[e.code],t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
   if((d||m)&&document.activeElement===$('s_style'))$('s_style').blur();   // or the next Enter would open the wardrobe once more
@@ -42,7 +43,7 @@ const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;if
   else if(n){if(page==='plan')plan.set(n-1);else if(n<5)people(+n)}else if(t&&page==='plan')plan.turn(t);else if(e.code==='Escape'){if(page==='plan'){e.preventDefault();back()}}
   else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(e.target.id==='s_style'||e.target.id==='p_back')return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
-let dress=null;const style=()=>{if(mode!=='pick'||dress)return;$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;held=true;plan.asleep=false;$('start').classList.remove('styling');$('s_style').focus({preventScroll:true})},start.rider)};
+let dress=null;const style=()=>{if(mode!=='pick'||dress)return;$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;held=true;plan.asleep=false;$('start').classList.remove('styling');goes().focus({preventScroll:true})},start.rider)};
 // a gamepad: up and down choose, left and right how many ride, the lowest button goes on, the right one back, the left one opens the wardrobe, and the right stick turns the model
 let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
   if(dress){dress.turn(p.lx||0);const x=p.x<-.55?-1:p.x>.55?1:0,y=p.y<-.55?-1:p.y>.55?1:0,now=performance.now(),any=x||y||p.slide||p.leave||p.again||p.jab;if(any&&(!held||(x||y)&&now>again)){again=now+(held?150:380);if(p.slide||p.leave)dress.close();else if(p.again)dress.mix();else if(p.jab)dress.flip();else dress.step(x,x?0:y)}held=!!any;requestAnimationFrame(pads);return}
