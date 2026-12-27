@@ -104,7 +104,7 @@ async function boot(){
   // resting centres of the wheels and the hand pucks, so dust and marks start where they touch
   const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5]),at:[]}}),dust=new Fx(),fxP=D.createBuffer({size:NP*PS*4,usage:BU.VERTEX|BU.COPY_DST}),fxM=D.createBuffer({size:NM*MS*4,usage:BU.VERTEX|BU.COPY_DST});
   // the movements: the stored ones, or those reckoned by moves.js (?moves=own), for each build once. the shirt and the trousers of this mesh keep their stored folds, picture by picture
-  const rigs={},rigOf=nr=>{const b=MOVES.own?MOVES.build[nr]||'strong':'';return rigs[b]??=b?rig(M,spots,b,NC):{fig:new Figure(M.bones,M.joints,spots),joints:M.joints,boneQ:get('boneQ'),boneT:get('boneT')}};rigOf(0);
+  const rigs={},rigOf=(nr,word)=>{const b=MOVES.own?MOVES.build[nr]||word||'strong':'';return rigs[b]??=b?rig(M,spots,b,NC):{fig:new Figure(M.bones,M.joints,spots),joints:M.joints,boneQ:get('boneQ'),boneT:get('boneT')}};rigOf(0);
   // ---------- textures
   const img=async(n,pre)=>createImageBitmap(await load(n,'blob'),{colorSpaceConversion:'none',premultiplyAlpha:pre?'premultiply':'none'}),tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l,less,run)=>{if(run.shaders)c=tried(c=>run.shaders(l,c),c);if(less)c=plain(c,l);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},text=(c,l,less,run)=>D.createShaderModule({code:(MANY?crowd:c=>c)(dress(c,l,less,run)).replace('const GLOOM=.084;',`const GLOOM=${(run.GLOOM||.084).toFixed(3)};`),label:l}),twins_=new Map(),
     // each shader, and how to get its plainer twin (plain.js). on a phone there is only the plainer one
@@ -267,7 +267,7 @@ async function boot(){
   const PAIR=M.bones.map(n=>{const k=/_l$/.test(n)?n.replace(/_l$/,'_r'):/_r$/.test(n)?n.replace(/_r$/,'_l'):/^wheel_.l$/.test(n)?n.slice(0,-1)+'r':/^wheel_.r$/.test(n)?n.slice(0,-1)+'l':n,i=M.bones.indexOf(k);return i<0?M.bones.indexOf(n):i}),turned=Q=>{const o=Q.map(q=>[...q]);Q.forEach((q,b)=>{const p=o[PAIR[b]];q[0]=p[0];q[1]=p[1];q[2]=-p[2];q[3]=-p[3];q[4]=-p[4];q[5]=p[5];q[6]=p[6]})},other_way=r=>({...r,m:r.m.map((x,i)=>i<3?-x:x)});
   let both=false;   // several people ride: none of them is ever just somebody far off
   // nr: whose body it is, 0 for the first rider
-  function pose(v,nr=0){dyn.fill(0);const O=KP+KL,mixed=[],{fig,joints,boneQ:bq,boneT:bt}=rigOf(nr);
+  function pose(v,nr=0){dyn.fill(0);const O=KP+KL,mixed=[],{fig,joints,boneQ:bq,boneT:bt}=rigOf(nr,v.build);
     for(const c of v.cur){const kf=kfOf(c.clip,c.t),i=Math.floor(kf),f=kf-i;mixed.push({i,f,w:c.w});for(const[j,w]of[[i,c.w*(1-f)],[i+1,c.w*f]]){if(w<1e-5)continue;for(let k=0;k<KP;k++)dyn[k]+=w*cP[j*KP+k];for(let k=0;k<KL;k++)dyn[KP+k]+=w*cL[j*KL+k];for(let k=0;k<KW;k++)dyn[O+NB*8+k]+=w*cW[j*KW+k]}}
     fig.mix(mixed,bq,bt);
     // in a fall the clothes go over to how they lie deep in a slide, knees bent and arms out. kept as they were in the tuck, arms on the back, the shirt stretched to three times its size

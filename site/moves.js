@@ -66,7 +66,7 @@ export const BUILDS={strong:{belly:[.96,.160,.105,-.052],waist:[1.11,.137,.096,-
   slim:{belly:[.96,.152,.091,-.048],waist:[1.09,.115,.077,-.057],chest:[1.31,.171,.104,-.037],thigh:.061,upperarm:.044},
   heavy:{belly:[.96,.180,.158,-.078],waist:[1.12,.161,.148,-.081],chest:[1.26,.196,.138,-.041],thigh:.099,upperarm:.078}};
 // how quickly a build follows what the ride does to it: only how it looks, not how it rides
-const PACE={strong:1,slim:1.12,heavy:.84};export const pace=g=>PACE[MOVES.build[g.no??(g.alone?1:0)]]??1;
+const PACE={strong:1,slim:1.12,heavy:.84};export const pace=g=>PACE[MOVES.build[g.no??(g.alone?1:0)]||g.build?.key]??1;
 // what a build has more than the strong one: how much farther belly and chest stand out ahead of him, how much wider he is to a side, thigh and upper arm
 const ahead=q=>q[2]-q[3],extra=(m,s=BUILDS.strong)=>({belly:max(ahead(m.waist),ahead(m.belly))-max(ahead(s.waist),ahead(s.belly)),chest:ahead(m.chest)-ahead(s.chest),wide:m.waist[1]-s.waist[1],thigh:m.thigh-s.thigh,arm:m.upperarm-s.upperarm});
 // a key pose for somebody thicker or thinner. a little by rule: a thin one folds deeper in the tuck, the hands lie on his back wherever that is, the arms hang clear of his sides and go along when the chest comes up. the rest is looked for (least): belly and chest get room over the thighs, by hips that sit higher, a back that comes up or leans, knees that open, whichever takes least, and no joint goes too far for it. room and joints are counted from what the strong one has in the same pose (was). thirteen numbers: hips right, ahead, up (centimetres), hips and chest tipped, to the side, turned (degrees), knees (degrees), the hand on the road right and ahead (centimetres)

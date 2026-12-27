@@ -4,7 +4,7 @@ import {COMMON,SKIN,NORM,RIDER} from './shaders.js';
 import {Figure,MOVES,xf} from './motion.js';import {rig} from './moves.js';
 import {Soft,SOFT} from './light.js';
 import {NOISE} from './noise.js';
-import {looks,packed} from './looks.js';
+import {looks,packed,figure} from './looks.js';
 const {sin,cos,PI,max,min,sqrt,exp,hypot,abs}=Math,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=hypot(...a)||1;return a.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mul=(a,k)=>a.map(x=>x*k);
 const m4=(...r)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=r[i][j];return o};
@@ -73,7 +73,7 @@ export function fitting(cv,get,who,failed){
     const B={rest:buf(rA,ST),bind:buf(bA,ST),bw:buf(bw,ST),bP:buf(join(turn(arr('basisP'),KP,ncl,3),turn(arr('basisW'),KW,ncl,3)),ST),bL:buf(turn(arr('basisL'),KL,NV,4),ST),mL:buf(join(arr('meanL'),mW4),ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX)};
     const store=n=>D.createBuffer({size:n*16,usage:ST}),pos=store(NV),nor=store(NV),prt=store(NV+2*ncl),HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array(HANG*4+8),dynB=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST}),skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,0,0,0]),BU.UNIFORM),cP=arr('coefP'),cL=arr('coefL'),cW=arr('coefW');
     const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5])}}),L=lightOf(),soft=new Soft(L.probes,M,bnd,spots,{at:()=>({x:0,y:0,z:0,h:0,k:0,g:0}),len:1000});// moves.js: the movements reckoned, for each build once
-    const rigs={},rigOf=i=>{const b=MOVES.own?MOVES.build[i]||'strong':'';return rigs[b]??=b?rig(M,spots,b,NC):{fig:new Figure(M.bones,M.joints,spots),boneQ:arr('boneQ'),boneT:arr('boneT')}};
+    const rigs={},rigOf=i=>{const b=MOVES.own?MOVES.build[i]||figure(i):'';return rigs[b]??=b?rig(M,spots,b,NC):{fig:new Figure(M.bones,M.joints,spots),boneQ:arr('boneQ'),boneT:arr('boneT')}};
     // ---------- pictures: the print and the cloth of trousers and arms. everything else that the shaders could ask for is one grey dot
     const T=(w,h,f,n=1,u=0,l=1)=>D.createTexture({size:[w,h,n],format:f,mipLevelCount:l,usage:TU.TEXTURE_BINDING|TU.COPY_DST|TU.RENDER_ATTACHMENT|u}),sL=D.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'}),sW=D.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',maxAnisotropy:8}),sC=D.createSampler({magFilter:'linear',minFilter:'linear',compare:'less-equal'});
     const pics=await Promise.all(['print.png',...['denim_s','denim_c','canvas_s','canvas_c','arm_s','arm_c'].map(n=>n+'.jpg')].map(async n=>{const r=await fetch('assets/'+n);if(!r.ok)throw new Error(n+' '+r.status);return createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'premultiply'})}));if(gone)return;

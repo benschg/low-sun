@@ -12,8 +12,8 @@ export const STYLES={
 // right hand down: how far the trunk comes up over the hand in the hold, on top of the stored clip, which hangs lower and reaches farther out. 0 leaves the clip as it is
 const TRUNK=1;
 // own: the movements are those of moves.js and not the stored ones (?moves=own). they go down and out as far as they should by themselves, so what the ride adds to a stored slide to get there it adds here only in part (OWN), or not at all. told apart by it as well: in game.js how fast the way up is played, in rest.js where the feet stand
-// build: how each rider is built, one name of BUILDS (moves.js) for the first, the second ...
-export const MOVES={own:false,build:['strong','strong','strong','strong']};
+// build: only to try one out (?build=heavy,slim): how the first, the second ... is drawn, whatever he has chosen. empty: as he is built (ride.build)
+export const MOVES={own:false,build:[]};
 // shares: dip: the shoulder that goes down first, throw: how far he drops as the board comes round, stay: how low he is still after it, hang: the arms beside the shins, work: how much he moves about in the hold, arm: how far the free arm sinks there
 const FULL_={dip:1,throw:1,stay:1,hang:1,trunk:TRUNK,work:1,arm:1},OWN={dip:.2,throw:.25,stay:.3,hang:0,trunk:0,work:.6,arm:.15};
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
