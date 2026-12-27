@@ -2,12 +2,13 @@
 // Here is what the full rider (main.js), the wardrobe (fitting.js) and the plainer levels (levels.js) share: the text for the shaders, the places of what is printed on the cloth, and the pictures on the card.
 // ---------- where things sit on him at rest, metres. a figure's file may bring its own (meta.marks), any of them
 // collar: height of it, half its width at the shoulders. cross: the middle of the Swiss cross. band: how high the one round the chest lies, how far from the middle the two over the shoulders. cuff: how far below the shoulder joint the one round the sleeve lies. raglan: where its seam begins beside the neck, how far it goes out for each metre down
-// print: its middle, its upper edge, how wide. sleeve: from where on cloth is sleeve: how far out, how high at least, how far along the arm. hem: where the shirt ends below, end: where the sleeve ends along the arm (for the light that comes through a single layer). stripe: front to back, the middle of the side stripe of the trousers from the middle of the leg, half its width. shoe: how bright the cloth of the shoes is in the picture where the wardrobe dyes it, 0 to 1 in light
-export const MARKS={collar:[1.470,.095],cross:[0,1.250],band:[1.150,.088],cuff:.115,raglan:[.070,.53],print:[-.022,1.393,.305],sleeve:[.17,1.08,.03],hem:.835,end:.190,stripe:[-.004,.0135],shoe:.45};
-const NAMED={collar:'COLLAR',cross:'CROSS',band:'BAND',cuff:'CUFF',raglan:'RAGLAN',print:'PRINT',sleeve:'SLEEVE',hem:'HEM',end:'END',stripe:'STRIPE',shoe:'SHOE'},num=x=>{if(!Number.isFinite(x))throw new Error('pictures.js: a mark is no number');const s=String(x);return/[.e]/.test(s)?s:s+'.'};
+// print: its middle, its upper edge, how wide. sleeve: from where on cloth is sleeve: how far out, how high at least, how far along the arm. hem: where the shirt ends below, end: where the sleeve ends along the arm (for the light that comes through a single layer). stripe: front to back, the middle of the side stripe of the trousers from the middle of the leg, half its width
+// shoes: the colours their picture is made of, each as [r,g,b,which] with r, g, b as in the file, 0 to 255, and which of the wardrobe's colours takes its place: 0 toe, 1 heel, 2 saddle, 3 band, -1: it stays as it is
+export const MARKS={collar:[1.470,.095],cross:[0,1.250],band:[1.150,.088],cuff:.115,raglan:[.070,.53],print:[-.022,1.393,.305],sleeve:[.17,1.08,.03],hem:.835,end:.190,stripe:[-.004,.0135],shoes:[[31,74,89,0],[80,136,144,1],[184,84,43,3],[28,28,30,-1]]};
+const NAMED={collar:'COLLAR',cross:'CROSS',band:'BAND',cuff:'CUFF',raglan:'RAGLAN',print:'PRINT',sleeve:'SLEEVE',hem:'HEM',end:'END',stripe:'STRIPE',shoes:'SHOES'},num=x=>{if(!Number.isFinite(x))throw new Error('pictures.js: a mark is no number');const s=String(x);return/[.e]/.test(s)?s:s+'.'};
 // the marks as numbers in the shader. those that shirtAt() asks for stand in looks.js already and are exchanged there
-const said=(k,v)=>`const MK_${NAMED[k]}=${Array.isArray(v)?`vec${v.length}f(${v.map(num)})`:num(v)};`;
-export const marked=(t,marks)=>{const m={...MARKS,...marks},rest=[];for(const k in NAMED){const re=new RegExp(`const MK_${NAMED[k]}=[^;]*;`);if(re.test(t))t=t.replace(re,()=>said(k,m[k]));else rest.push(said(k,m[k]))}return[t,rest.join('')]};
+const lin=x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4,said=(k,v)=>`const MK_${NAMED[k]}=${k==='shoes'?`array<vec4f,${v.length}>(${v.map(([r,g,b,w])=>`vec4f(${[lin(r),lin(g),lin(b),w].map(num)})`)})`:Array.isArray(v)?`vec${v.length}f(${v.map(num)})`:num(v)};`;
+export const marked=(t,marks)=>{const m={...MARKS,...marks},rest=[];for(const k in NAMED){const re=new RegExp(`const MK_${NAMED[k]}=[^;]*;`);if(re.test(t))t=t.replace(re,()=>said(k,m[k]));else rest.push(said(k,m[k]))}return[t,rest.join('')+`const SHOES=${m.shoes.length};`]};
 // ---------- relief
 export const CARVED=/*wgsl*/`
 var<private> uX:vec2f;var<private> uY:vec2f; // the way over the picture from one dot to the next
@@ -39,9 +40,9 @@ fn pictured(o:VO,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.sheen=vec3f(0.);m.sr=.
   if(wp==5){let v=vec2f(r.x*7.+r.y*11.,r.z*9.);a=mix(a,vec3f(.17,.135,.075),smoothstep(.50,.52,fb2(v+3.)));a=mix(a,vec3f(.050,.038,.020),smoothstep(.56,.58,fb2(v*1.3+vec2f(17.,5.))));a=mix(a,pantsC(1),smoothstep(.60,.62,fb2(v*1.7+31.)));}
   if(wp==6){let p=vec2f(ax,r.y)-legC(r.z);let e=px+.0005;a=mix(a,pantsC(1),step(0.,p.x)*smoothstep(MK_STRIPE.y+e,MK_STRIPE.y-e,abs(p.y-MK_STRIPE.x)));}
   let canvas=wp==1||wp>3;let tw=select(sin((r.x+r.y+r.z*.62)*2.*PI/.0019),sin((r.x+r.y)*2.*PI/.0016)*sin(r.z*2.*PI/.0016),canvas)*fine(.0017,g);let th=(vn2(vec2f((r.x+r.y)*900.,r.z*220.))+vn2(vec2f((r.x+r.y)*260.,r.z*900.))-1.)*fine(.0040,g);
-  m.alb=mix(keeps,dye(a,vec3f(lu/GREY)),c.a)*(1.+.14*tw)*(1.+.14*th);hgt=.00006*tw;m.sheen=select(vec3f(.004,.0045,.006),vec3f(.016,.014,.010),canvas);m.sr=.6;m.f0=vec3f(.016);}
+  /* blue and black wear off where the cloth rubs. what is dyed otherwise or not at all does so much less, and would only look dirty */m.alb=mix(keeps,dye(a,vec3f(pow(lu/GREY,select(1.,.55,canvas||wp==3)))),c.a)*(1.+.14*tw)*(1.+.14*th);hgt=.00006*tw;m.sheen=select(vec3f(.004,.0045,.006),vec3f(.016,.014,.010),canvas);m.sr=.6;m.f0=vec3f(.016);}
  case 2u,14u:{ // shoes and laces. number 0: as in the picture
-  m.alb=c.rgb;if(worn(3)>0){m.alb=mix(c.rgb,dye(shoeC(select(0,5,o.id==14u)),vec3f(lu/MK_SHOE)),c.a);}m.f0=vec3f(.034);m.sheen=vec3f(.010)*smoothstep(.55,.85,m.rough);}
+  m.alb=c.rgb;if(worn(3)>0){if(o.id==14u){m.alb=shoeC(5);}else{/* whichever of its colours this is, or a mixture of them when it is seen small */var s=vec3f(0.);var n=0.;for(var i=0;i<SHOES;i++){let t=MK_SHOES[i];let d=sqrt(c.rgb)-sqrt(t.rgb);let e=1./(dot(d,d)+.0004);let j=i32(t.w);var a=c.rgb;if(j>=0){a=dye(shoeC(j),vec3f(clamp(lu/lumW(t.rgb),.3,1.6)));}s+=a*e*e;n+=e*e;}m.alb=mix(c.rgb,s/n,c.a);}}m.f0=vec3f(.034);m.sheen=vec3f(.010)*smoothstep(.55,.85,m.rough);}
  case 5u:{ // skin
   m.alb=mix(c.rgb,dye(vec3f(.330,.200,.132)*skinC(0),k),c.a);m.f0=vec3f(.030);m.sheen=vec3f(.008,.006,.004);m.sr=.36;hair_=.35;}
  default:{m.alb=c.rgb;}}
