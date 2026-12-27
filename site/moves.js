@@ -28,6 +28,8 @@ export class Body{
       return{s:i?-1:1,U,cl:at('clavicle'),up:at('upperarm'),ut:at('upperarm_twist'),lo:at('lowerarm'),lt:[[at('lowerarm_twist1'),.46],[at('lowerarm_twist2'),.94]],hand:at('hand'),S:j('upperarm'),E:j('lowerarm'),W,C:j('clavicle'),A:len(sub(j('lowerarm'),j('upperarm'))),B:len(sub(W,j('lowerarm'))),puck:spots?.[4+i]?.c||W,
         along:nrm(sub(mul(add(x,p),.5),W)),palm:mul(nrm(cross(sub(x,W),sub(p,W))),i?1:-1),fingers:[['index',.8],['middle',.95],['ring',1.08],['pinky',1.2]].map(([f,w])=>({w,l:[1,2,3].map(n=>at(f+'_0'+n))})),thumb:[1,2,3].map(n=>at('thumb_0'+n))}});
     this.back=['spine_01','spine_02','spine_03'].map(b)}
+  // on the way from pose to pose the hand that lies on the road may be too far for the arm: how far the hips have to go after it
+  short(p){const h=p.hips;for(let i=0;i<4;i++){const P=this.pose(p),a=this.arms.find(a=>p['road'+a.U][0]>.97);if(!a)break;const[,x,y]=p['road'+a.U],k=xf(P[a.hand],a.puck),d=[x-k[0],y-k[1],STAGE.PUCK-k[2]];if(len(d)<.003)break;p.hips=add(p.hips,d)}const o=sub(p.hips,h);p.hips=h;return o}
   // the bones for one set of numbers: turn and place of each, seven numbers
   pose(p){const{names,b,J}=this,up=this.skel.up,P=new Array(names.length),set=(i,q,at)=>{const r=rotv(q,J[i]);P[i]=[q[0],q[1],q[2],q[3],at[0]-r[0],at[1]-r[1],at[2]-r[2]]},hang=(i,q)=>set(i,q,xf(P[up[i]],J[i]));
     // the board, and the wheels that stay flat on the road under it
@@ -96,9 +98,9 @@ const TOE4={...TOE,hips:[-.073,.166,.548],pelvis:[98,30,6],chest:[52,72,47],head
   upL:[.88,-.04,.2],foreL:[.8,.42,.16],bladeR:[-2,28],board:[-.055,.215,60,-3],front:[.025,.215,43,26],rear:[.055,-.09,35,58],kneeF:[.32,-.04,.1],kneeR:[1.76,-.13,.11],palmL:[.05,.1,-1],wristL:[-10,0,.3],upR:[.3,-.11,-.97],foreR:[.24,.36,-.9],palmR:[-.5,-.5,-.5],wristR:[-40,0,.12]};
 // and to his left: he sits down behind his heels, the left hand reaches back for the road
 const HEEL1={...TUCK,backL:[0,.07,.14,1.03],backR:[0,-.1,.149,1.013],board:[.005,.02,-5,3],front:[.031,.261,35,0],rear:[.043,-.115,54,35],hips:[-.02,-.156,.622],pelvis:[16,25,-14],chest:[-5,55,-16],head:[-4,20,-4],kneeF:[.16,1.02,.38],kneeR:[.59,1,-.05],
-  upL:[.4,-.47,-.8],foreL:[.48,.05,-.9],palmL:[-.3,.2,-.8],wristL:[-20,0,.2],upR:[.70,-.38,-.42],foreR:[.44,.24,-.80],palmR:[-.4,-.05,-.8],wristR:[-2,0,.38],roadL:[.45,-.46,0,-72],bladeR:[-1,0]};
+  upL:[.4,-.47,-.8],foreL:[.48,.05,-.9],palmL:[-.3,.2,-.8],wristL:[-20,0,.2],upR:[.86,-.24,-.28],foreR:[.66,.34,-.60],palmR:[-.4,-.05,-.8],wristR:[-2,0,.38],roadL:[.45,-.46,0,-72],bladeR:[-1,0]};
 const HEEL2={...HEEL,board:[.055,.125,-29,2],front:[.038,.26,32,0],rear:[.046,-.126,58,11],hips:[.002,-.215,.442],pelvis:[-3,-4,-25],chest:[-2,48,-36],head:[-2,16,-4],kneeF:[-.12,.96,.25],kneeR:[.17,1.01,.13],
-  upL:[.32,-.4,-.91],foreL:[.32,.05,-.94],upR:[.78,.34,-.10],foreR:[.36,.90,.02],roadL:[1,-.516,-.043,-73],bladeL:[-15,17],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
+  upL:[.32,-.4,-.91],foreL:[.32,.05,-.94],upR:[.85,.36,.02],foreR:[.42,.88,.12],roadL:[1,-.516,-.043,-73],bladeL:[-15,17],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
 const HEEL4={...HEEL,hips:[.036,-.215,.374],pelvis:[-10,-20,-30],chest:[-4,30,-37],
   upR:[.62,.72,0],foreR:[.16,.96,.08],bladeL:[-6,0],board:[.132,.288,-64,0],front:[.028,.26,39,0],rear:[.033,-.12,68,0],head:[2,12,-4],kneeF:[-.11,.97,.24],kneeR:[.23,1,.25],upL:[.3,-.35,-.88],foreL:[.3,.05,-.95],palmL:[-.3,.3,-.8],wristL:[-40,0,.12],palmR:[-.2,.1,-1],wristR:[-8,0,.3]};
 // ball of the foot and which way the toes point as he stands upright, front and rear: from there rest.js takes over
@@ -124,7 +126,7 @@ const RISE=[.2,1.1],pace=(B,at)=>{const N=36,pts=['hand_l','hand_r','head','pelv
   return t=>{if(t<=RISE[0]||t>=RISE[1])return t;const x=(t-RISE[0])/(RISE[1]-RISE[0]),y=mix(x,x*x*(3-2*x),.35)*S[N];let i=0;while(S[i+1]<y)i++;return mix(...RISE,(i+(y-S[i])/(S[i+1]-S[i]))/N)}};
 // all of them written out: 60 pictures a second, NC of each movement, in the order of the stored clips. boneQ: the turns, boneT: the places
 export function clips(names,joints,spots,NC=313){const B=new Body(names,joints,spots),n=names.length,Q=new Float32Array(TRACKS.length*NC*n*4),T=new Float32Array(TRACKS.length*NC*n*3);
-  TRACKS.forEach((keys,c)=>{const at=track(keys),even=c===2?pace(B,at):t=>t;for(let f=0;f<NC;f++){const t=f/60,P=B.pose(at(c<2&&t>3.26?back_(t):even(t))),F=(c*NC+f)*n;for(let b=0;b<n;b++){const q=P[b];for(let k=0;k<4;k++)Q[(F+b)*4+k]=q[k];for(let k=0;k<3;k++)T[(F+b)*3+k]=q[4+k]}}});
+  TRACKS.forEach((keys,c)=>{const at=track(keys),even=c===2?pace(B,at):t=>t,late=c<2?Array.from({length:NC},(_,f)=>B.short(at(f/60>3.26?back_(f/60):f/60))):null,go=f=>{const o=[0,0,0];if(late)for(let i=-8;i<=8;i++){const q=late[clamp(f+i,0,NC-1)],w=(9-abs(i))/81;for(let k=0;k<3;k++)o[k]+=q[k]*w}return o};for(let f=0;f<NC;f++){const t=f/60,p=at(c<2&&t>3.26?back_(t):even(t)),P=B.pose({...p,hips:add(p.hips,go(f))}),F=(c*NC+f)*n;for(let b=0;b<n;b++){const q=P[b];for(let k=0;k<4;k++)Q[(F+b)*4+k]=q[k];for(let k=0;k<3;k++)T[(F+b)*3+k]=q[4+k]}}});
   return{boneQ:Q,boneT:T}}
 // ---------- as far as a joint goes
 // what the ride adds to a pose (Feel) knows nothing of joints. so at the end each one is looked at: whatever goes too far is held, softly, over the last sixth of the way. degrees, those of JOINT in body.js or a little less. x: forward and back, y: to the sides, z: about itself
@@ -159,7 +161,7 @@ export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
 const COST=[.10,.40,.28,.16];
 function foot(fig,Q,g,f,t,i){const hip=qm(Q[fig.back[0][0]],t),S=xf(Q[g.th],g.S),K=xf(Q[g.ca],g.E),W=xf(Q[g.ft],g.W),B=xf(Q[g.ft],f.ball),n=rotv(Q[fig.deck],UPW),toe=part(rotv(Q[g.ft],[0,-1,0]),n),lat=cross(toe,n),n0=nrm(sub(W,S)),e0=part(sub(K,S),n0),h0=cross(n0,e0),w=sub(W,B),shin=qaxes(sub(K,W),h0),A=g.A,L=g.B,tip=Math.asin(clamp(-dot(rotv(Q[g.ft],[0,-1,0]),n),-1,1))/DEG;
   const at=v=>{const Rb=qm(spin(n,v[2]*DEG),spin(toe,v[1]*DEG)),Rf=qm(Rb,spin(lat,-v[0]*DEG)),W1=add(B,rotv(Rf,w)),d=sub(W1,S),l=len(d),m=mul(d,1/l),D=min(l,A+L-.0015),c=clamp((A*A+D*D-L*L)/(2*A*D),-1,1),u=rotv(spin(m,v[3]*DEG),part(rotv(arc(n0,m),e0),m)),K1=add(S,add(mul(m,A*c),mul(u,A*sqrt(1-c*c)))),h1=cross(m,u),Rc=hinged(sub(W,K),h0,sub(W1,K1),h1);
-    const a=bent(qm(Rc,shin),qm(qm(Rf,Q[g.ft]),t)),o=far(a,LIM.ankle),h=far(bent(hip,qaxes(sub(S,K1),h1)),LIM.hip[i]),p=tip+v[0];return{r:[...o,...h,max(0,p-58)+min(0,p),.8*max(0,abs(v[1])-8),COST[0]*v[0],COST[1]*v[1],COST[2]*v[2],COST[3]*v[3]],Rb,Rf,W1,K1,h1,Rc}};
+    const a=bent(qm(Rc,shin),qm(qm(Rf,Q[g.ft]),t)),o=far(a,LIM.ankle),h=far(bent(hip,qaxes(sub(S,K1),h1)),LIM.hip[i]),p=tip+v[0];return{r:[1.5*o[0],1.5*o[1],...h,max(0,p-58)+min(0,p),.8*max(0,abs(v[1])-8),COST[0]*v[0],COST[1]*v[1],COST[2]*v[2],COST[3]*v[3]],Rb,Rf,W1,K1,h1,Rc}};
   const o0=at([0,0,0,0]).r;if(o0[0]+o0[1]+o0[2]+o0[3]<.01)return;const o=least(at,4,10,25);if(globalThis.SOL!==undefined)globalThis.FT=(globalThis.FT||'').slice(-150)+' F'+i+' '+o.v.map(x=>x.toFixed(1)).join()+' k'+o.k+' c'+sum(o.r).toFixed(1)+' from '+o0.slice(0,4).map(x=>x.toFixed(0)).join('/');
   about(Q[g.ft],o.Rf,B,B);about(Q[f.bb],o.Rb,B,B);about(Q[g.th],hinged(sub(K,S),h0,sub(o.K1,S),o.h1),S,S);about(Q[g.ca],o.Rc,K,o.K1)}
 // how he sits over his feet. where a thigh would have to come up or out farther than the hip lets it, or into his belly, the hips tip the other way, he sits a little higher, the knee swings aside or the back comes up: whichever takes least

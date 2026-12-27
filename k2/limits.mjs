@@ -1,6 +1,6 @@
 // measures a pose of the rider: joints against what a man's joints give (JOINT in site/body.js), parts of him against each other, against the board and the road, feet on the board, the weight over the wheels. used by moves.mjs
-import fs from 'fs';
-export const SITE=process.env.SITE||'/home/claude/site';const {Fall}=await import(SITE+'/body.js'),mo=await import(SITE+'/motion.js'),W=await import(SITE+'/world.js');const{qm,rotv,xf,arc,about,Figure}=mo;
+import fs from 'fs';import{fileURLToPath}from'url';
+export const SITE=process.env.SITE||fileURLToPath(new URL('../site',import.meta.url));const {Fall}=await import(SITE+'/body.js'),mo=await import(SITE+'/motion.js'),W=await import(SITE+'/world.js');const{qm,rotv,xf,arc,about,Figure}=mo;
 export const M=JSON.parse(fs.readFileSync(SITE+'/assets/rider.json')).meta,bone=n=>M.bones.indexOf(n);
 // middle of the wheels and of the pucks: from the mesh in the game. here by hand, so that the test needs no pictures
 export const spots=[['wheel_fl',-.089,.335,-.083],['wheel_fr',.090,.335,-.083],['wheel_bl',-.089,-.335,-.083],['wheel_br',.090,-.335,-.083],['hand_l',.513,-.256,.991],['hand_r',-.513,-.256,.991]].map(([n,...c])=>({b:bone(n),c}));
