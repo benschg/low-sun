@@ -38,10 +38,12 @@ const ROW=8,COL=14;
 export class Sheet{
   constructor(m,V){if(m)for(const _ of this.build(m,V));}
   static*make(m,V){const o=new Sheet();yield*o.build(m,V);return o}
-  *build({rows,cols,flip},V){this.rows=rows-1;const nc=cols-1,nb=Math.ceil(this.rows/ROW),wide=max(1,Math.round(nc/COL)),ed=Array.from({length:wide+1},(_,i)=>Math.round(nc*i/wide)),I=this.index=new Uint32Array(this.rows*nc*6);this.wide=wide;this.w=ed.slice(1).map((x,i)=>(x-ed[i])*6);this.off=ed.slice(0,-1).map(x=>x*6);this.step=nc*6;this.B=new Float32Array(nb*wide*4);let k=0;
+  *build({rows,cols,flip,gap=[0,0]},V){   // gap: from the first of these rows to the second nothing is laid, there one road ends and another begins (twin.js)
+   this.rows=rows-1;const nc=cols-1,nb=Math.ceil(this.rows/ROW),wide=max(1,Math.round(nc/COL)),ed=Array.from({length:wide+1},(_,i)=>Math.round(nc*i/wide)),I=this.index=new Uint32Array(this.rows*nc*6);this.wide=wide;this.w=ed.slice(1).map((x,i)=>(x-ed[i])*6);this.off=ed.slice(0,-1).map(x=>x*6);this.step=nc*6;this.B=new Float32Array(nb*wide*4);let k=0;
     for(let b=0;b<nb;b++){if(!(b&63))yield;const r0=b*ROW,r1=min(this.rows,r0+ROW);for(let c=0;c<wide;c++){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
-      for(let j=r0;j<=r1;j++)for(let i=ed[c];i<=ed[c+1];i++)for(let a=0;a<3;a++){const v=V[(j*cols+i)*12+a];if(v<lo[a])lo[a]=v;if(v>hi[a])hi[a]=v}
-      for(let j=r0;j<r1;j++)for(let i=ed[c];i<ed[c+1];i++,k+=6){const a=j*cols+i,b=a+1,e=a+cols,d=e+1;if(flip){I[k]=a;I[k+1]=d;I[k+2]=b;I[k+3]=a;I[k+4]=e;I[k+5]=d}else{I[k]=a;I[k+1]=b;I[k+2]=d;I[k+3]=a;I[k+4]=d;I[k+5]=e}}
+      for(let j=r0;j<=r1;j++)if(j<=gap[0]||j>=gap[1])for(let i=ed[c];i<=ed[c+1];i++)for(let a=0;a<3;a++){const v=V[(j*cols+i)*12+a];if(v<lo[a])lo[a]=v;if(v>hi[a])hi[a]=v}
+      for(let j=r0;j<r1;j++)for(let i=ed[c];i<ed[c+1];i++,k+=6){const a=j*cols+i,no=j>=gap[0]&&j<gap[1],b=no?a:a+1,e=no?a:a+cols,d=no?a:e+1;if(flip){I[k]=a;I[k+1]=d;I[k+2]=b;I[k+3]=a;I[k+4]=e;I[k+5]=d}else{I[k]=a;I[k+1]=b;I[k+2]=d;I[k+3]=a;I[k+4]=d;I[k+5]=e}}
+      if(hi[0]<lo[0]){this.B.set([0,0,-1e7,0],(b*wide+c)*4);continue}
       this.B.set([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2,hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+.05],(b*wide+c)*4)}}}
   // the rows from r0 up to r1, as runs of the index list
   draw(k,see,r0,r1){r0=max(0,r0);r1=min(this.rows,r1);let a=0,b=0,n=0;const B=this.B;for(let q=floor(r0/ROW);q*ROW<r1;q++){const s=q*ROW,h=min(this.rows,s+ROW)-s,f=max(0,r0-s),t=min(h,r1-s);

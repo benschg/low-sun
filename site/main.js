@@ -1,6 +1,7 @@
 // Draws the ride: rider, road, hillside, sea and sky, then a camera's worth of blur, glow and grain. WebGPU, no libraries.
 import {unpacking} from './unpack.js';
 import {wagon} from './car.js';import {saloon} from './rally.js';
+import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {COMMON,SKIN,NORM,RIDER,WORLD,POST,FX} from './shaders.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
@@ -71,9 +72,9 @@ async function boot(){
   const buf=(a,usage)=>{const b=D.createBuffer({size:Math.ceil(a.byteLength/4)*4,usage:usage|BU.COPY_DST,mappedAtCreation:true});new Uint8Array(b.getMappedRange()).set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));b.unmap();return b};
   // ---------- everything on disk
   phase('Loading the rider');
-  const filesOf=run=>Promise.all([load('probes.json','json',run),load('world.json','json',run),load('world.bin','arrayBuffer',run),run.HIDDEN?import('./'+run.HIDDEN):null]),[here,[H,raw],PJ,PB]=await Promise.all([filesOf(RUN),rider(),load('props.json','json'),load('props.bin','arrayBuffer')]);
+  const filesOf=run=>Promise.all([load('probes.json','json',run),load('world.json','json',run),load('world.bin','arrayBuffer',run),run.HIDDEN?import('./'+run.HIDDEN):null]),twin=await twins(W_,RUN),[here,[H,raw],PJ,PB]=await Promise.all([filesOf(RUN),rider(),load('props.json','json'),load('props.bin','arrayBuffer')]);
   // the place that is drawn, everything that differs from road to road: scene() makes one, enter() puts it in
-  let LJ,WJ,WB,skyT,envT,path,world,land,wires,cliffs,soft;
+  let LJ,WJ,WB,skyT,envT,path,LONG,world,land,wires,cliffs,soft;   // LONG: two roads in one world, as one long road (twin.js)
   const M=H.meta,{NV,ncl,NB,NF,KP,KL,KW}=M,NC=M.clip,get=n=>{const h=H[n],T={float32:Float32Array,uint8:Uint8Array,int8:Int8Array,uint32:Uint32Array,int32:Int32Array}[h.type];return new T(raw,h.off,h.len/T.BYTES_PER_ELEMENT)};
   // ---------- rider buffers
   const rest=get('rest').slice(),bnd=get('bind'),pid=get('pid'),bi=get('bi'),bww=get('bw'),rA=new Float32Array(NV*4),bA=new Float32Array(NV*4),bw=new Uint32Array(NV*4);
@@ -112,7 +113,7 @@ async function boot(){
   // ---------- the still world. a road that forks has a second one, which is made while the first is ridden, a little of it in every picture: every yield is a place where that may stop for now
   stage='';say('Setting the road');mark('Setting the road');const sun=here[1].sun,see=new See(D,BU),pts=(b,m)=>new Float32Array(b,m.off,m.n*10);let slow=false;
   const bufs=function*(a,usage){if(!slow||a.byteLength<1.5e6)return buf(a,usage);const n=a.byteLength,b=D.createBuffer({size:n,usage:usage|BU.COPY_DST}),u=new Uint8Array(a.buffer,a.byteOffset,n);for(let i=0;i<n;i+=1048576){D.queue.writeBuffer(b,i,u,i,Math.min(1048576,n-i));yield}return b};
-  function*scene([LJ,WJ,WB,hidden]){const skyT=e9(WB,WJ.sky.off,WJ.sky.w,WJ.sky.h,1,'2d'),envT=e9(WB,WJ.env.off,WJ.env.w,WJ.env.h*6,WJ.env.layers/6,'2d-array'),path=new Path(),world=[];yield;WJ.things=thingsOf(RUN,WJ,WB);yield;   // things: what a falling body can run into
+  function*scene([LJ,WJ,WB,hidden],tw){const skyT=e9(WB,WJ.sky.off,WJ.sky.w,WJ.sky.h,1,'2d'),envT=e9(WB,WJ.env.off,WJ.env.w,WJ.env.h*6,WJ.env.layers/6,'2d-array'),path=tw?.line||new Path(),world=[];yield;WJ.things=thingsOf(RUN,WJ,WB);yield;   // things: what a falling body can run into
   // earth and gravel spill over the rim of the asphalt in tongues, instead of ending along a ruler-straight line. the first points of the ground are moved for it, a few centimetres high and never as far as the wheels may go
   const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})(); // how far one reaches at a place, and how high it is
   {
@@ -161,8 +162,8 @@ async function boot(){
   // the order things are drawn in: leaves are cut out first (pz), then comes all that is solid, then the leaves are coloured in where they still are in front, and last what cuts itself out while it is coloured in.
   // that pays where crowns stand in front of much (RUN.CROWNS). elsewhere most trees stand behind the slope and would be cut out for nothing, so there what is solid comes first
   for(const w of world)w.last=/^fs(Misc|Prop|FarT)$/.test(w.fs);world.sort((a,b)=>a.last-b.last);yield;const colours=yield*Soft.colours(LJ);
-  return{run:RUN,LJ,WJ,WB,skyT,envT,path,world,land,wires,cliffs,soft:new Soft(LJ,M,bnd,spots,path,SLOTS,colours)}} // soft: light.js, the light round him and the shade of his body
-  const enter=o=>{({LJ,WJ,WB,skyT,envT,path,world,land,wires,cliffs,soft}=o)},places={};{const g=scene(here);let r;do r=g.next();while(!r.done);enter(places[RUN.name]=r.value)}
+  return Object.fromEntries((tw?.runs||[RUN]).map((run,i)=>{const p=tw?tw.paths[i]:path;return[run.name,{run,LJ,WJ,WB,skyT,envT,path:p,LONG:tw&&path,world,land,wires,cliffs,soft:new Soft(LJ,M,bnd,spots,p,SLOTS,colours)}]}))} // one place for every road that lies in this world. soft: light.js, the light round him and the shade of his body
+  const enter=o=>{({LJ,WJ,WB,skyT,envT,path,LONG,world,land,wires,cliffs,soft}=o)},places={};{const g=scene(here,twin),was=RUN;let r;if(twin)onRoad(twin.run);do r=g.next();while(!r.done);onRoad(was);enter(Object.assign(places,r.value)[RUN.name])}
   function drawCliffs(k,s0,s1,near){let c0=null,g0=null;for(const c of cliffs){if(c.s+c.w<s0||c.s-c.w>s1||ALL<1&&!see.ball(...c.o))continue;const l=Math.abs(c.s-near)-c.w<45?0:1,g=c.g[l];if(g!==g0){k.setVertexBuffer(0,g.vb);k.setIndexBuffer(g.ib,'uint32');g0=g}if(c.inst!==c0){k.setVertexBuffer(1,c.inst);c0=c.inst}k.setVertexBuffer(2,c.lb,c.at[l],g.nv*8);k.drawIndexed(g.n,1,0,0,c.i);stats.tris+=g.n/3}}
   // ---------- targets
   const hdrF='rgba16float',glowF=r11?'rg11b10ufloat':hdrF,T=(w,h,f)=>D.createTexture({size:[w,h],format:f,usage:TU.RENDER_ATTACHMENT|TU.TEXTURE_BINDING});
@@ -262,7 +263,7 @@ async function boot(){
   // keeps a shadow map's grid still while its centre moves, so edges don't crawl when it is redrawn
   const snap=(c,h,v)=>{const X=nrm(cross(mul(sun,-1),[0,0,1])),Y=cross(X,mul(sun,-1)),q=(a,s)=>{const d=dot(c,a),u=2*s/SW;return Math.round(d/u)*u-d};return add(c,add(mul(X,q(X,h)),mul(Y,q(Y,v))))};
   const bin=(w,s)=>w.bins[clamp(Math.floor(s/4),0,w.bins.length-1)];
-  function draw(k,w,s0,s1,shadow,mid){if(w.lee&&!lee&&!w.leaf)return;const t0=stats.tris;draw_(k,w,s0,s1,shadow,mid);if(stats.by){const n=(shadow?'s:':'')+w.name;stats.by[n]=(stats.by[n]||0)+stats.tris-t0}}
+  function draw(k,w,s0,s1,shadow,mid){if(w.lee&&!lee&&!w.leaf)return;const t0=stats.tris;if(LONG&&shadow!==2&&s1>RUN.TWIN.AT&&(w.bins||w.ds))for(const[a,b,j]of pieces(RUN,LONG,s0,s1))draw_(k,w,a,b,shadow,mid===undefined?mid:mid+j);else draw_(k,w,s0,s1,shadow,mid);if(stats.by){const n=(shadow?'s:':'')+w.name;stats.by[n]=(stats.by[n]||0)+stats.tris-t0}}
   // of the things between two places on the road, only those that this picture or this map can show
   let kept=null,lee=false;const batch=(k,q,v,n,at)=>{k.setVertexBuffer(1,v);k.setVertexBuffer(0,q.vb);k.setIndexBuffer(q.ib,'uint32');k.drawIndexed(q.n,n,0,0,at);stats.tris+=q.n/3*n};
   const some=(k,w,q,i,j)=>{if(j<=i)return;const n=ALL?-1:see.pick(w.raw,w.ball,i,j);if(!n)return;const d=n<0?[q,w.inst,j-i,i]:[q,see.vb,n,see.at];batch(k,...d);kept?.push(d)};
@@ -277,7 +278,7 @@ async function boot(){
   const share=(list,n)=>{const p=Array.from({length:n},()=>({c:0,l:[]}));for(const w of list.map(w=>({w,c:w.g?1e6:w.inst?(w.lod?w.lod[1]:w).n*w.ni:7e5})).sort((a,b)=>b.c-a.c)){const q=p.reduce((a,b)=>b.c<a.c?b:a);q.c+=w.c;q.l.push(w.w)}return p.map(q=>q.l)};
   const rocky={g:1,name:'cliffs'},follow=(tex,step,lead,far,parts,list,at,pass)=>({v:tex.map(t=>t.createView()),step,lead,far,parts:share(list,parts),at,pass,cur:0,s:-1e9,M:new Float32Array(16),next:null});
   // RUN.SHADE: what throws shade is not only what stands along this stretch. every stretch of the road that lies in the map's light counts, whichever leg it is on, and so do the road and the far land
-  const LEG=20,stretches=s=>{if(!RUN.SHADE)return[[s-50,s+215]];const o=[];for(let a=0;a<path.len;a+=LEG){const p=path.at(a+LEG/2);if(!see.ball(p.x,p.y,p.z,75))continue;const q=o.at(-1);if(q&&q[1]===a)q[1]=a+LEG;else o.push([a,a+LEG])}return o};
+  const LEG=20,stretches=s=>{if(!RUN.SHADE)return[[s-50,s+215]];const o=[],P=LONG||path;for(let a=0;a<P.len;a+=LEG){const p=P.at(a+LEG/2);if(!see.ball(p.x,p.y,p.z,75))continue;const q=o.at(-1);if(q&&q[1]===a)q[1]=a+LEG;else o.push([a,a+LEG])}return o};
   const wideOf=W=>follow(W,8,26,50,12,[...world.filter(w=>w.shadow||RUN.SHADE&&/^(far|road|tunnel)$/.test(w.name)),rocky],(s,P=path)=>ortho(snap(place(P,Math.min(s+46,P.len-1),0,5),WH,WV),sun,WH,150,170,WV),(k,l,s)=>{const S=stretches(s);for(const w of l){k.setBindGroup(0,w.leaf?lbg:sbg);k.setPipeline(w.g?P.cliffS:w.ps);if(w.name==='far')draw(k,w,0,0,2);else for(const[a,b]of S)if(w.g)drawCliffs(k,a,b,1e9);else draw(k,w,a,b,2)}});
   const fineOf=N=>follow(N,2.4,4.6,10,4,world.filter(w=>w.near),(s,P=path)=>ortho(snap(place(P,Math.min(s+9,P.len-1),0,2.5),NH,NVv),sun,NH,45,45,NVv),(k,l,s)=>{for(const w of l){k.setBindGroup(0,w.leaf?lbg:sbg);k.setPipeline(w.pn);draw(k,w,s-10,s+30,1)}});
   const lights=([W,N])=>{const[bg,...bgO]=lit3(W,N);return{bg,bgO,fbg:fbgOf(W,N),wide:wideOf(W),fine:fineOf(N)}};function side(i){if(SIDES[i])return SIDES[i];const maps=i?[0,1].map(()=>[0,1].map(()=>T(SW,SW,'depth32float'))):[shW,shN];return SIDES[i]={maps,...lights(maps),eye:[0,1].map(()=>T(1,1,hdrF)),prev:null,whole:null,lesser:null}}
@@ -329,7 +330,7 @@ async function boot(){
     lee=!!who.fall?.P&&who.fall.off>6;
     const floorAt=l=>{const m=l.reduce((a,b)=>b.w>a.w?b:a);return m.clip*M.ground[0]/M.clips.length+clamp(m.t*60,0,NC-1)/M.gstep},gf=floorAt(cur.cur),wider=(HAND.k?Math.max(1,Math.tan(c.fov*Math.PI/360)/.625):1)*(many>2?clamp(1086/RH,1,1.9):1),bodyAt=v=>{const P=v.fall?.P||v.r.P;return bodies.find(q=>Math.hypot(...[0,1,2].map(i=>P[i]-c.c[i]))*wider<q.to)},rest=on('MATE')?crew.flatMap((v,i)=>i&&v?[{v,i,body:bodyAt(v)}]:[]):[],mt=rest[0]?.v,me=on('FEWER')?bodyAt(cur):bodies[0],   // rest: the other riders that can be seen, i: whose body it is
       fallen=[who,cur,...rest.map(q=>q.v)].filter(v=>v.fall).sort((a,b)=>(a!==who)-(b!==who)||(b.fall.sim?1:0)-(a.fall.sim?1:0)||Math.hypot(...[0,1,2].map(i=>(a.fall.P||a.r.P)[i]-c.c[i]))-Math.hypot(...[0,1,2].map(i=>(b.fall.P||b.r.P)[i]-c.c[i])))[0];   // fallen: who lies there, himself or else the nearest
-    put(156,[clock,gf,Math.min(1/(who.fall?150:96)/Math.max(dt,1/240),4),n, 1.5,.045,-jx,-jy, s/(RUN.ENV||20),WJ.ns,STEP?0:1,HEM, .001,16.5,half*2,hv*2, stats.dbg??+(Q.get('dbg')||0),.85,+(Q.get('lens')||.05),who.lean, CW,CH,+(Q.get('wr')??1),+(Q.get('haze')||6)*1e-4, .11/(2*WH),.11/(2*WV),.0007,+(Q.get('shp')||.5)]);
+    put(156,[clock,gf,Math.min(1/(who.fall?150:96)/Math.max(dt,1/240),4),n, 1.5,.045,-jx,-jy, stored(RUN,s)/(RUN.ENV||20),WJ.ns,STEP?0:1,HEM, .001,16.5,half*2,hv*2, stats.dbg??+(Q.get('dbg')||0),.85,+(Q.get('lens')||.05),who.lean, CW,CH,+(Q.get('wr')??1),+(Q.get('haze')||6)*1e-4, .11/(2*WH),.11/(2*WV),.0007,+(Q.get('shp')||.5)]);
     for(let i=0;i<3;i++){const a=who.cars?.[i],b=a&&pw.cars?.find(x=>x.id===a.id)||a;put(348+i*4,a?[...a.P,a.h]:[0,0,-1e4,0]);put(360+i*4,b?[...b.P,b.h]:[0,0,-1e4,0]);put(372+i*4,a?[a.col[0]+(a.stop?2:0),a.col[1]+(a.wild?2:0),a.col[2],a.g]:[0,0,0,0])}
     {const f=(who.fall||(many>2?fallen?.fall:cur.fall))?.sim,i=f?.b0!==undefined&&who.cars?who.cars.findIndex(a=>a.id===f.at.by?.id):-1;put(184,i>=0&&i<3?[f.b0,1.78,sst(0,.14,f.t),i]:[0,0,0,-1])}{const N=(many>2?fallen?.fall:who.fall||cur.fall||mt?.fall)?.sim?.N;for(let i=0;i<6;i++)if(N){const m=(a,b,r)=>[(a.x[0]+b.x[0])/2,(a.x[1]+b.x[1])/2,(a.x[2]+b.x[2])/2,r];put(228+i*4,[m(N.hl,N.hr,.155),m(N.sl,N.sr,.165),m(N.d,N.d,.14),m(N.kl,N.kl,.088),m(N.al,N.al,.075),m(N.ar,N.ar,.075)][i])}else put(228+i*4,[0,0,0,0]);['kr','sl','sr','el','er','wl','wr'].forEach((n,i)=>put(384+i*4,N?[...N[n].x,[.088,.112,.112,.062,.062,.056,.056][i]]:[0,0,0,0]));put(412,N?[(N.bl.x[0]+N.al.x[0])/2,(N.bl.x[1]+N.al.x[1])/2,(N.bl.x[2]+N.al.x[2])/2,.06]:[0,0,0,0])}
     for(const{v}of rest)if(v.fall?.sim){const f=v.fall;f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V}   // his light and his size go by where he lies in this very picture
@@ -337,7 +338,7 @@ async function boot(){
     if(MANY){views4.fill(0);for(let i=0;i<4;i++){views4[i*16+15]=1;views4[i*16+14]=2}views4.set(fA.subarray(48,64));for(const{v,i}of rest)views4.set(lightOf(v),i*16)}
     {const b=cur.birds;gulls.own=b?Math.min(9,b.list.length):0;if(b){b.list.slice(0,9).forEach((q,i)=>flock.set([...q.x,b.age<0?1e6:clock-b.age+q.wait,q.h,0,q.k,q.r],i*8));D.queue.writeBuffer(gulls.vb,gulls.n*32,flock)}}
     {const l=cur.loose||[],d=loose.pack(l,!V.prev);if(loose.n)D.queue.writeBuffer(loose.buf,0,d);loose.shades(l,c.c,fA,280)}
-    if(RUN.frame)put(332,RUN.frame(who,c));put(192,packed(0,cur.goofy&&!cur.fall));fA[200]=FINISH;
+    if(RUN.frame)put(332,RUN.frame(who,c));put(192,packed(0,cur.goofy&&!cur.fall));fA[200]=stored(RUN,FINISH);
     {const q=who.rush||0;put(188,[1.1+Math.min(.65,.65*q),.24-.15*Math.min(1.2,q),.52-.11*Math.min(1.2,q),.45*Math.min(1,q)])}   // how much longer things streak toward the edges of the picture, from where to where that grows, and how much longer everywhere
     D.queue.writeBuffer(fB,0,fA);
     // the others' copies: each one's board where the first one's was, his part of the shade map first, his clothes
@@ -374,7 +375,7 @@ async function boot(){
   // the other way of a fork, made ready while the first is ridden: fetched, then built for a few milliseconds a picture. RUN is the road that is ridden, so it is put back after every piece
   // (onRoad is use() of world.js: in here use() means another thing, which side of the split picture is drawn)
   const inBits=async(run,g)=>{let r;do{await new Promise(f=>requestAnimationFrame(()=>setTimeout(f)));const was=RUN,t=performance.now();onRoad(run);slow=true;try{do r=g.next();while(!r.done&&performance.now()-t<BIT)}finally{slow=false;onRoad(was)}}while(!r.done);return r.value};
-  const prepare=async(run,more)=>{if(places[run.name])return;riding=true;const o=await inBits(run,scene(await filesOf(run)));equip(o.world);await Promise.all(jobs.splice(0));outfit(o.world);await inBits(run,o.land.sorting());if(more)await inBits(run,more());places[run.name]=o};
+  const prepare=async(run,more)=>{if(places[run.name])return;riding=true;const tw=await twins(W_,run),all=await inBits(tw?.run||run,scene(await filesOf(run),tw)),o=all[run.name];equip(o.world);await Promise.all(jobs.splice(0));outfit(o.world);await inBits(run,o.land.sorting());if(more)await inBits(run,more());Object.assign(places,all)};
   // from one picture to the next everybody is on the other road. where both are the same, nothing of it is seen: what the shadow maps hold stays good
   const go=name=>{const o=places[name];if(!o)return false;onRoad(o.run);begin(o.run);enter(o);for(const v of SIDES)if(v){const was=[v.wide,v.fine];Object.assign(v,lights(v.maps));[v.wide,v.fine].forEach((m,i)=>Object.assign(m,{cur:was[i].cur,s:was[i].s,M:was[i].M}))}return true};
   window.GAME={shot,film,both:both_,read,frame,stats,D,setSize,shirts,info:{ts},prepare,go,places};if(STEP){setSize(+(Q.get('w')||1920),+(Q.get('h')||1080),+(Q.get('scale')||1));return say('')}
