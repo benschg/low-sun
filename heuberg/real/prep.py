@@ -41,11 +41,11 @@ def paved():
         if k in(4,6):cv2.polylines(wet,[P(l)],False,1,14,cv2.LINE_8,3)
     c&=(1-(wet&(cv2.distanceTransform(1-(q|r),cv2.DIST_L2,3)>4).astype(np.uint8)));road=np.zeros((H,W),np.uint8);w=hw(np.arange(len(WAY)))
     for i in range(0,len(WAY)-1):cv2.line(road,tuple(int(v) for v in P(WAY[i:i+1])[0,0]),tuple(int(v) for v in P(WAY[i+1:i+2])[0,0]),1,max(1,int(round(w[i]*4))),cv2.LINE_8,3)
-    for e,n,rr in NOT:
-        for M in(c,):cv2.circle(M,(int((e-E0)*2),int((TOP-n)*2)),int(rr*2),0,-1)
+    for m_,u_,rr in NOT:
+        for M in(c,r):cv2.circle(M,tuple(int(v) for v in(beside((m_,u_))[0]-[E0,TOP])*[2,-2]),int(rr*2),0,-1)
     yard=np.zeros((H,W),np.uint8)
-    for w_,gv,l in LANES:cv2.polylines(q,[P(at(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(at(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(at(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
-    for gv,l in YARDS:cv2.fillPoly(yard,[P(at(l))],1+gv,cv2.LINE_8,3)
+    for w_,gv,l in LANES:cv2.polylines(q,[P(beside(l))],False,1,max(1,round(w_*2)),cv2.LINE_8,3);cv2.polylines(gr,[P(beside(l))],False,gv,max(1,round(w_*2+3)),cv2.LINE_8,3);cv2.polylines(yard,[P(beside(l))],False,1+gv,max(1,round(w_*2+1)),cv2.LINE_8,3)
+    for gv,l in YARDS:cv2.fillPoly(yard,[P(beside(l))],1+gv,cv2.LINE_8,3)
     # joined to the road or to a street, and larger than a parked car
     n_,lab,st,_=cv2.connectedComponentsWithStats(c|cv2.dilate(q|r|road,np.ones((3,3),np.uint8)),connectivity=4);ok=np.zeros(n_,bool);ok[np.unique(lab[(q|r|road)>0])]=True;ok[0]=False;c&=ok[lab].astype(np.uint8);del lab
     al=(q|r|c|(yard>0))&(1-b);al=cv2.morphologyEx(al,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))&(1-b)

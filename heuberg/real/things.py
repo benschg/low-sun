@@ -8,7 +8,7 @@ def add(kind,q,**m):q=np.reshape(np.array(q,float),(-1,2));OUT.append(dict(kind=
 def sea(kind,q,**m):          # places given as metre of the course and distance to the right of its middle. a line follows the road between its points
     q=np.reshape(np.array(q,float),(-1,2));o=[q[:1]]
     for a,b in zip(q,q[1:]):k=max(1,int(np.ceil(abs(b[0]-a[0])/4)));o.append(a+(b-a)*np.arange(1,k+1)[:,None]/k)
-    add(kind,at(np.concatenate(o)),**m)
+    add(kind,beside(np.concatenate(o)),**m)
 # ---------- walls and fences
 sea('wall',[(3300,-4.4),(3304,-4.2),(3310,-3.4)],h=.8,of='white')
 sea('wall',[(4568,-9.5),(4578,-5.5),(4590,-4.3)],h=.9,of='stone');sea('wall',[(4622,-13),(4627,-8),(4633,-5)],h=.8,of='stone')
@@ -55,7 +55,7 @@ while seen:         # single spans joined to lines
     if TW.query(np.array(l))[0].min()<1500:add('wire',l,h=26)
 # ---------- poles: both ends of what is seen. the foot is the end the shadow points away from (north-west in these pictures, about 325 degrees)
 for a,b in(((10580,-2.5),(10587,-11.5)),((11972.5,-5),(11978.5,-9.6)),((11932,-1.5),(11932,5)),((12250.2,-10.9),(12258.7,-16.5)),((12454,4.4),(12457,13.7)),((11703,5),(11707,8)),((11740.6,-3.5),(11744.4,-.4)),((13037.5,-6.6),(13041.9,-.5)),((13025.7,-40),(13031.4,-32.4)),((12882.6,-38),(12887.4,-43.7)),((7689.3,-1),(7694.4,7.5)),((7689.3,-30.4),(7696,-21.5)),((3431,4),(3433.7,.5)),((3415,24),(3417.5,18)),((9171.5,-23.5),(9176.7,-19))):
-    q=at([a,b]);v=q[1]-q[0];az=np.degrees(np.arctan2(v[0],v[1]));foot=q[0] if np.cos(np.radians(az-325))>0 else q[1];add('pole',foot,h=round(float(np.clip(np.hypot(*v)/(1.35 if 3500<a[0]<8900 else 1.08),6.5,10)),1))
+    q=beside([a,b]);v=q[1]-q[0];az=np.degrees(np.arctan2(v[0],v[1]));foot=q[0] if np.cos(np.radians(az-325))>0 else q[1];add('pole',foot,h=round(float(np.clip(np.hypot(*v)/(1.35 if 3500<a[0]<8900 else 1.08),6.5,10)),1))
 sea('pylon',(13111.9,-12.6),h=18)
 # ---------- single things
 for k,q,m in(('trough',(876,-8),{}),('trough',(3447,9),{}),('trough',(11055,5.4),dict(r=2.,of='village')),('trough',(11037,-4.2),dict(r=1.5,of='village')),('bench',(6327,-6.5),{}),('bench',(9079.5,-4),{}),('box',(7742,-5.5),dict(l=6.8,w=1.3,h=1.2,of='white')),('box',(7350,-7.5),dict(l=2,w=1.5,h=1.4,of='white')),('box',(7355,-6.8),dict(l=1.6,w=1.3,h=1.2,of='green')),('box',(11232.5,5.5),dict(l=3,w=1.6,h=1.2,of='white')),('box',(245,-3),dict(l=.8,w=.8,h=.8,of='yellow')),('slab',(161,-14.3),dict(l=1.6,w=3.4)),('slab',(164.3,-14.5),dict(l=1.6,w=2)),('slab',(180,-13.5),dict(l=2.2,w=11)),('board',(5877,-6.3),dict(l=4,w=.2,h=1.2))):sea(k,q,**m)
@@ -64,5 +64,5 @@ for q in((2454,-3.6),(2458,-3.5),(2462,-3.4),(3415.4,3.6),(3686.6,-4.9),(5565,-2
 for q,n in(((10666,-19.5),4),((10781,-12),4),((11251,24),16),((11945,13),45),((11664,8.4),8)):sea('bales',q,n=n,h=1.2)
 # cars that stand there in the picture: metre, right of the middle, how many, how far apart along the road, and across to it, turned by so many degrees from the direction of the road
 for m,u,n,dm,du,turn in((2,-7.5,5,3.2,1.6,35),(1.5,5.2,6,2.6,0,90),(26,5,4,3.,-.5,80),(31,-14,4,3,0,90),(46.5,-21,6,.2,3.,75),(62,15,3,2,-2,95),(557.5,5.4,3,2.6,0,95),(567,5.4,3,2.8,-.2,95),(603,6,1,0,0,10),(10358,-14.5,2,3,-3.5,40),(10369,-22.5,1,0,0,60),(10374,-24,6,2.6,.3,90),(10415,-11,3,.2,-3,0),(10414.5,-24.5,1,0,0,-15),(10840,16,2,-2,6,75),(10848,-6.5,1,0,0,80),(10955.5,-7.5,1,0,0,85),(10983.5,-6.5,2,2.2,.8,75),(11082,8,1,0,0,85),(11106.5,-8,1,0,0,-30),(11115.5,-20,1,0,0,-30),(11195,19.5,3,2.8,-3.7,40),(11213,15.5,1,0,0,-60),(11219.5,20.5,1,0,0,-60)):
-    for i in range(n):q=at((m+i*dm,u+i*du))[0];k=S_(q);sea('car',(m+i*dm,u+i*du),a=int((np.degrees(np.arctan2(*AHEAD[k]))+turn)%360))
+    for i in range(n):q=beside((m+i*dm,u+i*du))[0];k=S_(q);sea('car',(m+i*dm,u+i*du),a=int((np.degrees(np.arctan2(*AHEAD[k]))+turn)%360))
 json.dump(OUT,open(HERE+'things.json','w'),separators=(',',':'));import collections;print(collections.Counter(o['kind'] for o in OUT),os.path.getsize(HERE+'things.json')//1000,'kB');print('metres',{k:round(sum(float(np.hypot(*np.diff(np.array(o['p']),axis=0).T).sum()) for o in OUT if o['kind']==k)) for k in('wall','bank','fence','rail','lift','wire')})

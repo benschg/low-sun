@@ -1,7 +1,7 @@
 # the houses: outlines from the land register, kind, storeys and year from the building register, the colour of the roof from the air, each as up to four upright boxes. the same fields as at Schiers (schiers/real/schiers/houses.py), so that k2/town.mjs can read them, and what the surface model adds to them. writes houses.json
-# p: the boxes [E, N, w, l], t: how far their side w is turned, clockwise from the east on the picture. d, s: metres to the road and the metre of it. g: [kind, storeys, year or 0] or null. roof: its colour. area. alm: a hut of plain wood up on the alp. poly: the outline
+# p: the boxes [E, N, w, l], t: how far their side w is turned from the east, counterclockwise with north up, as k2/town.mjs takes it (its own comment says clockwise; the houses of Schiers and what it does with them say otherwise). d, s: metres to the road and the metre of it. g: [kind, storeys, year or 0] or null. roof: its colour. area. alm: a hut of plain wood up on the alp. poly: the outline
 # kinds: H house, X house with dwellings and something else, T partly dwelling (B and H under one roof), I inn or hotel, S school, C church, B barn or stable, W works or hall, G garage or shed, L station of a lift, P a round summer house with eight sides
-# within 285 m of the road the surface model was asked too. r: the roof of every box or null, k: gable, pent or flat, along: which side the ridge (or the lower edge) runs along, pitch: metres a metre, eave, ridge, low, high: metres above the sea of its lower edge, its top, the lowest and the highest ground round the house. real: 1 it stands up out of the ground or the picture shows its roof, 0 neither (gone, or under trees). moved: how far the register's outline was off
+# within 285 m of the road the surface model was asked too. r: the roof of every box or null, k: gable, pent or flat, along: which side the ridge (or the lower edge) runs along, pitch: metres a metre, eave, ridge, fall: the compass bearing a pent roof falls to. low, high: metres above the sea of its lower edge, its top, the lowest and the highest ground round the house. real: 1 it stands up out of the ground or the picture shows its roof, 0 neither (gone, or under trees). moved: how far the register's outline was off
 # new: 1 the register does not have it, but the surface model or the aerial picture has
 from way import *
 from matplotlib.path import Path as MP
@@ -130,7 +130,7 @@ def roof(p,t,P):   # the roof over a box, from the surface model
     if u.size<12:return None
     e=p[0]+u*ux[0]+v*uy[0];n=p[1]+u*ux[1]+v*uy[1];z=at(T,e.ravel(),n.ravel());g=at(G,P[:,0],P[:,1]);u,v=u.ravel(),v.ravel()
     if np.isnan(z).any() or np.isnan(g).any():return None
-    best=None
+    best=None;fall=None
     def fit(kind,along,X):
         nonlocal best;k=np.ones(len(z),bool)
         for _ in range(3):
@@ -145,10 +145,10 @@ def roof(p,t,P):   # the roof over a box, from the surface model
     if k=='gable' and c[1]<.09:k='flat';pitch=0.
     elif k=='gable':pitch=float(c[1])
     else:
-        pitch=float(np.hypot(c[1],c[2]));along='l' if abs(c[1])>abs(c[2]) else 'w'
+        pitch=float(np.hypot(c[1],c[2]));h_=-(c[1]*ux+c[2]*uy);fall=int(np.degrees(np.arctan2(*h_))%360);along='l' if abs(c[1])>abs(c[2]) else 'w'
         if pitch<.07:k='flat'
     if k=='flat':eave=ridge=float(np.median(z))
-    f=lambda x:round(float(x),2);return dict(k=k,along=along or 'l',pitch=f(pitch),eave=f(eave),ridge=f(ridge),low=f(g.min()),high=f(g.max()),off=f(s))
+    f=lambda x:round(float(x),2);return dict(k=k,along=along or 'l',pitch=f(pitch),eave=f(eave),ridge=f(ridge),low=f(g.min()),high=f(g.max()),off=f(s),**({'fall':fall} if k=='pent' else {}))
 GA=np.array([g[:2] for g in GW]);GT=cKDTree(GA);O=[];cover=[];used=set()
 for b in B+NEW:
     P=b['P'];back=MP(P-b['move']);q=[i for i in GT.query_ball_point(P.mean(0)-b['move'],70) if back.contains_point(GA[i],radius=1.2) or back.contains_point(GA[i],radius=-1.2)];used|=set(q);q=sorted((meaning(GW[i]) for i in q),key=lambda g:'GWBLSTHXIC'.index(g[0]),reverse=True);g=list(q[0]) if q else None
@@ -158,7 +158,7 @@ for b in B+NEW:
     if x0>=0 and y0>=0 and x1<sz[0] and y1<sz[1]:
         yy,xx=np.mgrid[y0:y1,x0:x1];ins=MP(P).contains_points(np.c_[(xx.ravel()+.5)/k0+o0[0],o0[1]-(yy.ravel()+.5)/k0],radius=0).reshape(xx.shape);v=np.array(K[y0:y1,x0:x1])[ins].astype(int);v=v[v.sum(1)>105];col=[int(t) for t in np.median(v,axis=0)] if len(v)>3 else None
     t=b['t'];parts=[[round(float(v),2) for v in q] for q in b['p']];cover.append(b['fit'])
-    o=dict(p=parts,t=round(t,4),d=round(b['d'],1),s=b['s'],dk=1e4,g=g,roof=col,area=round(b['area'],1),alm=0,poly=np.round(P,1).tolist())
+    o=dict(p=parts,t=round(-t,4),d=round(b['d'],1),s=b['s'],dk=1e4,g=g,roof=col,area=round(b['area'],1),alm=0,poly=np.round(P,1).tolist())
     if near:
         r=[roof(p,t,P) for p in parts];o['real']=1 if 'new' in b else int(b['score'][round(Q-b['move'][1]*2),round(Q+b['move'][0]*2)]>.75)
         if not o['real'] and col and not(col[1]>col[0]*1.03 and col[1]>col[2] or sum(col)<135) and np.hypot(*(P.mean(0)-[2774320,1193118]))>5:o['real']=1;r=[]       # younger than the surface model: the picture shows its roof

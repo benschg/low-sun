@@ -35,7 +35,7 @@ def draw(a,e,n,r,k,only=None,skip=()):
             if not inb(*h['p'][0][:2],40):continue
             L(h['poly'],(255,255,255),1,True)
             for x,y,w,l in h['p']:
-                c,s=math.cos(h['t']),-math.sin(h['t']);q=lambda u,v:(x+c*u+s*v,y+s*u-c*v);L([q(-w/2,-l/2),q(w/2,-l/2),q(w/2,l/2),q(-w/2,l/2)],(80,140,255),1,True)
+                c,s=math.cos(h['t']),math.sin(h['t']);q=lambda u,v:(x+c*u-s*v,y+s*u+c*v);L([q(-w/2,-l/2),q(w/2,-l/2),q(w/2,l/2),q(-w/2,l/2)],(80,140,255),1,True)
                 o=h['r'][h['p'].index([x,y,w,l])] if 'r' in h else None
                 if o:g=((0,-l/2),(0,l/2)) if o['along']=='l' else ((-w/2,0),(w/2,0));L([q(*g[0]),q(*g[1])],{'gable':(255,40,40),'pent':(255,160,40),'flat':(255,255,60)}[o['k']],2)
             if h.get('real')==0:D(h['p'][0],1.5*k,(255,0,0),2)
