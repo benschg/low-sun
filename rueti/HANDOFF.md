@@ -2,19 +2,16 @@
 
 The owner's words: "add the short Rüti version as third road". State of 27 December 2026.
 
-**Finished:** the course, the run file, the survey of the last kilometre in the form today's builder reads, the data of the second fork, the riding tests. **Not begun:** the world, so `?run=rueti` cannot start yet. **Everything told here about riding was simulated.** Nothing of this road was seen in a browser or on a graphics card. Looked at were drawings of the line and of the survey over the land register and the 10 cm aerial picture.
-
-Everything lies in `rueti/`, no other folder was changed. All metres `s` are metres of the course, `u` metres from its middle, + to the right.
+**Built.** Rüti stands on the start screen as the third road of the Prättigau, and below Buchen (s 7790) the road forks a second time: right to Schiers, straight on to Rüti. Both roads lie in one world, that of Schiers. Nobody has ridden it by hand yet. Not online.
 
 | | State |
 |---|---|
-| `site/run-rueti-course.js`, `site/run-rueti.js` | done. Up to the fork as on the branch `schiers` at `8de4147`: cars, side streets, lines, brakes, concrete stretch |
-| `site/run-rueti-ground.js`, `site/run-rueti-sides.js` | **placeholders**: level ground, and the side streets of the Schiers road up to the fork. The world build writes the real ones |
-| `real/own/` | done: houses, trees, side streets, brook, walls of the last kilometre |
-| `real/world/`, `k2/sides-rueti.bin` | done: the same joined with the survey of the Schiers road. `real/world/` (87 MB) is not in git, section 3 makes it in a minute |
-| `assets-rueti/`, or the lane in the world of Schiers | not begun. **To be decided first: section 7** |
-| entry in `roads.js`, `TOTAL` in `main.js`, start screen | not made, those files belong to others. Section 8 has the lines |
-| both forks on one ride | `fork.js` cannot do it yet. A changed copy can, in the simulation: section 6 |
+| world: lane, mouth, walls, fences, bridge, houses, trees, signs | built in full, shape and light. **The branch `houses` changes the shape once more**, after it `node schiers/k2/full.mjs` has to run (section 4) |
+| second fork, 1 to 4 riders | done, section 6 |
+| start screen: road, facts, model of the mountain | done |
+| three lights | from the branch `light`, merged here |
+
+**What was seen and what was only simulated: section 5.** All metres `s` are metres of the course, `u` metres from its middle, + to the right.
 
 ## 1. The road
 
@@ -34,8 +31,7 @@ From Tratza to below Buchen it is the road to Schiers, as far as Börtji also th
 | crest behind it, where the ride rolls out (`STOP`) | 8886 | 2773374.8 / 1200575.3 | 753.9 | 1408.4, 2353.4, 63.9 |
 | end of the path | 9002 | 2773419.2 / 1200469.0 | 756.7 | 1293.9, 2366.0, 66.7 |
 
-**Facts for the start screen**, worked out with the code of `k2/model.mjs` itself (which gives the numbers online for the other two roads):
-`{name:'rueti',level:3,title:'Rüti',say:'The short way down from Tratza, by way of Buchen and Josäboden',km:8.7,down:891,hairpins:21,straight:6,longest:118,nico:558,steep:[1956,14.6,100],tight:[2147,9]}`. `steep` and `tight` count from the start; on the course they are s 2031 (middle of the steepest 100 m) and s 2222.
+**Facts** (those on the start screen are made by `k2/model.mjs`):
 
 | `node k2/facts.mjs rueti schiers kueblis` | rueti | schiers | kueblis |
 |---|---|---|---|
@@ -70,13 +66,12 @@ Fetched once, in `real/raw/` (21 MB, `fetch.py` and `fetch_land.py` fetch only w
 **Order, a minute in all**, in `real/`, with a Python that has numpy, scipy and opencv (here `.venv-geo` at the top, not in git):
 
 ```
-export SCHIERS=<worktree of schiers>/schiers/real/schiers/     # with the slash. not needed once schiers is merged
 python houses.py && python prep.py && python join.py && python sides.py
 ```
 
-In the Schiers folder its own `houses.py` and `prep.py` must have run before, for three of its rasters are not in git. **Run `join.py` and `sides.py` again whenever the survey of Schiers has changed.** The files here fit `8de4147`.
+In the Schiers folder its own `houses.py` and `prep.py` must have run before, for three of its rasters are not in git. **Run `join.py` and `sides.py` again whenever the survey of Schiers has changed.** 
 
-**Checked by numbers:** no house, tree or triangle twice (no two houses closer than 3 m, own trees at least 3 m from the others); within 25 m of the shared road the same 64 houses and the same heights (nearest changed cell 8.3 m away, by 0.00 m); course against ground below the fork -0.23 to +0.25 m. `land.mjs`, `sides.mjs` and `town.mjs` of the Schiers builder read the joined data in a private copy without a change: 20 s, nothing that is not a number, 1211 houses instead of 667, 317 000 triangles instead of 257 000. **No world was built.**
+**Checked by numbers:** no house, tree or triangle twice (no two houses closer than 3 m, own trees at least 3 m from the others); within 25 m of the shared road the same 64 houses and the same heights (nearest changed cell 8.3 m away, by 0.00 m); course against ground below the fork -0.23 to +0.25 m. 
 **Looked at** over the 10 cm picture, at the mouth, on the upper lane, at the stream and at the last houses: houses, trees, hedges, paving, walls, brook and lines lie where the picture has them. Roofs are 1 to 1.5 m off there because the picture leans. Paving of the land register that is grass in the picture was taken out (`BARE` in `way.py`), green islands stay (`ISLES`).
 
 **The two buildings the map check missed are real**, both in the land register and in the register of buildings, and are in the data now: a shed of 7 m² at s 8841, u -6.2 (1990), and one of 10 m² at s 8893, u -5.9 (1957).
@@ -88,104 +83,85 @@ What stands along the lane:
 - Tracks: left near 8000, right near 8093, a private lane from the left at 8870 with the parked car (`PARK`, 8874). Wider places: right 8105-8118, left 8455-8475, right 8605-8640.
 - A big tree over the lane just before the finish (8790-8817), a hedge on the left, a meadow on the right.
 
-## 4. Building the world, once the Schiers builder is merged
+## 4. The world
 
-For either way (section 7) the builder needs what it does not know today:
-1. **A second fork.** `land.mjs` has one `mouth` and one `arm` of 328 m, laid on the *other* road from the first fork on (`FORK+2`). At 7790 it needs the same again, from `SECOND` in `run-rueti.js` (`MOUTH.poly`, in the form of `site/mouth.js`).
-2. **Walls and fences.** Nothing in `town.mjs` reads `walls.json` yet: `[{kind,p:[[E,N]...],...}]`.
-3. The lane rule for posts and barriers beyond 7810: `town.mjs` sets them by the road's width, look there first.
+**One world for both roads.** The lane is kept behind the end of the road to Schiers, as if that one went on there: metre s of the lane is found at s + 2840, from s 7760 on (`TWIN` in `run-rueti.js`; `site/twin.js` says how). Between the end of the one (10 586) and the beginning of the other (10 600) nothing is laid. At the second fork nothing is fetched, so phones can choose there too, if they ride Schiers or Rüti (not tried on one).
 
-**A world of its own:** in `place.mjs` a third `NAME`, `rueti`, with everything as for `schiers` except `DIR` = `rueti/real/world/`, `SIDES.file` = `rueti/k2/sides-rueti.bin`, `OUT` = `assets-rueti/`. `NEAR`, `MAP`, the frame of `SIDES`, `SAME` and `FORK` stay as they are, the joined data are in the same frames. Copy the files of `rueti/site/` into the builder's `site/`, run section 3, then `node build.mjs rueti`. It has to write `run-rueti-ground.js` and `run-rueti-sides.js` over the placeholders. Until now `base.mjs` takes the first 2150 m from the finished world of Küblis; from there to 7790 it must take them **from the finished world of Schiers** in the same way, or plants and light jump when the world is changed at the second fork. `paint.json` carries four lines marked `road:'rueti'`: only this world needs them, for Schiers has them in its run file.
-**The lane in the world of Schiers:** `DIR` and `SIDES.file` of `schiers` point to the joined data, leaving out the lines marked `road:'rueti'`; the rest in section 7.
+**Build:** `node schiers/k2/full.mjs` (section 16 of the big `HANDOFF.md`), shape and all lights, and `join.mjs` at the end. One light alone, or the shape: `node --max-old-space-size=6000 schiers/k2/build.mjs schiers [light=<name>]`. The joined survey must be there first (section 3, a minute). **The files of the lane are written in `schiers/site/`, not in `site/`;** `node schiers/join.mjs` copies them.
 
-**What must be the same as on Schiers**, or the two roads part before the fork: the course as far as 7790, `BRAKE`, `shaders` (with its `true` for the concrete), `PAINT.LINES` that begin before 7790, `CARS`, `MEET`, `WILD`, side streets up to the fork. `k2/same.mjs` checks place, height, heading and width. **Two things are left out on purpose:** `PAIRS:[7505]` and the queue at 7470. Their cars drive on over the fork and down the lane, which has no room for them: with them only 34 of 60 rides stay without a fall, without them 60 of 60.
-
-## 5. How it rides (simulated only)
-
-With the game of the branch `join` and brakes and cars of `schiers`.
-
-- **Up to the fork it is the road to Schiers to the last digit:** place, height, heading differ by 0 as far as 7790, the width as far as 7800; with Küblis the same as far as 2204.
-- **Autopilot.** Empty road 539.0 to 539.6 s over the seeds, no falls, top 95 km/h, 55 km/h at the line. With cars, 60 seeds: 539.4 to 539.8 s, 2.9 cars met a ride, no falls.
-- **1 to 4 riders**, 8 races each: all come home. Falls in all 0, 0, 2, 13; if they hit each other on purpose 0, 8, 25, 38. Every one of them above the fork.
-- **Nico** keeps every goal from 461 to 613 s to 0.2 s, on the very first ride up to 6 s late, because he waits. Fastest and slowest he can ride: 458.5 and 620.4 s. `NICO` stays: first 558, fastest 461, slowest 613, demonstration 528.
-- **Full tuck** from the end of the last needle curve to the finish: 55 km/h at the line (57 at most), no fall. Tucked from 40 m *before* that curve: off the road on the bridge at s 8573 with 66 km/h.
-- Riders who steer like people: .75 falls a ride when careful, 2.5 as usual, 3.1 when daring; on the empty road .17, 1.3, 2.5.
-- **The rise and the end of the path.** Riders roll up the rise and stand 61 to 77 m behind the line; the path ends 180 m behind it. The one exception is fault B.
-- By stretches: 75-2204 at 68 km/h on the mean, to 6745 at 57, to 7790 at 54, the lane to the last needle curve at 54 (top 81), from there to the finish at 47.
-
-**Two faults of today's game, on all three roads.** Each has a script that shows it and tries the change in a copy; `race.js` and `game.js` belong to others.
-
-**A. Riders far apart meet far too many cars** (`node k2/apart.mjs rueti 450 8`). As soon as two riders are more than 300 m apart, `between()` in `race.js` keeps putting cars on the road between them, on the one-lane stretches too. A second rider 450 m behind meets 113 cars a race here, 99 of them where nobody gets past, and falls 33 times (Schiers 28, Küblis 25). With the change: 16 cars, 1 fall, 568 s instead of 715. Close races stay as they are.
-- In every run file `WIDE:[from,to]`, where two cars get past each other: `[6745,7790]` for rueti, `[6745,1e9]` for schiers, `[4041,1e9]` for kueblis.
-- In `move`, before `this.between(`: `const[lo,hi]=RUN.WIDE||[-1e9,1e9];for(const q of[...this.list])if(!q.parked&&(q.s<lo||q.s>hi+60)&&all.every(r=>abs(r.way-q.s)>150))this.list.splice(this.list.indexOf(q),1);`
-- In `between`: `if(hi-lo<300||` gets `RUN.WIDE&&lo<RUN.WIDE[0]-60||` after it, and `||s>this.path.len-60)continue;` becomes `||s>this.path.len-60||RUN.WIDE&&s>RUN.WIDE[1])continue;`
-
-**B. Two who touch behind the finish never stop** (`node k2/behind.mjs rueti 40`). They keep each other at 3 m/s for good and roll past the end of the road. Of 40 races in which they come in close together, 1, 18 and 31 (2, 3, 4 riders) still roll after 20 s, and 1, 2 and 10 get past the end of the path, up to 324 m behind the line. In `game.js`, `q.v=max(3,` … becomes `q.v=max(q.done?min(3,q.v):3,` …: none any more, the farthest stands at 74 m.
-
-**For the builder of Schiers:** its own road is without a fall in 46 of 60 rides with cars; most of the 15 falls are over the cars of the queue at 8020 to 8280.
-
-## 6. The second fork, and what `fork.js` needs
-
-The data is `SECOND` in `run-rueti.js`: for either road one entry in the form of `RUN.FORK`, and the paved mouth in the form of `mouth.js`. Rüti goes straight on, Schiers turns right. The object `FORK` of the run itself is the first fork, as Schiers has it; the number `FORK` that the file exports is the metre of the second.
-
-**Tried**, with `fork.js` of the branch `join`: each fork alone (`second.mjs all`), and **both on one ride** (`both.mjs`): a copy of `fork.js` and `mouth.js` is changed as told below and ridden from above Börtji to the finish, with 1 to 4 riders, from each of the three roads to each of the three finishes, some of them one after another with the same riders. At either fork the first one there has his way, everybody gets home on that road, and never are more than two worlds kept.
-
-**What has to change.** `both.mjs` holds it word for word, between its two dashed lines.
-
-1. **A list.** `RUN.FORKS` in order of `AT`: one entry on Küblis, two on Schiers and on Rüti. `fork.at` counts which one is next; it has the same number on both roads that part there. `fork.of(road)` takes the place of `RUN.FORK` and `o.FORK`, in `fork.js`, `play.js` and `duo.js` (`arms`, `ask`, `chosen`), nowhere else.
-2. **Going on.** Today `step()` is over for good once `way` is set. In the step after the choice `next()` counts on, empties `way`, `soon` and `first`, throws the dice again for those who ride by themselves, and fetches the next world. In `play.js` `asked` and in `duo.js` `asks` go back to 0 then, or the second fork is not announced.
-3. **Worlds: never more than two.** *Falls away if one world holds both roads (section 7).* At the start, as today, the road ridden and the other one at Börtji. If Küblis is taken there, nothing more is fetched. Otherwise Küblis is let go of, and the third is fetched on the 5.6 km down to the second fork, more than five minutes; the second took 8 s on the owner's Mac. For that `main.js` needs a `drop(name)` that destroys buffers and textures, and stops a world that is still being made.
-4. **After a restart** both forks are open and all cones gone. If Küblis was let go of, it is fetched again on the 2 km down to Börtji.
-5. **The name at Börtji.** From 2204 to 7790 Schiers and Rüti are the same, so either serves there, and `TO:'schiers'` in `run-kueblis.js` can stay. But the message should say "Schiers and Rüti", so that is what `NAME` of the first entry should be on both.
-6. **`mouth.js`** knows one outline. `MOUTHS` holds one for each fork, and `new Mouth(ways,paths,M)` keeps its own; `fork.js` takes `fast`, `to` and `apart` from there. `TO` is not read, so the outline at Börtji fits Rüti as well.
-7. Phones fetch no second world: whoever starts on Rüti stays on Rüti. That works as it is.
-
-Not tried: the pages (messages, map, times), and `drop()` with real worlds. Whoever is still above Börtji when the second road is chosen finds no cones there any more, for each rider has one set.
-
-## 7. One world for Schiers and Rüti, or a world of its own?
-
-**Recommended: one world.** 7.8 of 8.8 km are the same, and the lane leaves the Schiers road fast (85 m away at 7890, 230 m at 8090, 824 m at 8990), so most of what one sees from it is there already. The megabytes are estimated: measured per kilometre and per piece on the packed Schiers world, times the 1.19 km of the lane.
-
-| | one world | a world of its own |
+| MB, unlike without the lane | shape and the rest | evening |
 |---|---|---|
-| more to lie online | **about 3.3 MB**: strips .6, road .1, plants .55, reflections .65, far trees .1, houses and streets 1.0, land farther off .2, the rest .15 | about 26 to 27 MB |
-| who loads only Schiers | 3.3 MB more, about 3 % of the whole download (some 115 MB), and about 16 MB more graphics memory | nothing |
-| who loads only Rüti | about 33 MB of world | about 27 MB |
-| at the second fork | nothing to fetch, to keep or to change; `drop()` not needed; phones could choose there too | the third world is fetched on the way, two are in memory, 5.6 km of the two must look the same |
-| when the builder changes | one build | two, and Rüti's after Schiers' |
+| Schiers and Rüti, each | 100.34 (+2.1) | 18.8 (+1.7) |
+| Küblis | 96.15 (+.015, one picture both share) | unchanged |
 
-A player on one road alone would notice nothing but the loading, and that hardly: 3.3 MB take a quarter of a second at 100 Mbit/s, 1.3 s at 20.
+**Files of its own:** `schiers/k2/pair.mjs` (both roads as one line, the joined survey), `schiers/k2/fences.mjs` (walls, fences, parapet, pylons, signpost, from `walls.json`), `site/twin.js`, `site/run-rueti*.js`, `k2/both.mjs` here.
 
-**What the builder would have to learn:** a second full path where today there is the arm of 328 m, for distance and foot of a point, the strips and the mesh of the road, the table of the ground, light every 5 m and reflections every 40 m (30 more, 296 layers in all; `main.js` asks for up to 1024), the bins of the plants, and the grid of the sides; besides the second mouth and the walls (section 4).
+**Lines changed in files of others, and why** (numbers as they are now)
+- `schiers/k2/build.mjs`: 1, 6, 8 the long line with its gap. 11-14 the strip of either road begins where it has come off the asphalt of the other, and nothing is planted where there is no strip (`none`). 19-34 trees: those of the lane take random numbers of their own, those it takes away are planted and taken out again, **so that every tree of the other roads stands where it stood**. 37-42 grass, stones and flags of the lane. 67-74 the gap. 78 the asphalt of the lane lies up to 3 cm lower where it lies on that of Schiers. 111-113 signs. 121, 124 light at the mouth. 128-130 the table of ground heights, one for each road.
+- `schiers/k2/land.mjs`: 2-4 the three lines. 8-13 two mouths instead of one, and `cut`, how far paving may lie beside the edge there. 22, 23 the net of heights grows to the south without moving. 28 to which road a place belongs. 68-70 the edge that is nearer decides where two roads lie side by side. 82 `foot` stays on its own side of the gap.
+- `schiers/k2/sides.mjs` (paving follows `cut`), `town.mjs` (houses that fall away, boards, painted lines of the lane), `place.mjs` (where the survey lies), `finished.mjs` (the checks leave out the gap).
+- `site/main.js`: 4, 30, 76-78, 120, 169-170 one scene for two roads. 126-127 a strip the builder has closed is not opened again. 270, 285, 337, 345 metres of the lane are looked up where they are kept. 382-384 whoever asks for a world that is being made waits for that one.
+- `site/fork.js`, `play.js`, `duo.js`, `mouth.js`: section 6. `land.js`, `see.js`, `light.js`: the gap and the metres. `run-kueblis-look.js`: concrete of the lane, its verge, and the finish line on it.
+- `site/race.js`, `up()`: whoever gets back on his board also keeps clear of those who still lie there. Two autopilots who fell at the same place used to ride over each other again and again (389 falls in 12 rides, now 32).
 
-**The simplest form, thought out but not tried:** the rows of the lane are stored behind Schiers' own, as if the road went on there (s from 7790 on is kept at s + about 2806). Then the game needs one number more in the run file, from which metre on and by how much it jumps when it looks into the world, plus `run-rueti-ground.js` and `run-rueti-sides.js`, and draws the other arm from its own rows as well.
+**What must be the same as on Schiers**, or the two roads part before the fork: the course as far as 7790, `BRAKE`, `shaders`, `PAINT.LINES` that begin before 7790, `CARS`, `MEET`, `WILD`, side streets up to the fork. `k2/same.mjs` checks place, height, heading, width and the ride itself. **Two things are left out on purpose:** `PAIRS:[7505]` and the queue at 7470. Their cars drive on over the fork and down the lane, which has no room for them.
 
-**What speaks against it:** the builder of Schiers would be changed in many places while it is still being worked on. So first merge that one, then the lane.
+## 5. What was checked
 
-## 8. Into the game
+**Seen on the real graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal, no GPU errors)
+- Rider's view about every 50 to 100 m from 7700 to the finish; in the three lights at five places.
+- Mouth, both needle curves, bridge and finish from above beside the 10 cm aerial picture. They fit; the needle curves are a little rounder than in reality (section 2).
+- Above the fork the picture is the same on Schiers and on Rüti to the last visible digit (compared at 7000, 7300, 7600, 7700).
+- The second fork on the page: alone to either side from Schiers and from Rüti; Nico choosing either way; two players to either side, one who rolls and is overtaken, one who is set back. Messages, map and cones are right. Then the first fork from Küblis ("Schiers and Rüti"), a finish on Rüti, once more from the top, and Küblis chosen there.
+- The finish of Rüti with one and with four riders: they step off and wait, 58 m behind the line, and all four have room.
+- Start screen on a desktop and a phone; Rüti started from it, riding after 8.5 s. All shaders compile (`k2/wgsl.py`).
 
-1. Copy the files of `rueti/site/` to where `run-schiers.js` lies.
-2. The entry for `roads.js`, as `k2/mix.mjs` makes it:
-   `{name:'rueti',title:'Rüti',say:'The short way down from Tratza, by way of Buchen and Josäboden',hidden:true,from:'kueblis',own:/^(world|probes)/}`. Without `hidden` once its world is there. With one world for both, `dir` in the run file becomes `assets-schiers/`.
-3. `TOTAL.rueti` in `main.js`.
-4. Start screen: one more entry in `roads` of the Prättigau in `k2/model.mjs`, `{name:'rueti',level:3,from:<folder of the run file>}`, then build. The road lies inside the block shown there.
+**Only simulated**
 
-## 9. Scripts
+| | Küblis | Schiers | Rüti |
+|---|---|---|---|
+| empty road, falls | 507.4 s, 0 | 664.1 s, 0 | 539.4 s, 0 |
+| with traffic, falls | 519.9 s, 3 (as before) | 663.4 s, 0 | 539.5 s, 0 |
+| `race4`, 2 to 4 riders | all home | all home | all home |
 
-- `real/`, the course: `road.py` (traces), `line.py 1298` (fits; 1298 = shared pieces), `course.py 9002` (heights, widths, writes the course; 9002 = end), `sight.py` (free sight, for `meet.mjs`), `draw.py out.png 8340:38:6 …` (s, half width in m, scale; `:photo` for the aerial picture). `ways.json` holds the ways of swissTLM3D.
+- `both.mjs`, both forks on one ride, 1 to 4 riders, from each road to each: 108 of 108 right, and nine rides one after another without loading again. `k2/fork.mjs again` right; `k2/fork.mjs all` one wrong of 372 (from Küblis to the right, 4 riders, 10 m, salt 3: another rider is on the inside of the one who leads). That one is there without this road too.
+- `same`: Schiers and Rüti ride alike in every digit as far as 7755. `samesides.mjs 60 2204 rueti` and `6700 8960 rueti`: what is drawn and what can be ridden agree everywhere.
+- World: `holes` 21 (18 without the lane), `poke` 13 places, `gaps` 35 places (97 before), `slits` 59. The two new slits beside the lane (s 7848 and 8654) are hidden by bushes, looked at on the card.
+- Nico keeps his goals from 461 to 613 s. Riders 450 m apart meet 8 cars, .3 of them on one lane (`apart.mjs`). Of 120 groups that come in close together one still rolls after 20 s, none gets past the end of the road (`behind.mjs`).
+- Riders who steer like people (older test): .75 falls a ride when careful, 2.5 as usual, 3.1 when daring.
+
+## 6. The second fork
+
+- `RUN.FORK` is the fork at Börtji, `RUN.FORK2` the one at 7790, in the same form, on Schiers and on Rüti. `fork.at` says which one is next, `fork.of(road)` gives its data, `MOUTHS` in `mouth.js` the outline of either.
+- Once a road is chosen at the first and everybody is out of its mouth, `next()` opens the second. `reset()` goes back to the first and fetches its data again, a little a picture. **Whoever tests without pictures has to wait for `fork.ready` after `reset()`**; `k2/fork.mjs again` stopped because it did not. The game itself is right: seen on the page and in `both.mjs again`, after finishes on all three roads.
+- At Börtji the message says "Schiers and Rüti", for as far as 7790 they are one.
+- Whoever leads 80 m before the fork chooses (`LEAD`), as at the first.
+
+`k2/forkplay.py fork=2 run=schiers|rueti n=1..4 way=left|right`, or `n=1 nico=left|right`, photographs it on the page.
+
+## 7. How to merge
+
+1. This branch holds `join` (with `mend`) and `light`. Into `join`: no conflicts were left on 27 December.
+2. Then `houses`, then `node schiers/k2/full.mjs` once. The lights in the folders fit only the shape of 8458b76.
+3. The branch `heuberg` also adds roads to `MOUNTAINS` in `k2/model.mjs`: after merging it run `node k2/model.mjs` and `python k2/model.py` again.
+4. The seven big files are not in git, as ever.
+
+## 8. Scripts
+
+- `real/`, the course: `road.py` (traces), `line.py 1298` (fits; 1298 = shared pieces), `course.py 9002` (heights, widths, writes `schiers/site/run-rueti-course.js`; 9002 = end), `sight.py` (free sight, for `meet.mjs`), `draw.py out.png 8340:38:6 …` (s, half width in m, scale; `:photo` for the aerial picture). `ways.json` holds the ways of swissTLM3D.
 - `real/`, the survey: section 3. `way.py` holds what was read by eye: `LANES`, `YARDS`, `WALLS`, `POLES`, `BARE`, `ISLES`.
-- `k2/`: first `mix.mjs`, which puts a game together in `play/` (not in git); `GAME=<folder>` takes another game than that of this tree, which is older than `join`. Then `same`, `facts`, `sim`, `pace`, `race4`, `tune`, `meet`, `apart`, `behind`, `second`, `both` (all `.mjs`; the longest take 3 minutes).
+- `k2/`: `same`, `facts`, `sim`, `pace`, `race4`, `tune`, `meet`, `apart`, `behind`, `both` (all `.mjs`; the longest take 4 minutes). They ride the game in `site/`; `SITE=<folder>/` takes another one.
 
 **Traps**
-- These copies ride in steps of 1/120 s, as the game does; those in `k2/` at the top in 1/60 s. Falls differ between the two.
+- These tests ride in steps of 1/120 s, as the game does; those in `k2/` at the top in 1/60 s. Falls differ between the two.
 - The course hangs on that to Schiers, and that on Küblis. If either is changed above its fork, this one moves along and must be fitted again.
 - `line.py` holds the first 30 m after the fork loosely (`SOFT`): otherwise the line swings left, straight, left through the wide mouth.
-- `schiers/` in this branch is an old copy, and the survey scripts fail on it: set `SCHIERS`.
+- Noise in the shaders gets coarse beyond s 10 600. The lane counts its metres anew there (`concRoad`).
 - `cv2.remap` takes at most 32 767 rows; `load.py` splits.
 
-## 10. Open
+## 9. Open
 
-1. The decision of section 7, then the world and the first look on a graphics card.
-2. Faults A and B in `race.js` and `game.js`.
-3. `fork.js` for two forks (section 6), and its pages.
-4. The outer edge on the grass in the two needle curves of R 9.
+1. Nobody has ridden it by hand.
+2. The ravine with the bridge (8540 to 8620) is dark in every light, as it is in reality; one still sees the edge.
+3. The outer edge in the two needle curves of R 9 lies up to 2.5 m on what is grass in reality.
+4. Houses have the right place, size and roof, but general fronts until `houses` is in.

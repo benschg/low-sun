@@ -12,6 +12,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online since 27 December**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
+| A third road: the short way down to Rüti, with a second fork below Buchen | **in the game folder, not online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
 | Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
 
@@ -132,6 +133,8 @@ Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degree
 
 The road does not fork if the second world is not ready in time or is missing. Then nobody sees anything of it. On phones it is not even fetched (`phone()` in `fork.js`: a finger as pointer and a screen under 600 points, or less than 4 GB of memory). Tablets do fetch it.
 
+**A second fork** lies at s 7790, below Buchen: right to Schiers, straight on to Rüti. Both lie in one world, so nothing is fetched there. `RUN.FORK2`, `fork.at` (0 or 1: which one is next), `fork.of(road)`, `MOUTHS`; `rueti/HANDOFF.md`, section 6.
+
 **After a restart** the road ridden last stays, with its world. At the fork both ways are open again, without cones, and the world is swapped there if the other way is taken. Both worlds stay in memory (138 MB each, unpacked). The start screen opens on the road ridden last.
 
 **Where it is**
@@ -191,7 +194,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
 2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
-3. The last kilometre of the road to Rüti goes into the world of Schiers (branch `rueti`), with a second fork.
+3. The road to Rüti with its second fork is built (branch `rueti`, which holds `join` and `light`): merge it, then `houses`, then `node schiers/k2/full.mjs` once.
 4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`).
 5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
 
