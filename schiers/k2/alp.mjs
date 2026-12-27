@@ -13,7 +13,7 @@ const U4=[[0,0],[1,0],[1,1],[0,1]];
 // ---------- houses
 // a roof that slopes one way, or none. a: which way it falls. zt: how high its upper edge lies, pitch: 0 for a flat one
 function shed(x,y,a,{w,l,z,base,lo,zt,pitch,plaster,barn,up,tone,roof,over:ov,wins,shut,door=1}){const f=[Math.sin(a),Math.cos(a),0],r=[Math.cos(a),-Math.sin(a),0],at=(u,v,q)=>[x+r[0]*u+f[0]*v,y+r[1]*u+f[1]*v,q],top=v=>zt-(v+l/2)*pitch,z1=z+base,cs=[[-w/2,l/2],[w/2,l/2],[w/2,-l/2],[-w/2,-l/2]];
-  T.blocks.push([x,y,Math.hypot(w,l)/2+.6]);T.boxes.push([x,y,r[0],r[1],w/2+.5,l/2+.5]);
+  T.blocks.push([x,y,Math.hypot(w,l)/2+.6]);T.boxes.push([x,y,r[0],r[1],w/2+.5,l/2+.5]);T.walls.push([x,y,r[0],r[1],w/2,l/2,zt-l*pitch,zt+.22,ov]);
   cs.forEach(([u0,v0],i)=>{const[u1,v1]=cs[(i+1)%4],L=Math.hypot(u1-u0,v1-v0),out=[at((u0+u1)/2,(v0+v1)/2,0)[0]-x,at((u0+u1)/2,(v0+v1)/2,0)[1]-y,0],W_=(a0,a1,b0,b1,k)=>quad([at(u0,v0,a0),at(u1,v1,a1),at(u1,v1,b1),at(u0,v0,b0)],[[0,a0-z],[L,a1-z],[L,b1-z],[0,b0-z]],k,tone,0,out);W_(lo,lo,z1,z1,barn?2:plaster?1:2);W_(z1,z1,top(v0),top(v1),up)});
   const e=ov,q=(u,v,d)=>at(u,v,top(v)+d),t=.22,C=[[-w/2-e,l/2+e],[w/2+e,l/2+e],[w/2+e,-l/2-e],[-w/2-e,-l/2-e]],k=pitch>.05?3:11,sl=(l+2*e)*Math.hypot(1,pitch);
   quad(C.map(([u,v])=>q(u,v,t)),[[0,0],[w+2*e,0],[w+2*e,sl],[0,sl]],k,.5,roof,Z);quad(C.map(([u,v])=>q(u,v,0)),[[0,0],[w,0],[w,sl],[0,sl]],0,tone*.5,0,[0,0,-1]);
@@ -24,7 +24,7 @@ function shed(x,y,a,{w,l,z,base,lo,zt,pitch,plaster,barn,up,tone,roof,over:ov,wi
   else if(wins)for(let s=0;s<4;s++){const L=s<2?w:l,n=Math.max(1,Math.round(L/3.2));for(let i=0;i<n;i++){const t_=(i+.5-n/2)*L/n,v=s===0?l/2:s===1?-l/2:s===2?t_:-t_,H=top(v)-.35;for(let h=z+1.55,e=0;h+.75<H;h+=2.75,e++){if(door&&e===0&&s===0&&i===0)pic(s,t_,z+1.08,1.1,2.15,T.cell(0,1));else pic(s,t_,h,1.35,1.25,T.cell(shut,0))}}}}
 // the summer house of the inn: round, glass on all sides, under a disc that leans
 function pavilion(x,y,w,l,bw,top,fall,pitch,roof){const N=20,rx=w/2-.5,ry=l/2-.5,c=Math.sin(bw),s=Math.cos(bw),at=(i,k,z)=>{const a=i/N*2*PI,u=Math.cos(a)*rx*k,v=Math.sin(a)*ry*k;return[x+c*u-s*v,y+s*u+c*v,z]},F=[Math.sin(fall),Math.cos(fall)],g=Array.from({length:N},(_,i)=>{const p=at(i,1,0);return hAt(p[0],p[1])}),z=Math.max(...g)*.6+Math.min(...g)*.4+.15,lo=Math.min(...g)-1,zr=p=>top-pitch*((p[0]-x)*F[0]+(p[1]-y)*F[1]+Math.max(rx,ry));
-  T.blocks.push([x,y,Math.max(w,l)/2+.6]);T.boxes.push([x,y,c,s,w/2,l/2]);const roofAt=(i,k,d)=>{const p=at(i,k,0);p[2]=zr(p)+d;return p},WD=T.PK(.15,.10,.06),L=2*PI*rx/N;
+  T.blocks.push([x,y,Math.max(w,l)/2+.6]);T.boxes.push([x,y,c,s,w/2,l/2]);T.walls.push([x,y,c,s,rx,ry,top-2*pitch*Math.max(rx,ry),top+.3,.6]);const roofAt=(i,k,d)=>{const p=at(i,k,0);p[2]=zr(p)+d;return p},WD=T.PK(.15,.10,.06),L=2*PI*rx/N;
   for(let i=0;i<N;i++){const j=i+1,m=at(i+.5,1,0),o=[m[0]-x,m[1]-y,0],q=(a,b,k)=>[at(i,k,a),at(j,k,a),at(j,k,b),at(i,k,b)];quad(q(lo,z,1),[[0,0],[L,0],[L,1],[0,1]],2,.5,0,o);quad(q(z,z+.85,1),[[0,0],[L,0],[L,.85],[0,.85]],0,.25,0,o);
     quad([at(i,.99,z+.85),at(j,.99,z+.85),roofAt(j,.99,-.02),roofAt(i,.99,-.02)],U4,6,.5,.02,o);const p=at(i,1,z+.8);T.box([p[0]-.05,p[1]-.05,z+.8],[1,0,0],[0,1,0],Z,.1,.1,roofAt(i,1,0)[2]-z-.8,11,.4,WD,1,'zZ');
     quad([roofAt(i,1.1,.24),roofAt(j,1.1,.24),[x,y,zr([x,y])+.34],[x,y,zr([x,y])+.34]],[[0,0],[L,0],[L/2,5],[L/2,5]],3,.5,roof,Z);quad([roofAt(i,1.1,0),roofAt(j,1.1,0),roofAt(j,1.1,.24),roofAt(i,1.1,.24)],[[0,0],[L,0],[L,.2],[0,.2]],7,.4,0,o);quad([roofAt(i,1.1,0),roofAt(j,1.1,0),roofAt(j,.9,0),roofAt(i,.9,0)],U4,0,.2,0,[0,0,-1])}}

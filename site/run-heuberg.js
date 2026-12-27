@@ -4,8 +4,8 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-heuberg-ground.js';
 import {TURN,BASE,START,FINISH,PANZER,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-heuberg-course.js';
 import {alpine,CONC,GRAVEL} from './run-heuberg-look.js';
-import PAVED from './run-heuberg-sides.js';
-import {Sides,bytes} from './sides.js';
+import PAVED from './run-heuberg-sides.js';import HOUSES from './run-heuberg-walls.js';
+import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180;
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
 export const NARROW=11120;export {TURN,PANZER};
@@ -17,7 +17,7 @@ const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 const GUIDED=START+260;   // the steepest piece of the whole road lies right behind the start, and at its foot three needle curves and one more tight bend follow each other without a pause, from 178 to 332. to let go of a newcomer before them or between them would be to let him fall. his own keys count all the same, as far as the bends allow
 // what a newcomer is warned of: the first bend after that for which one has to brake, and the first two needle curves. a good two seconds before it begins
 const SHARP=BEND.filter(b=>b.from>GUIDED);const WARN=[SHARP.find(b=>Math.abs(b.deg)>40),...SHARP.filter(b=>Math.abs(b.deg)>110).slice(0,2)];
-export default{name:'heuberg',title:'Low Sun',dir:'assets-heuberg/',own:ROADS.find(r=>r.name==='heuberg')?.own??/^(world|probes)/,WITH:'kueblis',TURN,sheets:7,LAYERS:32,ROAD:BEND,HALF,SIDES:new Sides(PAVED),ENV:52,PACE:60,
+export default{name:'heuberg',title:'Low Sun',dir:'assets-heuberg/',own:ROADS.find(r=>r.name==='heuberg')?.own??/^(world|probes)/,WITH:'kueblis',TURN,sheets:7,LAYERS:32,ROAD:BEND,HALF,WALLS:new Walls(HOUSES),SIDES:new Sides(PAVED),ENV:52,PACE:60,
 // CONC: from here to there the lane is of concrete, poured in one piece, so nothing rattles as it does over the slabs of the road to Küblis. GRAVEL: this stretch has no asphalt. BRIDGES: a track passes below
 CONC,GRAVEL,BRIDGES:[[7552,7563]],
 // PAINT: the white lines along both edges as they lie there, read off the aerial picture at a tenth of a metre (heuberg/real/paint.py). LINES: side, from, to, and where a line is broken how long a stroke and the gap behind it are. nothing else is painted
