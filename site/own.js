@@ -37,7 +37,7 @@ fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m
  switch(o.id){
  case 0u:{ // T-shirt: heavy cotton jersey, ribbed collar, hems sewn twice
   let q=vec3f(ax,r.yz)-SL_S;let al=dot(q,SL_V);let sl=step(.17,ax)*step(1.08,r.z)*step(.03,al);let mt=fb2(vec2f(r.x*8.+r.y*4.,r.z*8.));var c=OWN_SHIRT;m.alb=c*(.90+.17*mt);
-  let hem=r.z-(.752+.006*smoothstep(.02,-.10,r.y));let end=.190-al;let h=select(hem,end,sl>.5);let nk=dot(r-NK,NT);let col=smoothstep(-.021-e,-.021+e,nk)*step(length(r.xy+vec2f(0.,.02)),.15)*step(1.40,r.z);
+  /* the hem as it is cut in rider/dress.mjs */let hem=r.z-(.835+max(.040*smoothstep(.05,-.07,r.y),.062*smoothstep(.08,.17,ax)));let end=.190-al;let h=select(hem,end,sl>.5);let nk=dot(r-NK,NT);let col=smoothstep(-.021-e,-.021+e,nk)*step(length(r.xy+vec2f(0.,.02)),.15)*step(1.40,r.z);
   let ra=atan2(q.y,dot(q,vec3f(.7542,0.,.6566)));let su=select(r.x+r.y*.7,ra*.07,sl>.5);let sv=select(r.z,al,sl>.5);
   let kn=(.5+.5*sin(su*3600.)*sin(sv*3000.))*smoothstep(.0007,.0003,px);let slub=(vn2(vec2f(su*120.,sv*420.))+vn2(vec2f(su*420.,sv*90.))-1.)*smoothstep(.0036,.0014,px);m.alb*=1.+.09*slub+.10*(kn-.5);
   let s2=max(stitch(h-.0205,su,px),stitch(h-.0262,su+.0017,px))*(1.-col);var seam=line(al+.004,.0011,px)*step(.12,ax)*step(1.22,r.z);seam=max(seam,line(r.y+.020,.0010,px)*step(r.z,1.25)*step(.10,ax));seam=max(seam,line(nk+.0225,.0011,px)*step(1.40,r.z)*step(ax,.13));seam=max(seam,line(r.y+.012,.0010,px)*step(1.38,r.z)*step(ax,.20)*(1.-sl)*(1.-col));
