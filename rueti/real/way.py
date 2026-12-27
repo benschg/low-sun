@@ -42,3 +42,7 @@ POLES=[('pylon',3168,1384),('pylon',3278,1185),('pole',3222.5,1406.5)]
 BRIDGES=[(8579,8586)]
 def beam(a,b,r):
     P=WAY[a:b+1];d=np.gradient(P,axis=0);d/=np.hypot(d[:,0],d[:,1])[:,None];q=np.c_[d[:,1],-d[:,0]]*r;return np.r_[P-q,(P+q)[::-1]]
+# the ground without the deck of the bridge. of that the height model keeps a strip some 4 m wide, which would dam up the brook: there the bed is laid through, from where it lies above it to where it lies below, with its banks rising one to one
+DECK=((2773355.6,1200857.4,755.3),(2773348.8,1200853.6,754.4))
+def ground(e,n):
+    z=high('alti',e,n);(a,b,p),(c,d,q)=DECK;l=(c-a)**2+(d-b)**2;t=((np.asarray(e)-a)*(c-a)+(np.asarray(n)-b)*(d-b))/l;o=np.hypot(np.asarray(e)-a-(c-a)*t,np.asarray(n)-b-(d-b)*t);k=(t>-.1)&(t<1.1);return np.where(k,np.minimum(z,p+(q-p)*np.clip(t,0,1)+np.maximum(0,o-.9)),z)
