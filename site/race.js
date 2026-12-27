@@ -1,6 +1,6 @@
 // Two to four people on one road: riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {build} from './looks.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 export class Cars extends Traffic{
@@ -19,7 +19,7 @@ export const paint=(wild,i)=>wild?[.008,.045,.34]:COLS[i%COLS.length];
 const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,.025],[.050,.10,.050],[.09,.10,.12],[.42,.30,.10],[.16,.035,.05]];
 const RUBS=Mate.prototype.touch;
 export class Race{
-  constructor(path=new Path(),n=2){this.path=path;this.traffic=new Cars(path);this.races=0;this.meet(Array.from({length:n},()=>new Ride(path,true)));this.reset()}
+  constructor(path=new Path(),n=2){this.path=path;this.traffic=new Cars(path);this.races=0;this.meet(Array.from({length:n},(_,i)=>Object.assign(new Ride(path,true),{build:build(i)})));this.reset()}
   // these ride against each other
   meet(all){this.all=all;this.traffic.most=all.length>2?14:12;
     all.forEach((q,i)=>{q.no=i;q.alone=false;q.traffic=this.traffic;q.birds=null;q.mates=all.filter(o=>o!==q);
@@ -53,7 +53,7 @@ export class Race{
   // over the line he rolls out and stands, and waits for the others
   arrive(q){if(q.done){q.v=min(q.v,max(0,(RUN.STOP-q.s)*.9));if(!q.place)q.place=++this.home;if(!this.winner)this.winner=q}}
   touch(P,dt){const{g:a,r:b}=P,n=P.bumps.length,ea=a.events.length;P.since+=dt;if(a.path!==b.path&&(a.aside_||b.aside_))return;
-    if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump'){e[3]=b;b.events.push([e[0],e[1],e[2],a])}}}
+    if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump')e[3]=b;const his=P.bumps.at(-1).his;if(!b.crash&&!(a.rest&&b.rest))b.events.push(['bump',...his,a])}}
     else if(!(a.crash&&b.crash)){const[up,lies]=a.crash?[b,a]:[a,b],d=lies.s-up.s,w=up.v-(lies.fall?.P?lies.v:0);   // over whoever lies there
       if(!up.done&&lies.crash>(lies.fall?.jab?1.3:.35)&&d>-.3&&d<.55+w*dt&&abs(lies.u-up.u)<.45&&w>2&&(lies.fall?.P?.[2]??0)<up.root().P[2]+1){up.tumble(null,{o:sign(up.u-lies.u)||1,push:[0,-w*.3]});if(up.fall)up.fall.from=lies}}}
   get over(){return this.all.every(q=>q.done)}

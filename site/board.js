@@ -1,9 +1,9 @@
 // The best times of every road, with names: where they are kept, the place reached and the name at the end of a ride, and the line on the start screen.
-// A line of the list: {road,name,time,falls,players,date}, time in seconds, date as 2026-12-27, players: how many rode. That is all that is stored. A name has one line on each road, its best
+// A line of the list: {road,name,time,falls,players,date}, time in seconds, date as 2026-12-27, players: how many rode, and build, slim, strong or heavy, where one was chosen (builds.js; it is kept, not shown). That is all that is stored. A name has one line on each road, its best
 // top(road) answers with the lines of a road, the best first, add(line) puts one in. Behind them are three places, asked in this order: 1. the database of the page online (a claude.ai artifact), 2. the server of k2/serve.py, 3. what this browser keeps.
 // Nobody ever waits for them. A new line goes into this browser at once, stays there until one of the first two places has it, and goes along next time if none could take it. known(road) is what can be shown right now. A place that fails changes nothing but that the lines of others are missing
 // Names are text from strangers: they go into the page as textContent, never as markup
-import {RUN} from './world.js';import {ROADS} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';
+import {RUN} from './world.js';import {ROADS} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS,shown as asked} from './builds.js';import {build as built} from './looks.js';
 const LONG=12,TEN=10,FIVE=5,KEEP=100,MINE='low-sun-board',NOW='low-sun-board-now',NAMES='low-sun-names';   // MINE: the lines that no other place has yet. NOW: those of the ride that has just ended, while their names can still change. NAMES: what each player was called last
 // where the browser keeps nothing it lasts until the page is closed
 const mem={},read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem[k]},list=k=>{const v=read(k);return Array.isArray(v)?v:[]},write=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -16,7 +16,7 @@ export const clean=n=>typeof n==='string'?[...n.normalize('NFC').replace(/[\p{C}
 const least=road=>{if(RUN?.name===road&&RUN.NICO)return RUN.NICO.FASTEST/2;return MOUNTAINS.flatMap(m=>m.roads).find(r=>r.name===road)?.nico*.4||10};
 const whole=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,key=n=>n.toLowerCase();
 // a line as it should be, or null for what is none
-export const fit=l=>{if(!l||typeof l!=='object')return null;const{road,time,falls=0,players=1,date}=l,name=clean(l.name);return name&&typeof road==='string'&&typeof time==='number'&&time>=least(road)&&time<=36e3&&whole(falls,0,999)&&whole(players,1,4)&&typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&!isNaN(Date.parse(date))?{road,name,time:Math.round(time*1e3)/1e3,falls,players,date}:null};
+export const fit=l=>{if(!l||typeof l!=='object')return null;const{road,time,falls=0,players=1,date,build}=l,name=clean(l.name);return name&&typeof road==='string'&&typeof time==='number'&&time>=least(road)&&time<=36e3&&whole(falls,0,999)&&whole(players,1,4)&&typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&!isNaN(Date.parse(date))?{road,name,time:Math.round(time*1e3)/1e3,falls,players,date,...(BUILDS.some(b=>b.key===build)?{build}:{})}:null};
 // one line for each name. whoever was there first stays in front of the same time
 export const rank=lines=>{const o=new Map();for(const l of lines){const b=o.get(key(l.name));if(!b||l.time<b.time)o.set(key(l.name),l)}return[...o.values()].sort((a,b)=>a.time-b.time||(a.date<b.date?-1:a.date>b.date?1:0)).slice(0,KEEP)};
 const fits=l=>(Array.isArray(l)?l:[]).map(fit).filter(Boolean),tidy=lines=>[...new Set(lines.map(l=>l.road))].flatMap(r=>rank(lines.filter(l=>l.road===r))),covers=(l,x)=>l.road===x.road&&key(l.name)===key(x.name)&&l.time<=x.time;
@@ -47,10 +47,10 @@ const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getD
 
 // ---------- the end of a ride. everybody who came down has a box: the place, the best five, and the name, which can be changed as long as the box is there. only then does the line go to its place
 // W: the boxes. one of them: {no: which player, time, falls, name, line, on: 'keys' or 'pad' while the name is being written}
-let W=[],road='',since=0,mute=false,padded=false;const now=()=>performance.now(),open=()=>W.find(w=>w.on==='keys'),busy_=()=>W.some(w=>w.on),ready=w=>w.can&&!w.on&&now()-since>600&&!w.box.closest('.off');
-const lineOf=w=>({road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date}),hold=()=>write(NOW,W.map(lineOf));
+let W=[],named=null,road='',since=0,mute=false,padded=false;const now=()=>performance.now(),open=()=>W.find(w=>w.on==='keys'),busy_=()=>W.some(w=>w.on),ready=w=>w.can&&!w.on&&now()-since>600&&!w.box.closest('.off');
+const lineOf=w=>({road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date,...(asked.on?{build:built(w.no).key}:{})}),hold=()=>write(NOW,W.map(lineOf));
 // who: one entry for each of them, players: how many rode. before or into: the element the box stands before or in. keys: what steers him, as in duo.js, and pad: his gamepad. alone he has all of them
-export const ended=(name,who,players=1)=>{if(window.HANDS)return;closed_();road=name;since=now();const names=list(NAMES),date=today();
+export const ended=(name,who,players=1,told=null)=>{if(window.HANDS)return;closed_();named=told;road=name;since=now();const names=list(NAMES),date=today();
   W=who.filter(w=>fit({road,name:'x',time:w.time,falls:w.falls,date})).map(w=>{const k=w.keys?Object.keys(w.keys).filter(c=>w.keys[c]==='h'):['KeyE'],box=el('div','lb'),at=el('p','lb_at'),ol=el('ol'),p=el('p','lb_name'),press=el('kbd'),what=el('span','lb_what'),field=el('input'),letters=el('span','lb_pad'),how=el('span','lb_how');
     field.maxLength=LONG;field.autocomplete='off';field.spellcheck=false;field.setAttribute('autocapitalize','words');field.setAttribute('enterkeyhint','done');field.setAttribute('aria-label','Name');p.append(press,what,field,letters,how);box.append(at,ol,p);w.into?w.into.append(box):w.before.before(box);
     const o={players,...w,name:clean(names[w.no])||`Player ${w.no+1}`,date,k,box,at,ol,p,press,what,field,letters,how,was:null,text:''};field.value=o.name;field.onfocus=()=>{if(o.on!=='keys')start(o,'keys')};field.oninput=()=>{o.name=clean(field.value)||o.old;draw()};field.onblur=()=>{if(o.on==='keys'&&document.activeElement!==field)done(o)};return o});
@@ -62,7 +62,7 @@ const draw=()=>{const L=known(road);for(const w of W)w.line=lineOf(w);for(const 
     const p=padded=document.body.classList.contains('pad'),his=w.pad>=0||w.pad===undefined&&p;w.p.hidden=!w.can;w.p.classList.toggle('on',!!w.on);w.p.classList.toggle('waits',!w.on&&!his&&!!open());w.field.hidden=w.on==='pad';w.letters.hidden=w.on!=='pad';w.press.textContent=w.on==='pad'?label(0):w.on?'enter':his?label(3):w.k[0].replace(/^(Key|Digit|Numpad)/,'').replace('Enter','enter');w.what.textContent=w.on?'done':'name';
     w.how.textContent=w.on==='pad'?'stick ↕ letter, → next, ← back':'';if(w.on==='pad')w.letters.replaceChildren(el('span','',[...w.text].slice(0,-1).join('')),el('u','',[...w.text].at(-1)))}};
 const start=(w,on)=>{const o=open();if(o&&o!==w)done(o);w.old=w.name;w.on=on;hush();if(on==='keys'){w.field.focus({preventScroll:true});w.field.select()}else{w.text=/^Player \d$/.test(w.name)?'A':w.name;w.name=clean(w.text);w.dir=''}draw()};
-const done=(w,back)=>{const n=back?'':clean(w.on==='pad'?w.text:w.field.value);w.on=null;w.name=n||w.old;w.field.value=w.name;w.field.blur();if(n)rename(w.no,n);hold();draw()};
+const done=(w,back)=>{const n=back?'':clean(w.on==='pad'?w.text:w.field.value);w.on=null;w.name=n||w.old;w.field.value=w.name;w.field.blur();if(n){rename(w.no,n);named?.(w.no,n)}hold();draw()};
 // while somebody writes, the game hears no gamepad, and hears them again only when nothing is held any more
 const hush=()=>{mute=true;quiet(true)};
 // a new ride, or the page is left: names are settled, and the lines go to their place
@@ -99,7 +99,7 @@ const STYLE=`.lb{font-variant-numeric:tabular-nums}.lb p,.lb ol{margin:0;padding
 #lb_line{position:absolute;left:clamp(50px,5vh,100px);right:16px;top:-1.5em;height:1.4em;margin:0;display:flex;flex-wrap:wrap;overflow:hidden;gap:0 1.3em;font-size:clamp(12px,1.6vh,28px);font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums;text-shadow:0 0 4px #060b17,0 0 12px #060b17;pointer-events:none;transition:opacity .15s}#lb_line[hidden]{display:none}#p_read:not(:empty)~#lb_line{opacity:0}#lb_line>*{white-space:pre;opacity:.84}#lb_line i{font-style:normal;opacity:.75}#lb_line b{font-weight:600}#lb_line u{text-decoration:none}@media (max-width:600px){#lb_line{left:0;right:0;column-gap:.8em;font-size:12px}#lb_line u{display:none}}`;
 // ---------- keys and fingers come here before they reach the game, and go no further while somebody writes
 if(globalThis.document){
-  addEventListener('keydown',e=>{if(!W.length)return;const w=open(),o=!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!w&&W.find(w=>!(w.pad>=0)&&w.k.includes(e.code)&&ready(w));if(o){e.preventDefault();e.stopPropagation();o.by=e.code;start(o,'keys');return}if(!busy_())return;e.stopPropagation();
+  addEventListener('keydown',e=>{if(!W.length||e.code==='Enter'&&e.target.tagName==='BUTTON')return;const w=open(),o=!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!w&&W.find(w=>!(w.pad>=0)&&w.k.includes(e.code)&&ready(w));if(o){e.preventDefault();e.stopPropagation();o.by=e.code;start(o,'keys');return}if(!busy_())return;e.stopPropagation();
     if(!w||e.isComposing)return;if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();if(!e.repeat)done(w)}else if(e.key==='Escape'){e.preventDefault();done(w,true)}else if(e.repeat&&e.code===w.by)e.preventDefault()},true);
   addEventListener('pointerdown',e=>{const w=open();if(!w||w.box.contains(e.target))return;e.preventDefault();e.stopPropagation();done(w)},true);
   addEventListener('pagehide',closed_);

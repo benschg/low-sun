@@ -3,7 +3,7 @@
 // Everything of the body is kept in the frame of the board: x to the side his toes point to while he rides, y ahead, z straight up. Once the board stands still that frame does too, and it stays the measure for every step after it. Knows nothing of the graphics card and runs in Node (k2/rest.mjs)
 import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
-import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';
+import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len,MOVES} from './motion.js';import {STANCE} from './moves.js';
 const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
 // how much broader and taller than the first one the others are drawn (main.js)
 export const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]];
@@ -37,7 +37,7 @@ export class Rest{
     const m=this.moves,on=this.v>SLOW+.5&&m.state==='out'&&m.old[0]?.w>.9;if(on){m.t=m.old.shift().t;m.state='in'}this.fast=on||this.v>HAND;this.sl=on?m.clip?-1:1:0;if(m.hold<3)m.hold-=5/120;this.steps=[];this.load=[[0,.5]];this.on=1;this.grab=0;
     const c={hx:.0,hy:-.01,hz:.94,h:62,hp:6,hr:0,c:44,cp:16,cr:0,n:4,np:0,nr:0,fx:.05};this.c={};for(const k in c)this.c[k]=new Go(c[k]);
     this.arm=[[14,22,34],[2,26,30]].map(a=>a.map(x=>new Go(x)));
-    this.feet=[{x:-.018,y:.272,yaw:43.9,p:0,z:0,on:1},{x:.037,y:-.140,yaw:70.1,p:0,z:0,on:1}];   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
+    const[F,R]=this.at0=MOVES.own?STANCE:[[-.018,.272,43.9],[.037,-.140,70.1]];this.feet=[F,R].map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
     this.look={t:0};this.shift=0;this.set=0;this.plan();this.B=this.base();if(!g.alone||g.mates)this.see(Object.create(g,{traffic:{value:{view:()=>[]}}}).view().c)}   // the camera of the ride, without the cars
   // everybody else who is behind the line already
   get crew(){return this.g.crew.filter(q=>q.rest&&q.rest!==this).map(q=>q.rest)}
@@ -141,8 +141,8 @@ export class Rest{
     this.n=roll?this.level(0,0,.3):this.n||this.level(0,0,.3);
     if(roll){
       // the foot that stays: it turns on the board to point ahead. the other one leaves the tail and comes down beside the board
-      const a=sst(.02,.50,k),b=k,F=f[0],R=f[1],x=clamp((k-.16)/.84,0,1),m=sst(0,1,x);F.x=mix(-.018,.030,a);F.y=mix(.272,.235,a);F.yaw=mix(43.9,17,a);F.p=5*sin(PI*a);F.up=.012*sin(PI*a);
-      if(k>0){const X=mix(.037,.246,sst(0,.8,x)),Y=mix(-.140,.030,m)+.05*sin(PI*x),z0=this.B.z+DECK+TOPS+this.slope(R.bx??X,Y),z1=this.high(X,Y);R.x=X;R.y=Y;R.yaw=mix(70.1,9,sst(.05,.75,x));R.on=x>0?0:1;R.z=mix(z0,z1,sst(.40,1,x))+.055*sin(PI*sst(0,.75,x))+(x>=1?.0025*abs(drift(this.s*7,3))*sst(.5,3,this.v):0);R.p=14*sin(PI*sst(0,.8,x))*(1-sst(.7,1,x))-3*sst(.8,1,x)*sst(.3,2,this.v);R.g=z1;R.n=this.level(X,Y);if(this.peg){[R.x,R.y]=this.in_(...this.peg);R.p=0;R.z=R.g=this.high(R.x,R.y);R.n=this.level(R.x,R.y)}if(x>=1&&!this.scrape){this.scrape=1;this.g.events.push(['push',this.v,.14])}}
+      const a=sst(.02,.50,k),b=k,F=f[0],R=f[1],x=clamp((k-.16)/.84,0,1),m=sst(0,1,x),[f0,r0]=this.at0;F.x=mix(f0[0],.030,a);F.y=mix(f0[1],.235,a);F.yaw=mix(f0[2],17,a);F.p=5*sin(PI*a);F.up=.012*sin(PI*a);
+      if(k>0){const X=mix(r0[0],.246,sst(0,.8,x)),Y=mix(r0[1],.030,m)+.05*sin(PI*x),z0=this.B.z+DECK+TOPS+this.slope(R.bx??X,Y),z1=this.high(X,Y);R.x=X;R.y=Y;R.yaw=mix(r0[2],9,sst(.05,.75,x));R.on=x>0?0:1;R.z=mix(z0,z1,sst(.40,1,x))+.055*sin(PI*sst(0,.75,x))+(x>=1?.0025*abs(drift(this.s*7,3))*sst(.5,3,this.v):0);R.p=14*sin(PI*sst(0,.8,x))*(1-sst(.7,1,x))-3*sst(.8,1,x)*sst(.3,2,this.v);R.g=z1;R.n=this.level(X,Y);if(this.peg){[R.x,R.y]=this.in_(...this.peg);R.p=0;R.z=R.g=this.high(R.x,R.y);R.n=this.level(R.x,R.y)}if(x>=1&&!this.scrape){this.scrape=1;this.g.events.push(['push',this.v,.14])}}
       const on=this.peg?sst(0,1,1-(this.S-this.s)/ON):0,lean=clamp(this.dec/9.81,-.1,.42)*(1-on),stop=sst(1.4,.1,this.v)*k*(1-on),bob=sst(1,5,this.v)*loose;
       to('hx',mix(mix(.012,.115,b),R.x*.72,on)+.014*drift(t*.8,11)*bob,8);to('hy',mix(mix(.035,.150,b),R.y+.085,on)-lean*mix(.10,.34,b)+.012*drift(t*.7,12)*bob+.05*stop,8);to('fx',mix(.040,.006,b)+.010*(1+drift(t*1.1,13))*bob*(1-b),8);
       to('h',mix(60,13,b)+3*drift(t*.6,14)*bob,7.5);to('hp',mix(7,6,b)-14*lean*b,8);to('hr',mix(0,-3,b)+2*drift(t*.7,15)*bob,7);
@@ -224,7 +224,7 @@ export class Rest{
   sole(f){if(f.on===2){const d=this.deck,x=add(d.c,add(mul(d.a,.045-HALF),mul(d.n,TOPS+SOLE)));return{x:x[0]+f.x,y:x[1],z:this.B.z+x[2],p:f.p-13*sst(0,KICK,this.tip)*(1-sst(KICK,this.top,this.tip)*.4),n:UPW}}
     const n=f.on?this.n:f.n||UPW,p=f.p*DEG,low=under(p);return{x:f.x+n[0]*low,y:f.y+n[1]*low,z:this.z_(f)+n[2]*low,p:f.p,n}}
   // the whole picture of him, as Ride.view() gives it
-  view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
+  view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,build:g.build.key,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over
   // from behind him it swings a little to the side of the road and comes down to his chest. when he has turned round he looks past it, and the road runs on behind him
   part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,side=w<=h*1.15,q=n>2||n<2?h/w:side?h/w/2:2*h/w;return{q,k:n>1?.85:1,n,side}}   // a part of the screen: its height to its width, how much closer several see (main.js), and whether two of them are one above the other

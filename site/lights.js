@@ -7,4 +7,4 @@ const ALPS={morning:{sky:'sky-morning.jpg',far:[19,29],sun:[113,8.5],E:[12.4,6.7
 const HEU={morning:{...ALPS.morning,shade:[1.3,.52,4.5],turn:261,far:[19,31],sun:[70,11.3],E:[12.6,7.5,3.7]},evening:{...ALPS.low,shade:[1.25,.52,4.5],turn:318,far:[19,31],sun:[286,15.1],E:[13.1,8.7,4.6]},low:{...ALPS.low,shade:[1.25,.52,4.5],turn:8,far:[19,31],sun:[336,11.5],E:[12.9,7.8,3.4]}};
 const DEEP={first:'low',...ALPS,evening:{...ALPS.evening,shade:[1.25,.4,3],from:[3000,5000]}};   // Schiers and Rüti share one world, so they share its lights as well
 export const NAMES={morning:'Morning',evening:'Evening',low:'Low sun'},LIGHTS={kueblis:{first:'evening',...ALPS},schiers:DEEP,rueti:DEEP,heuberg:{first:'low',...HEU}};
-export const lightsOf=road=>Object.keys(NAMES).filter(l=>LIGHTS[road]?.[l]),lightOf=(road,l)=>LIGHTS[road]?.[l]?l:LIGHTS[road]?.first||'';
+export const lightsOf=road=>Object.keys(NAMES).filter(l=>LIGHTS[road]?.[l]),lightOf=(road,l)=>Object.hasOwn(NAMES,l)&&LIGHTS[road]?.[l]?l:LIGHTS[road]?.first||'';
