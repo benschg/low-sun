@@ -189,13 +189,13 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 **Seen on the graphics card** in this folder: Schiers chosen on the start screen (he rides after 13 s), and turning right at the fork with Nico, 150 m on. **Simulated:** empty road 664.5 s, with traffic 665.4 s, four rides against Nico 662 to 665 s, no falls; races of 3 and 4 all arrive.
 
-**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10. In the low sun a thin bright line shows along some of their corners (seen at s 8170 and 8697).
+**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10.
 
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own (below): branches `rider` (figure, clothes, cloth) and `moves` (movements).
-3. Small things: the bright line along house corners in the low sun; gardens along the road to Schiers.
+2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements) and `builds` (how the builds ride, and the choice in the wardrobe).
+3. Small things: gardens along the road to Schiers.
 4. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
 ### Planned: a rider of our own, with better shirts
@@ -220,7 +220,7 @@ The owner's wish of 27 December 2026, to be begun once the Heuberge, the house f
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
 - `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
-- Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
 - **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
