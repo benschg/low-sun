@@ -7,6 +7,8 @@ export const ROADS=[{name:'coast',title:'Coast',say:'Fast, open bends above the 
 export const keyOf=n=>'low-sun-best-2'+(n==='coast'?'':'-'+n+(n==='kueblis'?'-3':''));
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
 export const best=n=>read(keyOf(n))?.t;
+// the time Nico rides there now: found anew from the best time whenever he has been beaten (goalFor in game.js), and kept. undefined before the first ride
+export const goal=n=>read(keyOf(n))?.g;
 // whether a road can be ridden: it is in the list, and not hidden there because its world is not finished
 export const rides=n=>ROADS.some(r=>r.name===n&&!r.hidden);
 // the road the start screen opens on: the one the address asks for (#pick=, for browsers that keep nothing), else the one ridden last
