@@ -20,7 +20,7 @@ export default{name:'schiers',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROA
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
-CARS:[{at:7000,dir:-1,v:12,col:[.34,.045,.028]},{at:7950,dir:-1,v:12.5,col:[.40,.40,.38]},{at:8850,dir:-1,v:13,col:[.62,.46,.03]},{at:9450,dir:-1,v:22,col:[.008,.045,.34],wild:1},{at:9900,dir:-1,v:13,col:[.09,.10,.12]}],
+WIDE:[NARROW,1e9],CARS:[{at:7000,dir:-1,v:12,col:[.34,.045,.028]},{at:7950,dir:-1,v:12.5,col:[.40,.40,.38]},{at:8850,dir:-1,v:13,col:[.62,.46,.03]},{at:9450,dir:-1,v:22,col:[.008,.045,.34],wild:1},{at:9900,dir:-1,v:13,col:[.09,.10,.12]}],
 MEET:[7000,7950,8350,8850,9100,9300,9450,9700,9900,10100,10250],BUSY:[5,7],WILD:[9450,9900],WILDS:[1,2],PLATES:'GR',PAIRS:[],FLOCKS:[],
 EVENTS:{rocks:[],works:[],slow:[],queue:[]},
 FLY:[[0,BEHIND],[PANZER+40,BEHIND],[FORK+60,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT]],

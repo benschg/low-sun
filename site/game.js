@@ -241,7 +241,7 @@ export class Mate{
   touch(dt){const g=this.g,r=this.r;if(g.crash||g.path!==r.path&&(g.aside_||r.aside_))return;const m=meets(g,r);if(!m||m.deep+max(0,m.shut)*dt<=0)return;const{n,shut,along,deep}=m,over=!!(g.done||r.done),
       // a board that comes round between them pushes them apart as well, more slowly
       out=min(2,max(0,deep-.01)*18),j=max(0,shut>.5?shut*(1+BOUNCE)/2:(shut+out)/2),f=clamp(along/2,-RUB*j,RUB*j),was=[g,r].map(q=>[q.vu,q.v,atan2(q.vu,q.v)]);
-    for(const[q,o]of[[g,-1],[r,1]]){q.vu+=o*(n[0]*j+n[1]*f);q.v=max(3,q.v+o*(n[1]*j-n[0]*f));const z=o*min(max(0,deep)*.5,.012);q.u+=n[0]*z;q.s+=n[1]*z}
+    for(const[q,o]of[[g,-1],[r,1]]){q.vu+=o*(n[0]*j+n[1]*f);q.v=max(q.done?min(3,q.v):3,q.v+o*(n[1]*j-n[0]*f));const z=o*min(max(0,deep)*.5,.012);q.u+=n[0]*z;q.s+=n[1]*z}
     [g,r].forEach((q,i)=>{const a=atan2(q.vu,q.v);q.jog=(q.jog||0)+was[i][2]-a;q.slip=a});
     this.since=0;if(shut<.3)return;
     let hard=shut*mix(1,HANDS,n[1]*n[1])*(frail(g)+frail(r))/2+(shut>.5?AGAIN*max(g.swayed,r.swayed):0);if(over)hard=min(hard,BRUSH);else if(n[1]<-.7)hard=min(hard,HARD-.05);   // never down by his doing from behind

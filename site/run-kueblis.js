@@ -22,7 +22,7 @@ export default{FORK:{AT:2204,TO:'schiers',NAME:'Küblis',SAY:'straight on',PAST:
 LOD:[[/^fir/,[30,92]],[/^tree/,[26,84]],[/^g[A-E]$/,[11,34]]],REACH:[[/^(fir|tree)/,9000],[/^g[A-E]$/,210]],WINDS:[9000,9000,1],TRUNKS:{firA:[.30,20],firB:[.28,18],firC:[.24,14],treeA:[.34,5],treeB:[.26,4]},
 START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:.6,room:.35},
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
-CARS:[
+WIDE:[NARROW,1e9],CARS:[
   {at:D_+2805,dir:-1,v:12,col:[.34,.045,.028]},
   {at:D_+3565,dir:-1,v:13.5,col:[.62,.46,.03]},
   {at:D_+2050,dir:-1,v:12.5,col:[.40,.40,.38]},
