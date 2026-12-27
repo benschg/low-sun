@@ -32,7 +32,7 @@ Online is version `1798354968-f4b3`, with the first two of these. `site/` holds 
 
 ### The rider
 
-`site/assets/rider_0.png`, `rider_1.png` and `rider_2.png` hold the rider: **without them no road starts**. They are work of the original author, without a licence, lie on the owner's Mac in `site/assets/` and are not in Git (`.git/info/exclude`). They are pictures whose pixels are packed bytes and must be copied as they are. The test scripts do without: they put a jointed mannequin in the rider's place, except `forkplay.py`, `play4.py` and `shots.py`.
+`site/assets/rider_0.png`, `rider_1.png` and `rider_2.png` hold the rider: **without them no road starts**. They are work of the original author, without a licence. Since 27 December 2026 they are in Git by the owner's decision, **for the time being**: a rider of our own is to take their place (section 9). They are pictures whose pixels are packed bytes and must be copied as they are. Most test scripts put a jointed mannequin in the rider's place; `forkplay.py`, `play4.py` and `shots.py` take the real one.
 
 ### Coast, Canyon and Forest are out
 
@@ -198,6 +198,15 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`): built, `heuberg/HANDOFF.md`. Its branch goes into `join`.
 5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
 
+### Planned: a rider of our own, with better shirts
+
+The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
+
+1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it.
+2. **Movements** of our own: tuck, standing up, slide both ways, arms wide; today they come from the author's clips (`Moves` in `game.js`). Push, falls and the end of a ride are reckoned already and only need fitting.
+3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
+4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
+
 ## 10. Publishing
 
 - Artifact `1bd2a8f7-bb27-48cd-8672-52b16479992b`, https://claude.ai/artifact/4SGfBgguynu89bNhYTLy94, only the owner can see it. Contract 0.2.111 (leave as it is).
@@ -212,6 +221,7 @@ Since 27 December 2026 the owner wants the game on Vercel as well, brought up to
 
 - `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
 - Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.
