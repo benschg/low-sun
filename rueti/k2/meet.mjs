@@ -1,6 +1,6 @@
 // where between Buchen and the fork a car may come up: for each place how many seconds before they meet the car comes into view and stays there, and whether the autopilot gets past it. node meet.mjs [step] [wild]   reads ../real/sight.json (sight.py)
 import fs from 'fs';
-const S=process.env.SITE||'/home/claude/rueti/play/',W=await import(S+'world.js'),run=(await import(S+'run-rueti.js')).default;W.use(run);const G=await import(S+'game.js');G.begin(run);
+const S=process.env.SITE||'/home/claude/site/',W=await import(S+'world.js'),run=(await import(S+'run-rueti.js')).default;W.use(run);const G=await import(S+'game.js');G.begin(run);
 const V=JSON.parse(fs.readFileSync('/home/claude/rueti/real/sight.json')),sees=(s,d)=>{const r=V.rows[Math.round((s-V.start)/V.step)];return!r?null:d<V.step?true:r[Math.min(r.length,Math.round(d/V.step))-1]==='1'},wild=process.argv.includes('wild'),P=new W.Path(),out=[];
 for(let at=6780;at<=7740;at+=+(process.argv[2]||10)){let hit=0,n=0,seen=9,gap=9,from=0,sum=0;const vs=[];
   for(const v of wild?[21.5,23,24.5]:[12,13.5,16])for(const u of[-.5,0,.5]){const g=new G.Ride(new W.Path(),true);g.reset(6560,13,u);const T=new G.Traffic(g.path);g.traffic=T;T.cars=[{at,dir:-1,v,wild:wild?1:0,col:[0,0,0]}];let t=0,blind=0,first=null,met=null;

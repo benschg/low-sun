@@ -1,6 +1,6 @@
 # the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp. needs clips.mjs before, as man2.py does
 # fork=2: the second one, below Buchen, where right is Schiers and left (straight on) is Rüti. run: the road chosen on the start screen, kueblis if nothing is said, for the second fork schiers or rueti
-# way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
+# way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself, for whoever plays holds back. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
 from man2 import *
 N=int(args.get('n','2'));way=args.get('way','right');nico=args.get('nico');gap=float(args.get('gap','12'));VW,VH=map(int,args.get('view','1280x720').split('x'));out=args.get('out','/tmp/fp');TWO=args.get('fork')=='2';ROAD=args.get('run','schiers' if TWO else 'kueblis');AT=7790 if TWO else 2204
 PATCH={
@@ -17,9 +17,11 @@ def g3(s):
 Hd.do_GET=g3
 SET='''async([at,gap,way,nico,slow])=>{const W=await import('./world.js'),G=await import('./game.js'),{project}=await import('./lane.js'),race=RIDE.race,fork=race?race.fork:RIDE.fork,A=race?race.all:[RIDE.g];window.FK=fork;window.ALL=()=>race?race.all:[RIDE.g,RIDE.g.mate.r];window.RUN_=()=>W.RUN.name;window.FIN=()=>W.FINISH;
   const CARE=[8,5.5,2.2,.6,.8];
+  // every fall is said, with its place and its reason
+  if(!window.FELL)window.FELL=setInterval(()=>ALL().forEach((q,i)=>{if(q.crash&&!q.said)console.warn(`rider ${i+1} falls at ${q.s.toFixed(1)} ${q.u.toFixed(2)} v${q.v.toFixed(1)}: ${q.why}, after ${q.time.toFixed(1)} s`);q.said=!!q.crash}),30);
   if(race)A.forEach((q,i)=>{q.reset(at-i*gap,14,i%2?.6:-.6);q.mine=true;q.brake=CARE});else{RIDE.mine=true;const g=RIDE.g;g.reset(at,nico?12:16,-.6);g.mine=true;g.brake=CARE;if(nico){fork.toss=(nico==='right')===(W.RUN.name==='kueblis'||W.RUN.name==='rueti'&&fork.at===1)}else{g.mate.r.reset(at-gap,12,.6)}}
   const o=fork.ways.find(r=>(way==='right')===(r.name!=='kueblis'&&!(fork.at&&r.name==='rueti'))),pilot=q=>{const L=fork.line(o),p=W.place(q.path,q.s,q.u,0),x=project(L,p[0],p[1],q.s),t=q.path.at(q.s).h+q.slip-L.at(x[0]).h,slip=t-2*Math.PI*Math.round(t/2/Math.PI),was=W.RUN;W.use(o);const a=G.autopilot(Object.create(q,{path:{value:L},s:{value:x[0]},u:{value:x[1]},slip:{value:slip},vu:{value:q.v*Math.sin(slip)}}));W.use(was);return a};
-  window.PILOT=q=>{const near=!fork.way&&!nico&&q.way>fork.of(W.RUN).AT-60&&fork.ready;if(near&&slow&&q===A[0])return{...G.autopilot(q),slide:q.v>5.6,tuck:false};return near&&q===A[slow?1:0]&&W.RUN!==o?pilot(q):G.autopilot(q)}}'''
+  window.PILOT=q=>{if(nico&&!fork.way)return{...G.autopilot(q),slide:q.v>8,tuck:false};const near=!fork.way&&!nico&&q.way>fork.of(W.RUN).AT-60&&fork.ready;if(near&&slow&&q===A[0])return{...G.autopilot(q),slide:q.v>5.6,tuck:false};return near&&q===A[slow?1:0]&&W.RUN!==o?pilot(q):G.autopilot(q)}}'''
 STATE='''()=>ALL().map(q=>[q.s.toFixed(1),q.u.toFixed(2),"v"+q.v.toFixed(1),q.crash?"FALLEN "+q.why:"",q.falls?q.falls+" falls":""].join(" ")).join(" | ")+"  "+RUN_()+(FK.first?" first "+(FK.first.no??"")+(FK.first===ALL()[0]?"(his)":""):"")+(FK.way?" chosen "+FK.way.name+" sent "+FK.sent.length:"")'''
 TIME='''async()=>{const G=await import('./game.js');window.PILOT=q=>G.autopilot(q);const F=(RIDE.race||RIDE).fork,T=()=>RIDE.race?RIDE.race.a.time:RIDE.g.time,wait=f=>new Promise(r=>{const l=()=>f()?r():requestAnimationFrame(l);l()});
   // the times between the pictures that are really drawn: with each of them his clock goes on
@@ -39,7 +41,7 @@ with sync_playwright() as p:
         print('err',g.evaluate('window.GPUERR'));b.close();sys.exit()
     if args.get('phone'):g.wait_for_timeout(4000);print('fork',g.evaluate('({ready:(RIDE.fork||RIDE.race.fork)?.ready,asked:(RIDE.fork||RIDE.race.fork)?.asked,worlds:Object.keys(GAME.places)})'));b.close();sys.exit()
     # to the second fork they are set down half a kilometre above it: there it takes the place of the first one, and the other road is made ready
-    if TWO:g.evaluate('()=>{const A=RIDE.race?RIDE.race.all:[RIDE.g,RIDE.g.mate.r];A.forEach((q,i)=>q.reset(7300-i*6,14,i%2?.6:-.6))}');g.wait_for_function('(RIDE.race||RIDE).fork.at===1',timeout=60000)
+    if TWO:g.evaluate('''async()=>{const G=await import('./game.js');window.PILOT=q=>G.autopilot(q);if(!RIDE.race)RIDE.mine=true;const A=RIDE.race?RIDE.race.all:[RIDE.g,RIDE.g.mate.r];A.forEach((q,i)=>q.reset(7300-i*6,14,i%2?.6:-.6))}''');g.wait_for_function('(RIDE.race||RIDE).fork.at===1',timeout=60000)
     try:g.wait_for_function('(RIDE.race?RIDE.race.fork:RIDE.fork).ready',timeout=200000)
     except Exception:print('THE SECOND WORLD IS NOT READY')
     g.evaluate(SET,[float(args.get('at',str(AT-114))),gap,way,nico,args.get('slow')]);say=lambda l:print(l,g.evaluate(STATE),flush=True);n_=0;SHEET=[]

@@ -1,6 +1,6 @@
 # the pictures and heights of the corridor from the fork below Buchen down to behind Rüti, all half a metre a pixel, first row in the north. everything in the Swiss grid
 import numpy as np,cv2,math,os,sys,json
-HERE=os.path.dirname(os.path.abspath(__file__))+'/';ROOT=os.path.normpath(HERE+'../../')+'/';OLD=ROOT+'schiers/real/schiers/';SITE=ROOT+'rueti/site/'
+HERE=os.path.dirname(os.path.abspath(__file__))+'/';ROOT=os.path.normpath(HERE+'../../')+'/';OLD=ROOT+'schiers/real/schiers/';SITE=ROOT+'schiers/site/'
 sys.path.insert(1,OLD)                          # kpath.py: the sums of Path in world.js
 E0,TOP,E1,BOT=2773050,1201450,2773750,1200250;W,H=(E1-E0)*2,(TOP-BOT)*2
 px=lambda e,n:((np.asarray(e)-E0)*2,(TOP-np.asarray(n))*2)
