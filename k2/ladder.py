@@ -32,6 +32,11 @@ with sync_playwright() as p:
     g.keyboard.press('p');g.wait_for_timeout(300);g.screenshot(path=out+'_pause.png')
     for n in(30,60,120,0):
         g.click(f'.h_aim button[value="{n}"]');q=J('[RIDE.aim,RIDE.rate,localStorage.getItem("low-sun-fps"),document.querySelector(".h_aim [aria-checked=true]").value]');ok(f'chosen: {n or "off"}',q[0]==n and q[2]==str(n)==q[3] and (q[1]==n or n in(0,120)),q)
+    m=lambda:J("(e=>e.hidden?'':e.textContent)(document.getElementById('rate'))");ok('no counter until it is asked for',m()=='',m());g.click('.h_show');g.wait_for_timeout(900);g.screenshot(path=out+'_show.png')
+    ok('the counter',' fps' in m() and J('localStorage.getItem("low-sun-show-fps")')=='1',m())
     ok('the pause goes on',J("!document.getElementById('hold').hidden"));g.keyboard.press('q');ok('Q: the next one',J('RIDE.aim')==30 and J("!document.getElementById('hold').hidden"))
+    g.click('.g_hold button' if phone else '.h_aim button[value="60"]')
+    if not phone:g.keyboard.press('r')
+    g.wait_for_timeout(3000);ok('it counts while one rides',5<float(m().split()[0])<=125,m());g.screenshot(path=out+'_count.png')
     ok('graphics card',not J('window.GPUERR'),J('window.GPUERR'));[print('  ',x) for x in bad];b.close()
 sys.exit(bool(bad))
