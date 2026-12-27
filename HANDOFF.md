@@ -22,6 +22,8 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 **Order I would go on in:** section 9.
 
+**To build a further road:** `TRACKS.md`, the whole way from the survey data to the start screen.
+
 ## 2. Getting it running on the Mac
 
 1. All archives unpack into the same folder `low-sun`. The first holds the game, the scripts and all notes; `low-sun-2-…` (`k/`, `schiers/real/`, `leaf/`) the survey data, which is only needed to rebuild a world. Unpack them in a terminal, in one place: `for z in low-sun-*.zip; do unzip -q "$z"; done`. (A double click in the Finder makes a folder of its own for each.)
