@@ -1,6 +1,6 @@
 # every movement of the rider on the graphics card, as he rides in the game: one column for each moment, one row for each camera. with own=1 the movements of site/moves.js, else the stored ones
 # movepic.py at=tuck,stand,toe,heel own=1 view=game,side,front size=360x400 v=18 s=6484 goofy=0 out=/tmp/moves.jpg     cmp=1: each moment twice, stored on the left, own on the right
-# same=1: chance is taken out, so that two runs give the same picture dot by dot and what a change does can be told
+# same=1: chance is taken out, so that two runs give the same picture dot by dot and what a change does can be told. now and then a run gives a second one, up to 8 of 255 away on the rider and in the grass: it comes with the loading of the page, whatever the version, so compare a few runs
 # at: name of a moment (SCENES) or name@seconds. a fourth value in SCENES: how fast he goes there, m/s. game: the camera of the game, moved closer by zoom. run=kueblis
 import sys,http.server,threading,functools,base64,io,os
 from playwright.sync_api import sync_playwright
