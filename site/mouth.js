@@ -6,7 +6,7 @@ import {RUN,clamp,mix,sst,place,crown,RHW} from './world.js';
 const {abs,min,max,hypot,sin,cos}=Math;
 export const MOUTH={n:11,ON:'kueblis',TO:'schiers',from:2204,to:2246,apart:2232,strip:2222,fast:14,poly:[[-1.9,2210],[-1.9,2222],[-1.87,2228],[-1.84,2236],[-1.83,2243],[1.83,2243],[1.95,2239.5],[2.5,2237],[3.7,2234.8],[5.6,2232.8],[8,2231],[10.5,2229.2],[13.2,2226.9],[10.4,2222.6],[7.6,2223.2],[5.2,2222.3],[3.4,2220],[2,2217],[1.9,2213],[1.9,2210]]};
 // the second one, below Buchen: here the road to Schiers turns off round its needle curve and Josäbodenstrasse goes straight on to Rüti, after the aerial picture. in the same form. MOUTHS: one for each fork, in the order in which one comes to them
-export const MOUTHS=[MOUTH,{n:12,ON:'rueti',TO:'schiers',from:7782,to:7826,apart:7808,fast:14,poly:[[-3.6,7788],[-3.6,7800],[-3.05,7806.5],[-2.4,7814],[-1.9,7820],[-1.83,7827],[1.83,7827],[1.9,7820],[2.3,7815],[2.8,7810],[3.6,7807],[5.1,7805.8],[7.2,7805.8],[10.2,7805.8],[12.4,7805.3],[10.9,7799.3],[8.2,7799.3],[6,7798.3],[4.5,7796.4],[3.7,7793.7],[3.6,7788]]}];
+export const MOUTHS=[MOUTH,{n:12,ON:'rueti',TO:'schiers',from:7782,to:7826,apart:7808,fast:14,poly:[[-3.4,7788],[-3.4,7800],[-2.9,7806.5],[-2.3,7814],[-1.8,7820],[-1.75,7827],[1.75,7827],[1.8,7820],[2.2,7815],[2.7,7810],[3.1,7807.6],[3.8,7806.1],[5.24,7805.3],[7.24,7805.49],[10.11,7805.36],[12.2,7804.97],[10.96,7799.45],[8.14,7799.51],[5.78,7798.49],[4.2,7796.49],[3.48,7793.76],[3.4,7788]]}];
 const SOFT=2.5;   // so many metres beside the road ON the ground goes over from its height to that of the road TO
 export class Mouth{
   // ways: the two roads, paths: their lines, M: which of the mouths it is

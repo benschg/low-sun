@@ -119,8 +119,8 @@ async function boot(){
   {
    // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs)
    const rd=RUN.SIDES&&WJ.mesh.road,RV=rd?.grid&&new Float32Array(WB,rd.off,rd.n*12),joins=(s,sg)=>{if(!RV)return false;const{rows,cols,ds}=rd.grid,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3;const l=Math.hypot(RV[o],RV[o+1],RV[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};   // from 2.3 on: a road whose lines come one by one (PAINT)
-   for(const[k,sg]of[['terrR',1],['terrL',-1]]){const{off,grid:{rows,cols}}=WJ.mesh[k],V=new Float32Array(WB,off,rows*cols*12),at=(r,c)=>(r*cols+c)*12;
-    for(let r=0;r<rows;r++){if(!(r&511))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;
+   for(const[k,sg]of[['terrR',1],['terrL',-1]]){const{off,grid:{rows,cols}}=WJ.mesh[k],V=new Float32Array(WB,off,rows*cols*12),at=(r,c)=>(r*cols+c)*12,none=r=>Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05;   // none: no strip there, for the edge lies on the asphalt of the other road (twin.js)
+    for(let r=0;r<rows;r++){if(!(r&511))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s)||none(r))continue;
      [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
      for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape
     for(let r=0;r<rows;r++)for(let c=0;c<4;c++){if(!(r&511)&&!c)yield;const A=at(Math.max(r-1,0),c),B=at(Math.min(r+1,rows-1),c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),a=[0,1,2].map(i=>V[B+i]-V[A+i]),b=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(a,b));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
@@ -375,7 +375,9 @@ async function boot(){
   // the other way of a fork, made ready while the first is ridden: fetched, then built for a few milliseconds a picture. RUN is the road that is ridden, so it is put back after every piece
   // (onRoad is use() of world.js: in here use() means another thing, which side of the split picture is drawn)
   const inBits=async(run,g)=>{let r;do{await new Promise(f=>requestAnimationFrame(()=>setTimeout(f)));const was=RUN,t=performance.now();onRoad(run);slow=true;try{do r=g.next();while(!r.done&&performance.now()-t<BIT)}finally{slow=false;onRoad(was)}}while(!r.done);return r.value};
-  const prepare=async(run,more)=>{if(places[run.name])return;riding=true;const tw=await twins(W_,run),all=await inBits(tw?.run||run,scene(await filesOf(run),tw)),o=all[run.name];equip(o.world);await Promise.all(jobs.splice(0));outfit(o.world);await inBits(run,o.land.sorting());if(more)await inBits(run,more());Object.assign(places,all)};
+  // more: what else has to be worked out for that road, a little a picture as well. two roads that share a world come with it both, and whoever asks again while it is still being made waits for the same one
+  const making={},make=async run=>{const tw=await twins(W_,run),all=await inBits(tw?.run||run,scene(await filesOf(run),tw)),o=all[run.name];equip(o.world);await Promise.all(jobs.splice(0));outfit(o.world);await inBits(run,o.land.sorting());Object.assign(places,all)};
+  const prepare=async(run,more)=>{riding=true;if(!places[run.name])await(making[run.dir]??=make(run).finally(()=>delete making[run.dir]));if(more)await inBits(run,more())};
   // from one picture to the next everybody is on the other road. where both are the same, nothing of it is seen: what the shadow maps hold stays good
   const go=name=>{const o=places[name];if(!o)return false;onRoad(o.run);begin(o.run);enter(o);for(const v of SIDES)if(v){const was=[v.wide,v.fine];Object.assign(v,lights(v.maps));[v.wide,v.fine].forEach((m,i)=>Object.assign(m,{cur:was[i].cur,s:was[i].s,M:was[i].M}))}return true};
   window.GAME={shot,film,both:both_,read,frame,stats,D,setSize,shirts,info:{ts},prepare,go,places};if(STEP){setSize(+(Q.get('w')||1920),+(Q.get('h')||1080),+(Q.get('scale')||1));return say('')}

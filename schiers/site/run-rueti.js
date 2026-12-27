@@ -14,7 +14,7 @@ export const HALF=s=>{const f=Math.max(0,Math.min(HW.length-1.001,s/20)),i=Math.
 // the tight bends, found from the line itself: where one begins and ends, its smallest radius, and which way it goes
 export const BEND=(()=>{const o=[];let q=null;for(let i=0;i<SEGS.length/2;i++){const k=SEGS[i*2]/1e5,s=2+i*LEN;if(Math.abs(k)>1/36){if(q&&Math.sign(k)===q.dir&&s-q.to<20){q.to=s+LEN;q.k=Math.max(q.k,Math.abs(k));q.turn+=k*LEN}else o.push(q={from:s-LEN,to:s+LEN,k:Math.abs(k),dir:Math.sign(k),turn:k*LEN})}}return o.map(q=>({...q,R:1/q.k,deg:q.turn/D}))})();
 const part=x=>Math.round(START+x*(FINISH-START));
-const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95];
+const RIGHT=[1.95,1.08,2.6],BEHIND=[-.55,1.12,2.95],HIGH=[1.2,1.45,2.9];
 export const TURN=119;   // how far this world is turned against the compass, degrees: as that of the road to Küblis
 // PAINT: the white lines, as run-schiers.js tells them, up to the fork the same. beyond it nothing is painted on the lane. those of the road to Schiers that begin in the mouth lie across this road and are drawn from ../real/paint.json. BRIDGES: the one over the stream above the hamlet
 export default{name:'rueti',title:'Low Sun',dir:'assets-schiers/',TURN,own:ROADS.find(r=>r.name==='rueti')?.own??/^(world|probes)/,WITH:'kueblis',sheets:7,LAYERS:31,ROAD:BEND,HALF,PLATES_TO:PANZER,SIDES:new Sides(PAVED),WALLS:new Walls(HOUSES),SUNK:[2204,2246],FORK:{AT:FIRST,TO:'kueblis',NAME:'Schiers and Rüti',SAY:'turn right',PAST:2240,SHUT:2246,SLOW:[11.5,2222]},FORK2:{AT:FORK,TO:'schiers',NAME:'Rüti',SAY:'straight on',PAST:7815,SHUT:7828},
@@ -28,7 +28,8 @@ BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math
 CARS:[{at:7065,dir:-1,v:12,col:[.34,.045,.028]},{at:7419,dir:-1,v:22,col:[.008,.045,.34],wild:1},{at:7690,dir:-1,v:12.5,col:[.40,.40,.38]}],
 MEET:[6855,7065,7250,7395,7500,7690],BUSY:[2,4],WILD:[7419],WILDS:[0,1],PLATES:'GR',PAIRS:[],FLOCKS:[],
 EVENTS:{rocks:[],works:[],slow:[],queue:[]},
-FLY:[[0,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT],[FORK-120,RIGHT],[FORK-40,BEHIND]],
+// as far as the fork as on the road to Schiers. on the lane it stays behind him, for there is a wall or a bank close by on either side, and rises over the two needle curves in the meadow
+FLY:[[0,BEHIND],[PANZER+40,BEHIND],[FIRST+60,BEHIND],[NARROW,BEHIND],[6940,RIGHT],[7100,BEHIND],[7330,BEHIND],[7460,RIGHT],[7570,BEHIND],[7700,HIGH],[7840,BEHIND],[8170,BEHIND],[8250,HIGH],[8345,HIGH],[8420,BEHIND],[8720,BEHIND],[FINISH,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,520,1040,1500,2040,2200,2700,3300,4100,4900,5500,6200,6750,7200,7770,7900,8110,8240,8340,8570,8700,8810],SURVEY:[0,1040,3300,5500,7200,8240],STOP:FINISH+64,PAR:630,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
 NICO:{FIRST:558,FASTEST:461,SLOWEST:613,NEAR:[469,525],TIGHT:[464,515],DEMO:528,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:740},
 BRAKE:[10,6.4,2,.6,.8],shaders:(name,s)=>alpine(name,s,true),   // when whoever rides by himself slides (autopilot in game.js). the fourth number is low so that he does not let go of a slide just before a needle curve: a new one would come too late there

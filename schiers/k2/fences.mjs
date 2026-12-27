@@ -7,6 +7,8 @@ export function put({m,K,face,box,PK,blocks,boxes,signpost}){
   // a line of the survey as points about step metres apart, none of them on the asphalt
   const line=(p,step,room)=>{const Q=p.map(q=>toXY(...q)),o=[];Q.slice(1).forEach((b,i)=>{const a=Q[i],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=i?1:0;k<=n;k++)o.push([mix(a[0],b[0],k/n),mix(a[1],b[1],k/n)])});
     return o.map(([x,y])=>{const f=foot(x,y),w=HALF(f.s)+room;if(f.d>=w)return[x,y];const c=path.at(f.s),g=Math.sign(f.u)||1;return[c.x+Math.cos(c.h)*w*g,c.y-Math.sin(c.h)*w*g]})};
+  // the parapet hugs the asphalt outside the needle curve of the road to Schiers. read off the picture its line is a metre too far out in places, so only its ends come from there. it leaves the lane free
+  const along=p=>{const[a,b]=[p[0],p.at(-1)].map(q=>foot(...toXY(...q),7812).s).sort((a,b)=>a-b),o=[];for(let s=a;s<=b;s+=.8){const c=W.place(path,s,-(HALF(s)+.6)),l=foot(c[0],c[1],LANE.from+15);if(l.d>HALF(l.s)+.5)o.push([c[0],c[1]])}return o};
   // a wall along points: th thick, its top h over the ground, uneven by so much. two faces, the top and both ends
   const wall=(P,h,th,kind,rough,col)=>{const n=P.length,D=P.map((_,i)=>nrm([...sub([...P[Math.min(n-1,i+1)],0],[...P[Math.max(0,i-1)],0]).slice(0,2),0])),top=P.map(([x,y])=>at(x,y)+h+(R()-.5)*rough),low=P.map(([x,y],i)=>Math.min(...[-1,1].map(o=>at(x+D[i][1]*o*(th/2+.3),y-D[i][0]*o*(th/2+.3))))-.5);let way=0;
     const q=(i,o,z)=>[P[i][0]+D[i][1]*o*th/2,P[i][1]-D[i][0]*o*th/2,z];for(let i=1;i<n;i++){const L=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]),a=i-1,u0=way,u1=way+=L;for(const o of[1,-1]){const F=[q(a,o,low[a]),q(i,o,low[i]),q(i,o,top[i]),q(a,o,top[a])],U=[[u0,low[a]],[u1,low[i]],[u1,top[i]],[u0,top[a]]];face(o>0?F:[F[1],F[0],F[3],F[2]],o>0?U:[U[1],U[0],U[3],U[2]],kind,.6,col)}
@@ -27,7 +29,7 @@ export function put({m,K,face,box,PK,blocks,boxes,signpost}){
   const J=JSON.parse(fs.readFileSync(DIR+'walls.json')),masts=[];
   for(const{kind,h,p}of J){
     if(kind==='stone')wall(line(p,.8,.45),h,.42,2,.16);
-    else if(kind==='parapet')wall(line(p,1,.5),h,.28,11,0,PK(...PALE));
+    else if(kind==='parapet')wall(along(p),h,.28,11,0,PK(...PALE));
     else if(kind==='wall')wall(line(p,1,.4),h,.22,11,.0,PK(.34,.33,.31));
     else if(kind==='fence')fence(line(p,2.6,.7),h,.09,[[h-.12,.022],[h*.55,.022]],7,.75);
     else if(kind==='rail')fence(line(p,2,.45),h,.06,[[h-.06,.055],[h*.5,.045]],5,.5);

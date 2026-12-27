@@ -8,7 +8,9 @@ export const path=line(W),FIN=W.FINISH,
 const mouthOf=(M,ways,lines,s,o)=>{const m=new Mouth(ways,lines,M),p=lines[ways.findIndex(r=>r.name===M.ON)].at(s),box=[p.x+Math.cos(p.h)*o,p.y-Math.sin(p.h)*o,34];return{m,box,out:(x,y)=>Math.hypot(x-box[0],y-box[1])<box[2]?m.out(x,y):99}};
 // at the second fork (site/twin.js) both roads belong to this world, and the lane, which goes straight on, says how high it lies. near: metres of either road, or of the lane where it is kept
 const MO_=[mouthOf(MOUTHS[0],[first,second],[PATH0,PATH1],2226,4),...(NEW?[mouthOf(MOUTHS[1],[second,third],[PATH1,PATH2],7804,4)]:[])],JUMP=NEW?third.TWIN.JUMP:0,which=(x,y)=>MO_.length>1&&Math.hypot(x-MO_[1].box[0],y-MO_[1].box[1])<200?MO_[1]:MO_[0];
-export const second_=NEW?s=>MO_[1].m.near(s)||MO_[1].m.near(s-JUMP):()=>false,mouth={out:(x,y)=>which(x,y).out(x,y),at:(x,y)=>mouth.out(x,y)<.8?mouth.high(x,y):null,high:(x,y)=>which(x,y).m.high(x,y),near:s=>MO_[0].m.near(s)||second_(s),boxes:MO_.map(q=>q.box)};
+export const second_=NEW?s=>MO_[1].m.near(s)||MO_[1].m.near(s-JUMP):()=>false,mouth={out:(x,y)=>which(x,y).out(x,y),at:(x,y)=>mouth.out(x,y)<.8?mouth.high(x,y):null,high:(x,y)=>which(x,y).m.high(x,y),near:s=>MO_[0].m.near(s)||second_(s),boxes:MO_.map(q=>q.box),
+ // how far inside the paving a place may lie at most: outside the needle curve of the road to Schiers it ends .75 m from the edge, at the parapet (fences.mjs), and .3 m beside the lane. the survey, a grid of a metre, lets it run on into the meadow
+ cut:(x,y)=>{if(!NEW||which(x,y)!==MO_[1]||Math.hypot(x-MO_[1].box[0],y-MO_[1].box[1])>30)return 99;const[s,u]=MO_[1].m.find(second,x,y),[t,v]=MO_[1].m.find(third,x,y);return s<7803||s>7828||u>0?99:Math.max(.75-(-u-second.HALF(s)),t>7788&&t<7829?.3-(Math.abs(v)-third.HALF(t)):-99)}};
 const D=Math.PI/180,cT=Math.cos(TURN*D),sT=Math.sin(TURN*D),X0=0,Y0=0,C0=JSON.parse(fs.readFileSync(DIR+'course.json')),OE=C0.e,ON=C0.n;
 // e, n: Swiss grid
 export const TURN_=TURN;export const toEN=(x,y)=>{x-=X0;y-=Y0;return[OE+x*cT-y*sT,ON+y*cT+x*sT]},toXY=(e,n)=>{e-=OE;n-=ON;return[X0+e*cT+n*sT,Y0+n*cT-e*sT]};

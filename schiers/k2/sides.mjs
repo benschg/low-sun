@@ -25,7 +25,8 @@ export const lay=o=>{({toEN,toXY,foot,HALF,top,lane,mouth}=o);
   if(NEW){for(let q=0;q<NO.length;q++)if(NO[q]){const i=q%W_;if(!o.own(...toXY(E0+i,N0+(q-i)/W_))){ROOM[q]=BY[q]=-127;NO[q]=0}}
     points(SIDES0.file,(i,j,r,b,n)=>{const k=n&127;i+=SIDES0.e-E0;j+=SIDES0.n-N0;if(!k||i<0||j<0||i>=W_||j>=H_||o.own(...toXY(E0+i,N0+j)))return;const q=at(i,j);ROOM[q]=r;BY[q]=b;NO[q]=k+(loose(k)?128:0)})}
   // where the two part both worlds are paved after the same outline, whatever the grids say there (site/mouth.js)
-  for(const[X,Y,R]of mouth.boxes){const[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}}
+  for(const[X,Y,R]of mouth.boxes){const[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}
+    for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),c=Math.round(16*mouth.cut(...toXY(E0+i,N0+j)));if(c<ROOM[q])ROOM[q]=Math.max(-127,c);if(c<BY[q])BY[q]=Math.max(-127,c)}}
   const N4=[1,-1,W_,-W_],cells=new Map(),T=new Map();
   for(let q=0;q<ROOM.length;q++){if(!NO[q]||ROOM[q]<=-26&&BY[q]<=-26)continue;const i=q%W_,j=(q-i)/W_,[x,y]=toXY(E0+i,N0+j),c=given(x,y);c.x=x;c.y=y;cells.set(q,c);if(c.e<=.02)Z.set(q,c.on);else if(mouth.out(x,y)<.6)Z.set(q,mouth.at(x,y));else T.set(q,o.land(x,y))}
   // what the survey says, evened out over the width of a street
