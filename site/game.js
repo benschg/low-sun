@@ -79,7 +79,7 @@ const TURN=.62;
 const FRAME=.90;
 // how strongly the camera is held by hand: 0 glides, 1 as somebody who rides along holds it, 2 rougher
 // measured against a real run filmed from a board: that hand is steady, hardly tips in the bends and looks down the road, and it is the rider who wanders through the picture
-export const HAND={k:1};const SIDES=.85,FOOT=.91;const GRASP=[0,1,1.65],ROUGH=[0,1,2.6];
+export const HAND={k:1};const SIDES=.85,FOOT=.91,LAG=.25;const GRASP=[0,1,1.65],ROUGH=[0,1,2.6];
 // PUSHES: slower than the first number, m/s, whoever wants to go faster pushes with a foot instead of folding up, until the second is reached. KICK: how hard that is at a walk, m/s every second. how it goes is in push.js
 // WAKE: close behind the other rider the air is already moving. how far back that can be felt, m, how much of the wind it takes away at most, and half its width, right behind him and for every metre farther back
 const WAKE=[22,.48,.42,.045];
@@ -436,7 +436,7 @@ export class Ride{
       let up=(this.fall.by?1.25:1.02)+.25*clamp(L-2.6,0,2.4);for(const k of[.2,.35,.5,.65,.8]){const g=land(A[0]+lx*k,A[1]+ly*k)[2];up=max(up,(g+.34-(B[2]+.1)*k)/(1-k)-z)}c.up=ease(c.up,min(up,3.6),up>c.up?5:2.4,dt);c.z=ease(c.z??z,z,9,dt);
       const D=Math.hypot(A[0]+c.av[0]-B[0],A[1]+c.av[1]-B[1],c.z+c.up-B[2]);c.fov=ease(c.fov,clamp(114.6*Math.atan(1.5/D),24,54),2.4,dt);
       c.hit=ease(c.hit||0,0,5,dt);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.free(dt);return}
-    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);
+    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);
     c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck),.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
     c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.climb(dt);this.hold(dt);this.free(dt)}
   // what of the camera goes by the line of the road: where it stands along and beside it, how it leans and where it looks
@@ -520,12 +520,14 @@ export class Ride{
   level(){const g=this.path.at(this.s).g,w=.27;return OPENING.level*g*(this.cam.back*(1-w)+(this.cam.back+7)*w)*this.cam.lv}
   // how far the picture has to turn to the right and down so that all of him stays in it, with room to the edge: tail and wheels of the board, the hand on the road, the helmet, the free hand (to the side of that hand, ahead, up, in metres).
   // it gives way softly and a little before it has to. T: half the picture's width at one metre. a narrower window shows as much to the sides and more above and below
-  fit(r,at,R,U,F,T){const d=this.slideW,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;
+  // how far sideways the camera takes him to be. where one slide goes over into the next the depth itself can skip by a third in one step (Moves.depth), and the picture would turn with it: it takes a quarter of a second for that
+  get sideways(){const c=this.cam;return this.slideW+(c.lag?c.lag*(1-sst(0,LAG,c.lagged)):0)}
+  fit(r,at,R,U,F,T){const d=this.sideways,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;
     for(const[x,y,z]of[[-mix(.18,.61,d),mix(-.35,.05,d),0],[-mix(.10,.45,d),mix(-.47,-.11,d),.11*(1-d)],[mix(.10,.86,m),-.05,0],[mix(.20,.95,m),.42,.75],[-.45*m,.2,1]]){const q=sub(add(add(add(r.P,mul(r.r,x*g)),mul(r.f,y)),mul(r.up,z)),at),n=dot(q,F),a=dot(q,R)/n;lo=min(lo,a);hi=max(hi,a);low=min(low,dot(q,U)/n)}
     const b=Math.atan(SIDES*T);return[soft(Math.atan(hi)-b)-soft(-Math.atan(lo)-b),soft(-Math.atan(low)-Math.atan(FOOT*T*.5625))]}
   view(){if(this.rest){const o=this.rest.view();return RUN.shot?RUN.shot(this,o):o}const c=this.cam,t=this.time,P=this.path,fall=this.fall,h=c.h,e=h?fall?1-sst(0,.45,this.crash):1:0,sh=mix(.55,1.6,sst(12,34,this.v))*(1+.5*this.slideW)*(1-e)+3*(c.hit||0),r=this.root();   // e: how much of the hand is in it. in a crash it lets go within half a second
     const at=c.at?[c.at[0]+c.av[0],c.at[1]+c.av[1],c.z]:place(P,c.s,this.lens(c.u+.05+.08*wob(t,5,.5),c.s),0);at[2]+=c.up+(c.at?0:c.rise||0)+.025*wob(t,1,1.1)+sh*(.005*wob(t,2,6.5)+.0020*wob(t,3,17));const from=at.slice();if(e)for(let i=0;i<3;i++)at[i]+=h.off[i]*e;const w0=c.free,mid=w0&&(fall?.P||r.P),near=w0?r=>({...r,...Object.fromEntries(['r','f','up'].map(k=>[k,spun([0,0,1],w0.a)(r[k])]))}):r=>r;if(w0){for(const p of[at,from]){for(let i=0;i<2;i++)p[i]=mid[i]+(p[i]-mid[i])*w0.k;p[2]+=w0.z}}
-    const ah=place(P,this.s+7,mix(this.u,.5,.35)+c.look*.5,.55),w=mix(.28,.23,sst(0,1.6,c.side))*(fall?mix(1,.4,sst(.15,1,this.crash)):1),lift=this.level()*(fall?mix(1,.42,sst(.05,.5,this.crash)):1),l=add(mul(add(fall?.P||r.P,mul(r.up,fall?mix(.56,.12,sst(0,.6,this.crash)):.56+.20*(1-this.tuck)*(1-this.slideW))),1-w),mul(ah,w));l[2]+=lift;let f=nrm(sub(l,from));   // how far up or down it looks goes by the place on its path, not by where the hand is: the horizon holds still, and the rider sinks in the picture as he comes near
+    const ah=place(P,this.s+7,mix(this.u,.5,.35)+c.look*.5,.55),w=mix(.28,.23,sst(0,1.6,c.side))*(fall?mix(1,.4,sst(.15,1,this.crash)):1),lift=this.level()*(fall?mix(1,.42,sst(.05,.5,this.crash)):1),l=add(mul(add(fall?.P||r.P,mul(r.up,fall?mix(.56,.12,sst(0,.6,this.crash)):.56+.20*(1-this.tuck)*(1-this.sideways))),1-w),mul(ah,w));l[2]+=lift;let f=nrm(sub(l,from));   // how far up or down it looks goes by the place on its path, not by where the hand is: the horizon holds still, and the rider sinks in the picture as he comes near
     // within half a second it looks at the body alone, which then lies a little under the middle of the picture
     if(fall?.P){const m=sst(.05,.6,this.crash),b=nrm(sub(add(fall.P,[0,0,.08]),at)),a=Math.tan(c.fov*PI/360)*.20,R=nrm(cross(b,[0,0,1]));f=nrm(add(mul(f,1-m),mul(nrm(add(b,mul(cross(R,b),a))),m)))}
     let zoom=c.fov+(e?h.wide*e:0);if(fall?.sim){const T=Math.tan(c.fov*PI/360)*.5625,R=nrm(cross(f,[0,0,1])),U=cross(R,f);c.seen={at,f,R,U,T};if(c.aim)f=nrm(add(f,mul(U,c.aim*T)));if(c.wide>1)zoom=2*Math.atan(Math.tan(zoom*PI/360)*c.wide)*180/PI}
