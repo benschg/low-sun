@@ -45,12 +45,16 @@ One net for all builds: same points, same order, same triangles, same weights. A
 
 ## Materials
 
-There are **no pictures on the figure**. Each part's colour, roughness, seams and relief are worked out in `MATERIAL` (`own.js`) from the place of the point **at rest on the strong build**, by `pid`. So another shape means: seams, collar, hem, visor, stripes sit in the wrong place until the numbers there are changed.
+Parts without `pic`: each one's colour, roughness, seams and relief are worked out in `MATERIAL` (`own.js`) from the place of the point **at rest on the strong build**, by `pid`. So another shape means: seams, collar, hem, visor, stripes sit in the wrong place until the numbers there are changed.
 
-For modelled clothes with pictures of their own (colour, normal, roughness):
-- `uv` is not read by anybody today. The shader for the rider needs it as one more list (group 1, binding 5 in `RIDER`), in `main.js` and in `fitting.js`. `levels.js` draws its pictures with the same `material()` and has its own bindings, so it needs `uv` there too.
-- The pictures would lie as further layers in `tArt` (all 1024 x 1024, now 7: print, denim, canvas, arm). `fitting.js` loads its own list of them, today still the old print.
-- Colour pictures must be **grey** (light and dark of the cloth only), so that the wardrobe can dye them.
+### Pictures (since the figure of `figure/`)
+
+- `rider.bin` has two more lists. `uv`: 2 x Uint16 a point, 0 to 65535 = 0 to 1, (0,0) is the **top left** of the picture. `same`: one u32 a point, the first point that stands in the same place. Points are doubled where the picture has a seam. **Whoever works out normals has to add up the triangles of all points with the same `same`**, or a hard edge shows along every seam of the shirt.
+- One picture for the whole clothed body, 2048 x 2048, in two files named in `meta.pictures` (`colour`, `relief`, `size`):
+  - `body_c.webp`: RGB is sRGB. Shirt, trousers and skin are grey round 128, the plain colour: multiply the wardrobe's colour in **after** both are made linear, times (picture / 128 made linear). Shoes have their real colours, one tile of 48 x 48 dots for each. Alpha: how far the wardrobe dyes this spot, 255 fully, 0 not at all (rivets, seams, soles, laces). For shoes 255 means: may be dyed. Nobody has to: with the owner's own colours the tile is taken as it is.
+  - `body_n.webp`: R and G the normal in tangent space, green up (OpenGL), 128 flat. blue is z = sqrt(1-x²-y²), B holds the roughness, alpha the small hollows, 255 open.
+- `meta.parts`: parts with `"pic": true` take these pictures (shirt, pants, shoes, skin, arms, laces). The others stay as before, by place.
+- Shirt and trousers keep the places they have in the source, dot for dot, so another garment of that library fits into the same frame.
 
 **The wardrobe** (`site/looks.js`): `worn(0..4)` tells which skin, shirt, trousers, shoes, helmet. 0 is the figure's own design.
 - skin: `skinC(0)` multiplies the skin.
@@ -64,7 +68,7 @@ For modelled clothes with pictures of their own (colour, normal, roughness):
 - One build for everybody on the page (`?build=`), not yet one for each rider.
 - `levels.js` reads only `levels.json`, the `levels.bin` files and `keys.json`, and draws its pictures with `MATERIAL` and `looks.js`.
 
-## What went wrong in this figure
+## What went wrong in the figure before this one
 
 - **Torn hem**: two things together. Trousers come out through the shirt as soon as he stands otherwise than in the five shapes, worst with the stored clips (the wardrobe uses those unless the address has `moves=own`), a little also with our own movements. And the hem itself runs in waves and has a notch in front. Cure for the next one: leave the trousers out under the shirt or hold them 2 to 3 cm inside, and a modelled hem with a row of points along it.
 - **Pattern in the collar**: 230 ribs round the neck, drawn too fine for the picture (`rib` in `own.js`). They must fade out before a rib is two dots wide. The old rider has it too.
