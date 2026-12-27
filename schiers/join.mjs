@@ -3,7 +3,7 @@
 import fs from 'fs';import{dirname,join}from'path';import{fileURLToPath}from'url';
 const HERE=dirname(fileURLToPath(import.meta.url)),FROM=join(HERE,'site'),TO=process.argv[2]||join(HERE,'../site'),read=f=>fs.readFileSync(f,'utf8');
 // 1. files that are taken over whole: the road to Schiers, the look of both roads, what the builder writes for either, and the four pictures both share
-const LAND=/^(world(_\d+\.png|\.json)|packed\.json|probes\.json|p[dn]_(29|30)\.jpg)$/,files=['run-schiers.js','run-schiers-course.js','run-schiers-ground.js','run-schiers-sides.js','run-kueblis-look.js','run-kueblis-ground.js','run-kueblis-sides.js'];
+const LAND=/^(world(_\d+\.png|\.json)|packed\.json|probes\.json|p[dn]_(29|30)\.jpg)$/,files=['run-schiers.js','run-schiers-course.js','run-schiers-ground.js','run-schiers-sides.js','run-schiers-walls.js','run-kueblis-walls.js','run-kueblis-look.js','run-kueblis-ground.js','run-kueblis-sides.js'];
 for(const d of['assets-schiers','assets-kueblis']){fs.mkdirSync(join(TO,d),{recursive:true});for(const f of fs.readdirSync(join(TO,d)))if(/^world_\d+\.png$/.test(f)&&!fs.existsSync(join(FROM,d,f)))fs.rmSync(join(TO,d,f));files.push(...fs.readdirSync(join(FROM,d)).filter(f=>LAND.test(f)).map(f=>d+'/'+f))}
 for(const f of files)fs.copyFileSync(join(FROM,f),join(TO,f));
 // 2. single places. what stands there now, what has to stand there, and a piece of it that says it is done already
