@@ -18,6 +18,8 @@ const PLACES={
   ['return Math.hypot(RV[o],RV[o+1],RV[o+2])>1.3};','const l=Math.hypot(RV[o],RV[o+1],RV[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};   // from 2.3 on: a road whose lines come one by one (PAINT)'],
   // where the road is on a bridge (RUN.BRIDGES) the ground beside it lies far below, and nothing comes over its rim
   ['if(joins(s,sg))continue;','if(joins(s,sg)||aloft(s))continue;'],['||h(i+.3)>keep)continue;const[far,up]=dirt?','||h(i+.3)>keep||aloft(s))continue;const[far,up]=dirt?'],
+  // what stands inside a tight bend is not to be moved onto the road
+  ['const wd=RHW-halfAt(s),a=Math.abs(u)+wd;if(a<4||a>5.3||','const wd=RHW-halfAt(s),a=Math.abs(u)+wd,own=place(path,s,u);if(a<4||a>5.3||Math.hypot(own[0]-x,own[1]-y)>.3||'],
   ['  const e9=(WB,o,w,h,n,dim)=>',"  const aloft=s=>!!RUN.BRIDGES?.some(([a,b])=>s>a-.5&&s<b+.5);   // on a bridge the ground beside the road lies far below, and nothing comes over its rim\n  const e9=(WB,o,w,h,n,dim)=>",'const aloft=s=>!!RUN.BRIDGES']]};
 let bad=0;for(const[f,list]of Object.entries(PLACES)){let t=read(join(TO,f));for(const[a,b,done=b]of list){if(t.includes(done))continue;const n=t.split(a).length-1;if(n!==1){bad++;console.log(`${f}: found ${n} times, not once: ${a.slice(0,90)}`);continue}t=t.replace(a,()=>b)}
  if(f==='main.js')t=t.replace(/TOTAL=(\{[^}]*\})/,(_,o)=>'TOTAL='+JSON.stringify({...JSON.parse(o),kueblis:T.kueblis,schiers:T.schiers}));fs.writeFileSync(join(TO,f),t)}
