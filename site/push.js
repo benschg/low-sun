@@ -16,7 +16,7 @@ export class Push{
     if(!this.mode){if(!(wants&&ready))return 0;Object.assign(this,{mode:'in',i:0,o:0,x:FROM,road:false,s:swing(v),c:SWEEP/roll(v)})}
     if(this.mode==='in'){this.i=min(1,this.i+dt/IN);this.x=mix(FROM,1,this.i);if(!calm||!wants&&this.i<.6)this.mode='out';else if(this.i>=1){this.mode='go';land()}}
     else if(this.mode==='go'){go(dt);if(!calm||!wants&&!this.road&&this.x<.5)this.mode='out'}
-    else{this.o+=dt/(calm?OUT:QUIT);if(this.road)go(dt);else this.x=max(this.x,min(PASS,this.x+dt/this.s));if(this.o>=1)this.mode=''}
+    else{this.o+=dt/(calm?OUT:QUIT);if(this.i<1){const l=max(0,1-this.o/.22)**2;this.i=min(.999,this.i+dt/IN*l);this.x=max(this.x,mix(FROM,1,this.i))}if(this.road)go(dt);else this.x=max(this.x,min(PASS,this.x+dt/this.s));if(this.o>=1)this.mode=''}
     return got}
   // seconds from one push to the next
   get beat(){return this.c+this.s}
@@ -62,7 +62,7 @@ export function pushing(fig,Q,K,lean,high){const w=shares(K);if(max(w.front,w.ba
   const d=rotv(Q[legs[f].ft],[0,-1,0]),was=atan2(d[0],d[1]),to=side*FRONT*DEG,sole=(p,a,k)=>[p[0]+sin(a)*.055*k,p[1]+cos(a)*.055*k,p[2]],M0=sole(A[f],was,1),M1=[mid,A[b][1]+(M0[1]-A[b][1])*.84,A[f][2]],stand=sole(M1,to,-1),
     now=mix(was,to,w.front),F=sole(M0.map((x,i)=>mix(x,M1[i],w.front)),now,-1);F[2]+=.014*sin(PI*w.front);
   // the other one, on the road or in the air
-  const S=stepAt(K),L=.6*lean,out=max(0,side*sin(L))*.40,Rf=face(TOES,spin(AX,S.pitch)),g=legs[b],ball=g.sole.find(i=>i!==g.ft),B=[mid+side*(S.x+out),stand[1]+S.y,S.z];if(high)B[2]-=high([B[0],B[1],0]);
+  const S=stepAt(K),L=.6*lean,out=max(0,side*sin(L))*.40,Rf=face(TOES,spin(AX,S.pitch*(K.road?1:mix(1,w.high,sst(0,.25,K.x))))),g=legs[b],ball=g.sole.find(i=>i!==g.ft),B=[mid+side*(S.x+out),stand[1]+S.y,S.z];if(high)B[2]-=high([B[0],B[1],0]);
   const G=add(B,rotv(Rf,sub(g.W,J[ball])));
   // the pose itself, from the hips up
   const tip=(p,q)=>{const c=cos(L),s=sin(L),h=p[2]-.118;return[[p[0]*c+h*s,p[1],-p[0]*s+h*c+.118],qm(spin(AY,L),q)]},level=q=>qm(spin(AY,L),q);
@@ -77,7 +77,7 @@ export function pushing(fig,Q,K,lean,high){const w=shares(K);if(max(w.front,w.ba
   const put=(b,q,at)=>{const r=rotv(q,J[b]),o=Q[b];o[0]=q[0];o[1]=q[1];o[2]=q[2];o[3]=q[3];o[4]=at[0]-r[0];o[5]=at[1]-r[1];o[6]=at[2]-r[2]};
   {const p=xf(old[hips],J[hips]),q=xf(P[hips],J[hips]);put(hips,between(old[hips],P[hips],w.body),p.map((x,i)=>mix(x,q[i],w.body)));
     const R=qm(Q[hips],back_(old[hips]));about(Q[fig.root],R,p,xf(Q[hips],J[hips]))}
-  for(const b of order){const p=up[b];if(p<0||b===hips||fig.board.includes(b))continue;const l=qm(back_(old[p]),old[b]);put(b,qm(Q[p],share[b]?between(l,qm(back_(P[p]),P[b]),share[b]):l),xf(Q[p],J[b]))}
+  for(const b of order){const p=up[b];if(p<0||b===hips||fig.board.includes(b))continue;const l=qm(back_(old[p]),old[b]);put(b,qm(Q[p],share[b]?between(l,qm(back_(P[p]),P[b]),share[b]):l),add(xf(Q[p],J[b]),mul(sub(xf(old[b],J[b]),xf(old[p],J[b])),1-w.body)))}
   {const R=spin(UPW,was-now);for(const b of legs[f].sole)about(Q[b],R,A[f],F)}
   {const e=w.back,W=A[b].map((x,i)=>mix(x,G[i],i<2?e:w.high));W[2]+=.055*sin(PI*e);const q=between(old[g.ft],Rf,e),l=qm(back_(old[g.ft]),old[ball]);put(g.ft,q,W);put(ball,qm(q,between(l,spin(AX,-S.bend),e)),xf(Q[g.ft],J[ball]))}
   // hips and feet are where they are, the knees bend to suit

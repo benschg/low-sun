@@ -74,13 +74,16 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - Four players on screen, two of them on gamepads: display and the board at the end are right.
 - Three players on screen, one on a gamepad: map, order and gaps in the free quarter and the board at the end are right.
 
-**Not checked**
-- The real rider in the push (section 2).
-- The numbers over the heads with three or four players, after a repair: they stood up to a metre beside the riders, because `duo.js` took the lens from the height of a part instead of its width. Worked out against a finished picture they are right now (`tags.py` draws both).
-- Coast, forest and canyon with the new code on screen. Their shaders compile and the riding is simulated.
-- How fast three or four pictures are on a real graphics card, and anything on a phone.
+**Checked on the Mac (27 December, Apple M1 Pro, real rider, headless Chromium on Metal)**
+- The push with the real rider looks right, regular and goofy. Coast, forest, canyon and Küblis look as they do online, apart from the repair below. Start 5 to 17 s.
+- **Box round the rider, repaired.** In about one picture in five a smeared rectangle stood round him, with coloured dots at the belt; the version before this one has it too. Cause and rule: section 13. None in the 28 pictures taken since.
+- Pictures a second: one and two players 30 (what the game aims for there), three 29, four 22 on Küblis and 19 to 23 on the coast. With three and four, riders farther off are drawn coarser (`main.js`, `wider`).
+- The numbers over the heads hang at the head bone (`v.head`) and are right.
+- Simulations after the repairs: Küblis 507.4 s, coast 44.9, forest 62.3, canyon 63.6, no falls; with traffic the one known fall at s 5506; 2 to 4 riders all get down.
 
-**Then:** look at these on the Mac, publish as in section 10.
+**Not checked:** ridden by hand, HDR, real gamepads, phones.
+
+**Known, left as it is:** a rider close behind covers one's own; a car can stand beside the camera after the finish; key N does nothing with `?run=` in the address; flowers close to the camera are flat squares; a wedge at Küblis s 9483; white patches in the forest; a sock shows through a cuff.
 
 ## 6. Side streets and the shortcut
 
@@ -175,6 +178,7 @@ Scripts that are not in this list are older and may no longer run.
 - `race.js`: the getter `over` (is the race over) and the method `change()` are two things; `Ride.over()` is a third.
 - Traffic in a test must stay a `Traffic` object with its `view`; for an empty road give it an empty list and a `step` that does nothing.
 - WGSL wants brackets where `&&` and `||` are mixed.
+- **One `discard` in a shader that writes colour, motion and depth, never several in a row.** On Apple cards a dot dropped by a second or third one keeps its depth but not its colour and motion, and one dot with a wild motion smears a whole box. `shaders.js`, `gone_`.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
 - More of them in the two other handoffs, in the section "Traps".
