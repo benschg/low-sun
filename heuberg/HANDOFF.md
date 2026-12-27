@@ -2,7 +2,7 @@
 
 Written on 27 December 2026 for a Claude that has not seen the earlier conversation. The owner asked for "the route from fideris heuberge down", on the other side of the valley, "in the same quality" as the road to Küblis. It is a course of its own, name `heuberg`, title "Heuberge", without a fork and without a shortcut.
 
-**Finished: the survey of the road, the course (line, heights, widths), the run file with cars, Nico and everything else, rides on it by the computer, and the survey of the surroundings (sections 9 to 11). Not begun: the visible world itself; section 12 says what its builder must learn, section 13 how large it will be.** Everything here was only simulated or looked at over aerial pictures. Nothing was seen on a graphics card, because there is no world yet; the one thing that ran in a browser is the map in the corner.
+**The world is built and the road can be ridden** (`index.html?run=heuberg`). Section 7 says how it is made, what was seen on a graphics card, what was only simulated and what is left. Sections 1 to 5 are the road and the rides, 8 to 11 the survey of road and surroundings, 12 and 13 what the builder had to learn and how large it became.
 
 `real/overview.jpg` shows the whole road on the aerial picture, with its metres.
 
@@ -91,8 +91,7 @@ Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARR
 - **Nico:** his times come from his own plan (874.7 to 620.3 s on this line), at the same place between slowest and fastest as on Küblis: first ride 774 s, fastest 624, slowest 862.
 - **`DEMO:695` hangs by a thread.** In the demo the autopilot needs 702 s, so the two ride close together, and with 694, 700 or 706 they throw each other down. With 695: 48 rides, no touch, Nico nearer than 60 m for 45 % of the time. After every change of the line, of `BRAKE` or of `NICO`: `k2/demo.mjs`.
 - `BRAKE:[10,6.4,2,.6,.8]`, the values of Schiers. 72 settings tried, all of them come down alone; with these nobody falls either when three or four start together and steer cleanly. The ones of before were 6 s faster, but one or two of three or four were pushed off the road at 260 in every race.
-- `shaders` is still `alpine` of the road to Küblis, a stand-in (section 7).
-- `site/run-heuberg-ground.js` is a level stand-in for the ground beside the road.
+- `shaders` is `run-heuberg-look.js` (section 7); `run-heuberg-ground.js` and `run-heuberg-sides.js` come out of the builder.
 - The outline `lines-heuberg.js` is gone: today's game takes the roads from `mountains.js`, and the board of three players makes its own outline for a road that is not in there (`shape` in `duo.js`).
 
 ## 5. Rides
@@ -108,37 +107,31 @@ Has everything `run-kueblis.js` has except `FORK` and `CUT`, plus `BRAKE`, `NARR
 - **Behind the finish:** alone the rider stands at 12,930, groups at 12,933 to 12,937, no falls, nobody over the edge in 240 crossings by people and autopilots. The path goes on for 218 m.
 - **The two known faults of the game hold here too, and the repairs of the branch `look` cure them.** Riders far apart: one who is 450 m behind met 108 to 122 cars a race, about 100 of them on the lane, and fell 41 to 44 times; now 6 cars and no fall. Touching behind the finish: 9 of 25 races with two riders and 23 of 25 with four rolled on, up to 210 of the 218 m; now none, 37 m at most.
 
-## 6. What this road needs of the game
+## 6. What this road needed of the game
 
-`site/` and `fork/site/` were not touched. **`k2/game.patch` holds five corrections, for `site/` of the branches `join` and `look`** (`git apply heuberg/k2/game.patch` from the top of the tree; tried with `--check` on both). `k2/mix.mjs` makes them in `play/`. Küblis, canyon, forest and coast ride the same in every digit with them, except where a car came into being too near (Küblis, first ride) (`k2/same.mjs`).
+Five corrections, all in `site/` since 27 December (`game.js`, `play.js`, `map.js`): Nico no longer takes metre 10,000 for the end; the autopilot and Nico keep to the side for a car on narrow roads too; no car comes into being less than 45 m before a rider; the key for tucking does not take the brakes off while the start rides by itself; the map in the corner is never larger than 144 MB. `node heuberg/k2/proof.mjs` shows two of them.
 
-| | file | without it | right? |
-|---|---|---|---|
-| 1 | `game.js`, `need(…,to=1e4)` → `1e9` | Nico takes metre 10,000 for the end. With 774 s as his goal he is 52 s ahead of an even ride at half-way and crawls afterwards (at 1/4 of the road after 140 s instead of 185); held on the road by force 94 times instead of 53. Schiers has it too, 26 s at 1/4 | yes |
-| 2 | `game.js`, `dodge` | the autopilot and Nico keep 5 cm right of the middle for a car, too little on a road under 5.3 m. 12 falls over cars in 48 rides, all at the places on the lane | yes, and it changes nothing on Küblis |
-| 3 | `game.js`, `Traffic.step` (new) | a car that goes the rider's way (queue, slow car, pair) is set `135 - 135·v(car)/14` m ahead of him: 1 to 18 m for a slow rider, 18 of 24 of them on Küblis, on coast, canyon and forest too. If he is far behind Nico it happens again after every fall: one weak rider here fell 445 times in a row over the same car. Now at least 45 m ahead, and not before he is 285 m from the place | yes, on every road |
-| 4 | `play.js`, `guide` (new) | while the start rides by itself, the key for tucking takes the brakes off. Held, a newcomer falls at 187 with 95 km/h; keys at random: 191 of 200 fall. With it none and 8. No other road shows it: Küblis and Schiers are guided for 40 m on the straight | yes, needed here |
-| 5 | `map.js`, `fit` | the map draws the whole road on one canvas: 12,577 x 5760 pixels, 290 MB, four times with four players; Schiers 225 MB, Küblis 138. Now 144 MB at most, 0.7 times as sharp here | yes. Tried in a browser (`k2/map.py`) |
-
-**No longer needed: the correction of `race.js`** (nobody in a hurry on the lane). With the repair of the branch `look` and `WIDE` in the run file no car turns in there at all. Without that repair this road should not go online for several players.
-
-`node k2/proof.mjs` shows 3 and 4, `SITE=<folder>` in another game.
-
-What else 13 km ask for, looked for in all files of the game:
-- **Light probes:** `ENV:52` (metres between two of them) instead of 40, because each is a layer of a texture and every graphics card is only sure to allow 256. With 52 it is 254.
+What else 13 km ask for:
+- **Light probes:** `ENV:52` (metres between two of them) instead of 40, because each is a layer of a texture and every graphics card is only sure to allow 256. With 52 it is 254. The builder reads the number from the run file.
 - **`WINDS` and `REACH` end at 9000 m along the road** and the road is 13 km long. That holds: of 5253 pairs of places farther apart than that not one sees the other, by the ground model.
 - **No net of the world over 1,048,576 triangles**: `see.js` keeps the number of a triangle in 20 bits.
 - Path, tables of the paved ground, counts and numbers of cars hold. `MOST:1040` is enough for Nico's slowest plan (875 s). The plan takes 2.8 s here (Küblis 1.8), spread over the loading.
-- The world file of Küblis is about 126 MB unpacked. Expect a third more, if this one is built as densely.
 
-## 7. What comes next
+## 7. The world: how it is made, what was seen, what is left
 
-1. `k2/game.patch` into the game, together with the repairs of the branch `look`.
-2. The builder, in the order of section 12, then the world.
-3. The real ground file and the paved squares (`run-heuberg-ground.js`, `run-heuberg-sides.js`, the builder writes both), then the entry in `roads.js` (as in `mix.mjs`, `hidden:true` until it is done), and the entry for the start screen (section 1).
-4. All of section 5 once more, `real/clear.py`, and a look at it on a real graphics card. Then the places for cars again by the finished world, as `schiers/k2/sight.mjs` does.
+**Build it:** `nice -n 10 node --max-old-space-size=6000 schiers/k2/build.mjs heuberg` (about 25 minutes, `quick heuberg` 2 minutes with coarse light). It writes `site/assets-heuberg/world*.png`, `world.json`, `packed.json`, `probes.json`, `site/run-heuberg-ground.js` and `site/run-heuberg-sides.js`. The same input gives the same bytes. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
 
-Seen on the way, not part of this road: on Schiers the autopilot falls at 7132 in about every second ride with cars, with or without the corrections above.
+**Where what is:**
+| | |
+|---|---|
+| `schiers/k2/place.mjs` | the table of the roads: where their survey lies, origin, turn, what is laid over what. This road is one entry in it |
+| `schiers/k2/alp.mjs` | everything that only this road has: true roofs, inn, lift stations, all of `things.json` (walls, rails, fences, cars, lifts, wires, posts, poles, culverts, troughs, benches, bales, drains), boards, alder and young spruce, heath, stones, short grass on the alp, narrow brooks. The shared files call it in some fifteen short lines behind `ALP` |
+| `site/run-heuberg-look.js` | the look: that of Küblis with other places of the far pictures, concrete 58 to 2166, gravel 3140 to 3417, colours of the alp, lacquer of the cars, the boards |
+| `site/assets-heuberg/pd_*, pn_*` | far pictures 19 to 28 as on the other roads (`real/relief.py`), **29 the boards** (`real/signs.py`), **30 and 31 the open bowl round the first 2.3 km at 1.9 m a point** (`relief.py 30 31`), twice as fine as the rest, because there one sees far |
+
+**Beside the lane** the kind of the ground stands in the fourth value of the net: 1 asphalt, 2 gravel, 3 concrete, and everything between (the other roads: .15, .35, .6). Where a concrete lane runs out into a gravel track, `loose_` in `sides.mjs` blurs the border.
+
+**What is guessed:** heights of rails and wires, colours of houses and cars, what stands on the boards except the name of the village and the zone, the shape of the inn's windows. The belts of alder that the survey has only as single bushes (within 130 m) are closed after the land cover out to 420 m.
 
 ## 8. Data and scripts
 
@@ -150,7 +143,7 @@ Python: `.venv-geo/bin/python` in the worktree, not in git; elsewhere `python3 -
 | `route.json` | the rough line from swissTLM3D, 66 ways with their numbers |
 | `road.py` → `trace.npz` | the true middle, height and width, every metre. Reads `moved.json`: how far the middle was moved by the two flights and the register |
 | `line.py 13118` → `bends.npz` | the bends of the course |
-| `course.py` → `profile.npz`, `../site/run-heuberg-course.js` | heights, widths, the file for the game |
+| `course.py` → `profile.npz`, `../../site/run-heuberg-course.js` | heights, widths, the file for the game |
 | `kpath.py` | the course in Python; run alone it compares it with the survey |
 | `draw.py`, `strips.py` | the course over the pictures, from above and pulled straight |
 | `sight.py` → `sight.json` | how far one sees a car, every 5 m, with trees and houses in the way |
@@ -169,7 +162,8 @@ In this order everything from `road.py` on can be made again in less than a minu
 | `paint.py` | `paint.json`; `near/` (not in git, 7 MB) | everything painted, from the 10 cm picture |
 | `things.py` | `things.json` | walls, rails, posts, poles, lifts, cars and so on |
 | `sides.py` | `../k2/sides-heuberg.bin` | what is paved beside the road |
-| `relief.py` | `../site/assets-heuberg/pd_*.jpg`, `pn_*.jpg`, `relief.json` | aerial pictures as the far ground, 9.1 MB |
+| `relief.py` | `../../site/assets-heuberg/pd_*.jpg`, `pn_*.jpg`, `relief.json` | aerial pictures as the far ground, 10.5 MB. With numbers of layers behind it only those |
+| `signs.py` | `pd_29.jpg`, `pn_29.jpg` | the boards beside the road |
 | `horizon.py [sun]` | `horizon.json`, `horizon.jpg` | the skyline with names |
 | `clear.py` | | how much room everything leaves beside the road |
 | `check.py` | | all of it drawn over the aerial picture, from above or along the road |
@@ -178,11 +172,10 @@ In this order everything from `road.py` on can be made again in less than a minu
 
 | In `k2/` | |
 |---|---|
-| `mix.mjs` | makes `play/`; run it first and after every change. `GAME=<folder>`: another game than `site/` (if it has the forks) or `fork/site`. `mix.mjs patch`: writes `game.patch` |
 | `facts.mjs`, `tune.mjs`, `nico.mjs`, `meet.mjs` | numbers of the road and of the start screen, brakes of the autopilot, times of Nico, places for cars (`LIST=1`: those of the run file) |
 | `sim.mjs`, `pace.mjs`, `race4.mjs`, `demo.mjs` | rides alone, with Nico, in groups, and the demo |
 | `proof.mjs` | two faults of the game and whether they are gone |
-| `same.mjs`, `map.py` | the other roads unchanged, the map in the browser |
+| `map.py` | the map in the browser |
 
 After a change of the line: `course.py`, `sight.py`, `meet.mjs`, `nico.mjs`, `demo.mjs`, then the surroundings (section 9).
 
