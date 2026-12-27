@@ -46,7 +46,7 @@ export class Race{
       // over the line he rolls out and stands, and waits for the others
       if(q.done){q.v=min(q.v,max(0,(RUN.STOP-q.s)*.9));if(!q.place)q.place=++this.home;if(!this.winner)this.winner=q}});
     for(const P of this.pairs){const{g:a,r:b}=P,n=P.bumps.length,ea=a.events.length;P.since+=dt;if(a.path!==b.path&&(a.aside_||b.aside_))continue;
-      if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump'){e[3]=b;b.events.push([e[0],e[1],e[2],a])}}}
+      if(!a.crash&&!b.crash){RUBS.call(P,dt);if(P.bumps.length>n){if(a.fall)a.fall.from=b;if(b.fall)b.fall.from=a;for(const e of a.events.slice(ea))if(e[0]==='bump')e[3]=b;const his=P.bumps.at(-1).his;if(!b.crash&&!(a.rest&&b.rest))b.events.push(['bump',...his,a])}}
       else if(!(a.crash&&b.crash)){const[up,lies]=a.crash?[b,a]:[a,b],d=lies.s-up.s,w=up.v-(lies.fall?.P?lies.v:0);   // over whoever lies there
         if(!up.done&&lies.crash>(lies.fall?.jab?1.3:.35)&&d>-.3&&d<.55+w*dt&&abs(lies.u-up.u)<.45&&w>2&&(lies.fall?.P?.[2]??0)<up.root().P[2]+1){up.tumble(null,{o:sign(up.u-lies.u)||1,push:[0,-w*.3]});up.fall.from=lies}}}}
   get over(){return this.all.every(q=>q.done)}

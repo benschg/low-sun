@@ -1,0 +1,21 @@
+// The three builds a rider can have, and all that riding makes of them. Every number stands here and nowhere else: game.js, race.js and body.js take them from the ride (ride.build), the wardrobe its words and bars. How to tune them is told in HANDOFF.md, k2/builds.mjs measures them.
+// Strong is the ride as it always was: each of his numbers is the one that changes nothing (1, 0 or his 80 kg), so it stays the same to the last digit. Nico is always strong.
+// READY: the figures of all three are in the game. until then nobody is asked and everybody is strong. ?builds=1 in the address shows the choice before
+export const READY=false;
+export const shown={on:READY||/[?&]builds=1\b/.test(globalThis.location?.search||'')};
+// kg     what he weighs. two who touch share the push by it, and a punch moves a light one farther
+// air    how much the wind holds him back, for each kilo: a body grows faster in weight than in the area it shows to the wind, (80 / kg) ** (1/3)
+// wheels what rolling costs him more or less than the strong one, m/s2: under more weight the wheels are pressed flatter
+// kick   what a push with the foot gives him: the strength of his leg over his weight
+// turn   how much he turns for the same steering. late: how long it takes until he does, seconds. quick: how fast his body gets into a slide and out of it, into the tuck and up
+// brake  how much a slide brakes: under more weight the wheels hold less for each kilo. care: and by how much sooner or later the autopilot begins with it, since it has to know that
+// wake   how much of the wind he is spared behind somebody
+// firm   how hard it is to push him over. punch: how hard he strikes. wide: how much room he takes
+// slip   how much the road holds a body that slides on it: less for the heavy one, who slides farther
+// figure which files hold his body: <figure>.json and <figure>.bin, see figure() in looks.js
+// says   what he is good at, for the wardrobe: speed, handling, strength, 1 to 5
+export const BUILDS=[
+  {key:'slim',name:'Slim',kg:62,air:1.089,wheels:-.01,kick:1.12,turn:1.07,late:0,quick:1.12,grip:1.03,brake:1.06,care:1.3,lead:0,wake:1.15,firm:.9,punch:.85,wide:.95,slip:1.05,figure:'rider',says:[2,5,2]},
+  {key:'strong',name:'Strong',kg:80,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,figure:'rider',says:[3,3,4]},
+  {key:'heavy',name:'Heavy',kg:105,air:.94,wheels:.02,kick:.88,turn:.95,late:.08,quick:.92,grip:.985,brake:.9,care:1.05,lead:.1,wake:.88,firm:1.12,punch:.95,wide:1.1,slip:.94,figure:'rider',says:[5,2,5]}];
+export const STRONG=BUILDS[1],GAINS=['Speed','Handling','Strength'];
