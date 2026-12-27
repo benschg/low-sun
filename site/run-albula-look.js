@@ -19,7 +19,7 @@ return(name_,src)=>{let s=base(name_,src);if(name_!=='world')return s;const no=a
   swap('smoothstep(980.,1400.,P.z)*(1.-rk)*(1.-wd)*.7','smoothstep(980.,1400.,P.z)*(1.-rk)*(1.-wd)*.25');
   swap('let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;a*=mix(1.,.70+.6*tus,smoothstep(.8,.1,px));','let tus=vn2(uv*.9+3.)*.6+vn2(uv*2.3)*.4;let hea=smoothstep(.72,.45,lum3(fd));a*=mix(1.,mix(.70+.6*tus,.45+1.1*tus,hea),smoothstep(.8,.1,px));a=mix(a,a*mix(vec3f(.86,.98,.80),vec3f(1.35,.98,.95),smoothstep(.35,.7,vn2(uv*.6+31.))),hea*.8);');
   swap('// gravel along the asphalt, trodden into the grass','a=mix(a,vec3f(lum3(a))*vec3f(.98,1.05,.60),.24*smoothstep(700.,1150.,P.z)*(1.-wd)*(1.-rk)*(1.-sn));\n // gravel along the asphalt, trodden into the grass');
-  swap('alb=mix(alb,c*mix(vec3f(1.02,.98,.80),vec3f(1.),max(gry,sn)),fr);','alb=mix(alb,c*mix(vec3f(.87,1.03,.80),vec3f(1.),max(gry,sn)),fr);');
+  swap('alb=mix(alb,c*mix(vec3f(1.02,.98,.80),vec3f(1.),max(gry,sn)),fr);','alb=mix(alb,c*mix(vec3f(.95,1.02,.82),vec3f(1.),max(gry,sn)),fr);');
   // it is summer, and the pass itself lies at 2300 m: only the highest slopes round about keep their snow
   swap('smoothstep(1760.,2060.,P.z+',`smoothstep(${f1(1760+SNOW)},${f1(2060+SNOW)},P.z+`);swap('smoothstep(1690.,1960.,P.z+640.*smoothstep(4200.,12000.,length(swiss(P.xy)))',`smoothstep(${f1(1690+SNOW)},${f1(1960+SNOW)},P.z+240.*smoothstep(4200.,12000.,length(swiss(P.xy)))`);swap('mix(1560.,820.,smoothstep(13000.,24000.,ds))','mix(2060.,1700.,smoothstep(13000.,24000.,ds))');
   // the floor of the wood beside the road lies in full sun: needles of a dull brown, with moss and low green between them, and nothing that comes back every two metres

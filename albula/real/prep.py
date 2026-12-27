@@ -11,37 +11,39 @@ hz=lambda e,n:cv2.remap(NEARH,np.float32(np.reshape((np.asarray(e,float)-X0)/2.5
 VH=cv2.resize(veg(),(BW,BH),interpolation=cv2.INTER_LINEAR)
 T=heights('top');G=heights('ground');u=np.zeros((HM,WM),np.float32);ok=np.zeros((HM,WM),bool)
 for y in range(0,HM,500):a=np.array(T[y*2:y*2+1000])-np.array(G[y*2:y*2+1000]);o=np.isfinite(a);a[~o]=0;a=a.clip(0,45);k=a.shape[0]//2;u[y:y+k]=a.reshape(k,2,WM,2).mean((1,3));ok[y:y+k]=o.reshape(k,2,WM,2).all((1,3))
-s=(slice(int(Y1-TOP),int(Y1-TOP)+HM),slice(int(E0-X0),int(E0-X0)+WM));VH[s]=np.where(ok,u,VH[s])
+s=(slice(int(Y1-TOP),int(Y1-TOP)+HM),slice(int(E0-X0),int(E0-X0)+WM));VH[s]=np.where(ok,u,VH[s]);del u,ok,a,o
 BM=np.zeros((BH,BW),np.uint8);HS=json.load(open(HERE+'houses.json'))
 for o in HS:cv2.fillPoly(BM,[np.int32(np.round(np.c_[(np.array(o['poly'])[:,0]-X0)*8,(Y1-np.array(o['poly'])[:,1])*8]))],1,cv2.LINE_8,3)
 VH[cv2.dilate(BM,np.ones((5,5),np.uint8))>0]=0
 for a,b in BRIDGES:cv2.fillPoly(VH,[np.int32(np.round((beam(a-3,b+3,4)-[X0,Y1])*[1,-1]))],0)
 # ---------- what is paved, half a metre a cell, over the square of the ground model (E0, TOP, W, H in load.py)
-ux,uy=int((E0-X0)*2),int((Y1-TOP)*2);R0=np.array(RG[uy:uy+H,ux:ux+W])
+ux,uy=int((E0-X0)*2),int((Y1-TOP)*2)
 moved=[(np.mean(np.array(o['poly']),0),o['moved']) for o in HS if o.get('moved') and o['area']>40]+[(np.mean(np.array(o['poly']),0),[0,0]) for o in HS if 'r' in o and not o.get('moved') and o['area']>40];MT=cKDTree([m[0] for m in moved]);MV=np.array([m[1] for m in moved],float)
-def paved():
+WAYS_=[(k,h,l) for k,h,nm,i,l in ways() if np.median(TW.query(even(l,2.) if len(l)>1 else l)[0])>=3]      # without the road itself, which the model has up to 3 m beside its true place
+def paved_at(cx,cy,W,H):   # over one tile: its left and upper edge in cells of the square, and how many cells it has
+    E0,TOP=E0_+cx/2,TOP_-cy/2;win=(slice(cy,cy+H),slice(cx,cx+W));R0=np.array(RG[uy+cy:uy+cy+H,ux+cx:ux+cx+W]);mine=np.flatnonzero((abs(WAY-[E0+W/4,TOP-H/4])<[W/4+90,H/4+90]).all(1))
     # the register, put where the houses beside it say it belongs
     gy,gx=np.mgrid[0:H+40:40,0:W+40:40];dd,jj=MT.query(np.c_[E0+gx.ravel()/2,TOP-gy.ravel()/2],k=6);w=np.exp(-(dd/110)**2)+1e-9;f=(MV[jj]*w[...,None]).sum(1)/w.sum(1)[:,None];f*=np.minimum(1,w.sum(1)*2)[:,None];f=f.reshape(gy.shape+(2,)).astype(np.float32);fx,fy=[cv2.resize(f[...,k],(W+40,H+40),interpolation=cv2.INTER_LINEAR)[:H,:W] for k in(0,1)];yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
     r=cv2.remap(((R0==2)).astype(np.uint8),xx-2*fx,yy+2*fy,cv2.INTER_NEAREST);del yy,xx;r=cv2.morphologyEx(cv2.morphologyEx(r,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,np.ones((4,4),np.uint8))
     # the streets of the topographic model, as wide as such streets are. where the register has them they are as wide as there
     q=np.zeros((H,W),np.uint8);gr=q.copy();P=lambda l:np.int32(np.round(np.c_[(l[:,0]-E0)*16,(TOP-l[:,1])*16])).reshape(-1,1,2);WIDE={9:5.,10:3.9,11:3.,15:2.2,20:2.4}
-    for k,h,nm,i,l in ways():
-        if np.median(TW.query(even(l,2.) if len(l)>1 else l)[0])<3:continue      # the road itself, which the model has up to 3 m beside its true place
+    for k,h,l in WAYS_:
+        if (l.max(0)<[E0-20,TOP-H/2-20]).any() or (l.min(0)>[E0+W/2+20,TOP+20]).any():continue
         if k in WIDE:cv2.polylines(q,[P(l)],False,1,max(1,round(WIDE[k]*2)),cv2.LINE_8,3)
         if k in WIDE and h!=100:cv2.polylines(gr,[P(l)],False,1,7,cv2.LINE_8,3)
     near=cv2.distanceTransform(1-q,cv2.DIST_L2,3)/2;r&=(near<7).astype(np.uint8)           # a grey blot of the register far from any street is lettering
     # yards, forecourts and whatever else is grey and level in the picture, within 70 m of the road
-    A=air();c=np.zeros((H,W),np.uint8);white=c.copy();way=np.zeros((H,W),np.uint8);cv2.polylines(way,[P(WAY)],False,1,140*2,cv2.LINE_8,3);TG=heights('top')
+    A=air();c=np.zeros((H,W),np.uint8);white=c.copy();way=np.zeros((H,W),np.uint8);[cv2.polylines(way,[P(WAY[g])],False,1,140*2,cv2.LINE_8,3) for g in np.split(mine,np.flatnonzero(np.diff(mine)>1)+1) if len(g)>1];TG=heights('top')
     for y in range(0,H,1000):
-        a=np.array(A[y:y+1000]).astype(np.int16);l=a.sum(2)/3;z=np.array(TG[y:y+1000])-np.array(G[y:y+1000]);flat=~(np.nan_to_num(z)>.6);c[y:y+1000]=(l>92)&(a[...,1]-(a[...,0]+a[...,2])/2<np.clip(4+(l-105)*.06,4,8))&(a[...,0]-a[...,2]<np.clip(20+(l-150)*.3,16,34))&(a[...,2]-a[...,0]<14)&flat;white[y:y+1000]=l>176
-    slope=np.hypot(*np.gradient(gaussian_filter(np.nan_to_num(np.array(G[::4,::4]),nan=0),1.),2.));c&=(cv2.resize(slope.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)<.42).astype(np.uint8);b=cv2.resize(BM[int(Y1-TOP):int(Y1-TOP)+HM,int(E0-X0):int(E0-X0)+WM],(W,H),interpolation=cv2.INTER_NEAREST);c&=way&(1-cv2.dilate(b,np.ones((3,3),np.uint8)))
+        a=np.array(A[cy+y:cy+min(H,y+1000),cx:cx+W]).astype(np.int16);l=a.sum(2)/3;z=np.array(TG[cy+y:cy+min(H,y+1000),cx:cx+W])-np.array(G[cy+y:cy+min(H,y+1000),cx:cx+W]);flat=~(np.nan_to_num(z)>.6);c[y:y+1000]=(l>92)&(a[...,1]-(a[...,0]+a[...,2])/2<np.clip(4+(l-105)*.06,4,8))&(a[...,0]-a[...,2]<np.clip(20+(l-150)*.3,16,34))&(a[...,2]-a[...,0]<14)&flat;white[y:y+1000]=l>176
+    slope=np.hypot(*np.gradient(gaussian_filter(np.nan_to_num(np.array(G[win][::4,::4]),nan=0),1.),2.));c&=(cv2.resize(slope.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)<.42).astype(np.uint8);b=cv2.resize(BM[int(Y1-TOP):int(Y1-TOP)+H//2,int(E0-X0):int(E0-X0)+W//2],(W,H),interpolation=cv2.INTER_NEAREST);c&=way&(1-cv2.dilate(b,np.ones((3,3),np.uint8)))
     c=cv2.morphologyEx(cv2.morphologyEx(c,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
     # the bed of a stream is grey as well
     wet=np.zeros((H,W),np.uint8)
     for k,_,l in tm('water'):
         if k in(4,6):cv2.polylines(wet,[P(l)],False,1,14,cv2.LINE_8,3)
     c&=(1-(wet&(cv2.distanceTransform(1-(q|r),cv2.DIST_L2,3)>4).astype(np.uint8)));road=np.zeros((H,W),np.uint8);w=hw(np.arange(len(WAY)))
-    for i in range(0,len(WAY)-1):cv2.line(road,tuple(int(v) for v in P(WAY[i:i+1])[0,0]),tuple(int(v) for v in P(WAY[i+1:i+2])[0,0]),1,max(1,int(round(w[i]*4))),cv2.LINE_8,3)
+    for i in mine[mine<len(WAY)-1]:cv2.line(road,tuple(int(v) for v in P(WAY[i:i+1])[0,0]),tuple(int(v) for v in P(WAY[i+1:i+2])[0,0]),1,max(1,int(round(w[i]*4))),cv2.LINE_8,3)
     for m_,u_,rr in NOT:
         for M in(c,r):cv2.circle(M,tuple(int(v) for v in(spot((m_,u_))[0]-[E0,TOP])*[2,-2]),int(rr*2),0,-1)
     yard=np.zeros((H,W),np.uint8)
@@ -53,14 +55,32 @@ def paved():
     n_,lab,st,_=cv2.connectedComponentsWithStats(al&(1-road),connectivity=4);ok=st[:,4]>60;ok[0]=False;al=ok[lab].astype(np.uint8)
     # what a yard is made of: gravel up on the alp and beside tracks, asphalt in the village
     hard=np.zeros((H,W),np.uint8)
-    for k,h,nm,i,l in ways():
+    for k,h,l in WAYS_:
         if h==100 and k in WIDE:cv2.polylines(hard,[P(l)],False,1,round(WIDE[k]*2+3),cv2.LINE_8,3)
-    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+HM)/2.5),round((E0-X0)/2.5):round((E0-X0+WM)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;white=cv2.morphologyEx(cv2.morphologyEx(white,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));g=(gr|(up&(c>0)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))&(1-white);g[yard==1]=0;g[yard==2]=1;return al,g.astype(np.uint8)*al,road      # what is white in the picture is concrete, like the road up there
+    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+H/2)/2.5),round((E0-X0)/2.5):round((E0-X0+W/2)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;white=cv2.morphologyEx(cv2.morphologyEx(white,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));g=(gr|(up&(c>0)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))&(1-white);g[yard==1]=0;g[yard==2]=1;return al,g.astype(np.uint8)*al,road      # what is white in the picture is concrete, like the road up there
+E0_,TOP_=E0,TOP
+def paved():   # the whole square, tile by tile where the road is near, each with a margin of its own. a box as large as that of the northern road does not fit into memory otherwise
+    PV,GR,RO=[np.zeros((H,W),np.uint8) for _ in range(3)];S=4000;M=320
+    for y in range(0,H,S):
+        for x in range(0,W,S):
+            c=[E0+(x+S/2)/2,TOP-(y+S/2)/2]
+            if not (abs(WAY-c)<S/4+420).all(1).any():continue
+            x0,y0,x1,y1=max(0,x-M),max(0,y-M),min(W,x+S+M),min(H,y+S+M);r=paved_at(x0,y0,x1-x0,y1-y0);X,Y=min(W,x+S),min(H,y+S)
+            for A_,q in zip((PV,GR,RO),r):A_[y:Y,x:X]=q[y-y0:Y-y0,x-x0:X-x0]
+    return PV,GR,RO
 def smooth(P,s):
     if len(P)<12:return P
     from scipy.ndimage import gaussian_filter1d as f;P=P.astype(float);return np.c_[f(P[:,0],s,mode='wrap'),f(P[:,1],s,mode='wrap')]
 SURF=[]
-def tri(m,kind,reach,step,eps,o0=(E0,TOP),whole=None,inner=0,gravel=None,least=120,**more):   # a mask as a net of triangles, as at Schiers
+def tri(m,kind,reach,step,eps,o0=(E0,TOP),whole=None,inner=0,gravel=None,least=120,**more):   # what lies together is taken out of the large picture and made into nets by itself
+    B=32;h,w=m.shape;hh,ww=-(-h//B),-(-w//B);c=np.zeros((hh,ww),np.uint8)
+    for j in range(hh):q=m[j*B:(j+1)*B].max(0);c[j]=np.maximum.reduceat(q,np.arange(0,w,B))
+    gy,gx=np.nonzero(c);d=TW.query(np.c_[o0[0]+(gx+.5)*B/2,o0[1]-(gy+.5)*B/2])[0];c[gy[d>reach+40],gx[d>reach+40]]=0
+    n,lab,st,_=cv2.connectedComponentsWithStats(c,connectivity=8)
+    for i in range(1,n):
+        a,b,p,q=st[i,:4];x0,y0,x1,y1=max(0,(a-2)*B),max(0,(b-2)*B),min(w,(a+p+2)*B),min(h,(b+q+2)*B);own=cv2.resize((lab[y0//B:-(-y1//B),x0//B:-(-x1//B)]==i).astype(np.uint8),None,fx=B,fy=B,interpolation=cv2.INTER_NEAREST)[:y1-y0,:x1-x0];cut=lambda A:None if A is None else A[y0:y1,x0:x1]
+        tri1(m[y0:y1,x0:x1]*own,kind,reach,step,eps,(o0[0]+x0/2,o0[1]-y0/2),cut(whole),inner,cut(gravel),least,**more)
+def tri1(m,kind,reach,step,eps,o0,whole,inner,gravel,least,**more):   # a mask as a net of triangles, as at Schiers
     en_=lambda x,y:(o0[0]+x/2,o0[1]-y/2);hh,ww=m.shape;n,lab,st,_=cv2.connectedComponentsWithStats(m,connectivity=4);dt=cv2.distanceTransform(m if whole is None else whole,cv2.DIST_L2,5)
     for i in range(1,n):
         if st[i,4]<least:continue
@@ -131,16 +151,25 @@ if __name__=='__main__':
     road=cv2.morphologyEx(PV&(1-ROAD),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
     for a,b in BRIDGES:cv2.fillPoly(road,[np.int32([[(e-E0)*16,(TOP-n)*16] for e,n in beam(a-1,b+1,3.5)])],0,cv2.LINE_8,3)
     tri(road,9,230,1.7,.7,whole=full,gravel=GR);tri(bed,8,260,2.6,.9,least=60,bed=1)
-    big=(np.asarray(RG)==4).astype(np.uint8);big=cv2.morphologyEx(cv2.morphologyEx(big,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
+    del PV,GR,ROAD,full
+    def of(k):   # the cells of one kind in the register, row by row: the whole of it at once takes too much room
+        o=np.zeros(RG.shape,np.uint8)
+        for y in range(0,len(o),2000):o[y:y+2000]=np.asarray(RG[y:y+2000])==k
+        return o
+    big=of(4);big=cv2.morphologyEx(cv2.morphologyEx(big,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
     for k,_,l in tm('water'):
         if k==101:cv2.fillPoly(big,[np.int32(np.round(np.c_[(l[:,0]-X0)*2,(Y1-l[:,1])*2]))],1)
-    big[uy:uy+H,ux:ux+W]&=1-bed;tri(big,8,1500,9,2.2,(X0,Y1),least=200);rail=(np.asarray(RG)==5).astype(np.uint8);rail=cv2.morphologyEx(cv2.morphologyEx(rail,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8));tri(rail,10,700,6,2,(X0,Y1))
+    big[uy:uy+H,ux:ux+W]&=1-bed;tri(big,8,1500,9,2.2,(X0,Y1),least=200);del big,bed;rail=of(5);rail=cv2.morphologyEx(cv2.morphologyEx(rail,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8));tri(rail,10,700,6,2,(X0,Y1));del rail
     json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'));print('nets',[(k,len([1 for q in SURF if q['kind']==k]),sum(len(q['v']) for q in SURF if q['kind']==k),sum(len(q['t'])//3 for q in SURF if q['kind']==k)) for k in(8,9,10)],os.path.getsize(HERE+'surf.json')//1000,'kB')
     # ---------- woods and streets as rasters of a metre
-    small=lambda M:cv2.resize(M,(BW,BH),interpolation=cv2.INTER_NEAREST);WD=small((np.asarray(RG)==3).astype(np.uint8))
-    C=np.maximum((VH>4.5).astype(np.float32),.55*((VH>1.1)&(VH<=4.5)));C=np.clip(gaussian_filter(C,2.5)*1.25,0,1);C[small((np.asarray(RG)==4).astype(np.uint8))>0]*=.3;(C*254).astype(np.uint8).tofile(HERE+'cover.u8');RD=((np.asarray(RG[::2,::2])==2)&(VH<3)).astype(np.uint8);RD[int(Y1-TOP):int(Y1-TOP)+HM,int(E0-X0):int(E0-X0)+WM]=cv2.resize(road,(WM,HM),interpolation=cv2.INTER_AREA)>0;RD.tofile(HERE+'roads.u8');print('wood over the box',(C>.6).mean().round(3))
+    small=lambda k:np.array(RG[::2,::2])==k      # every second cell
+    CO=np.zeros((BH,BW),np.uint8);S_=1500;wood=0
+    for y in range(0,BH,S_):   # in strips with a margin
+        a=max(0,y-20);b=min(BH,y+S_+20);V=VH[a:b];C=np.maximum((V>4.5).astype(np.float32),.55*((V>1.1)&(V<=4.5)));C=np.clip(gaussian_filter(C,2.5)*1.25,0,1);C[np.asarray(RG[a*2:b*2:2,::2])==4]*=.3;C=C[y-a:][:S_];wood+=int((C>.6).sum());CO[y:y+S_]=C*254
+    CO.tofile(HERE+'cover.u8');del CO;RD=(small(2)&(VH<3)).astype(np.uint8);RD[int(Y1-TOP):int(Y1-TOP)+HM,int(E0-X0):int(E0-X0)+WM]=cv2.resize(road,(WM,HM),interpolation=cv2.INTER_AREA)>0;RD.tofile(HERE+'roads.u8');print('wood over the box',round(wood/BH/BW,3))
     # ---------- what covers the ground, two metres a cell
-    A=np.asarray(PI_).astype(np.float32);A=cv2.resize(A,(BW//2,BH//2),interpolation=cv2.INTER_AREA);l=A.mean(2)+1;v=cv2.resize(VH,(BW//2,BH//2),interpolation=cv2.INTER_AREA);K=np.full(l.shape,3,np.uint8);y2,x2=np.mgrid[0:BH//2,0:BW//2];Z=cv2.remap(NEARH,np.float32((x2*2+1)/2.5),np.float32((BH-y2*2-1)/2.5),cv2.INTER_LINEAR);gy,gx=np.gradient(gaussian_filter(Z,1.2),2.);sl=np.hypot(gx,gy);P2=lambda q:np.int32(np.round(np.c_[(q[:,0]-X0)/2,(Y1-q[:,1])/2]))
+    del road
+    A=np.concatenate([cv2.resize(np.asarray(PI_[y:y+1000]).astype(np.float32),(BW//2,min(1000,BH-y)//2),interpolation=cv2.INTER_AREA) for y in range(0,BH,1000)]);l=A.mean(2)+1;v=cv2.resize(VH,(BW//2,BH//2),interpolation=cv2.INTER_AREA);K=np.full(l.shape,3,np.uint8);Z=cv2.resize(NEARH,(BW//2,BH//2),interpolation=cv2.INTER_LINEAR)[::-1];gy,gx=np.gradient(gaussian_filter(Z,1.2),2.);sl=np.hypot(gx,gy);P2=lambda q:np.int32(np.round(np.c_[(q[:,0]-X0)/2,(Y1-q[:,1])/2]))
     def parts(g):return [np.array(g,float)] if not isinstance(g[0][0],list) else [q for p in g for q in parts(p)]
     for code,_,g in json.load(open(HERE+'raw/use.json')):
         if code in(616,617,618):continue
@@ -150,7 +179,7 @@ if __name__=='__main__':
         f=np.zeros(K.shape,np.uint8)
         for q in parts(g):cv2.fillPoly(f,[P2(q)],1)
         K[(f>0)&(K!=4)]=5
-    bare=(A[...,1]-(A[...,0]+A[...,2])/2<4.5)&(l>98);bare=cv2.morphologyEx(bare.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))>0;K[bare]=6;K[bare&(sl>.85)]=7;K[(v>1.1)&(v<=4.5)&(Z>1450)]=8;K[(v>4.5)|((v>2)&(Z<=1450))]=9;K[cv2.resize((np.asarray(RG)==4).astype(np.uint8),K.shape[::-1],interpolation=cv2.INTER_NEAREST)>0]=10
+    bare=(A[...,1]-(A[...,0]+A[...,2])/2<4.5)&(l>98);bare=cv2.morphologyEx(bare.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))>0;K[bare]=6;K[bare&(sl>.85)]=7;K[(v>1.1)&(v<=4.5)&(Z>1450)]=8;K[(v>4.5)|((v>2)&(Z<=1450))]=9;K[np.asarray(RG[::4,::4])==4]=10
     for q in tm('water'):
         if q[0]==101:cv2.fillPoly(K,[P2(q[2])],10)
     K[cv2.resize(RD,K.shape[::-1],interpolation=cv2.INTER_AREA)>0]=11;K[cv2.resize(BM,K.shape[::-1],interpolation=cv2.INTER_AREA)>0]=12;K.tofile(HERE+'land.u8');print('land',{LAND[k]:round(float((K==k).mean()*100),1) for k in LAND})
