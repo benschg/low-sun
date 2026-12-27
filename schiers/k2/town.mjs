@@ -157,7 +157,7 @@ export const signpost=(x,y,h,list,w=1.25,H=.30)=>{const f=[Math.sin(h),Math.cos(
     // the tip, of the bare white of the sheet, and the back
     const c=[2.5,.97],T=[q(w,0),q(w+H*.62,H/2),q(w,H)].map(p=>m.p(p,n,[...c,K(4,.95),.3]));m.i.push(...(o>0?T:[T[0],T[2],T[1]]));face((o>0?[q(w,0,-.05),q(-.16,0,-.05),q(-.16,H,-.05),q(w,H,-.05)]:[q(-.16,0,-.05),q(w,0,-.05),q(w,H,-.05),q(-.16,H,-.05)]),[[0,0],[1,0],[1,1],[0,1]],5,.5)})};
 export const forkpost=(P0,s,HW)=>{const p=P0.at(s),u=-(HW+1.7);signpost(p.x+Math.cos(p.h)*u,p.y-Math.sin(p.h)*u,p.h+.05,[[0,-1],[1,-1],[2,1],[3,1]])};
-forkpost(NEW?path:ARM,FORK+4,(NEW?HALF:armW)(FORK+4));if(NEW)for(const[s,i]of[[6640,4],[8120,5],[FIN-60,6],[LANE.from+960,9]])board(s,edge(s)+1.3,i,2,1);
+forkpost(NEW?path:ARM,FORK+4,(NEW?HALF:armW)(FORK+4));if(NEW)for(const[s,i]of[[6640,4],[8120,5],[FIN-60,6],[LANE.from+960,9]]){let q=s;for(let k=0;k<50;k++){const c=[s-k,s+k].find(m=>{const g=P(m,edge(m)+1.3);return beside(g[0],g[1])>1.2});if(c!==undefined){q=c;break}}board(q,edge(q)+1.3,i,2,1);if(q!==s)console.log('a board stands on grass at s',q,'and not on paving at',s)}
 if(!NEW){board(1172+SH,edge(1172+SH)+1.3,2);board(4052+SH,edge(4052+SH)+1.3,1);board(FIN-70,edge(FIN-70)+1.3,0,2.2)}
 // ---------- the lane between the houses of Luzein, closed to traffic: its asphalt, and the round sign where it leaves the road
 if(lane){let q=null;const a=lane.a+9,b=END+2;for(let s=a;s<=b;s+=.5){const p=lane.at(s),low=s>END-9,wr=laneW(s)+(1-sst(a,a+10,s))*.5,side=laneW(s,-1)>1.7,wl=side?laneW(s,-1):wr,n=nrm([-p.g*Math.sin(p.h),-p.g*Math.cos(p.h),1]),row=[-1,-.86,-.72,-.58,-.44,-.3,-.15,.15,.6,1].map(k=>{const u=k<0?k*wl:k*wr,x=p.x+Math.cos(p.h)*u,y=p.y-Math.sin(p.h)*u,f=foot(x,y),z=laneTop(s,u);
