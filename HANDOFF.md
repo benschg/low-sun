@@ -194,7 +194,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements) and `builds` (how the builds ride, and the choice in the wardrobe).
+2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements). How the builds ride and the choice in the wardrobe are done, the choice hidden until the figures are there (section 19).
 3. Small things: gardens along the road to Schiers.
 4. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
@@ -253,6 +253,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
+| `builds.mjs feel\|alone\|drop\|traffic\|mixed [road] [rides]` | the three builds (section 19): what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
@@ -331,7 +332,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 
 ## 15. Best times with names
 
-Every road has its list: one line for each name, its best, with the date. All of it is `site/board.js`; `top(road)` reads, `add(line)` writes. A line is `{road,name,time,falls,players,date}`, and nothing else is stored.
+Every road has its list: one line for each name, its best, with the date. All of it is `site/board.js`; `top(road)` reads, `add(line)` writes. A line is `{road,name,time,falls,players,date}`, and `build` once builds can be chosen (section 19; kept, not shown). Nothing else is stored.
 
 **What counts.** Alone the same rides as for the own best time (`rec` in `play.js`: ridden by hand, from the top to the finish); with 2 to 4 players everybody who comes down. The road is the one the ride ended on. A time faster than half of Nico's fastest is refused. The own best time that sets Nico's pace (`keyOf`) is kept apart, as before.
 
@@ -448,3 +449,35 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 - Measured at full speed on an Apple M1 Pro, mean of three places of Küblis: computer (1920 x 1080 at 2) 32 ms on the first rung to 12 on the last; phone 14.0 before, 11.4 on the rung it starts on, 8.5 on the last.
 
 **Checked** in a simulated phone (headless Chromium, Apple M1 Pro): `phone.py` upright and sideways, buttons, tilt, without a sensor, and from the start screen by taps; the start by keys on a desktop with one and two players (`begin.py`). **Not seen: a real phone.** Whether 740 MB is little enough, how fast it runs there, and which way iPhones count the turned screen for tilting are open.
+
+## 19. Three builds: slim, strong, heavy
+
+The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one that ride a little differently, chosen in the wardrobe ("Style" on the start screen). **How they ride and the choice are done. The choice is hidden** until their figures are in the game: `READY` in `site/builds.js`. `?builds=1` in the address shows it before. Until then everybody is strong, and strong is the ride of before to the last digit.
+
+**All numbers stand in one table, `BUILDS` in `site/builds.js`**, each explained above it. `game.js` takes them from the ride (`g.build`), nothing is written anywhere else. Every number of the strong one is the one that changes nothing, so leave his alone. Nico is always strong, also where he stands in for the second player.
+
+| | slim 62 kg | strong 80 kg | heavy 105 kg |
+|---|---|---|---|
+| pushing from 3 to 8 m/s | 2.4 s | 3.1 s | 3.2 s |
+| to the side in the first 0.4 s of a turn, at 65 km/h | 0.56 m | 0.50 m | 0.43 m |
+| from a slide to the right into one to the left | 1.30 s | 1.45 s | 1.55 s |
+| slide from 86 to 43 km/h on 10 % | 42 m | 47 m | 53 m |
+| top speed in the tuck on 12 % | 121 km/h | 126 km/h | 128 km/h |
+| rolls on, upright, on the flat from 90 to 43 km/h | 103 m | 112 m | 116 m |
+| faster in somebody's slipstream | 36 km/h | 33 km/h | 32 km/h |
+| a shoulder of the strong one fells him from | 4.0 m/s | 4.9 m/s | 6.2 m/s |
+| slides on after a fall | 22 m | 23.5 m | 25 m |
+
+Two who touch share the push by their weights; how hard it was for each goes by his own, so one may stay up where the other goes down. The strong one punches hardest, the heavy one is moved least.
+
+**Fair:** with the autopilot the three come down within 1 % of each other on every road. Alone, against the strong one: Küblis slim +0.1 %, heavy -0.6 %; Schiers -0.2, +0.4; Rüti 0.0, +0.4; Heuberge -0.2, -0.2. Slim gains in hairpins, heavy where it runs straight and fast. The autopilot knows what each can do (`own`, `late`, `can` in `steers`, `game.js`): it reckons with his real braking against the slope, and with the time he takes to change sides.
+
+**To tune:** change a number of slim or heavy, or try it with `TUNE=` first, then `node k2/builds.mjs feel`, and `alone`, `drop`, `traffic` and `mixed` for each road. Heavy is quick on Küblis and slow on Schiers: `air` moves both, `wheels` mostly Küblis, `brake`, `turn`, `late` and `quick` mostly Schiers. `care` and `lead` are only for the autopilot. With cars a single run is off by 0.3 % by chance.
+
+**To hook in the figures.** One net, one skeleton and the names `slim`, `strong`, `heavy` are agreed.
+- `view().build` says which body each rider in the picture has, next to `goofy`; in the ride itself it is `g.build.key`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` has to change the body when it changes.
+- In `main.js` each of the four riders needs points at rest of his own (today all share `B.rest`), and `BUILD` in `rest.js`, by which `main.js` draws riders 2 to 4 a little broader, goes when the bodies differ by themselves.
+- Movements: `MOVES.build[i]` on the branch `moves` takes `view().build`; its `pace` may stay, it only changes what is seen.
+- Then set `READY=true`.
+
+**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.

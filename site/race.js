@@ -1,6 +1,6 @@
 // Two to four people on one road: riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {build} from './looks.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 class Cars extends Traffic{
@@ -19,7 +19,7 @@ const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,
 const RUBS=Mate.prototype.touch;
 export class Race{
   constructor(path=new Path(),n=2){const all=this.all=Array.from({length:n},()=>new Ride(path,true));this.path=path;this.traffic=new Cars(path);if(n>2)this.traffic.most=14;this.races=0;
-    all.forEach((q,i)=>{q.no=i;q.alone=false;q.traffic=this.traffic;q.birds=null;q.mates=all.filter(o=>o!==q);
+    all.forEach((q,i)=>{q.no=i;q.build=build(i);q.alone=false;q.traffic=this.traffic;q.birds=null;q.mates=all.filter(o=>o!==q);
       // mate: the nearest of the others
       q.mate={pal:1,get r(){return q.mates.reduce((a,b)=>abs(b.way-q.way)<abs(a.way-q.way)?b:a)},seen:false,get gap(){return this.r.way-q.way},step(){},reset(){},view(){return null}};q.plan=()=>{q.now={cars:[]};q.parts=[];q.birds=null}});
     // the same rules of touching as between the player and Nico (game.js), for every two of them
