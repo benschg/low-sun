@@ -78,5 +78,5 @@ if b=='strong':
     Ws=SH['Wg'].copy();sf=f.Surface(*f.join((pants,PA['T'])));_,F,Bc,_,_=sf.near(P);Wu=sf.take(PA['Wg'],F,Bc);k=sst(1.02,.90,SH['P'][:,2]-0*P[:,2])[:,None]*(1-np.clip(up*3,0,1))[:,None];Ws=Ws*(1-k)+Wu*k;r2=f.Around(len(P),SH['T'],False);Wm=r2.smooth(Ws,60);k2=sst(1.12,.98,SH['P'][:,2])[:,None]*(1-np.clip(up*3,0,1))[:,None];Ws=Ws*(1-k2)+Wm*k2;Ws/=Ws.sum(1,keepdims=True)
 else:Ws=f.load('fit_strong')['Ws']
 # the trousers end a hand above the hem and lie well inside there: nothing of them can come through
-a=ro(P[hem]);o=np.argsort(a);z=pants[:,2]-np.interp(ro(pants),a[o],P[hem,2][o],period=2*np.pi);hold=.022*sst(.004,.042,z);pants=pants-f.normals(pants,PA['T'])*hold[:,None]
+a=ro(P[hem]);o=np.argsort(a);z=pants[:,2]-np.interp(ro(pants),a[o],P[hem,2][o],period=2*np.pi);hold=.009*sst(.012,.05,z);pants=pants-f.normals(pants,PA['T'])*hold[:,None]
 f.save('fit_'+b,shirt=P,pants=pants,Ws=Ws,under=under.P,underT=under.T);f.save('show_'+b,SP=P,ST=SH['T'],PP=pants,PT=PA['T'],FP=SP,FT=ST)
