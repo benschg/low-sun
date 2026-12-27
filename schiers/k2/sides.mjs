@@ -1,5 +1,5 @@
 // What is paved beside the road: side streets, yards, turnouts. One grid of 1 m says where (sides.bin of the road to Küblis, written by streets/k2/j/raster.py, and sides-schiers.bin, written by real/schiers/sides.py), and from its points come the height of the paving, the ground below it (land.mjs), the asphalt that is drawn (town.mjs) and the room to ride (site/run-<name>-sides.js). So he rides on exactly what is seen
-import fs from 'fs';import zlib from 'zlib';import {SIDES,SIDES0,NEW,LIST_} from './place.mjs';
+import fs from 'fs';import zlib from 'zlib';import {SIDES,SIDES0,NEW,LIST_,OFF} from './place.mjs';
 const{e:E0,n:N0,w:W_,h:H_}=SIDES,at=(i,j)=>j*W_+i;
 // every point of a grid: its column and row, and the three numbers of it
 const points=(file,put)=>{if(!file||!fs.existsSync(file))return;const D=zlib.inflateSync(fs.readFileSync(file)),TILE=D.readUInt16LE(4),NT=D.readUInt16LE(6),S=TILE*TILE,o=8+NT*4;for(let t=0;t<NT;t++){const a=D.readInt16LE(8+t*4),b=D.readInt16LE(10+t*4);for(let j=0;j<TILE;j++)for(let i=0;i<TILE;i++){const k=j*TILE+i;put(a*TILE+i,b*TILE+j,D.readInt8(o+t*S+k),D.readInt8(o+(NT+t)*S+k),D[o+(2*NT+t)*S+k])}}};
@@ -22,10 +22,10 @@ export const high=(x,y)=>{const c=cell(x,y);if(!c)return null;const[i,j,u,v]=c,q
 const LIP=.30,given=(x,y)=>{const f=foot(x,y),e=f.d-HALF(f.s),l=lane(x,y);return l&&l.e<e?{...l,d:l.e+LIP+.05,s:f.s,u:f.u}:{e,d:e,s:f.s,u:f.u,z:top(f.s,Math.sign(f.u)*Math.min(HALF(f.s),3.75)),on:top(f.s,f.u)}};
 export const lay=o=>{({toEN,toXY,foot,HALF,top,lane,mouth}=o);
   // as far as the fork, and along the road to Küblis beyond it, the road to Schiers has the grid of that road
-  if(NEW){for(let q=0;q<NO.length;q++)if(NO[q]){const i=q%W_;if(!o.own(...toXY(E0+i,N0+(q-i)/W_))){ROOM[q]=BY[q]=-127;NO[q]=0}}
+  if(OFF){for(let q=0;q<NO.length;q++)if(NO[q]){const i=q%W_;if(!o.own(...toXY(E0+i,N0+(q-i)/W_))){ROOM[q]=BY[q]=-127;NO[q]=0}}
     points(SIDES0.file,(i,j,r,b,n)=>{const k=n&127;i+=SIDES0.e-E0;j+=SIDES0.n-N0;if(!k||i<0||j<0||i>=W_||j>=H_||o.own(...toXY(E0+i,N0+j)))return;const q=at(i,j);ROOM[q]=r;BY[q]=b;NO[q]=k+(loose(k)?128:0)})}
   // where the two part both worlds are paved after the same outline, whatever the grids say there (site/mouth.js)
-  {const[X,Y,R]=mouth.box,[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}}
+  if(mouth.box){const[X,Y,R]=mouth.box,[e,n]=toEN(X,Y);for(let j=Math.floor(n-N0-R);j<=n-N0+R;j++)for(let i=Math.floor(e-E0-R);i<=e-E0+R;i++){if(i<0||j<0||i>=W_||j>=H_)continue;const q=at(i,j),[x,y]=toXY(E0+i,N0+j),v=Math.max(-127,Math.min(127,Math.round(-16*mouth.out(x,y))));if(v<=-127)continue;ROOM[q]=Math.max(ROOM[q],v);BY[q]=Math.max(BY[q],v);if(v>0||!NO[q])NO[q]=11}}
   const N4=[1,-1,W_,-W_],cells=new Map(),T=new Map();
   for(let q=0;q<ROOM.length;q++){if(!NO[q]||ROOM[q]<=-26&&BY[q]<=-26)continue;const i=q%W_,j=(q-i)/W_,[x,y]=toXY(E0+i,N0+j),c=given(x,y);c.x=x;c.y=y;cells.set(q,c);if(c.e<=.02)Z.set(q,c.on);else if(mouth.out(x,y)<.6)Z.set(q,mouth.at(x,y));else T.set(q,o.land(x,y))}
   // what the survey says, evened out over the width of a street

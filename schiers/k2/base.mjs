@@ -1,5 +1,5 @@
 // what the new road takes over from the finished world of the first one (site/assets-kueblis), so that nobody can tell the two apart before the fork: plants, houses, ground and light, to the last digit. after the first road was built again, build the new one again too
-import fs from 'fs';import zlib from 'zlib';import {path,PATH0,W,foot,inside} from './land.mjs';import {NEW,SITE,SAME,REAL} from './place.mjs';
+import fs from 'fs';import zlib from 'zlib';import {path,PATH0,W,foot,inside} from './land.mjs';import {OFF as NEW,SITE,SAME,REAL} from './place.mjs';
 const{unpack}=await import(SITE+'unpack.js');
 // whose land a point is: 1 it lies nearest to the stretch both roads share, 2 to the first road beyond the fork, 0 to the new road. decided for squares of 8 m
 const pts=(p,a,b)=>{const o=[];for(let s=a;s<b;s+=8){const q=p.at(s);o.push(q.x,q.y)}return o},lines=to=>({L:NEW?[pts(path,to,path.len-1),pts(path,0,to),pts(PATH0,2260,PATH0.len-1)]:[],known:new Map()}),LAND=lines(SAME),GREEN=lines(SAME+50),look=(x,y,{L:LINES,known}=LAND)=>{const i=Math.floor(x/8),j=Math.floor(y/8),k=i*1e5+j;let v=known.get(k);if(v===undefined){const X=i*8+4,Y=j*8+4,d=LINES.map(L=>{let b=1e18;for(let n=0;n<L.length;n+=2){const e=(L[n]-X)**2+(L[n+1]-Y)**2;if(e<b)b=e}return b});v={side:d[0]<=d[1]&&d[0]<=d[2]?0:d[1]<=d[2]?1:2,d:Math.sqrt(Math.min(d[0],d[1]))};known.set(k,v)}return v};
