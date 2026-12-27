@@ -281,12 +281,12 @@ Scripts that are not in this list are older and may no longer run.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
 - **Plants that shine in the shade of a mountain** (Küblis and Schiers, not the Heuberge): outside the map of the shade the shaders take the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`. `run-heuberg-look.js` replaces it with one line, the same line in `run-kueblis-look.js` would cure the other two.
-- In the builder (`schiers/k2/place.mjs`) `OFF` is only Schiers, the road that forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
+- In the builder (`schiers/k2/place.mjs`) `OFF` is only the shared world of Schiers and Rüti, which forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
 - More of them in the other handoffs, in the section "Traps".
 
 ## 14. The start screen: mountains and roads
 
-Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau, real; Above the sea, imagined), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
+Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau and Fideriser Heuberge), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
 
 | | |
 |---|---|
@@ -294,8 +294,8 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
 | `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
 | `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?roads=all` shows it, to look at only. `goal()` there is the time Nico rides now, as the game keeps it |
-| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 4.2 MB for both mountains. They do not count in `TOTAL` |
-| `k2/model.mjs`, `modelsea.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
+| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 5.9 MB for both mountains. They do not count in `TOTAL` |
+| `k2/model.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
 
 **A further road** (a third way down to Rüti, for example): once its `run-<name>.js` and its entry in `roads.js` are there, add one entry to `roads` of its mountain in `MOUNTAINS` in `k2/model.mjs`: name, level, folder of the run file. Then build. If it leaves the block, widen `box` there. The page needs no change: list, numbers, view and profile follow the data.
 
@@ -310,7 +310,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 - The Prättigau must keep the line "Maps: © swisstopo".
 - An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading. A name that cannot be ridden opens page two to look at it, an unknown one page one.
 - While the picture of a mountain is still on its way, or missing, page one is dark behind the writing: no mountain stands under the name of another.
-- `--free` at `#s_road` in `index.html` is the width that the list of mountains leaves for the sentence and the hint for more players. It counts with names as long as "Above the sea"; a longer one needs more than the 38vh there.
+- `--free` at `#s_road` in `index.html` is the width that the list of mountains leaves for the sentence and the hint for more players. It was reckoned with names as long as "Above the sea"; "Fideriser Heuberge" was looked at and fits. On an upright phone the slope lines and names shrink with the width (`#s_side` in the upright block).
 - With one road on a mountain the button says "See the road" and the hint for choosing one is left out. Both change by themselves with the second road.
 - The credit stands in one line at the foot of both pages (`#by` in `index.html`). It keeps the 68 px at the right edge that the page has always kept free there.
 - Whoever tilts the model sees another outline: `view()` keeps it in the middle and steps back if it no longer fits between the top and the profile.

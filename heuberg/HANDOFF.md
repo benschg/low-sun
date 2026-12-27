@@ -119,7 +119,7 @@ What else 13 km ask for:
 
 ## 7. The world: how it is made, what was seen, what is left
 
-**Build it:** `cd schiers/k2`, `nice -n 10 node --max-old-space-size=6000 build.mjs heuberg` (5 to 6 minutes, `quick heuberg` 2 to 3 with coarse light). It writes the shape (`site/assets-heuberg/world_*.png`, `world.json`, `packed.json`), the light `low`, `site/run-heuberg-ground.js`, `-sides.js` and `-walls.js`. Then `build.mjs heuberg light=morning` and `light=evening`, each writes only its folder. After every change of the shape all three again; `id` in the files refuses a light that belongs to another shape. The same input gives the same bytes. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
+**Build it:** `cd schiers/k2`, `nice -n 10 node --max-old-space-size=6000 build.mjs heuberg` (5 to 6 minutes, `quick heuberg` 2 to 3 with coarse light). It writes the shape (`site/assets-heuberg/world_*.png`, `world.json`, `packed.json`), the light `low`, `site/run-heuberg-ground.js`, `-sides.js` and `-walls.js`. Then `build.mjs heuberg light=morning` and `light=evening`, each writes only its folder. After every change of the shape all three again; `id` in the files refuses a light that belongs to another shape. The same input gives the same bytes. `full.mjs` knows only Küblis and Schiers. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
 
 **Where what is:**
 | | |
@@ -163,19 +163,19 @@ Morning and evening are true ones of a day in June, `low` is chosen for its ligh
 
 *Simulated:* alone 702.6 s, with Nico and cars 698.2 s, no falls. Groups of 2, 3 and 4 all get down (686 to 720 s, single falls). The places of the cars were looked for again with the finished houses, trees and walls: all 19 stay, 0 hits, in view for 2.5 s at least. Demo: 0 touches.
 
-*Seen on a real graphics card, with the real rider:* `low` every 150 m, `morning` and `evening` every 300 m, every needle curve from the ride and from above beside the aerial picture, bridge, village, lift stations, start screen with a ride from it. All six roads' shaders compile (`k2/wgsl.py`).
+*Seen on a real graphics card, with the real rider:* `low` every 150 m, `morning` and `evening` every 300 m, every needle curve from the ride and from above beside the aerial picture, bridge, village, lift stations, start screen with a ride from it. The shaders of all four roads compile (`k2/wgsl.py`).
 
-*The others did not change:* Küblis in all three lights comes out of this builder byte for byte as stored, Schiers too (shape and evening).
+*The others did not change* (after `join` with the lane to Rüti was merged): Küblis in full with its evening comes out byte for byte as stored, before that merge in all three lights. Schiers with Rüti in the quick build is byte for byte what the builder of `join` makes; it was not built in full here. The Heuberge themselves, shape and three lights, come out as stored.
 
 *Speed* (1920×1080, median of a picture, one after the other, `heuberg` against `schiers`): 
 
 | riders | Heuberge | Schiers |
 |---|---|---|
-| 1 | 27.0 ms (card 22.3) | 26.2 (21.1) |
-| 2, side by side | 35.9 | 35.4 |
-| 4 | 52.7 | 53.1 |
+| 1 | 26.3 ms (card 21.9) | 26.0 (card 21.2) |
+| 2, side by side | 36.1 | 35.1 |
+| 4 | 51.3 | 56.0 |
 
-Mean of seven places here and six there, while other jobs ran on the machine; good for the comparison, not as a frame rate. Loading from the own disk 2.8 to 3.0 s against 2.4 to 2.6, memory of the page 398 MB against 338 to 362.
+Mean of seven places here and six there, while other jobs ran on the machine; good for the comparison, not as a frame rate. Loading from the own disk 2.6 to 3.5 s against 2.7 to 2.8, memory of the page 398 MB against 372 to 399. From "Ride" on the start screen in a fresh browser, with the shaders still to compile, about 20 s, as for Küblis.
 
 *Falls at houses* (`k2/fallhouse.py . heuberg 60 <out>`): 43 thrown at them, 41 hit one, none ends inside.
 
@@ -300,7 +300,7 @@ Names, in the spelling of the national map, were asked from swissNAMES3D; "?" ha
 
 ## 12. What the builder had to learn
 
-All of it is done; kept because it says why. The list was written before the work, the numbers of lines are those of 8de4147.
+All of it is done; kept because it says why. Today `NEW` in the builder means every road after Küblis, `OFF` the shared world of Schiers and Rüti, `ALP` only the Heuberge (`place.mjs`). The list was written before the work, the numbers of lines are those of 8de4147.
 
 The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells its two roads apart by one flag, `NEW`, on 63 lines. All survey files here have the form it reads for Schiers, and one or two fields more.
 
