@@ -3,7 +3,7 @@
 import {remember,best,rides} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -39,7 +39,7 @@ const people=n=>{crew=clamp(n,1,4);try{localStorage.setItem(CREW,crew)}catch(e){
 const many=()=>$('s_crew').offsetParent?crew:1;   // where the choice of players is not shown, one rides alone
 const tell_=()=>{const c=many(),n=Math.min(c,plugged()),left=c-n,list=(a,b)=>{const l=Array.from({length:b-a},(_,i)=>a+i+1);return(l.length>1?`Players ${l.slice(0,-1).join(', ')} and ${l.at(-1)}`:`Player ${l[0]}`)},
     t=c<2?'':!left?'Everybody has a gamepad':(n?`${list(0,n)}: gamepad. ${list(n,c)}: keyboard. `:'Everybody shares the keyboard. ')+'To add a gamepad, press any button on it';if(t!==told){told=t;$('s_with').textContent=t;$('s_with').hidden=!t}};
-const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road()))return;start.players=many();const{name}=road();remember(name);wait();start.picked=true;pick(name)};
+const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road()))return;whole();start.players=many();const{name}=road();remember(name);wait();start.picked=true;pick(name)};
 const wait=()=>{mode='load';for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);plan.spin=[0,0];plan.wait()};
 const go=()=>page==='plan'?ride():on();
 const goes=()=>page!=='plan'?$('s_next'):can(road())?$('s_ride'):$('plan');   // what Enter presses on this page

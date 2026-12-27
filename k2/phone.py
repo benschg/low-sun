@@ -1,0 +1,59 @@
+# the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|tilt|none] [start=1]
+# presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
+# start=1: from the start screen by taps, with the whole warm-up
+import sys,os,threading,tempfile,time
+from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
+A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,A.get('size','844x390').split('x'));out=A.get('out','/tmp/phone');steer=A.get('steer','buttons');first=A.get('start','')=='1';road=A.get('road','kueblis')
+s=serve.server(0,os.path.join(tempfile.mkdtemp(),'t.db'));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://localhost:{s.server_port}/';bad=[];n_=[0]
+def ok(what,yes,more=''):
+    n_[0]+=1
+    if not yes:bad.append(f'{what} {more}');print('  WRONG:',what,more)
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
+    c=b.new_context(viewport={'width':W,'height':H},device_scale_factor=3,has_touch=True,is_mobile=True,user_agent='Mozilla/5.0 (Linux; Android 14) Mobile');g=c.new_page();cdp=c.new_cdp_session(g);J=g.evaluate
+    g.on('pageerror',lambda e:bad.append('! '+(e.stack or str(e))[:400]));g.on('console',lambda m:bad.append('> '+m.text[:300]) if m.type=='error' and '404' not in m.text else None)
+    touch=lambda t,l:cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,x,y in l]})
+    mid=lambda q:J('q=>{const r=document.querySelector(q).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}',q)
+    pic=lambda k:g.screenshot(path=f'{out}_{k}.png')
+    turn=lambda beta,gamma:cdp.send('DeviceOrientation.setDeviceOrientationOverride',{'alpha':0,'beta':beta,'gamma':gamma})
+    G=lambda:J('({x:RIDE.glass.x,slide:RIDE.glass.slide,stand:RIDE.glass.stand,mode:RIDE.glass.mode,own:RIDE.own(),s:RIDE.g.s,v:RIDE.g.v,crash:RIDE.g.crash,tuck:RIDE.g.tuck,mine:!document.querySelector(".g_first:not([hidden])")})')
+    if first:
+        g.goto(U);g.wait_for_selector('#s_next',state='visible',timeout=20000);g.wait_for_timeout(1200);pic('start1');g.tap('#s_next');g.wait_for_timeout(1800);pic('start2');g.tap('#s_ride')
+    else:g.goto(f'{U}?run={road}&warm=0')
+    t=time.time();g.wait_for_function('window.RIDE||window.GPUERR',timeout=50000);g.wait_for_selector('.g_first',state='visible',timeout=30000)
+    if first:g.wait_for_function("!document.getElementById('start')",timeout=20000)
+    g.wait_for_timeout(500);print(f'{W}x{H} {steer}: riding after {time.time()-t:.0f} s');pic('first')
+    ok('rides by itself until somebody taps',not G()['mine'])
+    if steer!='none':turn(0,-60)
+    g.tap(f'.g_first [data-m={"buttons" if steer=="buttons" else "tilt"}]');g.wait_for_timeout(1500 if steer=='none' else 400);q=G();ok('the tap begins the ride',q['mine']);ok('steering',q['mode']==('tilt' if steer=='tilt' else 'buttons'),q['mode'])
+    if steer=='none':ok('says why',bool(J("document.querySelector('.g_no').textContent")))
+    J('RIDE.go(560)');g.wait_for_timeout(150);q=G();ok('tucks by himself',q['own']['tuck'] and not q['own']['slide'],q['own'])
+    # nothing lies over anything else, and everything is on the screen
+    for l in J('''()=>{const q=['.g_l','.g_r','.g_stand','.g_slide','.g_jab','.g_pause','#speed','#points','#clock','#map','#by'].map(s=>[s,document.querySelector(s)]).filter(([,e])=>e.offsetParent!==null||getComputedStyle(e).display!=='none').map(([s,e])=>[s,e.getBoundingClientRect()]).filter(([,r])=>r.width),o=[];q.forEach(([a,r],i)=>{if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(a+' off the screen');q.slice(i+1).forEach(([b,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)o.push(a+' over '+b)})});return o}'''):ok('room',False,l)
+    pic('ride')
+    if steer!='tilt':
+        L,R=mid('.g_l'),mid('.g_r');touch('touchStart',[(1,*L)]);g.wait_for_timeout(120);q=G();ok('left',q['x']==-1 and q['own']['steer']<-.3,q);touch('touchMove',[(1,*R)]);g.wait_for_timeout(200);q=G();ok('the thumb rolls to the right',q['x']==1 and q['own']['steer']>.3,q);S=mid('.g_slide')
+        touch('touchStart',[(1,*R),(2,*S)]);g.wait_for_timeout(120);q=G();ok('right and slide at once',q['x']==1 and q['own']['slide'],q);pic('both');T=mid('.g_stand');touch('touchMove',[(1,*R),(2,*T)]);g.wait_for_timeout(120);q=G();ok('from slide to stand',q['stand'] and not q['slide'] and not q['own']['tuck'],q);touch('touchEnd',[]);g.wait_for_timeout(120);q=G();ok('all let go',q['x']==0 and not q['stand'] and q['own']['tuck'],q)
+    else:
+        J('RIDE.go(560)')
+        # upright phone or lying on its side (turned left, 90): the right end lower is right
+        a=J('window.orientation??screen.orientation.angle');flat=(lambda d:turn(35,d)) if a==0 else (lambda d:turn(d,-55) if a==90 else turn(-d,55))
+        for d,sign in((25,1),(-25,-1),(0,0)):
+            flat(d);g.wait_for_timeout(250);q=G();ok(f'tilted by {d}',abs(q['x']-sign)<.25 if sign else abs(q['x'])<.05,(q['x'],'turned',a))
+            if sign:ok(f'he steers, {d}',q['own']['steer']*sign>.4,q['own'])
+            J('RIDE.go(560)')
+        touch('touchStart',[(1,*mid('.g_stand'))]);g.wait_for_timeout(120);ok('stand',not G()['own']['tuck']);touch('touchEnd',[])
+    J('RIDE.go(560)');J("()=>{window.HITS=0;const g=RIDE.g,j=g.jab;g.jab=function(x){HITS++;return j.call(this,x)}}");touch('touchStart',[(3,*mid('.g_jab'))]);g.wait_for_timeout(150);touch('touchEnd',[]);ok('one punch',J('HITS')==1,J('HITS'))
+    # the pause, and starting over from it
+    g.tap('.g_pause');g.wait_for_timeout(250);s0=G()['s'];g.wait_for_timeout(250);ok('the pause holds him',G()['s']==s0 and J("!document.getElementById('hold').hidden"));pic('pause')
+    ok('the pause fits',J("[...document.querySelectorAll('.g_hold button')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
+    g.tap('.g_hold button:nth-of-type(1)');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('.g_hold button:nth-of-type(2)');g.wait_for_timeout(1500);ok('starts over',G()['s']<250,G()['s'])
+    # a fall, and a tap that gets him up
+    J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(1200);ok('he is up again',not G()['crash'],G()['crash'])
+    # the end: a late thumb does not wipe it away, a later tap begins the next ride
+    J("async()=>{const W=await import('./world.js');RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=700}");g.wait_for_function("document.body.classList.contains('over')",timeout=9000);g.touchscreen.tap(W/2,H/3);g.wait_for_timeout(3200);ok('the end stays',J("document.body.classList.contains('over')"));pic('end');g.touchscreen.tap(W/2,H/4);g.wait_for_timeout(1300);ok('a tap: the next ride',not J("document.body.classList.contains('over')"))
+    # a phone that is too slow: every picture is held up, and it has to draw less by itself
+    g.wait_for_timeout(1200);J("()=>{window.HOLD=true;const f=()=>{const t=performance.now();while(performance.now()-t<55);if(HOLD)requestAnimationFrame(f)};f()}");g.wait_for_timeout(9000);l=J('RIDE.level');J('window.HOLD=false');g.wait_for_timeout(600);ok('too slow: it draws less, to the last rung',l==5,l);pic('least')
+    ok('graphics card',not J('window.GPUERR'),J('window.GPUERR'));print(f'  {n_[0]-len(bad)} of {n_[0]} right');[print('  ',x) for x in bad];b.close()
+sys.exit(bool(bad))

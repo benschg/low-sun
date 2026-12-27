@@ -1130,6 +1130,8 @@ fn rests(q:vec2i,r:vec2f)->bool{let w=textureLoad(v,q,0);return length(mv(w)*r)*
  let st=select(nm*min(1.,420./pl),ow*min(1.,420./max(own,1.)),z0<9.&&own>3.&&own<pl*.4)/12.*max(1.,2.2/max(min(pl,420.)/12.,.1));var c=tk(c0);var far=a0.a;var w=1.;let sd=normalize(st*r+vec2f(1e-6,0.));let ha=sd/r*.5;let ac=vec2f(-sd.y,sd.x)/r*.35*smoothstep(8.,20.,pl);
  for(var i=-4;i<=4;i++){let g=select(-1.,1.,(i&1)!=0);let u=o.uv+st*f32(i)*.30+ha*g+ac*select(-1.,1.,(i&3)==1||(i&3)==2);if(any(u<vec2f(0.))||any(u>vec2f(1.))){continue;}let q=min(vec2i(u*r),mx);if(zl(q)<9.&&rests(q,r)){continue;}let k=textureSampleLevel(a,s,u,0.);c+=tk(k.rgb);far+=k.a;w+=1.;}
  return vec4f(over(utk(c/w),ed),1.+far/w);}
+// in place of the blur, where it is left out
+@fragment fn still(o:O)->@location(0) vec4f{return vec4f(textureLoad(a,vec2i(o.p.xy),0).rgb,0.);}
 // the finer picture brought down to the size the blur works at
 @fragment fn low(o:O)->@location(0) vec4f{let e=.25/F.res.xy;return vec4f(.25*(textureSampleLevel(a,s,o.uv+e,0.).rgb+textureSampleLevel(a,s,o.uv-e,0.).rgb+textureSampleLevel(a,s,o.uv+vec2f(e.x,-e.y),0.).rgb+textureSampleLevel(a,s,o.uv+vec2f(-e.x,e.y),0.).rgb),1.);}
 struct UO{@location(0) c:vec4f,@builtin(frag_depth) d:f32};

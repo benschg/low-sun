@@ -8,15 +8,17 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 
 | What the owner asked for | State | Where |
 |---|---|---|
-| 1 to 4 players | **online since 27 December.** Section 5 says what was seen and what was not | `site/` |
-| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online since 27 December**, seen with the real rider | `site/` |
-| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **built, not online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
-| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **in the game folder, not online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
-| A third road: the short way down to Rüti, with a second fork below Buchen | **in the game folder, not online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
-| Choosing a road like in Thin Air: mountains, then a model with its roads | **built, not online** | section 14 |
-| Best times with names for every road, in a small database | **built, not online.** Kept by `k2/serve.py` on this computer | section 15 |
+| 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
+| A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
+| Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
+| A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
+| A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
+| A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
+| Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
+| Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
+| Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
-Online is version `1798354968-f4b3`, with the first two of these. `site/` holds all of them together: side streets, fork and start screen were joined on 27 December (branch `join`). Everything asked for before is done and online (list in section 11).
+Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
 **Order I would go on in:** section 9.
 
@@ -187,22 +189,21 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 **Seen on the graphics card** in this folder: Schiers chosen on the start screen (he rides after 13 s), and turning right at the fork with Nico, 150 m on. **Simulated:** empty road 664.5 s, with traffic 665.4 s, four rides against Nico 662 to 665 s, no falls; races of 3 and 4 all arrive.
 
-**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. Houses have the right place, size and roof, but general fronts.
+**Left:** nobody has ridden it by hand. From Buchen down it lies in the shade of the evening sun; the choice of light (branch `light`) is meant to help. The houses are described in `schiers/HANDOFF.md`, section 10.
 
 ## 9. Order of work
 
-1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
-2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
-3. The road to Rüti with its second fork is built (branch `rueti`, which holds `join` and `light`): merge it, then `houses`, then `node schiers/k2/full.mjs` once.
-4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`).
-5. Publish (section 10), only when the owner asks for it. Pictures in several calls.
+1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
+2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements). How the builds ride and the choice in the wardrobe are done, the choice hidden until the figures are there (section 19).
+3. Small things: gardens along the road to Schiers.
+4. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
 ### Planned: a rider of our own, with better shirts
 
 The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
 
-1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it.
-2. **Movements** of our own: tuck, standing up, slide both ways, arms wide; today they come from the author's clips (`Moves` in `game.js`). Push, falls and the end of a ride are reckoned already and only need fitting.
+1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it. The skeleton stays (owner, 27 December): same bones, names and structure, joints moved to fit the new body.
+2. **Movements** of our own: **built, on branch `moves`, switched on with `?moves=own`** (`site/moves.js`, `rider/MOVES.md`): tuck, way up, both slides, arms wide, reckoned from poses in numbers, with nothing from the recorded ones, for three builds (`?build=slim`, `strong`, `heavy`, one for each rider with commas). Without it the recorded ones play as before. Push, falls and the end of a ride work with both. Seen with today's mesh on the graphics card; the new figure in them only drawn by the processor.
 3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
 4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
 
@@ -219,7 +220,7 @@ The owner's wish of 27 December 2026, to be begun once the Heuberge, the house f
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
 - `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
-- Every deployment fetches the files from Git LFS at GitHub (about 510 MB for the whole repository), and GitHub includes 10 GB a month. So push finished pieces, a few times a week, not every commit.
+- Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
 - **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
@@ -252,8 +253,14 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
+| `builds.mjs given\|feel\|alone\|drop\|cars\|traffic\|mixed [road] [rides]` | the three builds (section 19): where a build comes from, and that a missing or broken one is strong; what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
+| `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
+| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
+| `ladder.py [phone=1] [road=]`, `laddertest.mjs` | effects that come and go with the speed: in the real page, and the reckoning alone |
+| `lite.py [check=1]` | the half-size pictures for phones; run it when pictures change |
+| `phonemem.py [lite=0]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
@@ -265,6 +272,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
 | `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
+| `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | our own movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
+| `node --import ./k2/own.mjs k2/rest.mjs` | any check with our own movements, from the main folder. `B=heavy`: that build |
+| `movepic.py at=tuck,toe,heel cmp=1 out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front; `cmp=1`: recorded left, ours right |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
@@ -282,11 +292,13 @@ Scripts that are not in this list are older and may no longer run.
 - **One `discard` in a shader that writes colour, motion and depth, never several in a row.** On Apple cards a dot dropped by a second or third one keeps its depth but not its colour and motion, and one dot with a wild motion smears a whole box. `shaders.js`, `gone_`.
 - An autopilot that switches the slide on and off quickly cannot slide to the other side at once: the body needs about a second to come round.
 - `air.png` in `k/real/` has its top edge at N 1202755, like `cad.png`.
-- More of them in the two other handoffs, in the section "Traps".
+- **Plants that shone in the shade of a mountain:** outside the map of the shade the shaders took the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`; `run-kueblis-look.js` puts it in for all four roads.
+- In the builder (`schiers/k2/place.mjs`) `OFF` is only the shared world of Schiers and Rüti, which forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
+- More of them in the other handoffs, in the section "Traps".
 
 ## 14. The start screen: mountains and roads
 
-Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau, real; Above the sea, imagined), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
+Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau and Fideriser Heuberge), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
 
 | | |
 |---|---|
@@ -294,8 +306,8 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
 | `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
 | `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?roads=all` shows it, to look at only. `goal()` there is the time Nico rides now, as the game keeps it |
-| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 4.2 MB for both mountains. They do not count in `TOTAL` |
-| `k2/model.mjs`, `modelsea.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
+| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 5.9 MB for both mountains. They do not count in `TOTAL` |
+| `k2/model.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
 
 **A further road** (a third way down to Rüti, for example): once its `run-<name>.js` and its entry in `roads.js` are there, add one entry to `roads` of its mountain in `MOUNTAINS` in `k2/model.mjs`: name, level, folder of the run file. Then build. If it leaves the block, widen `box` there. The page needs no change: list, numbers, view and profile follow the data.
 
@@ -310,7 +322,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 - The Prättigau must keep the line "Maps: © swisstopo".
 - An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading. A name that cannot be ridden opens page two to look at it, an unknown one page one.
 - While the picture of a mountain is still on its way, or missing, page one is dark behind the writing: no mountain stands under the name of another.
-- `--free` at `#s_road` in `index.html` is the width that the list of mountains leaves for the sentence and the hint for more players. It counts with names as long as "Above the sea"; a longer one needs more than the 38vh there.
+- `--free` at `#s_road` in `index.html` is the width that the list of mountains leaves for the sentence and the hint for more players. It was reckoned with names as long as "Above the sea"; "Fideriser Heuberge" was looked at and fits. On an upright phone the slope lines and names shrink with the width (`#s_side` in the upright block).
 - With one road on a mountain the button says "See the road" and the hint for choosing one is left out. Both change by themselves with the second road.
 - The credit stands in one line at the foot of both pages (`#by` in `index.html`). It keeps the 68 px at the right edge that the page has always kept free there.
 - Whoever tilts the model sees another outline: `view()` keeps it in the middle and steps back if it no longer fits between the top and the profile.
@@ -324,7 +336,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 
 ## 15. Best times with names
 
-Every road has its list: one line for each name, its best, with the date. All of it is `site/board.js`; `top(road)` reads, `add(line)` writes. A line is `{road,name,time,falls,players,date}`, and nothing else is stored.
+Every road has its list: one line for each name, its best, with the date. All of it is `site/board.js`; `top(road)` reads, `add(line)` writes. A line is `{road,name,time,falls,players,date}`, and `build` once builds can be chosen (section 19; kept, not shown). Nothing else is stored.
 
 **What counts.** Alone the same rides as for the own best time (`rec` in `play.js`: ridden by hand, from the top to the finish); with 2 to 4 players everybody who comes down. The road is the one the ride ended on. A time faster than half of Nico's fastest is refused. The own best time that sets Nico's pace (`keyOf`) is kept apart, as before.
 
@@ -361,7 +373,7 @@ With four roads the list on the start screen has to be scrolled at 960x540 and 3
 
 Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of the start screen (mouse, touch, `L`, arrows on the row, left shoulder of a gamepad; kept in the browser as `low-sun-light`) or with `?light=morning|evening|low`. The sun is the same on all three, for the light must not jump at the fork: whoever rides over it keeps the light he came with. A road without the light one rides in stays closed there.
 
-**FOR THE TIME BEING:** the three lights of Schiers and Rüti in the folders are worked out for the world as it stood on the branch `rueti` at 8458b76, in full quality. The branch `houses` changes that shape once more. As soon as it is in, run `node schiers/k2/full.mjs` again (11 to 17 minutes), for the lights that lie here do not fit the new shape and the game refuses them.
+The three lights of Schiers and Rüti in the folders belong to the shape with the real houses, built in full on 27 December 2026 (15.4 minutes). A light fits only the shape it was worked out for; the game refuses any other.
 
 **Shape and light are kept apart.** The folder of a road holds its shape (`world_*.png`, `world.json`) and a folder for each light: `light_*.png` (sky, surroundings, and four half numbers for every point and every plant), `light.json` (sun, its strength, where the numbers belong), `probes.json` (the light on whoever moves), `far_*.jpg` (how much sun reaches the slopes one sees from afar; the evening has that in `pn_*` already). `laying()` in `unpack.js` puts the two together. `id` in both files is a number made from the shape: a light worked out for another shape is refused by the builder and by the game.
 
@@ -383,7 +395,9 @@ Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of 
 
 `far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. `join.mjs` also writes the sizes into `TOTAL` in `main.js`.
 
-**A further road:** an entry in `lights.js`. The points are taken from what the world holds, so a second lane gets its light by itself. A world that is turned otherwise than by 119 degrees needs its own `TURN` in `lights.mjs`, and `sky-morning.*` holds a sky for the sun at 113/8.5 in a world turned by 119: for another sun it has to be made anew.
+**The Heuberge** have three lights of the same names but with suns of their own (`HEU` in `site/lights.js`; why: `heuberg/HANDOFF.md`, section 7). The builder reads `lights.js` from the folder of the road's own `SITE`, so the entry of the Heuberge stands in `site/`, and `TURN` comes from the table in `place.mjs`. Their far pictures come from `heuberg/real/far.py`.
+
+**A further road:** an entry in `lights.js`. The points are taken from what the world holds, so a second lane gets its light by itself. A world that is turned otherwise than by 119 degrees says so in `place.mjs` (`TURN`). `sky-morning.*` holds a sky for the sun at 113/8.5 in a world turned by 119; `turn` in `lights.js` turns it, and `table` in `lights.mjs` lifts what lies round the sun to another height, by a few degrees at most.
 
 **Changed in shared files** (lines as they are now): `schiers/k2/build.mjs` 1-2, 105, 112-113, 120, 125-126, 130-133; `land.mjs` 2, 89, 91, 94, 120, 122; `base.mjs` 2-4, 8-10, 17; `place.mjs` 3, 7; `schiers/join.mjs` 3, 9-17, 31; `site/main.js` 2, 16, 29-32, 39, 41, 45, 62, 75, 106-113, 119; `start.js` 3, 29-35, 43, 51-59, 68; `pad.js` 2, 14, 18; `index.html` 28, 41, 98; `unpack.js` 15-16. New: `lights.js`, `schiers/k2/pack.mjs`, `lights.mjs`, `full.mjs`, `far.py`, `sun.py`, `contacts.json` (the junctions the stored worlds were built with; the list of the side streets has grown by one since).
 
@@ -408,7 +422,68 @@ Behind the line he comes up, the arms sink, he rolls to a place at the right sid
 - **`play.js`** slows time down for a moment at the line, as before, and is back in real time after 1.9 s. A film ends 11 s after the line. The speed is not shown any more once somebody has stepped off.
 - **The underpass before the finish of Küblis:** its walls now hold whoever falls there, and the camera (`WALL` in `run-kueblis.js`, metres from the middle every 2 m, used by `body.js` and `game.js`). Before, both could end up inside.
 
-**Checked in Node** on Küblis, Schiers and Rüti: the time, place, speed and order of everybody at the line are the same to the last digit with and without `rest.js` (4 rides each with 1, 2 and 4 riders); 507.4 s, 664.1 s and 539.4 s on the empty road, no falls. `rest.mjs`: feet that carry do not slide, the hand is never more than 1.3 cm off the board, the board never in the body, no joint jumps at the line or later, two riders never closer than .8 m, cars at least 1.7 m to the side, everybody waits in the end in 64 of 64 endings per road. `restcam.mjs`: all of them in the free part in every layout; one covers another for .7 s at most, up to 1.4 s only where three roll over the line right behind each other.
+**Checked in Node** on Küblis, Schiers and Rüti: the time, place, speed and order of everybody at the line are the same to the last digit with and without `rest.js` (4 rides each with 1, 2 and 4 riders); 507.4 s, 664.1 s and 539.4 s on the empty road, no falls. `rest.mjs`: feet that carry do not slide, the hand is never more than 1.3 cm off the board, the board never in the body, no joint jumps at the line or later, two riders never closer than .8 m, cars at least 1.7 m to the side, everybody waits in the end in 64 of 64 endings per road. `restcam.mjs`: all of them in the free part in every layout; one covers another for .7 s at most, up to 1.4 s only where three roll over the line right behind each other. The Heuberge came later: tested at 17 m/s, because one is that fast there at the line, 64 of 64 wait, two riders never closer than .9 m; one foot jumps 4.04 cm (limit 4) for who crosses the line sliding at 14 m/s, on Schiers 4.3 cm at that speed.
 
 **Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal, riders set down shortly before the line): with 1 to 4 players on the three roads, on a phone upright with 1 and 2, Nico first and second, both stances; falls behind the line and in the underpass; start again; the fork to Schiers with the end there and the next ride; the film to its end (the file is tiny in the headless browser, before the change as well). About 120 pictures a second. **Not seen:** played by hand, on a real phone, with a gamepad.
 
+## 18. On a phone: one player, with fingers
+
+The owner's wish of 27 December 2026. Two parts that do not depend on each other.
+
+**Controls: `site/touch.js`.** He tucks and pushes by himself; Stand, Slide and Punch are buttons. Steering is two arrows or tilting the phone like a steering wheel (straight on up to 1.5 degrees, all he has from 22), chosen on the card before the first ride and in the pause, kept as `low-sun-steer`. With tilting, Stand moves to the left thumb. `play.js` reads `glass.x`, `.slide`, `.stand` in every small step. The buttons are there while the body has the class `touch`: from the start on a device with fingers only, elsewhere after the first touch; a riding key or a gamepad takes them away. The invisible thirds of the screen and the flick upward are gone; a tap elsewhere gets him up or starts the next ride. An iPhone asks for leave to feel how it is held, once each loading and only from within a tap (`steer()`); where there is no sensor it stays with the buttons and says so. The game pauses when the page is hidden, and keeps the screen awake.
+
+**Memory: `site/lite.js`.** On a device with fingers only (tablets too), or with `?lite=1`, every picture is kept at half its size, they are unpacked one after the other (`small()` in `main.js`), and fewer dots are drawn (`area`, `out` in `play.js`). `?lite=0` turns it off. It goes by the kind of device, not by measured memory. Graphics memory on Küblis at 844x390: 1659 MB before, 740 now; the script holds about 400 MB more.
+
+**Speed and loading (27 December, after the owner found his phone slow).** All of it only where `LITE` is on; the computer version draws as before.
+- *Pictures at half size* lie ready in `site/lite/`, made by `k2/lite.py`: a phone downloads about 76 MB a road in place of 120. **Run `k2/lite.py` whenever a picture in `site/assets*/` changes or a road is added** (`check=1` says what is missing). Without it a phone fetches the big one. `SPARED` in `main.js` is the difference, for the loading bar.
+- *Ground beside the road* (`see.js`, `plain()`, `level()`): a far block of eight rows leaves rows out as long as the ground is then off by less than a dot. *Buildings* (`tunnel`) are cut into bunches, so those out of the picture are left out. Plants change to their plainer copies at .6 of the distance, as with four players. Triangles: 35 to 60 % fewer.
+- *The picture is not built up to more dots* than are drawn (`out` 0): that alone took about 9 of 26 ms. The rider's plainer body comes sooner (`wider`).
+- *No trying out before the ride:* it starts on the second of the `RUNGS` in `play.js` and goes on from there (next section).
+- *Plainer shaders* (`plain.js`): fewer looks at the shade maps, fewer steps in haze, blur and corner shade. Each change is a text in `shaders.js` and what stands there instead; one that is no longer found is named in the console and left out, so **after a change in the shaders look there** (`k2/ladder.py road=...` reports it too). Shade maps 1280 wide in place of 2048.
+- *Cars, stones, cones, gulls, wires, dust and marks* get their shaders after the ride has begun (`late`, `rest_` in `main.js`): about 3.6 of 13.5 s of making them no longer hold up the start. Each is left out until it is there.
+- Measured in turn with the version before, both as fast as they can (Apple M1 Pro, another session at work beside it): 40 to 25, 38 to 26 and 28 to 20 ms a picture at three places of Küblis. Warm-up 7.5 to 2.1 s with the processor slowed three times. Graphics memory 740 to 662 MB.
+- **Trap:** the times in `stats.gpu` during a ride at a fixed pace are no measure: the card slows its clock when it has time to spare. Compare only at full speed, in turn.
+- **Trap:** macOS keeps shaders it has made once, so a second start says nothing about the first one on a phone. To time them, change a number in their text each time.
+- *Left:* every shader takes 150 to 500 ms to make on the Mac, however short, so fewer of them would help the start, not shorter ones. A coarser world for phones, and less script a picture (about 3 ms on the Mac).
+
+**Effects that come and go with the speed (27 December), on phones and computers.** Chosen in the pause or with Q: 30, 60, 120 frames a second or off; kept as `low-sun-fps`, `?aim=60` to try. "Show FPS" beside it puts a small counter into the corner: how many there are, how many are aimed for, how many of the effects are in (`?showfps=1`); F still shows everything. A computer begins with off, which draws exactly the picture from before (compared dot by dot: no difference). A phone begins with 60 if its first pictures take less than 10 ms, else 30. For one rider only; two to four have their own rule in `duo.js`.
+- `ladder.js` only reckons: about twelve late pictures close together, one rung down; five quiet seconds, one rung up as a trial; if that fails within eight seconds, back, and twice the wait for the next trial. Room to spare cannot be read off, because a card with time to spare lowers its clock. If the last rung is not enough for 60 or 120, it halves the pace.
+- `RUNGS` in `play.js` says what goes: first plainer things far off and the building up, then the plainer shaders, then dots, corner shade and last the speed blur. Only a new size costs a moment.
+- On a computer the plainer shaders are made while one rides, the first time a rung asks for them, and all exchanged at once (`coarser`, `pipe` in `main.js`).
+- Measured at full speed on an Apple M1 Pro, mean of three places of Küblis: computer (1920 x 1080 at 2) 32 ms on the first rung to 12 on the last; phone 14.0 before, 11.4 on the rung it starts on, 8.5 on the last.
+
+**Checked** in a simulated phone (headless Chromium, Apple M1 Pro): `phone.py` upright and sideways, buttons, tilt, without a sensor, and from the start screen by taps; the start by keys on a desktop with one and two players (`begin.py`). **Not seen: a real phone.** Whether 740 MB is little enough, how fast it runs there, and which way iPhones count the turned screen for tilting are open.
+
+## 19. Three builds: slim, strong, heavy
+
+The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one that ride a little differently, chosen in the wardrobe ("Style" on the start screen). **How they ride and the choice are done. The choice is hidden** until their figures are in the game: `READY` in `site/builds.js`. `?builds=1` in the address shows it before. Until then everybody is strong, and strong is the ride of before to the last digit.
+
+**All numbers stand in one table, `BUILDS` in `site/builds.js`**, each explained above it. nothing is written anywhere else. Every number of the strong one is the one that changes nothing, so leave his alone.
+
+**A ride goes by its own build and by nothing else:** `ride.build` in `game.js`. It is given as a word, `ride.build='heavy'`, and read as the entry of the table (`ride.build.key` is the word again). Missing, empty or unknown is strong. The flag counts only where somebody at this page has chosen: `build(i)` in `looks.js`, asked once when his ride is made (`Ride`, `Race`). Nico is never given one, so he is strong. A rider at another computer gets the word that was sent, and rides with it here whether this page shows the row or not; what goes out for player i is `build(i).key`, and his look stays the first six numbers.
+
+| | slim 62 kg | strong 80 kg | heavy 105 kg |
+|---|---|---|---|
+| pushing from 3 to 8 m/s | 2.4 s | 3.1 s | 3.2 s |
+| to the side in the first 0.4 s of a turn, at 65 km/h | 0.56 m | 0.50 m | 0.43 m |
+| from a slide to the right into one to the left | 1.30 s | 1.45 s | 1.55 s |
+| slide from 86 to 43 km/h on 10 % | 42 m | 47 m | 53 m |
+| top speed in the tuck on 12 % | 121 km/h | 126 km/h | 128 km/h |
+| rolls on, upright, on the flat from 90 to 43 km/h | 103 m | 112 m | 116 m |
+| faster in somebody's slipstream | 36 km/h | 33 km/h | 32 km/h |
+| a shoulder of the strong one fells him from | 4.0 m/s | 4.9 m/s | 6.2 m/s |
+| slides on after a fall | 22 m | 23.5 m | 25 m |
+
+Two who touch share the push by their weights; how hard it was for each goes by his own, so one may stay up where the other goes down. The strong one punches hardest, the heavy one is moved least.
+
+**Fair:** with the autopilot the three come down within 1 % of each other on every road. Alone, against the strong one: Küblis slim +0.1 %, heavy -0.6 %; Schiers -0.2, +0.4; Rüti 0.0, +0.4; Heuberge -0.2, -0.2. With cars and Nico, and two to four mixed, at most 0.93 % lies between them (Küblis, cars and Nico), falls left out. Slim and heavy look farther back for cars and leave more room for one that cuts a bend (`dodge`), so on Küblis they hit 4 and 5 cars in 40 rides where the strong one, who was not to be changed, hits 23. The same two numbers would help him too. Slim gains in hairpins, heavy where it runs straight and fast. The autopilot knows what each can do (`own`, `late`, `can` in `steers`, `game.js`): it reckons with his real braking against the slope, and with the time he takes to change sides.
+
+**To tune:** change a number of slim or heavy, or try it with `TUNE=` first, then `node k2/builds.mjs feel`, and `alone`, `drop`, `cars`, `traffic` and `mixed` for each road. Heavy is quick on Küblis and slow on Schiers: `air` moves both, `wheels` mostly Küblis, `brake`, `turn`, `late` and `quick` mostly Schiers. `care` and `lead` are only for the autopilot. With cars a single run is off by 0.3 % by chance.
+
+**To hook in the figures.** One net, one skeleton and the names `slim`, `strong`, `heavy` are agreed.
+- `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` has to change the body when it changes.
+- In `main.js` each of the four riders needs points at rest of his own (today all share `B.rest`), and `BUILD` in `rest.js`, by which `main.js` draws riders 2 to 4 a little broader, goes when the bodies differ by themselves.
+- Movements: done. With `?moves=own` each rider moves as he is built (`view().build`, in the wardrobe `figure(i)`); `&build=heavy,slim` draws the first and second so for a look, whatever they chose.
+- Then set `READY=true`.
+
+**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.

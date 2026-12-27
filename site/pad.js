@@ -6,7 +6,7 @@ let names=['A','B','Y','X'];
 const used=id=>{if(body().contains('pad'))return;names=/054c|playstation|dualsense|dualshock/i.test(id)?['✕','○','△','□']:/057e|nintendo|pro controller|joy-con/i.test(id)?['B','A','X','Y']:['A','B','Y','X'];for(const e of document.querySelectorAll('[data-b]'))e.textContent=names[e.dataset.b];body().add('pad')};
 addEventListener('keydown',()=>body().remove('pad'),true);
 export const label=(i=0)=>names[i],strikes=()=>body().contains('pad')?names[3]:'E';
-export const spoken=t=>body().contains('pad')?t.replace(/\bspace\b/g,names[0]).replace(/\bR(?=:)/g,names[2]):t;
+export const spoken=t=>body().contains('pad')?t.replace(/\bspace\b/g,names[0]).replace(/\bR(?=:)/g,names[2]):body().contains('touch')?t.replace(/\bspace\b/g,'Slide'):t;
 // each gamepad by itself, in the order they were connected
 const list=()=>{try{return[...navigator.getGamepads?.()||[]].filter(p=>p?.connected)}catch(e){return[]}};
 // quiet: while a name is written (board.js) nobody else hears what is pressed. mine: whoever writes it does

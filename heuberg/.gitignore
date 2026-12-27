@@ -1,0 +1,12 @@
+# windows of the height models as they came, and the aerial picture at its finest along the road: real/fetch.py gets them again
+/real/cog/
+/real/fine/
+/real/near/
+# what lies farther round the road, 55 MB (137 MB with the maps): real/fetch_land.py gets it again
+/real/land/
+# mosaics that real/load.py and real/wide.py put together in seconds
+/real/*.npy
+# what heights.py and prep.py make of the survey in a minute or two, and k2/build.mjs reads
+/real/*.f32
+/real/*.u8
+/real/*.u32

@@ -3,10 +3,10 @@ const CAP=72000,{hypot,max,min,abs,floor}=Math;
 export class See{
   constructor(D,BU){this.D=D;this.vb=D.createBuffer({size:CAP*28,usage:BU.VERTEX|BU.COPY_DST});this.out=new Uint32Array(CAP*7);this.n=0;this.P=new Float32Array(20)}
   // ---------- what is looked at: five planes, a point is inside where x*a + y*b + z*c + d is above zero
-  camera({c,R,U,F},fx,fy,h){const P=this.P,far=1.5/h; // far: how much a pixel is worth at a metre's distance, as spare room for the half pixel by which each picture is shifted
+  camera({c,R,U,F},fx,fy,h){this.eye=c;this.px=2/(h*fy);const P=this.P,far=1.5/h; // far: how much a pixel is worth at a metre's distance, as spare room for the half pixel by which each picture is shifted
     const pl=(i,a,k)=>{const l=1/hypot(1,k),v=[0,1,2].map(j=>(a[j]+F[j]*(k+far))*l);P.set([...v,-(v[0]*c[0]+v[1]*c[1]+v[2]*c[2])],i*4)};
     pl(1,R,1/fx);pl(2,R.map(x=>-x),1/fx);pl(3,U,1/fy);pl(4,U.map(x=>-x),1/fy);P.set([...F,-(F[0]*c[0]+F[1]*c[1]+F[2]*c[2])],0)}
-  light(m){const P=this.P;[[0,1],[0,-1],[1,1],[1,-1],[2,-1]].forEach(([r,s],i)=>{const l=1/hypot(m[r],m[4+r],m[8+r]);P.set([m[r]*s*l,m[4+r]*s*l,m[8+r]*s*l,(m[12+r]*s+1)*l],i*4)})}
+  light(m){this.eye=null;const P=this.P;[[0,1],[0,-1],[1,1],[1,-1],[2,-1]].forEach(([r,s],i)=>{const l=1/hypot(m[r],m[4+r],m[8+r]);P.set([m[r]*s*l,m[4+r]*s*l,m[8+r]*s*l,(m[12+r]*s+1)*l],i*4)})}
   ball(x,y,z,r){const P=this.P;for(let i=0;i<20;i+=4)if(P[i]*x+P[i+1]*y+P[i+2]*z+P[i+3]<-r)return false;return true}
   // ---------- things that stand in many places
   // f: seven numbers for each, x y z size, then turn, lean and light. shapes: the points of its versions, from near to far, ten numbers each
@@ -34,10 +34,19 @@ export class See{
   send(){if(this.n)this.D.queue.writeBuffer(this.vb,0,this.out,0,this.n*7);this.n=0}
 }
 // ---------- ground laid out in rows and columns: the same triangles, sorted into blocks of ROW rows and COL columns, each with a ball around it
-const ROW=8,COL=14;
+const ROW=8,COL=14,PLAIN=[8,4,2];   // PLAIN: how many rows at a time a block takes where it is drawn plainer (on a phone, below)
 export class Sheet{
   constructor(m,V){if(m)for(const _ of this.build(m,V));}
-  static*make(m,V){const o=new Sheet();yield*o.build(m,V);return o}
+  // plain: far blocks may leave out rows between their first and their last one, as long as nobody can see it: err says by how many metres the ground is then off at most. all their columns stay, so blocks still meet without a gap
+  static*make(m,V,plain){const o=new Sheet();yield*o.build(m,V);if(plain)yield*o.plain(m,V);return o}
+  *plain({cols,flip,gap=[0,0]},V){const nb=floor(this.rows/ROW),nc=cols-1,full=this.index,more=nb*nc*6*PLAIN.reduce((a,p)=>a+ROW/p,0),I=new Uint32Array(full.length+more);I.set(full);let k=full.length;this.err=new Float32Array(nb*PLAIN.length).fill(1e9);this.at=[];this.nb=nb;
+    for(let l=0;l<PLAIN.length;l++){const p=PLAIN[l];this.at.push(k);for(let b=0;b<nb;b++){if(!(b&63))yield;const r0=b*ROW;let worst=0;
+      for(let j=r0;j<r0+ROW;j+=p)for(let i=0;i<=nc;i++){const A=(j*cols+i)*12,B=A+p*cols*12;for(let m=1;m<p;m++){const q=A+m*cols*12,f=m/p,x=V[q]-V[A]-(V[B]-V[A])*f,y=V[q+1]-V[A+1]-(V[B+1]-V[A+1])*f,z=V[q+2]-V[A+2]-(V[B+2]-V[A+2])*f,d=x*x+y*y+z*z;if(d>worst)worst=d}}
+      this.err[b*PLAIN.length+l]=r0<gap[1]&&r0+ROW>gap[0]&&gap[1]>gap[0]?1e9:Math.sqrt(worst);
+      for(let j=r0;j<r0+ROW;j+=p)for(let i=0;i<nc;i++,k+=6){const a=j*cols+i,e=a+p*cols,b=a+1,d=e+1;if(flip){I[k]=a;I[k+1]=d;I[k+2]=b;I[k+3]=a;I[k+4]=e;I[k+5]=d}else{I[k]=a;I[k+1]=b;I[k+2]=d;I[k+3]=a;I[k+4]=d;I[k+5]=e}}}}
+    this.index=I}
+  // how plain the block q may be drawn in this picture: the number in PLAIN, or -1
+  level(see,q){const e=see.eye;if(!e||!this.err||q>=this.nb)return -1;let d=1e9;const B=this.B;for(let c=0;c<this.wide;c++){const o=(q*this.wide+c)*4;d=min(d,hypot(B[o]-e[0],B[o+1]-e[1],B[o+2]-e[2])-B[o+3])}const most=d*see.px*.8;if(most>0)for(let l=0;l<PLAIN.length;l++)if(this.err[q*PLAIN.length+l]<most)return l;return -1}
   *build({rows,cols,flip,gap=[0,0]},V){   // gap: from the first of these rows to the second nothing is laid, there one road ends and another begins (twin.js)
    this.rows=rows-1;const nc=cols-1,nb=Math.ceil(this.rows/ROW),wide=max(1,Math.round(nc/COL)),ed=Array.from({length:wide+1},(_,i)=>Math.round(nc*i/wide)),I=this.index=new Uint32Array(this.rows*nc*6);this.wide=wide;this.w=ed.slice(1).map((x,i)=>(x-ed[i])*6);this.off=ed.slice(0,-1).map(x=>x*6);this.step=nc*6;this.B=new Float32Array(nb*wide*4);let k=0;
     for(let b=0;b<nb;b++){if(!(b&63))yield;const r0=b*ROW,r1=min(this.rows,r0+ROW);for(let c=0;c<wide;c++){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
@@ -46,7 +55,8 @@ export class Sheet{
       if(hi[0]<lo[0]){this.B.set([0,0,-1e7,0],(b*wide+c)*4);continue}
       this.B.set([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2,hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+.05],(b*wide+c)*4)}}}
   // the rows from r0 up to r1, as runs of the index list
-  draw(k,see,r0,r1){r0=max(0,r0);r1=min(this.rows,r1);let a=0,b=0,n=0;const B=this.B;for(let q=floor(r0/ROW);q*ROW<r1;q++){const s=q*ROW,h=min(this.rows,s+ROW)-s,f=max(0,r0-s),t=min(h,r1-s);
+  draw(k,see,r0,r1){r0=max(0,r0);r1=min(this.rows,r1);let a=0,b=0,n=0;const B=this.B;for(let q=floor(r0/ROW);q*ROW<r1;q++){const s=q*ROW,h=min(this.rows,s+ROW)-s,f=max(0,r0-s),t=min(h,r1-s),l=f||t<ROW?-1:this.level(see,q);
+      if(l>=0){let on=false;for(let c=0;c<this.wide&&!on;c++){const o=(q*this.wide+c)*4;on=see.ball(B[o],B[o+1],B[o+2],B[o+3])}if(!on)continue;const m=this.step*ROW/PLAIN[l],x=this.at[l]+q*m,y=x+m;if(x===b){b=y;continue}if(b>a){k.drawIndexed(b-a,1,a);n+=b-a}a=x;b=y;continue}
       for(let c=0;c<this.wide;c++){const o=(q*this.wide+c)*4;if(!see.ball(B[o],B[o+1],B[o+2],B[o+3]))continue;const at=s*this.step+this.off[c]*h,x=at+f*this.w[c],y=at+t*this.w[c];if(x===b){b=y;continue}if(b>a){k.drawIndexed(b-a,1,a);n+=b-a}a=x;b=y}}
     if(b>a){k.drawIndexed(b-a,1,a);n+=b-a}return n/3}
 }
