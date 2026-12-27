@@ -3,7 +3,7 @@
 import {clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,crown} from './world.js';
 import {Skeleton} from './skeleton.js';
 import {pushing} from './push.js';
-import {lift} from './sides.js';import {stand} from './rest.js';import {trunk,seat,settle} from './moves.js';
+import {lift} from './sides.js';import {stand} from './rest.js';import {trunk,seat,settle,pace} from './moves.js';
 const {sin,cos,abs,min,max,sqrt,atan2,exp,floor,PI}=Math,G=9.81;
 // ---------- how each of them rides. a style of his own goes in here: every number is a share of what the other one does, seed sets when things happen to him
 export const STYLES={
@@ -12,7 +12,8 @@ export const STYLES={
 // right hand down: how far the trunk comes up over the hand in the hold, on top of the stored clip, which hangs lower and reaches farther out. 0 leaves the clip as it is
 const TRUNK=1;
 // own: the movements are those of moves.js and not the stored ones (?moves=own). they go down and out as far as they should by themselves, so what the ride adds to a stored slide to get there it adds here only in part (OWN), or not at all. told apart by it as well: in game.js how fast the way up is played, in rest.js where the feet stand
-export const MOVES={own:false};
+// build: how each rider is built, one name of BUILDS (moves.js) for the first, the second ...
+export const MOVES={own:false,build:['strong','strong','strong','strong']};
 // shares: dip: the shoulder that goes down first, throw: how far he drops as the board comes round, stay: how low he is still after it, hang: the arms beside the shins, work: how much he moves about in the hold, arm: how far the free arm sinks there
 const FULL_={dip:1,throw:1,stay:1,hang:1,trunk:TRUNK,work:1,arm:1},OWN={dip:.2,throw:.25,stay:.3,hang:0,trunk:0,work:.6,arm:.15};
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
@@ -33,7 +34,7 @@ export class Feel{
   struck(k,o,f){const S=this,a=k*sqrt(max(0,1-f*f));S.roll.kick+=o*a*5;S.x.kick+=o*a*.55;S.yaw.kick-=o*a*2;S.top.kick+=o*a*2.5;S.nod.kick+=-f*k*2.6-.4*a;S.y.kick+=f*k*.5;S.z.kick-=.35*k}
   any(){this.n=(this.n*48271+11)%2147483647;return this.n/2147483647}
   // everything here follows from the ride and changes nothing in it
-  step(dt,g){const k=this.k,m=g.moves,d=g.slideW,q=sst(6,24,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.still??(g.done?.45:1),t=this.t+=dt,S=this,O=MOVES.own?OWN:FULL_;
+  step(dt,g){const k=this.k,m=g.moves,d=g.slideW,q=sst(6,24,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.still??(g.done?.45:1),t=this.t+=dt,S=this,O=MOVES.own?OWN:FULL_,h=MOVES.own?dt*pace(g):dt;   // h: how fast his body follows, which depends on his build
     // the wheels are about to let go: the board shakes from side to side under him, five to six times a second, and his shoulders work against it
     this.shake=(this.shake||0)+(g.strain-(this.shake||0))*min(1,dt*(g.strain>(this.shake||0)?14:6));
     // which way the bend pushes, a moment before the board and the body have followed
@@ -73,18 +74,18 @@ export class Feel{
     S.hang.to((out?sst(3.40,3.85,mt):m.state==='tuck'?1:0)*(1-sst(0,.35,t-this.free))*(1-sst(.35,.85,m.up*(1-m.show)))*O.hang,t<this.free?2.0:1.5,.95,dt);
     // down into the bend, up between two bends. in the slide down at first, then he works his way up over the board
     const W=min(1,this.held*2.5)*D*O.work;
-    S.z.to(w*mix(.022,.012,fold)*ri+still*(-load*k.sink*(fold*.016+stand*.070)-k.crouch*(1-d)+.034*stand*min(1,abs(S.hip.v)/2.2))+D*(-.022+.040*far)+S.high.x*.080+S.lift.x*.035+W*.062*hz+.050*wind-.032*thrown+.060*rise-.045*land,1.45+.40*fold,.42-.08*fold,dt);
+    S.z.to(w*mix(.022,.012,fold)*ri+still*(-load*k.sink*(fold*.016+stand*.070)-k.crouch*(1-d)+.034*stand*min(1,abs(S.hip.v)/2.2))+D*(-.022+.040*far)+S.high.x*.080+S.lift.x*.035+W*.062*hz+.050*wind-.032*thrown+.060*rise-.045*land,1.45+.40*fold,.42-.08*fold,h);
     S.high.to(m.state==='hold'&&sg>0?sst(0,.6,this.held)*k.slide:0,1.4,.8,dt);
     S.lift.to(sg>0?(m.state==='hold'?.72*sst(-.08,.38,this.held)+.28*sst(.3,1.8,this.held):0)*O.trunk:0,1.9,.85,dt);
-    S.nod.to(w*(.054-.034*fold)*nd-.10*load*(1-d)-1.1*(S.z.x-.03*q*stand)*(1-d)-.05*stand+W*(.07*n(.75,2)-.05*hz)-.05*far*D-.10*thrown+.10*rise,1.15,.45,dt);
-    S.x.to((1-d)*mix(.016,.030,stand)*this.to[0]*k.loose+D*sg*(-.018*far+.03*thrown)+W*sg*.040*hx,.70+.5*d,.80-.25*d,dt);
-    S.y.to((1-d)*mix(.026,.036,stand)*this.to[1]*k.loose+D*.012*far+W*.040*hy+.050*rise,.65+.5*d,.80-.25*d,dt);
+    S.nod.to(w*(.054-.034*fold)*nd-.10*load*(1-d)-1.1*(S.z.x-.03*q*stand)*(1-d)-.05*stand+W*(.07*n(.75,2)-.05*hz)-.05*far*D-.10*thrown+.10*rise,1.15,.45,h);
+    S.x.to((1-d)*mix(.016,.030,stand)*this.to[0]*k.loose+D*sg*(-.018*far+.03*thrown)+W*sg*.040*hx,.70+.5*d,.80-.25*d,h);
+    S.y.to((1-d)*mix(.026,.036,stand)*this.to[1]*k.loose+D*.012*far+W*.040*hy+.050*rise,.65+.5*d,.80-.25*d,h);
     // the shoulders turn away first, then with the throw, and open the longer it lasts
-    S.yaw.to(w*(.075+.03*fold)*ty+k.turn*(-.36*S.top.x+.24*(S.hip.x-S.top.x))+sg*(.24*wind-.17*thrown-.16*rise)+D*sg*mix(.10,.03,S.lift.x)*far+W*sg*mix(.17,.10,S.lift.x)*ch-.40*S.board.x,1.45,.46,dt);
-    S.roll.to(w*(.060+.035*fold)*rl+D*sg*-.03*far+W*sg*.085*hx,1.2,.5,dt);
+    S.yaw.to(w*(.075+.03*fold)*ty+k.turn*(-.36*S.top.x+.24*(S.hip.x-S.top.x))+sg*(.24*wind-.17*thrown-.16*rise)+D*sg*mix(.10,.03,S.lift.x)*far+W*sg*mix(.17,.10,S.lift.x)*ch-.40*S.board.x,1.45,.46,h);
+    S.roll.to(w*(.060+.035*fold)*rl+D*sg*-.03*far+W*sg*.085*hx,1.2,.5,h);
     S.board.to(D*sg*(.055-.130*far)+W*.115*bo,1.45,.40,dt);
     // the free arm: drawn in, flung up as the board comes round, right hand down more than left, and down again at once. from there it works along at the height of the shoulder and below
-    const toe=sg>0?1:0,peak=into?sst(1.80,2.10,mt):m.state==='hold'?1-sst(.04,.36,this.held):0;S.up.to(peak*mix(-.05,.34,toe)*k.arms+D*(1-peak)*(mix(-.22,-.42,toe)*O.arm+.17*ar)-.14*wind,1.5,.6,dt);S.back.to(D*(.05+.16*far)*O.arm+peak*.30*toe+W*(1-peak)*.26*(.6*ch+.4*ar)-.22*wind,1.15,.5,dt);S.elbow.to(w*mix(.22,.09,fold)*el,1.1,.6,dt);S.bend.to(W*(1-peak)*(.26*n(.8,11)-.12*ar)+.22*wind-.40*peak*toe,1.4,.6,dt)}
+    const toe=sg>0?1:0,peak=into?sst(1.80,2.10,mt):m.state==='hold'?1-sst(.04,.36,this.held):0;S.up.to(peak*mix(-.05,.34,toe)*k.arms+D*(1-peak)*(mix(-.22,-.42,toe)*O.arm+.17*ar)-.14*wind,1.5,.6,h);S.back.to(D*(.05+.16*far)*O.arm+peak*.30*toe+W*(1-peak)*.26*(.6*ch+.4*ar)-.22*wind,1.15,.5,h);S.elbow.to(w*mix(.22,.09,fold)*el,1.1,.6,h);S.bend.to(W*(1-peak)*(.26*n(.8,11)-.12*ar)+.22*wind-.40*peak*toe,1.4,.6,h)}
   // the body at this moment, for Figure. metres (right, ahead, up) and radians (nod back, lean to the right, turn to the left)
   life(g){const S=this,k=this.k,m=g.moves,t=this.t,d=g.slideW,q=sst(6,24,g.v),w=1-d,stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),sg=S.side.x,n=(f,i)=>drift(t*f,i),L=S.bank.x,lead=(S.hip.x-L)*(1-.8*d),lag=(S.top.x-L)*(1-.6*d),dip=S.dip.x*(1-.85*clamp(sg*L/.45,0,1)),lift=S.lift.x,gaze=g.gaze,l=k.loose,bend=sst(.04,.30,abs(gaze));
     const gust=q*q*(.55+.45*n(.42,20))*stand,air=sin(t*2.7+k.seed+2.4*n(.35,58))*(.55+.45*n(.3,59)),z=clamp(S.z.x-stand*(.060+.030*q)*(g.still??(g.done?.45:1))-.055*dip-.15*S.stay.x+w*l*mix(1,.45,fold)*(.024*n(.9,21)+q*(.016*n(2.1,22)+.0060*n(3.6,23)))+.003*air*w,-mix(.12,.26,max(m.up,S.stay.x)),.16);

@@ -7,7 +7,7 @@ import {COMMON,SKIN,NORM,RIDER,WORLD,POST,FX} from './shaders.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
-import {Figure,MOVES,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';import {clips} from './moves.js';
+import {Figure,MOVES,rotv,xf,qm,arc,about} from './motion.js';import {BUILD} from './rest.js';import {rig,BUILDS} from './moves.js';
 import {NOISE} from './noise.js';
 import {See,Sheet,Heap} from './see.js';
 import {Loose,cone,dead,shape,FLOATS} from './loose.js';
@@ -17,7 +17,7 @@ import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
 import {ROADS,chosen,rides} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
 import {start} from './start.js';import {packed} from './looks.js';
 import {landOf,thingsOf} from './land.js';
-const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');MOVES.own=Q.get('moves')==='own';const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
+const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');MOVES.own=Q.get('moves')==='own';(Q.get('build')||'').split(',').forEach((b,i)=>{if(BUILDS[b])MOVES.build[i]=b});const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
 for(const n of[0,1,2])if(Q.get('cam')===String(n)||Q.has('cam'+n))HAND.k=n;   // ?cam=2, or #cam2 where nothing with = gets through
 const cv=document.getElementById('c'),say=(t,bad)=>{if(start.on){if(!bad)return start.tell(t);start.close()}const e=document.getElementById('msg');if(e&&(bad||!e.classList.contains('bad'))){e.textContent=t;e.hidden=!t;if(bad)e.classList.add('bad')}};
 const NEAR=.05,BU=globalThis.GPUBufferUsage??{},TU=globalThis.GPUTextureUsage??{};
@@ -100,8 +100,8 @@ async function boot(){
   const HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array((HANG+cage.N*2)*4);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,CLOTH?cage.n:0,0,0]),BU.UNIFORM),cP=get('coefP'),cL=get('coefL'),cW=get('coefW');
   // resting centres of the wheels and the hand pucks, so dust and marks start where they touch
   const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5]),at:[]}}),dust=new Fx(),fxP=D.createBuffer({size:NP*PS*4,usage:BU.VERTEX|BU.COPY_DST}),fxM=D.createBuffer({size:NM*MS*4,usage:BU.VERTEX|BU.COPY_DST});
-  const own_={};   // the movements: the stored ones, or those reckoned by moves.js (?moves=own). the shirt and the trousers of this mesh keep their stored folds, picture by picture
-  if(MOVES.own)Object.assign(own_,clips(M.bones,M.joints,spots,NC));const bq=own_.boneQ||get('boneQ'),bt=own_.boneT||get('boneT');
+  // the movements: the stored ones, or those reckoned by moves.js (?moves=own), for each build once. the shirt and the trousers of this mesh keep their stored folds, picture by picture
+  const rigs={},rigOf=nr=>{const b=MOVES.own?MOVES.build[nr]||'strong':'';return rigs[b]??=b?rig(M,spots,b,NC):{fig:new Figure(M.bones,M.joints,spots),joints:M.joints,boneQ:get('boneQ'),boneT:get('boneT')}};rigOf(0);
   // ---------- textures
   const img=async(n,pre)=>createImageBitmap(await load(n,'blob'),{colorSpaceConversion:'none',premultiplyAlpha:pre?'premultiply':'none'}),tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l)=>{if(RUN.shaders)c=tried(c=>RUN.shaders(l,c),c);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},mod=(c,l)=>D.createShaderModule({code:(MANY?crowd:c=>c)(dress(c,l)).replace('const GLOOM=.084;',`const GLOOM=${(RUN.GLOOM||.084).toFixed(3)};`),label:l}),line=s=>s.replace('const DEEP=false;',`const DEEP=${!!RUN.SHADE};`);
   const mipM=mod(`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var s:sampler;struct O{@builtin(position) p:vec4f,@location(0) u:vec2f};@vertex fn vs(@builtin(vertex_index) i:u32)->O{var o:O;let q=vec2f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.);o.p=vec4f(q,0.,1.);o.u=q*vec2f(.5,-.5)+.5;return o;}@fragment fn fs(o:O)->@location(0) vec4f{return textureSampleLevel(t,s,o.u,0.);}`,'mip');
@@ -235,7 +235,7 @@ async function boot(){
   let qs,qb,qr;if(ts){qs=D.createQuerySet({type:'timestamp',count:12});qb=D.createBuffer({size:96,usage:BU.QUERY_RESOLVE|BU.COPY_SRC});qr=[0,1,2].map(()=>({b:D.createBuffer({size:96,usage:BU.MAP_READ|BU.COPY_DST}),busy:false}))}
   const stats={gpu:0,parts:[],at:[],tris:0};   // at: when each of the timed passes began and ended, ms after the first. parts leaves out what lies between them: haze, corner shade and dust between 5 and 6, wires and glow between 9 and 10
   // ---------- pose: blend the running clips. Figure (motion.js) then leans the body, moves it, and puts the hand on the road
-  const bone=n=>M.bones.indexOf(n),fig=new Figure(M.bones,M.joints,spots);for(const s of shirts)s.arms=['l','r'].map(k=>['lowerarm_','hand_','middle_02_'].map(n=>({b:bone(n+k),p:fig.skel.J[bone(n+k)]})));
+  const bone=n=>M.bones.indexOf(n),fig=rigOf(0).fig;for(const s of shirts)s.arms=['l','r'].map(k=>['lowerarm_','hand_','middle_02_'].map(n=>({b:bone(n+k),p:fig.skel.J[bone(n+k)]})));
   // which bone each one hangs on
   const UP=M.bones.map(n=>{const k=n.slice(-2),at=/^spine_01/.test(n)?'pelvis':/^spine_02/.test(n)?'spine_01':/^spine_03/.test(n)?'spine_02':/^(neck|clavicle)/.test(n)?'spine_03':n==='head'?'neck_01':/^upperarm_twist|^lowerarm_[lr]/.test(n)?'upperarm'+k:/^upperarm/.test(n)?'clavicle'+k:/^lowerarm_twist|^hand/.test(n)?'lowerarm'+k:/^(index|middle|ring|pinky|thumb)/.test(n)?'hand'+k:/^thigh/.test(n)?'pelvis':/^calf/.test(n)?'thigh'+k:/^foot/.test(n)?'calf'+k:/^ball/.test(n)?'foot'+k:'';return M.bones.indexOf(at)});
   const of_=v=>v.r.on?v.r.on.at(v.r.at):path.at(v.r.s);   // the road where somebody is, or the lane he has taken
@@ -244,14 +244,14 @@ async function boot(){
   const PAIR=M.bones.map(n=>{const k=/_l$/.test(n)?n.replace(/_l$/,'_r'):/_r$/.test(n)?n.replace(/_r$/,'_l'):/^wheel_.l$/.test(n)?n.slice(0,-1)+'r':/^wheel_.r$/.test(n)?n.slice(0,-1)+'l':n,i=M.bones.indexOf(k);return i<0?M.bones.indexOf(n):i}),turned=Q=>{const o=Q.map(q=>[...q]);Q.forEach((q,b)=>{const p=o[PAIR[b]];q[0]=p[0];q[1]=p[1];q[2]=-p[2];q[3]=-p[3];q[4]=-p[4];q[5]=p[5];q[6]=p[6]})},other_way=r=>({...r,m:r.m.map((x,i)=>i<3?-x:x)});
   let both=false;   // several people ride: none of them is ever just somebody far off
   // nr: whose body it is, 0 for the first rider
-  function pose(v,nr=0){dyn.fill(0);const O=KP+KL,mixed=[];
+  function pose(v,nr=0){dyn.fill(0);const O=KP+KL,mixed=[],{fig,joints,boneQ:bq,boneT:bt}=rigOf(nr);
     for(const c of v.cur){const kf=kfOf(c.clip,c.t),i=Math.floor(kf),f=kf-i;mixed.push({i,f,w:c.w});for(const[j,w]of[[i,c.w*(1-f)],[i+1,c.w*f]]){if(w<1e-5)continue;for(let k=0;k<KP;k++)dyn[k]+=w*cP[j*KP+k];for(let k=0;k<KL;k++)dyn[KP+k]+=w*cL[j*KL+k];for(let k=0;k<KW;k++)dyn[O+NB*8+k]+=w*cW[j*KW+k]}}
     fig.mix(mixed,bq,bt);
     // in a fall the clothes go over to how they lie deep in a slide, knees bent and arms out. kept as they were in the tuck, arms on the back, the shirt stretched to three times its size
     // once he lies there they settle on him, nearly as they hang when he stands. not quite, or the belt comes through
     if(v.fall){const LAID=.8,w=sst(0,.3,v.t-(v.fall.t0??v.t)),e=mix(.8,LAID,v.fall.sim?.rest||0),j=NC+129,i=2*NC+66,mixin=(at,n,c)=>{for(let k=0;k<n;k++)dyn[at+k]+=(c[j*n+k]+(c[i*n+k]-c[j*n+k])*e-dyn[at+k])*w};mixin(0,KP,cP);mixin(KP,KL,cL);mixin(O+NB*8,KW,cW)}
     const lane_=v.r.on||path,was_=along(lane_),Qb=fig.pose({...v,...(v.fall&&!v.fall.sim?{fall:null}:{}),...(v.goofy&&v.fall?{r:other_way(v.r)}:{})},lane_);if(v.goofy&&v.fall)turned(Qb);   // the crash begins with the very picture before it, hand on the road and all
-    if(v.fall){const f=v.fall;if(!f.sim){for(const q of spots)q.p=xf(Qb[q.b],q.c);f.sim=new Fall(Qb,v.r.m,M.joints,bone,spots.slice(0,4),lane_,f,{qm,rotv,xf,arc,about,names:M.bones,wall:RUN.WALL||WJ.wall,walls:RUN.WALLS,land,things:v.loose?.length?WJ.things.concat(v.loose.filter(q=>q.r>.12&&!q.up).map(q=>[q.P[0],q.P[1],q.r*.85,q.P[2]+q.r*.75,q.r])):WJ.things});f.t0=v.t}f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V;f.sim.put(Qb)}back_(was_);
+    if(v.fall){const f=v.fall;if(!f.sim){for(const q of spots)q.p=xf(Qb[q.b],q.c);f.sim=new Fall(Qb,v.r.m,joints,bone,spots.slice(0,4),lane_,f,{qm,rotv,xf,arc,about,names:M.bones,wall:RUN.WALL||WJ.wall,walls:RUN.WALLS,land,things:v.loose?.length?WJ.things.concat(v.loose.filter(q=>q.r>.12&&!q.up).map(q=>[q.P[0],q.P[1],q.r*.85,q.P[2]+q.r*.75,q.r])):WJ.things});f.t0=v.t}f.sim.to(v.t-f.t0);f.P=f.sim.P;f.V=f.sim.V;f.sim.put(Qb)}back_(was_);
     for(const q of spots){q.at[nr]=xf(Qb[q.b],q.c);if(!nr)q.p=q.at[0]}
     // the two signs a turn can have mean the same for one bone, but not for skin that hangs between two. in the ride the nearer one is right; in a fall the thighs come to stand so far apart
     // that the trousers between them went the long way round and stood out like a bag. there every bone takes the sign of the one it hangs on
@@ -259,7 +259,7 @@ async function boot(){
     for(let b=0;b<NB;b++){const[w,x,y,z,t0,t1,t2]=Qb[b];
       dyn.set([x,y,z,w,.5*(t0*w+t1*z-t2*y),.5*(t1*w+t2*x-t0*z),.5*(t2*w+t0*y-t1*x),-.5*(t0*x+t1*y+t2*z)],O+b*8)}
     // the last four: time and strength of the wind that runs over the shirt
-    dyn[O+NB*8+KW]=CLOTH?shirts[nr].run%600:(v.t||0)%600;dyn[O+NB*8+KW+1]=Math.min(1.25,(Math.max(0,v.v-5)/22)**1.5)*(v.fall?CLOTH?0:.35:1);dyn[O+NB*8+KW+2]=v.fall?1:0;dyn[O+NB*8+KW+3]=v.fall?.sim?.apart||0;dyn.fill(0,O+NB*8+KW+4);v.fall?.sim?.soils(O+NB*8+KW+4,dyn);if(CLOTH||STEP){if(MANY)shirts[nr].rate=120;else if(nr){const q=shirts[0].T1,d=Math.hypot(q[0]-v.r.m[12],q[1]-v.r.m[13],q[2]-v.r.m[14]);shirts[nr].rate=both||d<18&&!shirts[0].free?180:d<45?120:0}dyn.set(shirts[nr].step(v.t||0,dyn,KP,O,v.r.m,v.v,v.fall?.sim),HANG*4)}D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],M.joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
+    dyn[O+NB*8+KW]=CLOTH?shirts[nr].run%600:(v.t||0)%600;dyn[O+NB*8+KW+1]=Math.min(1.25,(Math.max(0,v.v-5)/22)**1.5)*(v.fall?CLOTH?0:.35:1);dyn[O+NB*8+KW+2]=v.fall?1:0;dyn[O+NB*8+KW+3]=v.fall?.sim?.apart||0;dyn.fill(0,O+NB*8+KW+4);v.fall?.sim?.soils(O+NB*8+KW+4,dyn);if(CLOTH||STEP){if(MANY)shirts[nr].rate=120;else if(nr){const q=shirts[0].T1,d=Math.hypot(q[0]-v.r.m[12],q[1]-v.r.m[13],q[2]-v.r.m[14]);shirts[nr].rate=both||d<18&&!shirts[0].free?180:d<45?120:0}dyn.set(shirts[nr].step(v.t||0,dyn,KP,O,v.r.m,v.v,v.fall?.sim),HANG*4)}D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
   // ---------- one frame
   const HEM=Math.min(...Array.from({length:M.parts[0].n},(_,i)=>bnd[(M.parts[0].off+i)*3+2])),EXPO=+(Q.get('exp')||1)*1.15/(WJ.sunE[1]*sun[2]+WJ.Es[1]);
   // BUILD: the other rider is drawn 6 in 100 broader and 3 taller than the first, a third one a little smaller, a fourth one broader. he grows from where his board stands. in a fall his frame stays behind at the place where it began, so there he grows from the ground he lies on: grown from that place he would be drawn 6 cm farther on for every metre he slides, soon outside his own shade map, and a body without shade of its own glows as if the sun went right through it
