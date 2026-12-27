@@ -17,15 +17,6 @@ def field(P,Wg,D,k=30,sm=None):                                     # what the b
         for v in np.where(a[:,j]>.02)[0]:
             l=kd.find_n(P[v],k);d=np.array([x[2] for x in l]);s=max(d[0]*.6,.022);y=np.exp(-(d**2-d[0]**2)/(2*s*s));o[v]+=a[v,j]*(y[:,None]*D[i[[x[1] for x in l]]]).sum(0)/y.sum();w[v]+=a[v,j]
     return o/np.maximum(w,1e-6)[:,None]
-def fit(P,T,under,room,it=30,soft=6,hold=None):                     # room: metres in front of what is under it, for each point
-    r=f.Around(len(P),T,False);D=np.zeros_like(P)
-    for k in range(it):
-        d,N,_=under.front(P+D);need=np.clip(room-d,0,.03)
-        if k<it-3:
-            # the push goes wide first, narrow later
-            push=N*need[:,None];s=max(1,int(round(24*(1-k/it))));w=r.smooth(np.c_[push,need>0],s);top=np.maximum(need,1e-9);D=D+push*.6+w[:,:3]*.6;D=r.smooth(D,soft if k<it*.6 else 2)
-        else:D+=N*need[:,None]
-    d,_,_=under.front(P+D);print('   still nearer than it should be, mm',round(float(np.clip(room-d,0,1).max()*1e3),1),'moved, mm',round(float(np.linalg.norm(D,axis=1).max()*1e3),0));return P+D
 # ---------- trousers
 SHOE=[(p,t) for _,_,_,p,_,t in f.shoe(shoe)];SL=f.join(*SHOE);SP,ST=f.join(SL,f.mirror(*SL)) if SL[0][:,0].min()>.05 else SL
 legs=some((arm<.3)&(head<.3)&(foot<.7)&(B['P'][:,2]<1.12)&(B['P'][:,2]>.085)&(BS['P'][:,2]>.085));P=PA['P'].copy();z=P[:,2]
@@ -34,13 +25,32 @@ P[:,2]+=.026*sst(.34,.03,z)
 if b!='strong':
     D=B['P']-BS['P'];r=f.Around(len(P),PA['T'],False);S=f.load('fit_strong')['pants'];P=S+r.smooth(field(PA['P'],PA['Wg'],D),25)
 under=f.Surface(*f.join(legs,(SP,ST)));z=P[:,2]
-room=np.where(z>.90,.0045,.0045+.005*sst(.90,.70,z)+.003*sst(.45,.25,z));room=np.where(z<.13,.004,room);print(b,'trousers');P=fit(P,PA['T'],under,room);r=f.Around(len(P),PA['T']);P=P+.5*(r.smooth(P,2)-P);pants=P
+room=np.where(z>.90,.0045,.0045+.005*sst(.90,.70,z)+.003*sst(.45,.25,z));room=np.where(z<.13,.004,room);print(b,'trousers');P=f.fit(P,PA['T'],under,room);r=f.Around(len(P),PA['T']);P=P+.5*(r.smooth(P,2)-P);pants=P
 # ---------- shirt: over the body and the trousers. the trunk of our joints is shorter than that of the source: given back at the hem
 LONGER=.062
 trunk=some((head<.4)&(hand<.05)&(leg<.75)&(B['P'][:,2]>.80));P=SH['P'].copy();P[:,2]-=LONGER*sst(1.27,.93,P[:,2])*(1-np.clip(SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r')]].sum(1)*2,0,1));PT=PA['T'];PT=PT[(pants[PT][:,:,2]>.72).all(1)]
 if b!='strong':
     D=B['P']-BS['P'];r=f.Around(len(P),SH['T'],False);S=f.load('fit_strong')['shirt'];P=S+r.smooth(field(SH['P'],SH['Wg'],D),40)
+hem=np.where(SH['rim']==[str(x) for x in SH['rims']].index('hem'))[0];ro=lambda P:np.arctan2(P[:,0],-(P[:,1]+.03))
+def level(P):                                                       # the source hangs 3 cm lower on one side: both sides alike, one soft line all round
+    a=ro(P[hem]);A=np.stack([np.ones(len(a)),np.cos(a),np.cos(2*a)],1);c=np.linalg.lstsq(A,P[hem,2],rcond=None)[0];o=np.argsort(a);way=A@c-P[hem,2];d=np.interp(ro(P),a[o],way[o],period=2*np.pi);print('   hem, mm up or down at most',round(float(np.abs(way).max()*1e3)));Q=P.copy();Q[:,2]+=d*sst(1.12,.90,P[:,2])*(1-np.clip(SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r')]].sum(1)*3,0,1));return Q
+if b=='strong':P=level(P)
 under=f.Surface(*f.join(trunk,(pants,PT)));up=SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r'),f.bone('lowerarm_l'),f.bone('lowerarm_r')]].sum(1);z=P[:,2]
 al=(np.abs(P[:,0])-.198)*.657-(z-1.387)*.754                        # metres down the sleeve
-room=.0055+.012*sst(1.22,1.0,z)*(1-up)+.004*sst(1.0,.90,z)*(1-up)+.008*sst(.06,.17,al)*np.clip(up*1.5,0,1);print(b,'shirt');P=fit(P,SH['T'],under,room);r=f.Around(len(P),SH['T']);P=P+.6*(r.smooth(P,3)-P);d,N,_=under.front(P);P+=N*np.clip(.004-d,0,.02)[:,None]
-f.save('fit_'+b,shirt=P,pants=pants,under=under.P,underT=under.T);f.save('show_'+b,SP=P,ST=SH['T'],PP=pants,PT=PA['T'],FP=SP,FT=ST)
+room=.0055+.012*sst(1.22,1.0,z)*(1-up)+.004*sst(1.0,.90,z)*(1-up)+.008*sst(.06,.17,al)*np.clip(up*1.5,0,1);print(b,'shirt');P=f.fit(P,SH['T'],under,room);r=f.Around(len(P),SH['T']);P=P+.6*(r.smooth(P,3)-P);
+# the edge itself runs round without corners, and what is above it goes with it
+rims=np.where(SH['rim']>=0)[0];rims=rims[np.array([str(SH['rims'][k])!='neck' for k in SH['rim'][rims]])]
+E=P[rims].copy();e=np.array(r.b);ir=np.zeros(len(P),bool);ir[rims]=True;e=e[ir[e[:,0]]&ir[e[:,1]]];nb=[[] for _ in range(len(P))]
+for i,j in e:nb[i].append(j);nb[j].append(i)
+at={int(v):i for i,v in enumerate(rims)};NB=np.array([[at[int(q)] for q in (nb[v]+nb[v])[:2]] for v in rims])
+for _ in range(24 if b=='heavy' else 12):E=E*.5+.25*(E[NB[:,0]]+E[NB[:,1]])
+r2=f.Around(len(P),SH['T'],False);D=np.zeros_like(P);D[rims]=E-P[rims];D0=D[rims]
+for _ in range(60):D=r2.smooth(D,1);D[rims]=D0
+P=P+D;d,N,_=under.front(P);P+=N*np.clip(.004-d,0,.02)[:,None]
+# below the waist the shirt goes with the bones of what it lies on. so it stays on top of a raised thigh in every posture, not only in those it was settled in
+if b=='strong':
+    Ws=SH['Wg'].copy();sf=f.Surface(*f.join((pants,PA['T'])));_,F,Bc,_,_=sf.near(P);Wu=sf.take(PA['Wg'],F,Bc);k=sst(1.02,.90,SH['P'][:,2]-0*P[:,2])[:,None]*(1-np.clip(up*3,0,1))[:,None];Ws=Ws*(1-k)+Wu*k;r2=f.Around(len(P),SH['T'],False);Wm=r2.smooth(Ws,60);k2=sst(1.12,.98,SH['P'][:,2])[:,None]*(1-np.clip(up*3,0,1))[:,None];Ws=Ws*(1-k2)+Wm*k2;Ws/=Ws.sum(1,keepdims=True)
+else:Ws=f.load('fit_strong')['Ws']
+# the trousers end a hand above the hem and lie well inside there: nothing of them can come through
+a=ro(P[hem]);o=np.argsort(a);z=pants[:,2]-np.interp(ro(pants),a[o],P[hem,2][o],period=2*np.pi);hold=.022*sst(.004,.042,z);pants=pants-f.normals(pants,PA['T'])*hold[:,None]
+f.save('fit_'+b,shirt=P,pants=pants,Ws=Ws,under=under.P,underT=under.T);f.save('show_'+b,SP=P,ST=SH['T'],PP=pants,PT=PA['T'],FP=SP,FT=ST)

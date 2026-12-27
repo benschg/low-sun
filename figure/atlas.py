@@ -41,14 +41,33 @@ def quilt(a,box,b=26):                                              # more of th
             if not (m[y:y+2*b,x:x+2*b]).any():continue
             i,j=rng.randint(y0,y1-2*b),rng.randint(x0,x1-2*b);o[y:y+2*b,x:x+2*b]+=a[i:i+2*b,j:j+2*b]*g;w[y:y+2*b,x:x+2*b]+=g**2
     return o/np.sqrt(np.maximum(w,1e-6))
+def strokes(ls,w):                                                  # soft lines with a pen of this width
+    from PIL import ImageDraw
+    i=Image.new('L',(S,S));d=ImageDraw.Draw(i)
+    for l in ls:d.line(l,fill=255,width=w,joint='curve')
+    return np.asarray(i)>0
+odd=strokes([[(776,186),(765,212),(757,282)],[(916,360),(905,420)],[(750,362),(918,388)]],15)   # three crooked lines painted near the hem of the back
+grain-=.8*mblur(grain,m,1.8);edge|=odd
 plain=quilt(grain,free);soft=np.clip(blur(np.maximum(bad,edge).astype(np.float32),5)*1.6,0,1);soft[bad>0]=np.maximum(soft[bad>0],.0);k=np.clip(blur(grow(bad>0,10).astype(np.float32),4),0,1);k[bad>0]=1;k=np.maximum(k,np.clip(blur(edge.astype(np.float32),3)*1.3,0,1))
-gr=grain*(1-k)+plain*k;wide=blur(rng.randn(S,S).astype(np.float32),60);wide/=wide.std();v=np.exp(gr*.55-hol*.20+wide*.018);col[m,:3]=enc(np.clip(v*lin(np.float32(128/255)),0,1))[m][:,None]
+gr=grain*(1-k)+plain*k;wide=blur(rng.randn(S,S).astype(np.float32),60);wide/=wide.std();v=np.exp(gr*.62-hol*.13+wide*.012);col[m,:3]=enc(np.clip(v*lin(np.float32(128/255)),0,1))[m][:,None]
 # the crooked seam goes out of the relief too
 nx,ny=nn[...,0].copy(),nn[...,1].copy();ke=np.clip(blur(edge.astype(np.float32),4)*1.3,0,1)
 for a in(nx,ny):s=mblur(a,m&~edge,14);a[:]=a*(1-ke)+np.clip(s,-.3,.3)*ke
+# a ribbed collar: fine ribs across, from the edge to the seam round it
+DC=np.load(f'{work}/cut_shirt.npz');nk=[str(x) for x in DC['rims']].index('neck');us=np.unique(DC['tuv'][np.isin(DC['T'],np.where(DC['rim']==nk)[0])]);ring=DC['uv'][us]*[1,-1]*S+[0,S];c=ring.mean(0);ring=ring[np.argsort(np.arctan2(*(ring-c).T[::-1]))];q=np.concatenate([ring,ring[:1]]);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];s=np.linspace(0,t[-1],1600);q=np.stack([np.interp(s,t,q[:,k]) for k in(0,1)],1);x0,y0=(q.min(0)-40).astype(int);x1,y1=(q.max(0)+40).astype(int);gy_,gx_=np.mgrid[y0:y1,x0:x1];g=np.stack([gx_.ravel(),gy_.ravel()],1)+.5;D2=((g[:,None]-q[None])**2).sum(2);i=D2.argmin(1);d=np.sqrt(D2[np.arange(len(g)),i]).reshape(gx_.shape);n=round(t[-1]/3.6);w=np.exp(-((d-9)/7.5)**4)*np.where(d<18,1,0);ph=(i/1600*n*2*np.pi).reshape(gx_.shape);tg=np.gradient(q,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);sl=.42*np.cos(ph)*w
+nx[y0:y1,x0:x1]+=sl*tg[i,0].reshape(gx_.shape);ny[y0:y1,x0:x1]-=sl*tg[i,1].reshape(gx_.shape);col[y0:y1,x0:x1,:3]*=(1+.055*np.sin(ph)*w-.03*w)[...,None];print('collar, dots round',round(t[-1]),'ribs',n)
 rel[m,0]=nx[m];rel[m,1]=ny[m];rel[m,2]=(.88-.03*np.clip(wide,-1,1))[m];rel[m,3]=np.clip(1-np.maximum(hol,0)*.75,0,1)[m]
 # ---------- trousers: the washed denim, grey. what is worn pale stays paler
-m=grow(pants,16);mid=np.exp(np.log(np.maximum(lum,.004))[pants].mean());v=(np.maximum(lum,.004)/mid)**.78;h=height(nn,m);hol=np.clip((mblur(h,m,7)-h)/2.2,-1,1)
+m=grow(pants,16)
+# the curved lines sewn on the back pockets are somebody's mark: they go out, plain denim comes in
+def patch(a,pol,s,free,far):
+    from PIL import ImageDraw
+    i=Image.new('L',(S,S));ImageDraw.Draw(i).polygon(pol,fill=255);M=np.asarray(i)>0;k=np.clip(blur(M.astype(np.float32),2.5)*2-.5,0,1);low=mblur(a,m&(far|~M),s);fine=quilt(np.where(m,a-mblur(a,m,4),0),free);return a*(1-k)+(low+fine)*k
+LP=np.log(np.maximum(lum,.004));sewn=grow(LP<mblur(LP,m,9)-.10,1);nn=nn.copy()
+for pol,free in(([(119,177),(210,177),(231,210),(226,265),(155,268),(101,247)],(150,115,225,175)),([(1811,212),(1845,176),(1893,176),(1936,232),(1920,262),(1868,266),(1818,276)],(1812,125,1888,178))):
+    LP=patch(LP,pol,11,free,~sewn)
+    for k in(0,1):nn[...,k]=patch(nn[...,k].copy(),pol,7,free,np.ones_like(m))
+lum=np.exp(LP);mid=np.exp(np.log(np.maximum(lum,.004))[pants].mean());v=(np.maximum(lum,.004)/mid)**.78;h=height(nn,m);hol=np.clip((mblur(h,m,7)-h)/2.2,-1,1)
 gold=(C[...,0]>C[...,2]*1.22)&(C[...,0]>.22)&pants;gm=np.clip(blur(grow(gold,1).astype(np.float32),1.2)*1.5,0,1)
 # threads and rivets keep their own colour, but only where there are many such dots together
 gm*=np.clip(blur(gold.astype(np.float32),3)*6-.6,0,1)
@@ -66,7 +85,7 @@ def spot(p,r):                                                      # round a pl
 for s in(1,-1):e=spot((s*.405,.028,1.172),.040);base*=1+np.stack([.05*e,-.10*e,-.11*e],2)
 col[m,:3]=enc(np.clip(base*lin(np.float32(128/255)),0,1))[m];col[m,3]=1
 # pores and fine lines on top of the sculpted relief
-ph=noise(1.1)*.35+noise(2.6)*.5;gx,gy=np.gradient(ph,axis=1),-np.gradient(ph,axis=0);kn=sk&(R[...,2]>.3);rx,ry=np.where(m,R[...,0],0),np.where(m,R[...,1],0);rel[m,0]=(rx-gx*.05)[m];rel[m,1]=(ry-gy*.05)[m];rel[m,2]=(.50+.05*np.clip(b,-2,2)+.03*np.clip(c,-2,2))[m];rel[m,3]=1
+ph=noise(1.1)*.35+noise(2.6)*.5;gx,gy=np.gradient(ph,axis=1),-np.gradient(ph,axis=0);kn=sk&(R[...,2]>.3);rx,ry=np.where(m,R[...,0],0),np.where(m,R[...,1],0);rel[m,0]=(rx-gx*.05)[m];rel[m,1]=(ry-gy*.05)[m];rel[m,2]=(.58+.05*np.clip(b,-2,2)+.03*np.clip(c,-2,2))[m];rel[m,3]=1
 # ---------- the owner's shoes: one tile for each flat colour
 B=open(shoe,'rb').read();n=int.from_bytes(B[12:16],'little');J=json.loads(B[20:20+n]);tiles={};Z=48
 for i,mt in enumerate(J['materials']):

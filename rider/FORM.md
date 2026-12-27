@@ -54,7 +54,10 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
   - `body_c.webp`: RGB is sRGB. Shirt, trousers and skin are grey round 128, the plain colour: multiply the wardrobe's colour in **after** both are made linear, times (picture / 128 made linear). Shoes have their real colours, one tile of 48 x 48 dots for each. Alpha: how far the wardrobe dyes this spot, 255 fully, 0 not at all (rivets, seams, soles, laces). For shoes 255 means: may be dyed. Nobody has to: with the owner's own colours the tile is taken as it is.
   - `body_n.webp`: R and G the normal in tangent space, green up (OpenGL), 128 flat. blue is z = sqrt(1-x²-y²), B holds the roughness, alpha the small hollows, 255 open.
 - `meta.parts`: parts with `"pic": true` take these pictures (shirt, pants, shoes, skin, arms, laces). The others stay as before, by place.
+- The helmet has a new net (`figure/helmet.mjs`): its points lie exactly on the lines of `visor()` and `slots()` in `own.js`, so the frame is not ragged. `visor()` has lost its kink in the middle: `.18*u` became `.18*sqrt(u*u+.0004)`. Change both together or neither.
 - Shirt and trousers keep the places they have in the source, dot for dot, so another garment of that library fits into the same frame.
+
+**The steps, in this order** (each script says in its first lines what it reads and writes; `WORK` is a folder for what lies between): `get.py`, `cut.py` and `pose.py` for each garment and the body, `rider/body.mjs` (ref, slim, heavy) and `builds.py`, `wear.py` (strong first), `skin.py`, `helmet.mjs`, `atlas.py`, `make.py`, `stand.mjs`, `settle.py` for each build, `folds.mjs`. `look.py` takes pictures of the result. `settle.py` only keeps the shirt in front of trousers and body in each posture, it makes no folds.
 
 **The wardrobe** (`site/looks.js`): `worn(0..4)` tells which skin, shirt, trousers, shoes, helmet. 0 is the figure's own design.
 - skin: `skinC(0)` multiplies the skin.

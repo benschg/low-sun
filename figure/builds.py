@@ -20,10 +20,13 @@ for b in('strong','slim','heavy'):
             for v in np.where(share[:,k]>.02)[0]:
                 l=kd.find_n(P[v],24);g=np.array([x[2] for x in l]);s=max(g[5],.018);w=np.exp(-(g/s)**2/2)+1e-9;D[v]+=share[v,k]*(w[:,None]*Dl[i[[x[1] for x in l]]]).sum(0)/w.sum();wt[v]+=share[v,k]
         D/=np.maximum(wt,1e-6)[:,None];D=sm(D,30)
+        if b=='heavy':z=P[:,2];g=f.sst(.86,.97,z)*f.sst(1.34,1.12,z)*f.sst(.02,-.09,P[:,1])*share[:,0];D[:,1]-=.044*sm(g,40);D[:,2]-=.012*sm(g*f.sst(1.10,.95,z),40)   # the belly hangs forward over the waistband
         # fat lies over the muscles and evens them out: the relief of the scan goes in part, its shape stays. lean: a little of the bulk between the furrows goes
         base=P.copy();k=.80 if b=='heavy' else .25;soft=sm(P,60);N=f.normals(P,T);h=((P-soft)*N).sum(1);keep=1-k*(1-W[:,[f.bone(n) for n in('hand_l','hand_r','head','foot_l','foot_r','ball_l','ball_r')]].sum(1).clip(0,1));keep*=1
         # what smoothing takes off every limb evenly is given back: only the ups and downs go
         hb=sm(h,200);base=P+N*((h-hb)*(keep-1))[:,None];X=base+D
+    if b=='heavy':w=sm((share[:,1]+share[:,2])*(1-W[:,[i for i,n in enumerate(f.BONES) if any(q in n for q in('hand','index','middle','ring','pinky','thumb'))]].sum(1).clip(0,1)),6)[:,None];Y=sm(X,16);X=X*(1-w)+(Y+f.normals(X,T)*np.clip(((sm(X,60)-sm(Y,60))*f.normals(X,T)).sum(1),0,.004)[:,None])*w      # round arms, without lumps
+    if b=='heavy':w=(f.sst(1.40,1.44,P[:,2])*f.sst(1.62,1.56,P[:,2]))[:,None];w=sm(w,8);X=X*(1-w)+sm(X,14)*w      # no strings on a fat neck
     f.save('body_'+b,P=X,T=T,Wg=W)
     def tube(z,w=.012):
         m=(np.abs(X[:,2]-z)<w)&(share[:,0]>.5);return X[m]

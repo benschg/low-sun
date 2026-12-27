@@ -8,12 +8,14 @@ lin=lambda c:np.where(np.array(c)<.04045,np.array(c)/12.92,((np.array(c)+.055)/1
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene
 P0=D['P_strong'].astype(float);same=D['same'].astype(int)
 # colours of what has no picture, by place, near to what the game draws
-def flat():
+def flat(P0,pid):
     c=np.zeros((len(P0),3));r=np.full(len(P0),.7);x,y,z=P0.T;ax=np.abs(x)
-    c[pid==3]=(.028,.030,.034);m=pid==4;c[m]=(.56,.53,.46);r[m]=.3;u=np.arctan2(ax,-(y+.045))*.115;v=z-1.634+.18*u;vis=np.hypot(np.maximum(u-.118,0),np.maximum(np.abs(v)-.030,0))-.018+np.where(y>.05,.1,0)
-    k=m&(z<1.576+.14*(y+.02));c[k]=(.026,.075,.082);k=m&(vis<.0035);c[k]=(.012,.012,.012);r[k]=.6;k=m&(vis<-.0005);c[k]=(.02,.013,.008);r[k]=.08;k=m&(z<1.5375+.10*np.maximum(y+.02,0));c[k]=(.013,.013,.013)
+    c[pid==3]=(.028,.030,.034);m=pid==4;c[m]=(.56,.53,.46);r[m]=.3;u=np.arctan2(ax,-(y+.045))*.115;v=z-1.634+.18*np.sqrt(u*u+.0004);vis=np.hypot(np.maximum(u-.118,0),np.maximum(np.abs(v)-.030,0))-.018+np.where(y>.05,.1,0)
+    def cap(p,a,b):a,b=np.array(a),np.array(b);e=b-a;q=p-a;k=np.clip(q@e/(e@e),0,1);return np.linalg.norm(q-k[:,None]*e,axis=1)
+    p=np.stack([ax,y,z],1);sl=np.minimum(np.minimum(cap(p,(.030,-.198,1.560),(.060,-.182,1.563)),cap(P0,(-.013,-.203,1.560),(.013,-.203,1.560)))-.0068,np.minimum(cap(p,(.038,-.115,1.758),(.044,-.055,1.775)),cap(p,(.030,.118,1.70),(.034,.128,1.650)))-.0072)
+    k=m&(z-1.576-.14*(y+.02)-.02*np.sin(y*17)<0);c[k]=(.026,.075,.082);k=m&(sl<0);c[k]=(.003,.003,.003);r[k]=.9;k=m&(np.abs(vis-.003)<.0034);c[k]=(.013,.013,.013);r[k]=.74;k=m&(z<1.5375+.10*np.maximum(y+.02,0));c[k]=(.013,.013,.013);r[k]=.74;k=m&(vis<-.0004);c[k]=(.02,.013,.008);r[k]=.08
     c[pid==11]=(.2,.2,.2);c[pid==10]=(.55,.45,.12);c[pid==6]=(.03,.03,.032);r[pid==6]=.9;c[pid==7]=(.35,.35,.36);r[pid==7]=.35;c[pid==8]=(.75,.35,.06);r[pid==8]=.4;return c,r
-FC,FR=flat()
+FC,FR=flat(P0,pid)
 def img(n,cs):i=bpy.data.images.load(f'{pics}/{n}.webp');i.colorspace_settings.name=cs;i.alpha_mode='CHANNEL_PACKED';return i
 ic,il=img('body_c','sRGB'),img('body_n','Non-Color')
 def material(kind,tint):
@@ -34,7 +36,6 @@ def material(kind,tint):
     L.new(s.outputs[2],b.inputs['Roughness'])
     if kind=='skin':b.inputs['Subsurface Weight'].default_value=.08;b.inputs['Subsurface Radius'].default_value=(.01,.004,.002)
     return m
-FO={}
 def body(build,pose,shirtc,pantc,skinc):
     P=D['P_'+build].astype(float);p2=f'{f.WORK}/folds_{build}.npz'
     if pose!='rest':
@@ -48,14 +49,19 @@ def body(build,pose,shirtc,pantc,skinc):
     for k in range(3):np.add.at(V,same[T[:,k]],c)
     V=f.unit(V)[same];mats={'shirt':material('shirt',shirtc),'pants':material('pants',pantc),'skin':material('skin',skinc),'shoes':material('shoes',None),'flat':material('flat',None)};obs=[]
     for kind,ids in(('shirt',(0,)),('pants',(1,)),('skin',(5,)),('shoes',(2,14)),('flat',(3,4,10,11,6,7,8))):
-        t=T[np.isin(pid[T[:,0]],ids)];u,ix=np.unique(t,return_inverse=True);t=ix.reshape(-1,3);me=bpy.data.meshes.new(kind);me.from_pydata(P[u].tolist(),[],t.tolist());me.uv_layers.new().data.foreach_set('uv',np.stack([uv[u][t.ravel(),0],1-uv[u][t.ravel(),1]],1).ravel());me.shade_smooth()
+        t=T[np.isin(pid[T[:,0]],ids)];u,ix=np.unique(t,return_inverse=True);t=ix.reshape(-1,3);Pu=P[u];fc,fr=FC[u],FR[u]
+        me=bpy.data.meshes.new(kind);me.from_pydata(Pu.tolist(),[],t.tolist());me.shade_smooth()
+        if kind!='flat':me.uv_layers.new().data.foreach_set('uv',np.stack([uv[u][t.ravel(),0],1-uv[u][t.ravel(),1]],1).ravel())
         if kind!='flat' and kind!='shoes':me.normals_split_custom_set_from_vertices(V[u].tolist())
         else:
-            if kind=='flat':a=me.color_attributes.new('c','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[FC[u],np.ones(len(u))].ravel());a=me.attributes.new('r','FLOAT','POINT');a.data.foreach_set('value',FR[u])
+            if kind=='flat':
+                fc,fr=fc[t.ravel()],fr[t.ravel()];h=pid[u][t[:,0]]==4;gc,gr=flat(P0[u][t[h]].mean(1),pid[u][t[h][:,0]]);h=np.repeat(h,3);fc[h]=np.repeat(gc,3,0);fr[h]=np.repeat(gr,3)
+                a=me.color_attributes.new('c','FLOAT_COLOR','CORNER');a.data.foreach_set('color',np.c_[fc,np.ones(len(fc))].ravel());a=me.attributes.new('r','FLOAT','CORNER');a.data.foreach_set('value',fr)
         me.materials.append(mats[kind]);o=bpy.data.objects.new(kind,me);S.collection.objects.link(o);obs.append(o)
+    go.location.z=.118+P[pid==8][:,2].min()
     return obs
 W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=(.52,.60,.78,1);W.node_tree.nodes['Background'].inputs[1].default_value=float(os.environ.get('SKY','.75'));l=bpy.data.lights.new('s','SUN');l.energy=float(os.environ.get('SUN','3.4'));l.color=(1,.88,.74);l.angle=.02;so=bpy.data.objects.new('s',l);S.collection.objects.link(so)
-me=bpy.data.meshes.new('g');me.from_pydata([(-9,-9,-.118),(9,-9,-.118),(9,9,-.118),(-9,9,-.118)],[],[(0,1,2,3)]);g=bpy.data.materials.new('g');g.use_nodes=True;g.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.16,.165,.175,1);me.materials.append(g);S.collection.objects.link(bpy.data.objects.new('g',me))
+me=bpy.data.meshes.new('g');me.from_pydata([(-9,-9,-.118),(9,-9,-.118),(9,9,-.118),(-9,9,-.118)],[],[(0,1,2,3)]);g=bpy.data.materials.new('g');g.use_nodes=True;g.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.16,.165,.175,1);me.materials.append(g);go=bpy.data.objects.new('g',me);S.collection.objects.link(go)
 S.render.engine='CYCLES';S.cycles.samples=int(os.environ.get('N','32'));S.cycles.use_denoising=True;S.cycles.device='GPU';pr=bpy.context.preferences.addons['cycles'].preferences;pr.compute_device_type='METAL';pr.get_devices()
 for d in pr.devices:d.use=True
 S.view_settings.view_transform='Standard';cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co;cam.lens=85;cam.sensor_fit='VERTICAL';cam.sensor_height=24;S.render.resolution_x=RX;S.render.resolution_y=R;ims=[];last=None;obs=[]

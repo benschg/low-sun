@@ -64,6 +64,16 @@ class Surface:                                                      # the neares
         B=np.clip(bary(Q,*(s.P[s.T[F,k]] for k in range(3))),0,1);B/=B.sum(1,keepdims=True);N=unit((s.N[s.T[F]]*B[...,None]).sum(1));return Q,F,B,N,D
     def front(s,X):Q,F,B,N,D=s.near(X);d=((X-Q)*N).sum(1);return np.where(np.abs(d)<.3*D,np.sign(d)*D,d),N,Q
     def take(s,A,F,B):return (np.asarray(A)[s.T[F]]*B.reshape(B.shape+(1,)*(np.ndim(A)-1))).sum(1)
+# pushes a net out in front of what is under it, each point no farther than it must; the neighbours go along softly
+def fit(P,T,under,room,it=30,soft=6,hold=None):                     # room: metres in front of what is under it, for each point
+    r=Around(len(P),T,False);D=np.zeros_like(P)
+    for k in range(it):
+        d,N,_=under.front(P+D);need=np.clip(room-d,0,.03)
+        if k<it-3:
+            # the push goes wide first, narrow later
+            push=N*need[:,None];s=max(1,int(round(24*(1-k/it))));w=r.smooth(np.c_[push,need>0],s);top=np.maximum(need,1e-9);D=D+push*.6+w[:,:3]*.6;D=r.smooth(D,soft if k<it*.6 else 2)
+        else:D+=N*need[:,None]
+    d,_,_=under.front(P+D);print('   still nearer than it should be, mm',round(float(np.clip(room-d,0,1).max()*1e3),1),'moved, mm',round(float(np.linalg.norm(D,axis=1).max()*1e3),0));return P+D
 # ---------- turning
 def arc(a,b):
     c=np.cross(a,b);w=1+a@b;q=np.array([w,*c]);return q/np.linalg.norm(q)

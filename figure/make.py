@@ -3,38 +3,7 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,json,bpy
 A=f.args();out=A[0]+'/';shoe=A[1] if len(A)>1 else 'skate_pair_light.glb';BU=('strong','slim','heavy');K=dict(np.load(f.HERE+'/kit.npz'));sst=f.sst
-# ---------- cloth: points of the picture (doubled along its seams), and three more rows that turn the edge over and run back inside
-class Cloth:
-    def __init__(s,name,P,inn):                                     # inn: how far the fold runs back inside, for each kind of rim
-        D=f.load('rest_'+name);s.name=name;T=D['T'];tu=D['tuv'];pr=np.stack([T.ravel(),tu.ravel()],1);u,ix=np.unique(pr,axis=0,return_inverse=True);s.v=u[:,0];s.uv=np.stack([D['uv'][u[:,1],0],1-D['uv'][u[:,1],1]],1);s.T=ix.reshape(-1,3);s.TV=T;s.W=D['Wg'];s.rim=D['rim'];s.rims=[str(x) for x in D['rims']]
-        n=len(s.v);e,_,c=f.edges(T);op={tuple(x) for x in e[c==1]};s.edges=[]
-        for t,q in zip(T,s.T):
-            for k in range(3):
-                a,b=t[k],t[(k+1)%3]
-                if (min(a,b),max(a,b)) in op:s.edges.append((q[k],q[(k+1)%3]))
-        s.r=np.unique(np.array(s.edges).ravel());s.rv=s.v[s.r];at={int(x):i for i,x in enumerate(s.r)};N=f.normals(P,T);sf=f.Surface(P,T);nb=[[] for _ in range(len(P))]
-        for a,b in e:nb[a].append(b);nb[b].append(a)
-        rs=set(np.unique(s.rv).tolist());dep=np.array([inn[s.rims[s.rim[v]]] for v in s.rv]);d=np.zeros((len(s.r),3))
-        for i,v in enumerate(s.rv):
-            q=[x for x in nb[v] if x not in rs] or nb[v];w=P[q].mean(0)-P[v];al=[x for x in nb[v] if x in rs]
-            if len(al)>1:a=f.unit(P[al[0]]-P[al[1]]);w=w-a*(w@a)
-            d[i]=f.unit(w-N[v]*(w@N[v]))
-        d=f.unit(d);s.at=[]
-        for k in (.25,1.):
-            X=P[s.rv]+d*(dep*k)[:,None];Q,F,B,_,_=sf.near(X);s.at.append((F,B))
-        m=len(s.r);T2=[]
-        for a,b in s.edges:
-            i,j=at[int(a)],at[int(b)];L=[(a,b)]+[(n+m*k+i,n+m*k+j) for k in range(4)]
-            for (p,q),(x,y) in zip(L,L[1:]):T2+=[(q,p,x),(q,x,y)]
-        s.Tf=np.concatenate([s.T,np.array(T2)]);uvt=s.uv[s.T]
-        def uvat(F,B,own):                                          # the picture of the inside is that of the outside, turned over the edge
-            return (uvt[F]*B[...,None]).sum(1)
-        u1,u2=(uvat(F,B,s.r) for F,B in s.at);far=np.abs(u2-s.uv[s.r]).max(1)>.08;u1[far]=s.uv[s.r][far];u2[far]=s.uv[s.r][far];s.uvf=np.concatenate([s.uv,s.uv[s.r],s.uv[s.r],u1,u2]);Wa=[(s.W[T[F]]*B[...,None]).sum(1) for F,B in s.at];s.Wf=np.concatenate([s.W[s.v],s.W[s.rv],s.W[s.rv],*Wa]);s.th=.0021 if name=='shirt' else .0026
-    def full(s,P):                                                  # the points of the whole piece, from those of its outer side
-        N=f.normals(P,s.TV);R=P[s.rv];n=N[s.rv];a=[];
-        for F,B in s.at:q=s.TV[F];a.append(((P[q]*B[...,None]).sum(1),f.unit((N[q]*B[...,None]).sum(1))))
-        t=f.unit(a[0][0]-R);h=s.th;return np.concatenate([P[s.v],R-t*h*.55-n*h*.42,R-t*h*.25-n*h*1.05,a[0][0]-a[0][1]*h*1.25,a[1][0]-a[1][1]*h*1.2])
-F_={b:f.load('fit_'+b) for b in BU};shirt=Cloth('shirt',F_['strong']['shirt'],dict(hem=.022,neck=.014,sleeve_l=.020,sleeve_r=.020));pants=Cloth('pants',F_['strong']['pants'],dict(cuff_l=.022,cuff_r=.022,waist=.012))
+from cloth import shirt,pants,fits as F_
 parts=[];PP={b:[] for b in BU};TT=[];BI=[];BWs=[];PID=[];UV=[];n0=0
 def put(name,pid,P,T,W=None,uv=None,bi=None,bw=None):
     global n0
@@ -69,7 +38,29 @@ def kit(name,pid,new=None,cut=None):
     if new:                                                         # fewer points: what is taken off, is taken off all builds alike
         Q,T2=thin(P['strong'],T,new);sf=f.Surface(P['strong'],T);_,F,B,_,_=sf.near(Q);P={b:(p[T[F]]*B[...,None]).sum(1) for b,p in P.items()};i=B.argmax(1);v=T[F,i];bi,bw=bi[v],bw[v];T=T2
     return P,T,bi,bw
-P,T,bi,bw=kit('gloves',3,.5);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};P,T,bi,bw=kit('helmet',4);put('helmet',4,P,T,bi=bi,bw=bw)
+def cuffs(P,T):                                                     # the edge of the glove: one plane, evenly round
+    r=f.Around(len(P['strong']),T);b=r.b;o={}
+    for i,j in b:o.setdefault(int(i),[]).append(int(j));o.setdefault(int(j),[]).append(int(i))
+    left=set(o);loops=[]
+    while left:
+        l=[left.pop()]
+        while True:
+            q=[x for x in o[l[-1]] if x in left]
+            if not q:break
+            l.append(q[0]);left.discard(q[0])
+        loops.append(l)
+    r2=f.Around(len(P['strong']),T,False)
+    for l in loops:
+        if len(l)<20:continue
+        l=np.array(l)
+        for k in P:
+            Q=P[k];X=Q[l];c=X.mean(0);u,s,v=np.linalg.svd(X-c);n=v[2];Y=X-np.outer((X-c)@n,n)*.92
+            for _ in range(8):Y=Y*.5+.25*(np.roll(Y,1,0)+np.roll(Y,-1,0))
+            Y=c+(Y-c)*(np.linalg.norm(X-c,axis=1).mean()/np.linalg.norm(Y-c,axis=1).mean());D=np.zeros_like(Q);D[l]=Y-X
+            for _ in range(24):D=r2.smooth(D,1);D[l]=Y-X
+            P[k]=Q+D
+    print('cuffs',[len(l) for l in loops]);return P
+P,T,bi,bw=kit('gloves',3,.5);P=cuffs(P,T);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};P=np.fromfile(f.WORK+'helmet.f32',np.float32).reshape(-1,3).astype(float);put('helmet',4,{'strong':P},np.fromfile(f.WORK+'helmet.u32',np.uint32).reshape(-1,3).astype(int),one(len(P),'head'))
 # ---------- skin: under the cloth it is drawn in, and it goes into the glove
 k=f.load('skin');G=f.JOINT
 def tuck(b,part):
