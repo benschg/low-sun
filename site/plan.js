@@ -108,7 +108,7 @@ export class Plan{
     {const[x,y]=this.spin;if(x||y)this.turn(x*dt*1.8,y*dt*1.1)}   // Q and E, or the right stick, as long as they are held
     if(m&&this.made===this.m){const off=wrap(this.faces[this.at]-this.yaw0);this.yaw0+=calm?off:clamp(off*(1-Math.exp(-4*dt)),-2.2*dt,2.2*dt);this.still-=dt;if(this.still<0&&!calm&&!this.busy)this.sway+=dt;
       // a picture is made only when it would be another one
-      m.size();const yaw=this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY,g=this.mids[this.at];this.mid=this.mid.map((v,i)=>v+(g[i]-v)*(calm?1:1-Math.exp(-4*dt)));const key=[yaw,this.pitch,this.zoom,this.zoom<1?this.mid.map(Math.round):0,this.dist,this.at,this.over,m.cv.width,m.w,m.h,!!m.tP,this.busy].join();if(key!==this.drawn){this.drawn=key;this.view(yaw);m.draw(this.at,this.over,this.busy);this.place()}}
+      m.size();const yaw=this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY,g=this.mids[this.at];this.mid=this.mid.map((v,i)=>v+(g[i]-v)*(calm?1:1-Math.exp(-4*dt)));const key=[yaw,this.pitch,this.zoom,this.zoom<1?this.mid.map(Math.round):0,this.dist,this.at,this.over,m.cv.width,m.w,m.h,!!m.tP,this.busy].join();if(key!==this.drawn){this.drawn=key;this.view(yaw);m.draw(this.at,this.over,this.busy);this.place();if(this.busy)this.trace()}}
     if(this.busy)return;
     // somebody rolls down the chosen road, or stands where the pointer is
     const k=this.point??(calm?null:Math.max(0,now-this.t0)/18e3%1.12),there=k!==null&&k<=1;$('p_cur')?.setAttribute('visibility',there?'visible':'hidden');$('p_dot').hidden=!there||!m?.m;if(there){this.dot(k*l.n);this.cursor(k*l.n)}const t=this.point!==null?this.said(k*l.n):'';if($('p_read').textContent!==t)$('p_read').textContent=t}
@@ -135,8 +135,8 @@ export class Plan{
   tint(){this.tags.forEach((t,i)=>t.slice(0,2).forEach(e=>{e.classList.toggle('on',i===this.at);e.classList.toggle('over',i===this.over)}));[...$('p_list').children].forEach((r,i)=>r.classList.toggle('over',i===this.over))}
   // ---------- the list. the chosen road says more about itself
   rows(){$('p_list').replaceChildren(...this.R.map((r,i)=>{const on=i===this.at,b=el('button'),t=el('span','p_t'),f=el('span','p_facts'),add=(x,c)=>f.append(el('span',c,x)),q=best(r.name);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;t.append(el('b','',r.title));if(on)t.append(el('span','p_say',r.say));
-      add(`${r.km.toFixed(1)} km`);add(`${n0(r.down)} m down`);if(r.level)add(LEVEL[r.level]||r.level,'lv');if(on){if(r.hairpins)add(`${r.hairpins} ${r.hairpins>1?'hairpins':'hairpin'}`,'more');if(r.longest)add(`longest straight ${n0(r.longest)} m`,'more');const g=goal(r.name);if(this.can(r)&&(g||r.nico))add(`Nico takes ${g&&q?g.toFixed(1):Math.round(g||r.nico)} s`,'more')}t.append(f);
-      if(!this.can(r))t.append(el('span','p_best','Still being built'));else if(on&&q)t.append(el('span','p_best',`your best ${q.toFixed(1)} s`));b.append(el('i','',i+1),t);b.onclick=()=>this.set(i);b.onmouseenter=()=>this.hover(i);b.onmouseleave=()=>this.hover(-1);return b}))}
+      add(`${r.km.toFixed(1)} km`);add(`${n0(r.down)} m down`);if(r.level)add(LEVEL[r.level]||r.level,'lv');if(on){if(r.hairpins)add(`${r.hairpins} ${r.hairpins>1?'hairpins':'hairpin'}`,'more');if(r.longest)add(`longest straight ${n0(r.longest)} m`,'more');const g=goal(r.name);if(this.can(r)&&(g||r.nico))add(`Nico takes ${g&&q?g.toFixed(1):Math.round(g||r.nico)} s`,'more');if(this.can(r)&&q)add(`your best ${q.toFixed(1)} s`,'p_best')}t.append(f);
+      if(!this.can(r))t.append(el('span','p_best','Still being built'));b.append(el('i','',i+1),t);b.onclick=()=>this.set(i);b.onmouseenter=()=>this.hover(i);b.onmouseleave=()=>this.hover(-1);return b}))}
   hover(i){if(i===this.over||this.busy)return;this.over=i;$('p_model').style.cursor=i>=0?'pointer':'';this.tint()}
   set(i){if(this.busy||i===this.at||!this.R[i])return;const had=$('p_list').contains(document.activeElement),f=this.faces;if(f&&this.made&&f[i]!==f[this.at]){this.yaw0+=this.yaw;this.yaw=0}this.at=i;this.t0=performance.now();this.point=null;this.rows();if(had)$('p_list').children[i].focus();this.tint();this.side();this.fit();this.told(i)}
   step(d){this.set(clamp(this.at+d,0,this.R.length-1))}
@@ -160,7 +160,9 @@ export class Plan{
   // ---------- while the game loads: the model stands still and gives its graphics memory back, and the road fills on the picture that is left of it
   wait(){this.busy=true;this.over=-1;this.point=null;this.seen=0;this.box.classList.add('load');$('p_note').textContent='';$('p_read').textContent='';this.tint();this.filled(0);if(this.ready)this.freeze()}
   freeze(){const m=this.model,a=$('p_model');if(!m||!this.ready)return;m.size();this.view(this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY);m.draw(this.at,-1,true);this.place();const c=a.cloneNode();c.width=a.width;c.height=a.height;c.style.cssText=`width:${m.w}px;height:${m.h}px`;c.getContext('2d').drawImage(a,0,0);a.replaceWith(c);
-    this.way=this.L[this.at].P.map(p=>m.see(p).slice(0,2));this.model=this.made=null;this.cold=true;m.free();this.filled(this.seen)}
+    this.trace();this.model=this.made=null;this.cold=true;m.free()}
+  // where the chosen road runs on the glass, for the line that fills. until the photograph is there the model is still a live one, and this is done anew with every picture of it
+  trace(){this.way=this.L[this.at].P.map(p=>this.model.see(p).slice(0,2));this.filled(this.seen)}
   filled(k){const l=this.L[this.at],i=k*l.n;$('p_done')?.setAttribute('d','M'+this.upto(i));$('p_cur')?.setAttribute('visibility','visible');this.cursor(i);const W=this.way;$('p_dot').hidden=!W;if(!W)return;const j=Math.min(l.n,i|0),b=W[Math.min(l.n,j+1)],q=W[j].map((v,c)=>mix(v,b[c],i-j)),t=q.map(v=>v.toFixed(1));$('p_way').setAttribute('points',[...W.slice(0,j+1).map(p=>p.map(v=>v.toFixed(1)).join()),t.join()].join(' '));$('p_dot').style.transform=`translate(${t[0]}px,${t[1]}px)`}
   // the game begins
   end(){this.on=false;this.my++;removeEventListener('resize',this.sized);this.model?.free();this.model=this.made=null;kept.clear()}
