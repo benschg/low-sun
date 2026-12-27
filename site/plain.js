@@ -1,5 +1,5 @@
 // Plainer shaders for phones (LITE, lite.js): the same ones with fewer looks at the shade maps, fewer steps in haze, blur and corner shade, and without what is finer than a dot of a small picture.
-// Every change is a piece of text in shaders.js and what stands there instead. One that is not found any more is named in the console and left out: that place is then drawn in full. k2/plaintest.py checks them on every road.
+// Every change is a piece of text in shaders.js and what stands there instead. One that is not found any more is named in the console and left out: that place is then drawn in full. k2/ladder.py road=... shows whether all of them are found on a road.
 const COMMON=[
   // four layers of noise: two, and the mean of the others
   ['noise','for(var i=0;i<4;i++){s+=a*vn2(p);p=p*2.03+17.;a*=.5;}return s;}','for(var i=0;i<2;i++){s+=a*vn2(p);p=p*2.03+17.;a*=.5;}return s+.094;}'],
