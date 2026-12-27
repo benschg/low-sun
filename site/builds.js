@@ -3,6 +3,7 @@
 // READY: the figures of all three are in the game. until then nobody is asked and everybody is strong. ?builds=1 in the address shows the choice before
 export const READY=false;
 export const shown={on:READY||/[?&]builds=1\b/.test(globalThis.location?.search||'')};
+// key    the name his body and his movements go by (figure() in looks.js, build in what Ride.view() gives to be drawn)
 // kg     what he weighs. two who touch share the push by it, and a punch moves a light one farther
 // air    how much the wind holds him back, for each kilo: a body grows faster in weight than in the area it shows to the wind, (80 / kg) ** (1/3)
 // wheels what rolling costs him more or less than the strong one, m/s2: under more weight the wheels are pressed flatter
@@ -14,10 +15,9 @@ export const shown={on:READY||/[?&]builds=1\b/.test(globalThis.location?.search|
 // wake   how much of the wind he is spared behind somebody
 // firm   how hard it is to push him over. punch: how hard he strikes. wide: how much room he takes
 // slip   how much the road holds a body that slides on it: less for the heavy one, who slides farther
-// figure which files hold his body: <figure>.json and <figure>.bin, see figure() in looks.js
 // says   what he is good at, for the wardrobe: speed, handling, strength, 1 to 5
 export const BUILDS=[
-  {key:'slim',name:'Slim',kg:62,air:1.089,wheels:-.01,kick:1.12,turn:1.1,late:0,quick:1.12,grip:1.035,brake:1.08,care:1.1,lead:0,wake:1.1,firm:.9,punch:.85,wide:.95,slip:1.05,figure:'rider',says:[2,5,2]},
-  {key:'strong',name:'Strong',kg:80,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,figure:'rider',says:[3,3,4]},
-  {key:'heavy',name:'Heavy',kg:105,air:.95,wheels:.03,kick:.88,turn:.97,late:.03,quick:.94,grip:1,brake:.92,care:1.08,lead:.03,wake:.97,firm:1.12,punch:.95,wide:1.1,slip:.94,figure:'rider',says:[5,2,5]}];
+  {key:'slim',name:'Slim',kg:62,air:1.089,wheels:-.01,kick:1.12,turn:1.1,late:0,quick:1.12,grip:1.035,brake:1.08,care:1.1,lead:0,wake:1.1,firm:.9,punch:.85,wide:.95,slip:1.05,says:[2,5,2]},
+  {key:'strong',name:'Strong',kg:80,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,says:[3,3,4]},
+  {key:'heavy',name:'Heavy',kg:105,air:.95,wheels:.03,kick:.88,turn:.97,late:.03,quick:.94,grip:1,brake:.92,care:1.08,lead:.03,wake:.97,firm:1.12,punch:.95,wide:1.1,slip:.94,says:[5,2,5]}];
 export const STRONG=BUILDS[1],GAINS=['Speed','Handling','Strength'];

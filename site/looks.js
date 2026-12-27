@@ -24,8 +24,8 @@ export const plain=i=>{looks[i].splice(0,7,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
 // mirror: 1 while he is drawn the other way round, which is how somebody goofy rides
 export const packed=(i,mirror)=>[...looks[i].slice(0,5),mirror?1:0,0,0],goofy=i=>looks[i][5]===1;
-// how rider i is built, as long as it can be chosen, and the name of the files that hold such a body
-export const build=i=>shown.on&&BUILDS[looks[i]?.[6]]||STRONG,figure=i=>build(i).figure;
+// how rider i is built, as long as it can be chosen (builds.js), and which body stands in front of the mirror: slim, strong or heavy. who rides by himself as Nico is strong whatever is chosen: in the game ask the ride (ride.build, view().build)
+export const build=i=>shown.on&&BUILDS[looks[i]?.[6]]||STRONG,figure=i=>build(i).key;
 const v3=c=>`vec3f(${c.map(x=>x.toFixed(4)).join()})`,table=(name,k)=>`fn ${name}(k:i32)->vec3f{switch(${k<4?`i32(F.free[0].${'xyzw'[k]}+.5)`:'i32(F.free[1].x+.5)'}*8+k){${WARDROBE[k].list.flatMap((q,i)=>q.c.map((c,j)=>`case ${i*8+j}:{return ${v3(c)};}`)).join('')}default:{return vec3f(.2);}}}`;
 export const WEAR=`
 // ---------- the wardrobe (looks.js)
