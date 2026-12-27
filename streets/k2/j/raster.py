@@ -10,9 +10,14 @@ def span(t):
     for q in t.split(','):
         a,_,b=q.partition('-');o|=set(range(int(a),int(b or a)+1))
     return o
-C=json.load(open(O+'course.json'));P=np.array(C['p']);J=[c for c in json.load(open(B+'streets/k2/j/contacts.json'))['list'] if c['n'] in span(A.get('on','1-106'))]
+C=json.load(open(O+'course.json'));P=np.array(C['p']);J=[c for c in json.load(open(B+'streets/k2/j/contacts.json'))['list'] if c['n'] in span(A.get('on','1-107'))]
 cad=cv2.imread(R+'cad.png').astype(np.int16);sp=cad.max(2)-cad.min(2);m=cad.mean(2);GREY=((sp<14)&(m>205)&(m<236)).astype(np.uint8);PHOTO=np.load(O+'paved.npy').astype(np.uint8)
+# the border of a street is the middle of the black line round it. lines and letters have blurred rims of the same grey as the streets, so only grey that is wider than those counts (CORE), and whatever is neither that nor white
+# or coloured (OUT) belongs to the nearer of the two. SIDE: how much nearer to the street, in half metres
+CORE=cv2.dilate(cv2.erode(GREY,np.ones((2,2),np.uint8),anchor=(0,0)),np.ones((2,2),np.uint8),anchor=(1,1));OUT=((sp<14)&(m>243)|(sp>29)&(m>180)).astype(np.uint8)
+SIDE=np.clip(cv2.distanceTransform(1-OUT,cv2.DIST_L2,5)-cv2.distanceTransform(1-CORE,cv2.DIST_L2,5),-4,4).astype(np.float32)
 K=4              # cells a metre while the shapes are worked out
+CLOSE,HOLE=float(A.get('close',.8)),float(A.get('hole',6))
 FAR=46           # so far along the paving a side street goes on, metres from the edge of the road. beyond it the old nets take over
 disc=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*round(r*K)+1,)*2)
 Q_=[q for q in C['lane'] if q[6]>0]   # the lane that cuts off the hairpin: where its asphalt is drawn
@@ -22,7 +27,6 @@ HS=[]
 for b in json.load(open(R+'houses.json')):
     if b['d']>1500 or b['area']<60 and (not b['roof'] or b['roof'][1]>b['roof'][0]*1.04):continue   # as town.mjs leaves them out
     for x,y,w,l in b['p']:HS.append((x,y,w+.55,l+.55,b['t']))
-NET=[(np.array(q['v'])[np.array(q['t']).reshape(-1,3)]) for q in json.load(open(R+'surf.json')) if q['kind']==9];NET=np.concatenate(NET)   # the streets as the game has drawn them so far
 TILE=16;tiles={};info=[]
 # junctions that lie close together are worked out in one window
 J.sort(key=lambda c:c['s'][0]);groups=[]
@@ -47,36 +51,36 @@ for G in groups:
     house=np.zeros((h,w),np.uint8)
     for x,y,a,l,t in HS:
         if x0-20<x<x1+20 and y0-20<y<y1+20:
-            c,s=math.cos(t),-math.sin(t);fill(house,[(x+c*i*a/2-s*j*l/2,y+s*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
-    # grey on the map. its black border lines are half a metre wide, and names stand in it
-    grey=(look(GREY*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8);dark=(look((m<150).astype(np.uint8)*255,2,cv2.INTER_LINEAR)>127).astype(np.uint8)
-    # a street is grey with its border lines, and with the letters that have grey on both sides
-    grey=cv2.morphologyEx(grey|(dark&cv2.morphologyEx(grey,cv2.MORPH_CLOSE,disc(1.3))),cv2.MORPH_CLOSE,disc(.8));grey=cv2.dilate(grey,disc(.45));old=np.zeros((h,w),np.uint8)
-    for q in NET[(NET[:,:,0].max(1)>x0)&(NET[:,:,0].min(1)<x1)&(NET[:,:,1].max(1)>y0)&(NET[:,:,1].min(1)<y1)]:fill(old,q)
-    grey|=cv2.dilate(old,disc(.3))
-    # where the real road is only a little wider than the course, that is no side street
-    street=cv2.morphologyEx(grey&(1-cv2.dilate(given,disc(.3))),cv2.MORPH_OPEN,disc(1))
+            c,s=math.cos(t),math.sin(t);fill(house,[(x+c*i*a/2-s*j*l/2,y+s*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+    # -.4: a tenth of a metre more on each side, which the opening takes off again
+    grey=(look(SIDE,2,cv2.INTER_LINEAR)>-.4).astype(np.uint8)&(1-cv2.dilate(given,disc(.3)))
+    # where the real road is only a little wider than the course, that is no side street. one that goes on more than 2 m from the road may be narrow
+    far=cv2.morphologyEx(grey&(1-cv2.dilate(given,disc(2))),cv2.MORPH_OPEN,disc(.6));street=cv2.morphologyEx(grey,cv2.MORPH_OPEN,disc(1))|grey&cv2.dilate(far,disc(2.4))
     photo=(look(PHOTO*255,1,cv2.INTER_LINEAR)>127).astype(np.uint8)
     want=np.zeros((h,w),np.uint8);label=np.zeros((h,w),np.uint8);seeds=np.zeros((h,w),np.uint8)
     for c in G:
         if c['n'] in LANE:label[(cv2.dilate(lane,disc(1.5))>0)&(label==0)]=c['n'];continue
         o=1 if c['side']=='R' else -1;M=np.zeros((h,w),np.uint8);edge_=lambda a,b,u0,u1:[en(u0,s) for s in np.arange(a,b+.1,1)]+[en(u1,s) for s in np.arange(b,a-.1,-1)]
-        if 'poly' in c:fill(M,[en(u,s) for u,s in c['poly']])
+        if 'poly' in c:q=c['poly'];a,b=q[-1][1],q[0][1];fill(M,[en(u,s) for u,s in q]+[en(o,s) for s in np.linspace(a,b,max(2,int(abs(b-a))+1))])   # closed along the road, which may bend there
+        for q in c.get('area',[]):fill(M,[(2770000+e,1190000+n) for e,n in q])
         for a,b,u0,u1 in c.get('photo',[]):
             q=np.zeros((h,w),np.uint8);fill(q,edge_(a,b,u0,u1));q&=photo;q=cv2.morphologyEx(cv2.morphologyEx(q,cv2.MORPH_CLOSE,disc(1.8)),cv2.MORPH_OPEN,disc(1.6));M|=q
         if c['cad']:
             # whatever is grey and hangs together with the edge of the road between s0 and s1
             q=np.zeros((h,w),np.uint8);hw=P[int(sum(c['s'])/2)][4];fill(q,edge_(c['s'][0]-1,c['s'][1]+1,o*hw,o*(hw+3.5)));_,L=cv2.connectedComponents(street,connectivity=4);ids=[i for i in np.unique(L[(q>0)&(street>0)]) if i];S=np.isin(L,ids).astype(np.uint8);M|=S
             M|=cv2.morphologyEx(S|road,cv2.MORPH_CLOSE,disc(1.2))&q&(1-road)
-        if 'line' in c:cv2.polylines(M,[np.int32([px(2770000+e,1190000+n) for e,n in c['line']])],False,1,max(1,round((min(c['w'],6) if c['kind']!='yard' else 3)*K)))
-        for a,b,u0,u1 in c.get('not',[]):fill(M,edge_(a,b,u0,u1),0)
+        for q in c.get('line',[]):
+            for a,b in zip(q,q[1:]):
+                for f in np.linspace(0,1,math.ceil(math.dist(a[:2],b[:2])*2)+1):e,n,l=[i+(j-i)*f for i,j in zip(a,b)];e,n=px(2770000+e,1190000+n);cv2.circle(M,(round(e*16),round(n*16)),round(l*8*K),1,-1,cv2.LINE_8,4)
+        for q in c.get('not',[]):fill(M,[(2770000+e,1190000+n) for e,n in q] if isinstance(q[0],list) else edge_(*q),0)
         label[(M>0)&(label==0)]=c['n'];want|=M
     want&=1-house
-    # a disc rolled along the inner corners makes a mouth of each. then only what hangs together with the road counts, as far as FAR along the paving
-    U=want|road;U=cv2.morphologyEx(U,cv2.MORPH_CLOSE,disc(1.7))&(1-house);U=cv2.morphologyEx(U,cv2.MORPH_OPEN,disc(.8))|road
+    # tips and strips of grass too narrow for the grid are paved over, and strips of paving too narrow for it left out. then only what hangs together with the road counts, as far as FAR along the paving
+    U=want|road;U=cv2.morphologyEx(U,cv2.MORPH_CLOSE,disc(CLOSE))&(1-house);U=cv2.morphologyEx(U,cv2.MORPH_OPEN,disc(.6))|road
     hole,L=cv2.connectedComponents(1-U,connectivity=4)[0:2];n=np.bincount(L.ravel(),minlength=hole)
     for i in range(1,hole):
-        if n[i]<34*K*K and not (house[L==i]).any():U[L==i]=1
+        if n[i]<HOLE*K*K and not (house[L==i]).any():U[L==i]=1
+        elif n[i]<60*K*K:y,x=np.nonzero(L==i);print('grass left inside:',[c['n'] for c in G],round(n[i]/K/K),'m2 at E %.1f N %.1f'%(x0+x.mean()/K-2770000,y0+y.mean()/K-1190000))
     near_s=np.zeros((h,w),np.uint8);[fill(near_s,[en(-a,i),en(a,i),en(a,i+1),en(-a,i+1)]) for a in(FAR+4,) for i in range(max(0,int(s0)-10),min(len(P)-2,int(s1)+10))]
     small=U[::2,::2];src=road[::2,::2]&near_s[::2,::2];D=np.full(small.shape,1e6,np.float32);D[src>0]=0;st=2/K
     for _ in range(int(FAR/st*1.5)):

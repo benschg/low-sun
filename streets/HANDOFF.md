@@ -17,6 +17,7 @@ How it hangs together:
 - In the game `site/sides.js` answers from that file: `over` (how far beyond the edge of the paving), `lift` (how high he stands), `bound` (how far out he may go, 12.5 m at most, less on the inner side of a bend) and `reach` (how far the paving goes on without a break). `game.js` uses them for falling, for the bite at the edge, for height and tilt of the board, for the camera and for leading him back; `lane.js`, `motion.js`, `light.js` and `land.js` use them too.
 - Drawing and riding come from one grid, so there is no edge that cannot be seen. A course without `RUN.SIDES` rides as before, to the last digit.
 - Too far up a side street he is braked, turned round and brought back (`guide` in `Ride.step`). That is no fall. As long as he is faster than 7 m/s he can still fall over the end of the paving.
+- Room is what is really paved. At junction 9 both arms of the lane are paved as wide as on the map, and the island between them is grass, with its tree. The survey (`trees.json`) lacks that tree, so `build.mjs` plants it by hand (`MORE`), 4 m north of its real place: the course cuts that bend on the inside, and where the tree really stands the road of the game passes.
 - Nico keeps to the road (`tied`) and rides as before. Only when somebody has knocked him out beside it does the paving carry him, and where it ends he falls.
 
 To change a junction, edit `contacts_make.py`, then in `k2/j`:
@@ -29,6 +30,8 @@ cd ../streets/k2/j && node samesides.mjs && node ridesides.mjs on=1-10,12-106 &&
 ```
 
 **Left:** junction 11 (section 5). The world has to be published. Small things: the street that runs beside the road at s 4246-4270 R is drawn but not joined, as in reality; the roof of the house at s 3354 R reaches 0.3 m over its forecourt, 1.8 m up.
+
+**Too wide:** many streets taken from the map come out 1 to 3 m wider than they are there, since `raster.py` takes the blurred rims of the map's black lines for street too. Measured 9 to 26 m from the road, map width -> built: 16: 3.5 -> 7.8, 21: 3 -> 4.9, 38: 4 -> 6, 40: 4.5 -> 6.7, 41: 4 -> 6.5, 51: 7 -> 11.7, 53: 3 -> 5.4, 55: 4.5 -> 7.8, 75: 4 -> 7, 88: 3.5 -> 5.1, 91: 3 -> 5, 101: 5 -> 9.5. `exact=1` at a junction in `contacts_make.py` takes the middle of the black line, which is the border; only 9 has it. `raster.py exact=1-106 show=16` tries it without the list, but writes `k2/sides.bin`. It suits most of them (16: 3.2, 21: 3.5, 38: 3.9, 40: 3.9, 88: 4, 91: 4); 49, 77, 81 and 95 shrink to nothing or nearly so, 41 and 55 come out too narrow. So it wants a look at each.
 
 ## 1. The task
 
@@ -264,11 +267,11 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 
 **After the work:**
 
-- `samesides.mjs`, whole course: 115,836 places on asphalt in both. Nowhere but at junction 11 is something drawn and joined that he cannot ride on. Two single points at the top of the shortcut (s 7452, 7455) can be ridden with nothing drawn. Heights agree within 4.5 cm, except on the short ramp there (up to 23 cm at s 7450-7455).
-- `ridesides.mjs`, 105 junctions, 420 rides: 41 falls, each beyond a drawn edge, most of them at 13 and 18 m/s off the far end of a bend with a radius of 10 m. Hardest knock 2.6 m/s, camera never lower than 0.78 m over the ground.
+- `samesides.mjs`, whole course: 114,928 places on asphalt in both. Nowhere can he ride with nothing drawn, and nowhere but at junction 11 is something drawn and joined that he cannot ride on. Heights agree within 4.5 cm, except at the top of the shortcut (up to 10 cm at s 7448-7453, 7 cm at s 7463-7467).
+- `ridesides.mjs`, 105 junctions, 420 rides: 41 falls, each beyond a drawn edge, most of them at 13 and 18 m/s off the far end of a bend with a radius of 10 m. At junction 9 the grass island takes room away again: up to 10 m/s he can still ride out onto the lane and is led back, faster only the mouth of the lower arm is left, about 5 m; at 18 m/s he falls on the island. Hardest knock 5.0 m/s, over the tip of the grass between road and lane at the top of the shortcut (s 7454), where the lane lies 0.6 m lower. 600 random rides there: 5.6 m/s at most, and 10.6 before that tip was made blunt. Camera never lower than 0.78 m over the ground.
 - `sim.mjs kueblis`: 507.4 s and no fall on the empty road, one fall at s 5506 with traffic, both as before. Coast, forest and canyon: the same output as before. `race4.mjs kueblis`: everybody finishes, bad 0.
 - Nico knocked out sideways 900 times at the junctions: 81 falls, each beyond a drawn edge, no jump greater than the 0.25 m he always made at the road's edge.
-- Seen on a graphics card (Mac, with the real rider): both ends of the shortcut, the junctions 3, 9, 22, 26, 82, 90 and 105, rides out onto a dozen side streets with the game's own camera, a fall at the end of the square at 51. The real page with keys pressed by a script, out over the square of junction 51 and back, with one player (120 pictures a second) and with two (118).
+- Seen on a graphics card (Mac, with the real rider): both ends of the shortcut, the junctions 3, 9 (again with its island, from above beside the photograph too), 22, 26, 82, 90 and 105, rides out onto a dozen side streets with the game's own camera, a fall at the end of the square at 51. The real page with keys pressed by a script, out over the square of junction 51 and back, with one player (120 pictures a second) and with two (118).
 - Seen in a quick build only: all junctions from above.
 - **Not seen:** a ride by hand, three or four players beside the road, a phone.
 
@@ -298,3 +301,4 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 1. Ride it by hand, at Pany first (s 4588-5274), then the shortcut from both ends.
 2. Publish: the changed files of `node changed.mjs`, the four world files among them.
 3. Junction 11 with the second road (section 5).
+4. The streets that are too wide (section 0), one by one with `exact=1`.

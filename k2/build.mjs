@@ -25,6 +25,9 @@ for(let s=4;s<path.len-3;s+=.5)for(const o of[1,-1]){const n=(QUICK?.4:1)*34;for
 for(let s=6;s<path.len-3;s+=1.1)for(const o of[1,-1]){if(R()>.5)continue;const u=edge(s)+.1+R()**2*6,p=W.place(path,s,o*u);if(BAD(p[0],p[1]))continue;put('stone'+'ABC'[Math.floor(R()*3)],s,p[0],p[1],ground(p[0],p[1],u,s)-.01,.35+.8*R());if(R()<.03&&u>edge(s)+1.6)put('rock'+'AB'[Math.floor(R()*2)],s,p[0],p[1],ground(p[0],p[1],u,s)-.05,.5+.9*R())}
 for(let k=0;k<90;k++){const s=R()*path.len,u=(R()<.5?-1:1)*(10+R()*30),p=W.place(path,s,u),q=foot(p[0],p[1]);if(q.d<edge(q.s)+4.4||BAD(p[0],p[1])||grid(L.COV,p[0],p[1])<.15)continue;put('boul'+'AB'[k&1],q.s,p[0],p[1],ground(p[0],p[1],q.d,q.s)-.25,.6+1.0*R())}
 for(let i=0;i<3;i++)for(const o of[1,-1]){const s=FIN-1+i*7,u=edge(s)+1.1,p=W.place(path,s,o*u);put('flag',s,p[0],p[1],ground(p[0],p[1],u,s)-.05,1)}
+// trees that the survey lacks and the photograph shows: east, north, height. they come last, so that the random numbers of all the others stay as they are
+const MORE=[[2775320.7,1200729,12]];   // on the grass island of junction 9. in reality it stands 4 m farther south, where the road of the game passes
+for(const[e,n,h]of MORE){const[x,y]=L.toXY(e,n),q=foot(x,y);if(q.d<edge(q.s)+1.9||L.beside(x,y)<1.85)log('no room for the tree at',e,n);else{put('treeA',q.s,x,y,ground(x,y,q.d,q.s)-.05,h/TREE[0][0]);stand(x,y,h,h*.34)}}
 log('planted',Object.entries(inst).map(([k,v])=>k+' '+v.length).join(', '));
 // ---------- light over the near net
 L.relight();log('lit once');const AM=new Float32Array(NX*NY*3),SV=new Float32Array(NX*NY),SH=new Float32Array(NX*NY),RR=rng(9);const st=2;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const q=j*NX+i,x=GX+i*CELL,y=GY+j*CELL,h=L.G2[q];SV[q]=L.sunAt(x,y,h+.25);SH[q]=L.sunAt(x,y,h+9)}
