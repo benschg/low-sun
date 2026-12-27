@@ -9,7 +9,7 @@ const finer=(P,T,at={},w={})=>{const n=P.length/3,E=new Map(),key=(a,b)=>min(a,b
   opp.forEach(([a,b,o,q],e)=>{for(let j=0;j<3;j++)N[(n+e)*3+j]=q===undefined?(P[a*3+j]+P[b*3+j])/2:.375*(P[a*3+j]+P[b*3+j])+.125*(P[o*3+j]+P[q*3+j])});
   const t2=[];for(let t=0;t<T.length;t+=3){const[a,b,q]=[T[t],T[t+1],T[t+2]],x=n+E.get(key(a,b)),y=n+E.get(key(b,q)),z=n+E.get(key(q,a));t2.push(a,x,z,x,b,y,z,y,q,x,y,z)}
   // weights: those of both ends together
-  const bi=new Uint8Array(c*4),bw=new Uint8Array(c*4);bi.set(at.bi);bw.set(at.bw);opp.forEach(([a,b],e)=>{const m={};for(const i of[a,b])for(let k=0;k<4;k++)if(at.bw[i*4+k])m[at.bi[i*4+k]]=(m[at.bi[i*4+k]]||0)+at.bw[i*4+k];const s=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,4),W=s.reduce((q,x)=>q+x[1],0);let r=255;s.forEach(([o,w],k)=>{const v=k===s.length-1?r:Math.round(w/W*255);r-=v;bi[(n+e)*4+k]=o;bw[(n+e)*4+k]=v})});
+  const bi=new Uint8Array(c*4),bw=new Uint8Array(c*4);bi.set(at.bi);bw.set(at.bw);opp.forEach(([a,b],e)=>{const m={};for(const i of[a,b])for(let k=0;k<4;k++)if(at.bw[i*4+k])m[at.bi[i*4+k]]=(m[at.bi[i*4+k]]||0)+at.bw[i*4+k];const s=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,4),W=s.reduce((q,x)=>q+x[1],0);let r=255;s.forEach(([o,w],k)=>{const v=k===s.length-1?r:min(r,Math.round(w/W*255));r-=v;bi[(n+e)*4+k]=o;bw[(n+e)*4+k]=v})});
   return{P:N,T:Uint32Array.from(t2),bi,bw}};
 const F1=finer(Bo.P,Bo.T,B1),BP=F1.P,BS=FIRST?BP:finer(B1.P,B1.T,B1).P,/* BS: the strong one, by which parts are chosen */BT=F1.T,BNm=L.normals(BP,BT),nB=BP.length/3;
 // ---------- the body as a distance: every point near by says how far one is in front of it

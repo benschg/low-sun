@@ -1,0 +1,32 @@
+# Many riders in the game at once, on the graphics card: pictures of the plainer levels (site/levels.js) and what they cost.
+# many.py out=/tmp/x rec=<tuck.json>,<up.json> size=1920x1080 s=2150 people=1 full=1 jobs="name=L1:4@6;..." [cam=game|back_D_h_fov] [pic=1] [time=1]
+# a job: how many riders of which level, how far ahead: L2:8@5-20 stands for eight of level 2 between 5 and 20 m ahead of him. L0 are full ones (at most four with himself, people=4), L0:3@2. builds go round in turn unless b=heavy is given. me:2 draws himself in level 2, me:0-1 lets him change from the first to the second eight pictures before the end, so that one sees both laid into each other, hold=200: everybody stands still in that picture of the recording. show=<number>: what the shaders are asked to show (F.dbg)
+import sys,http.server,threading,functools,base64,io,os,json
+from playwright.sync_api import sync_playwright
+from PIL import Image
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,A.get('size','1920x1080').split('x'));out=A.get('out','/tmp/many');REC=A['rec'].split(',')
+class Hd(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def do_GET(s):
+        p=s.path.split('?')[0]
+        if p.startswith('/rec_'):b=open(REC[int(p[5])],'rb').read();k='application/json'
+        elif p=='/main.js':b=open(ROOT+'/main.js',encoding='utf8').read().replace('window.GAME={shot,','window.GAME={picture,shot,').encode();k='text/javascript'
+        else:return super().do_GET()
+        s.send_response(200);s.send_header('Content-Type',k);s.send_header('Content-Length',str(len(b)));s.end_headers();s.wfile.write(b)
+http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+RUN="""async([s,how,cam,job,n,wantPic,only,mix,hold])=>{const w=await import('./world.js'),G=await import('./game.js'),R=GAME.riders,rec=window.REC||(window.REC=await Promise.all([0,1].map(i=>fetch('/rec_'+i).then(r=>r.json()))));const me=new G.Ride();me.traffic.clear();me.traffic.step=()=>{};me.reset(s,17);
+  while(R?.list.length)R.drop(R.list[0]);const B=['strong','slim','heavy'],crew=[],full=[];let c=0;for(const j of job.split(' ').filter(x=>x[0]==='L')){const[,l,k,a,b]=/^L(\\d):(\\d+)@([\\d.]+)(?:-([\\d.]+))?/.exec(j),K=+k;for(let i=0;i<K;i++){const r=new G.Ride();r.traffic.clear();r.traffic.step=()=>{};const d=+a+(b?(b-a)*i/Math.max(1,K-1):0),u=mix==='line'?(i-(K-1)/2)*1.0:((c*37)%7-3)*.62;c++;r.reset(s+d,17);r.u=u;if(+l===0)full.push({r,u,d});else crew.push({r,u,d,h:R.add({build:only||B[i%3],shade:[1,.55,1.25,.8][c%4]}),l:+l,p:(i*53)%150})}}
+  const mine=/me:(\\d)(?:-(\\d))?/.exec(job),self=mine&&{h:R.add({build:only||'strong'}),l:+mine[1],p:0},ms=[];let last=null;const N=n;for(let k=0;k<N;k++){const i=G.autopilot(me);i.slide=false;i.tuck=how==='tuck';for(let e=0;e<2;e++)me.step(1/120,i);const v=me.view();v.cars=[];v.mate=null;if(cam!=='game'){v.rush=0;const[nm,D,h,f,look]=cam.split('_'),hd=me.path.at(me.s).h+({back:180,side:90,left:-90,half:150}[nm]??+nm)*Math.PI/180,P=v.r.P,a=[P[0],P[1],P[2]+ +(look||.9)],c=[a[0]+Math.sin(hd)*D,a[1]+Math.cos(hd)*D,P[2]+ +h],F=w.nrm(w.sub(a,c)),R_=w.nrm(w.cross(F,[0,0,1]));v.c={c,F,R:R_,U:w.cross(R_,F),fov:+f}}
+    // the others ride where he rode, so many metres ahead and so far to the side, on the road as it lies there
+    const set=(q)=>{q.r.reset(Math.max(5,me.s+q.d),me.v,q.u);return q.r.view()};for(const q of self?[...crew,self]:crew){const x=q===self?v:set(q),r=rec[q.up??(how==='tuck'?0:1)],f=r[hold>=0?Math.min(hold,r.length-1):(q.p+k)%r.length];Object.assign(q.h,{m:x.r.m,s:x.r.s,bones:f.q,level:q===self&&mine[2]&&k>=N-8?+mine[2]:q.l,upright:how==='tuck'?0:1,speed:me.v})}
+    const mates=full.map(q=>{const x=set(q);x.cars=[];x.mate=null;return x});if(job.includes('nobody')||mine)v.part=self?self.h.full:0;const all=[v,...mates];GAME.picture(all,1/60,100+me.time,v,0,1);await GAME.D.queue.onSubmittedWorkDone();await new Promise(r=>setTimeout(r,2));if(k>=N/3&&GAME.stats.gpu&&GAME.stats.gpu!==last){last=GAME.stats.gpu;ms.push([GAME.stats.gpu,...GAME.stats.parts])}}
+  const med=i=>{const l=ms.map(x=>x[i]).sort((a,b)=>a-b);return l.length?+l[l.length>>1].toFixed(2):0};/* the same again without waiting between pictures: what one takes when the card has nothing else to do */let wall=0;if(!wantPic){let best=1e9;const v=me.view();v.cars=[];v.mate=null;if(job.includes('nobody')||mine)v.part=0;const all=[v,...full.map(q=>{const x=q.r.view();x.cars=[];x.mate=null;return x})];for(let r=0;r<3;r++){const t0=performance.now();for(let i=0;i<20;i++)GAME.picture(all,1/60,200+me.time+i/60,v,0,1);await GAME.D.queue.onSubmittedWorkDone();best=Math.min(best,(performance.now()-t0)/20)}wall=+best.toFixed(2)}
+  return{wall,url:wantPic?await GAME.read(.94):null,ms:[0,1,2,3,4].map(med),n:ms.length,info:`s ${me.s.toFixed(0)}`,bytes:R?.bytes}}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal','--enable-webgpu-developer-features']);g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:1500]));g.on('console',lambda m:print('>',m.text[:1500]) if m.type in('error','warning') and '404' not in m.text and 'instance count' not in m.text else None)
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","kueblis")}&light={A.get("light","evening")}&w={W}&h={H}&rider=own&players={A.get("people","1")}{"&crowd=1" if A.get("crowd","1")=="1" else ""}&{A.get("more","cloth=0")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=80000);print((g.evaluate('window.GPUERR')or'')[:3000])
+    for i,j in enumerate(x.strip() for x in A['jobs'].split(';')):
+        n,q=j.split('=',1);r=g.evaluate(RUN,[float(A.get('s','2150')),A.get('how','tuck'),A.get('cam','game'),q,int(A.get('n','45')),A.get('pic')=='1',A.get('b'),A.get('mix',''),int(A.get('hold','-1'))])
+        print(f"{n:28s} a picture {r['wall']:6.2f} ms, stamps: all {r['ms'][0]:6.2f}  bones {r['ms'][1]:5.2f}  shade of full {r['ms'][2]:5.2f}  picture {r['ms'][3]:6.2f}  steadying {r['ms'][4]:5.2f}  ({r['n']} pictures)",flush=True)
+        if r['url']:Image.open(io.BytesIO(base64.b64decode(r['url'].split(',')[1]))).save(f'{out}_{i}.png')
+    print('bytes',r['bytes']);b.close()

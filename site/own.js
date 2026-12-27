@@ -31,7 +31,7 @@ fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m
   let q=vec3f(ax,r.yz)-SL_S;let al=dot(q,SL_V);let sl=step(.17,ax)*step(1.08,r.z)*step(.03,al);let mt=fb2(vec2f(r.x*8.+r.y*4.,r.z*8.));var c=OWN_SHIRT;m.alb=c*(.90+.17*mt);
   let hem=r.z-(.790+.02*smoothstep(.02,-.10,r.y));let end=.190-al;let h=select(hem,end,sl>.5);let nk=dot(r-NK,NT);let col=smoothstep(-.021-e,-.021+e,nk)*step(length(r.xy+vec2f(0.,.02)),.15)*step(1.40,r.z);
   let ra=atan2(q.y,dot(q,vec3f(.7542,0.,.6566)));let su=select(r.x+r.y*.7,ra*.07,sl>.5);let sv=select(r.z,al,sl>.5);
-  let kn=(.5+.5*sin(su*3600.)*sin(sv*3000.))*smoothstep(.0011,.0004,px);let slub=(vn2(vec2f(su*120.,sv*420.))+vn2(vec2f(su*420.,sv*90.))-1.)*smoothstep(.0036,.0014,px);m.alb*=1.+.09*slub+.10*(kn-.5);
+  let kn=(.5+.5*sin(su*3600.)*sin(sv*3000.))*smoothstep(.0007,.0003,px);let slub=(vn2(vec2f(su*120.,sv*420.))+vn2(vec2f(su*420.,sv*90.))-1.)*smoothstep(.0036,.0014,px);m.alb*=1.+.09*slub+.10*(kn-.5);
   let s2=max(stitch(h-.0205,su,px),stitch(h-.0262,su+.0017,px))*(1.-col);var seam=line(al+.004,.0011,px)*step(.12,ax)*step(1.22,r.z);seam=max(seam,line(r.y+.020,.0010,px)*step(r.z,1.25)*step(.10,ax));seam=max(seam,line(nk+.0225,.0011,px)*step(1.40,r.z)*step(ax,.13));seam=max(seam,line(r.y+.012,.0010,px)*step(1.38,r.z)*step(ax,.20)*(1.-sl)*(1.-col));
   let rib=sin(atan2(r.x,-(r.y+.03))*230.)*smoothstep(.0018,.0008,px);m.alb*=(1.-.22*seam)*(1.-.30*s2)*(1.+.10*rib*col);hgt=.0007*smoothstep(.0215,.0195,h)*(1.-col)-.0009*seam*smoothstep(.003,.001,px)-.0004*s2+(.0011+.00035*rib)*col+.00012*slub;
   m.rough=.93;m.f0=vec3f(.028);m.sheen=c*.030+.002;m.sr=.42;m.tr=c*.14;band_=col;loose_=smoothstep(.012,.055,h);thin_=smoothstep(.060,.0,h);cot_=m.alb;
@@ -40,7 +40,7 @@ fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m
   let sx=sign(r.x);let z=r.z;let leg=clamp((z-.10)/.72,0.,1.);let cx=mix(.198,.108,smoothstep(.0,1.,leg));let p=vec2f(ax-cx,r.y+.02);let a=atan2(p.y,p.x);let mt=fb2(vec2f(a*.08+r.y,z)*vec2f(21.,13.)+sx*3.);let cl=fb2(vec2f(a*3.+sx*5.,z*46.));
   let thigh=smoothstep(.0,-.09,p.y)*smoothstep(.50,.62,z)*smoothstep(.86,.72,z);let knee=smoothstep(.0,-.05,p.y)*exp(-pow((z-.51)/.065,2.));let seat=smoothstep(.0,.07,p.y)*exp(-pow((z-.83)/.075,2.));let w=sat(.75*thigh+.8*knee+.6*seat)*(.55+.7*mt);
   m.alb=mix(vec3f(.046,.060,.092),vec3f(.165,.195,.245),sat(.22+.62*w+.40*(cl-.5)));
-  let tw=sin((r.x+r.y+r.z*.62)*2.*PI/.0019)*smoothstep(.0013,.0005,px);let th=vn2(vec2f(z*900.,a*60.))*.5+vn2(vec2f(a*420.,z*160.))*.5;m.alb*=(1.+.16*tw)*(.82+.36*mix(.5,th,smoothstep(.0024,.0010,px)));
+  let tw=sin((r.x+r.y+r.z*.62)*2.*PI/.0019)*smoothstep(.0008,.0003,px);let th=vn2(vec2f(z*900.,a*60.))*.5+vn2(vec2f(a*420.,z*160.))*.5;m.alb*=(1.+.16*tw)*(.82+.36*mix(.5,th,smoothstep(.0024,.0010,px)));
   // seams: outside and inside of the leg, the seat, hem, two pockets behind, the slanting ones in front
   let on=step(z,.93);let so=line(p.y*1.,.0012,px)*step(0.,p.x)*step(z,1.0);let sn=line(p.y,.0012,px)*step(p.x,0.)*step(z,.80);let sm=line(r.x,.0012,px)*step(.80,z);var st=max(stitch(p.y-.0060,z,px)*step(0.,p.x),stitch(p.y+.0060,z,px)*step(p.x,0.)*step(z,.80));let he=z-.040;st=max(st,stitch(he-.012,a*.07,px));
   let pk=rbox(vec2f(ax-.082,z-.905+.012*(1.-abs(ax-.082)/.07)),vec2f(.066,.074),.010)+step(r.y,.0)*.2;st=max(st,max(stitch(pk+.0030,z+ax,px),stitch(pk+.0085,z+ax,px)));let fp=(z-.955)-(ax-.125)*-1.15;st=max(st,max(stitch(fp,ax,px),stitch(fp+.006,ax,px))*step(r.y,-.03)*step(.055,ax)*step(.86,z));
