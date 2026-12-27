@@ -81,10 +81,10 @@ export function wood(x,y){const[e,n]=toEN(x,y),i=Math.floor(e-MAP.e),j=Math.floo
 // ---------- light. sunE: the sun, sky(d): the evening sky without it
 export const sun=LT?LT.sun:[.5114150437472745,.8511375642739817,.11840396830650095],sunE=LT?LT.sunE:[12.890317735892717,6.66041619334272,2.1780894764591467],ES=LT?LT.Es:[.585,.72,.965];
 const sl=Math.hypot(sun[0],sun[1]),sh=[sun[0]/sl,sun[1]/sl],mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));let NORM=[1,1,1];
-export function sky(d){if(LT)return LT.sky(d);const z=Math.max(d[2],0),el=Math.asin(Math.min(1,z)),h=Math.hypot(d[0],d[1])||1e-6,ca=(d[0]*sh[0]+d[1]*sh[1])/h,to=.5+.5*ca,cs=d[0]*sun[0]+d[1]*sun[1]+Math.max(d[2],0)*sun[2],g=Math.acos(clamp(cs,-1,1));
+export function sky(d){if(LT?.sky)return LT.sky(d);const z=Math.max(d[2],0),el=Math.asin(Math.min(1,z)),h=Math.hypot(d[0],d[1])||1e-6,ca=(d[0]*sh[0]+d[1]*sh[1])/h,to=.5+.5*ca,cs=d[0]*sun[0]+d[1]*sun[1]+Math.max(d[2],0)*sun[2],g=Math.acos(clamp(cs,-1,1));
   const hor=mix3([.50,.47,.56],[1.55,1.12,.70],to**2.2),low=mix3([.36,.44,.66],[.95,.86,.76],to**2),top=[.105,.225,.50];let c=mix3(hor,low,sst(0,.20,el));c=mix3(c,top,1-Math.exp(-Math.max(0,el-.03)*2.3));
   const m=[1,.80,.50].map(k=>k*(5.2*Math.exp(-g/.062)+1.5*Math.exp(-g/.20)+.42*Math.exp(-g/.62)));return c.map((v,i)=>(v+m[i])*NORM[i])}
-if(!LT){let E=[0,0,0];const n=64;for(let j=0;j<n;j++)for(let i=0;i<4*n;i++){const u=(j+.5)/n,z=Math.sqrt(u),r=Math.sqrt(1-u),a=(i+.5)/(4*n)*2*Math.PI,c=sky([r*Math.cos(a),r*Math.sin(a),z]);for(let k=0;k<3;k++)E[k]+=c[k]*Math.PI/(4*n*n)}NORM=[.585,.720,.965].map((v,k)=>v/E[k]);console.log('sky norm',NORM)}
+if(!LT?.sky){let E=[0,0,0];const n=64;for(let j=0;j<n;j++)for(let i=0;i<4*n;i++){const u=(j+.5)/n,z=Math.sqrt(u),r=Math.sqrt(1-u),a=(i+.5)/(4*n)*2*Math.PI,c=sky([r*Math.cos(a),r*Math.sin(a),z]);for(let k=0;k<3;k++)E[k]+=c[k]*Math.PI/(4*n*n)}NORM=ES.map((v,k)=>v/E[k]);console.log('sky norm',NORM)}
 // two nets to look along: the near one and the whole valley
 export const FC=40,FN=440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=new Float32Array(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
 export const G2=new Float32Array(NX*NY),TREE=new Float32Array(NX*NY),COV=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
@@ -111,4 +111,4 @@ export function seen(x,y,z,d,jit){if(roofed(x,y,z,d))return[.045,.043,.036];cons
   // haze over the far slopes
   const hz=HIT.t?1-Math.exp(-HIT.t*.00016):0;for(let i=0;i<3;i++){let gi=g[i];const k=HIT.t?HIT.tr:HIT.tr;o[i]=HIT.t?(gi*k+[.040,.054,.024][i]*(1-k)):s[i]*k+[.048,.062,.029][i]*(1-k)}if(hz>.02){const q=sky([d[0],d[1],.02]);for(let i=0;i<3;i++)o[i]=mix(o[i],q[i]*.7,hz)}return o}
 const basis=n=>{const a=Math.abs(n[2])>.9?[1,0,0]:[0,0,1],t=W.nrm(W.cross(a,n)),b=W.cross(n,t);return[t,b]};
-export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return o}   // light over pi
+export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return LT?LT.shade(o):o}   // light over pi
