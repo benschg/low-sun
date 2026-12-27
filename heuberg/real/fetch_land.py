@@ -1,6 +1,7 @@
 # fetches what lies round the road, beyond the 300 m of fetch.py, and what is seen from it: python3 fetch_land.py [maps] [near]. every file is asked for once and stays, at most four requests at a time
 # in git (raw/, small, as they were on 27 December 2026):
 #   gwr.json: the building register (ch.bfs.gebaeude_wohnungs_register): [E, N, category, class, year, period, ground area, storeys, status], in the codes of the register, no addresses
+#   ways.json: streets, tracks and paths of swissTLM3D within 1500 m of the road: [kind, surface, name, number, line]. kinds: 9 a street of 6 m, 10 of 4 m, 11 of 3 m, 15 a track of 2 m, 16 a path of 1 m; surface 100 hard, 200 not
 #   tlm.json: streams and lakes, ski lifts and railway of swissTLM3D. use.json: what every field is used for (ch.blw.landwirtschaftliche-nutzungsflaechen), a code and its outline. moor.json: fens and dry meadows of the federal inventories
 # not in git (land/, 95 MB):
 #   cad_<E>_<N>_<w>_<h>.png: land register, half a metre a pixel, air_...jpg: aerial picture, a metre a pixel: the squares of 500 m within 1500 m of the road that fetch.py does not have, joined to few large pictures. E, N: lower left corner, w, h: metres
@@ -51,6 +52,11 @@ def data():
     P='ch.swisstopo.swisstlm3d-';g=lambda f:R1(f['geometry']['coordinates']);p=lambda f,*k:[f['properties'].get(q) for q in k]
     save('gwr.json',lambda:features('ch.bfs.gebaeude_wohnungs_register',BOX,lambda f:[round(v,1) for v in f['geometry']['coordinates'][:2]]+p(f,'gkat','gklas','gbauj','gbaup','garea','gastw','gstat')))
     save('tlm.json',lambda:{'water':features(P+'gewaessernetz',BOX,lambda f:p(f,'objektart','name')+[g(f)]),'lifts':features(P+'uebrigerverkehr',BOX,lambda f:p(f,'objektart','name')+[g(f)]),'rail':features(P+'eisenbahnnetz',BOX,lambda f:p(f,'objektart','verkehrsmittel')+[g(f)])})
+    def ways():
+        from way import TW;o=[]
+        for k,q,n,i,L in features(P+'strassen',BOX,lambda f:p(f,'objektart','belagsart','strassenname')+[f['id'],f['geometry']['coordinates'] if f['geometry']['type']=='MultiLineString' else [f['geometry']['coordinates']]]):o+=[[k,q,n,i,R1(l)] for l in L if TW.query(np.array(l)[:,:2])[0].min()<1500]
+        return o
+    save('ways.json',ways)
     save('moor.json',lambda:{'fen':features('ch.bafu.bundesinventare-flachmoore',BOX,lambda f:p(f,'name')+[g(f)]),'dry':features('ch.bafu.bundesinventare-trockenwiesen_trockenweiden',BOX,lambda f:p(f,'name')+[g(f)])})
     save('use.json',lambda:features('ch.blw.landwirtschaftliche-nutzungsflaechen',BOX,lambda f:p(f,'lnf_code','nutzung_de')+[g(f)]))
 # places whose picture is wanted as fine as there is one, a tenth of a metre: metres of the course

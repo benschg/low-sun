@@ -1,5 +1,5 @@
 # everything that stands and lies round the road, drawn over the aerial picture, to see whether it is where it should be: python3 check.py out.jpg <metre or E,N> <half the width in metres> <pixels a metre> [bare] [only=houses,trees,...]
-# houses: white outline, blue their boxes, red the ridge. trees: yellow leafy, red spruce, pink filled in. bushes: orange. streets: green nets, water: blue, railway: violet, streams: light blue lines. things: magenta. the course: cyan
+# houses: white outline, blue their boxes, red the ridge. trees: yellow leafy, red spruce, pink filled in. bushes: orange green alder and other leafy scrub, light red young spruce, yellow-green low growth. streets: green nets, water: blue, railway: violet, streams: light blue lines. things: magenta. the course: cyan
 import sys
 from way import *
 def base(e,n,r,k):   # the picture under it: a fifth of a metre near the road, half a metre within 300 m, a metre beyond
@@ -25,7 +25,7 @@ def draw(a,e,n,r,k,only=None,skip=()):
             if inb(t[0],t[1]):D(t,max(1.5,t[3]*k),[(255,150,0),(255,90,90),(200,220,0)][t[4]],1)
     if say('trees'):
         for t in load_('trees'):
-            if inb(t[0],t[1]):D(t,max(1.5,k*.6),(255,255,0) if t[3] else (255,40,40) if len(t)<5 else (255,0,160))
+            if inb(t[0],t[1]):D(t,max(1.5,k*.6),(255,0,160) if len(t)==5 else (255,255,0) if t[3] else (255,40,40))
     if say('houses'):
         for h in load_('houses'):
             if not inb(*h['p'][0][:2],40):continue
