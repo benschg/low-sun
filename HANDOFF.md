@@ -104,9 +104,22 @@ Repaired on branch `mend`, on both roads. The camera is in `game.js`:
 
 - **Paving.** `lens()` keeps it over paving at its own metre of the road (`yard()`), not at the rider's. A soft spring takes it there (`room`), looking 0.35 s ahead.
 - **Houses.** `free()` asks `walls.js` whether a house stands between the camera and him, now and up to 0.65 s ahead. If so the camera swings round him to the open side, and comes nearer if that alone would be a long way, never nearer than 2.5 m, so that all of him stays in the picture. Then it lets go again. It holds for 1 to 4 players, for the camera in the hand and while he lies on the ground.
-- **The table** is `site/run-<name>-walls.js`: eight numbers a house, only houses within 10 m of paving one can ride on. Küblis 201 houses, Schiers 185, 9 kB each. The run file gives it as `WALLS:new Walls(HOUSES)`; a road without it rides as before. `schiers/k2/walls.mjs [schiers]` writes it from the list `walls` in `town.mjs`, where every house enters itself as it is drawn. `build.mjs` calls it. Küblis comes first: up to the fork Schiers has the houses of Küblis and takes them from its table. By hand: both calls, then `node schiers/join.mjs`.
+- **The table** is `site/run-<name>-walls.js`: eight numbers a house, only houses within 10 m of paving one can ride on. Küblis 201 houses, Schiers 185, 9 kB each. The run file gives it as `WALLS:new Walls(HOUSES)`; a road without it rides as before. `schiers/k2/walls.mjs [schiers]` writes it from the list `walls` in `town.mjs`, where every house enters itself as it is drawn. `build.mjs` calls it. Küblis comes first: up to the fork Schiers has the houses of Küblis and takes them from its table (`houses.mjs`). By hand: both calls, then `node schiers/join.mjs`.
+- **The paving ends 20 cm before every wall** (`give()` in `schiers/k2/sides.mjs`), where the map lets a yard run on into a house. `node schiers/k2/walls.mjs paving [schiers]` writes `run-<name>-sides.js` alone, without building the world.
 - **A new line under him** (shortcut, fork): `swing()` turns the camera with it in the same step, from `over()` and from `lane()`. The end of the shortcut meets the road without a step (`skip` in `lane.js`).
 - **Tests:** `k2/steady.mjs` (does the picture jump where the line changes), `streets/k2/j/hidden.mjs [schiers] [people=4] [hand=2]` (does a house ever hide him).
+
+| For how long a house hid the rider, simulated on every side street | before | after |
+|---|---|---|
+| Küblis, 1 / 2 / 4 players | 10.4 / 20.5 / 40.1 s, at most 1.5 s at a stretch | never |
+| Schiers, 1 / 2 / 4 players | 3.4 / 8.1 / 20.3 s | 0.03 / 0.10 / 0.33 s: single pictures, the end of a bridge rail at s 9616 and the board at s 10390 |
+| Main road of both, shortcut | never | never, and the camera does not swing there |
+
+Turn of the picture where the line changes: onto the shortcut 13.5 to 0.4 degrees, above the fork 13.3 to 0.6. Jump at the end of the shortcut: 25 cm to none. Ridden without a fork (a phone), the board now lies on the asphalt at Börtji on the road to Schiers; before it hung up to 13 cm above it.
+
+**Seen on the graphics card** (Apple M1 Pro, real rider, headless Chromium on Metal): the same moments of the same rides before and after, with 1, 2 and 4 players, on Küblis at junctions 19, 28, 50, 58 and 79, on Schiers at s 8490, 8674, 8719, 9331 and 10001. Before a wall fills the picture, after it one sees the rider, unless another one right behind him covers him (section 5). One picture each of coast, forest, canyon, Küblis and Schiers after 3, 12 and 30 s: before and after differ by at most 2 of 255, no more than two runs of the same version. **Not seen:** by hand, a phone, a fall beside a house.
+
+**Left as it is:** whoever falls beside a house can come to lie inside it, for the fall does not know the walls. When the slide is pressed again while the last one fades, the picture turns by 5 to 9 degrees at once (`slideW`, `fit()`), on side streets above all. The board "Schiers" at s 10390 stands on the paving of the last junction.
 
 ## 7. The fork: choosing between Küblis and Schiers
 
@@ -146,7 +159,7 @@ Drawing and riding agree at junction 11 in both worlds since `node schiers/join.
 | Coast, forest, canyon, alone and with 2 to 4 riders | to the last digit as in main |
 | Küblis alone on the empty road | 507.4278455682364 s, no fall; with traffic the one known fall at s 5506 |
 | Küblis with 2 to 4 riders, shortcut, side streets (`samesides`, `ridesides`, `inway`) | to the last digit as on branch `streets` |
-| Fork: 372 rides, the same with `TIGHT=1`, 40 one after another | all right, the same counts as on branch `fork` |
+| Fork: 372 rides, the same with `TIGHT=1`, 40 one after another | all right, the same counts as on branch `fork`. Since then `all` counts one as wrong (four riders, gap 10, salt 3): another one rides shoulder to shoulder on the leader's inside, so he cannot turn off. That is as it should be |
 | Parking strip above the fork (`strip.mjs`) | 136 of 136 right |
 | Fork and side streets together: 120 rides of 2 to 4 with keys at random, side streets and both ways; 1220 with somebody out on the lane of junction 9, led back or lying there, while another one chooses | no nonsense values, no jump, nobody left on the wrong road, nothing left over after a restart |
 
@@ -171,7 +184,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 ## 9. Order of work
 
-1. Branch `mend`: camera at house walls, cars in races, the end of the shortcut. Then `join` into main.
+1. Branch `mend` (camera at house walls, cars in races, the end of the shortcut, section 6) into `join`, then `join` into main.
 2. Branch `light`: morning, evening and shifted sun to choose from on the real roads.
 3. The last kilometre of the road to Rüti goes into the world of Schiers (branch `rueti`), with a second fork.
 4. The road from the Fideriser Heuberge, a world of its own (branch `heuberg`).
@@ -220,6 +233,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared |
+| `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |

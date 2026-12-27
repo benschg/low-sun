@@ -373,7 +373,7 @@ Needed from `/home/claude/k/real/` (read only): `cad.png`, `air.png`, `course.js
 
 | `raster.py` | see section 0 | `contacts.json`, map, photograph, `houses.json`, `out/course.json`, `out/paved.npy` (`paved.py s=30` makes it) -> `k2/sides.bin` | 15 s |
 | `widths.py` | `python3 widths.py [on=16] [was=older sides.bin] [v=1]` | width of each side street on the map and as built, room beside the road | 15 s |
-| `samesides.mjs` | `node samesides.mjs [from] [to]` | drawn asphalt against room and height, every half metre of the course | 20 s |
+| `samesides.mjs` | `node samesides.mjs [from] [to] [schiers]` | drawn asphalt of the finished world against room and height, every half metre of the course | 20 s |
 | `ridesides.mjs` | `node ridesides.mjs on=45-59 wild=20` | rides out onto each side street and back at 8, 13 and 18 m/s, up it at 11 m/s, and with random keys | 15 s |
 | `inway.mjs` | `node inway.mjs` | what stands on the paving | 20 s |
 | `out.js` | `shots.py js=out.js arg='[["name",s,u,v,steer,seconds]]'` | pictures with the game's own camera while he rides out there | 10 s |
