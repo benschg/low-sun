@@ -9,21 +9,22 @@ One figure in four levels, for the phone, for several players on one screen and 
 | L2 | 5,000 | 9,600 | 23 | 512 x 512 | others from 14 m, fine from about 5 m | `site/levels.js` |
 | L3 | 800 | 1,430 | 14 | 128 x 128 | others from 55 m | `site/levels.js` |
 
-Which bones a level uses stands in `site/assets/own/levels.json` (`levels[n].bones`). They are the names of today's skeleton, a part of them: whoever sends riders over the net needs to send only those. The other bones may be left at rest or out of date, nothing hangs on them.
+Which bones a level uses stands in `site/assets/own/levels.json` (`levels[n].bones`). They are a part of the names in `site/skeleton.js`: whoever sends riders over the net needs to send only those. The other bones may be left at rest or out of date, nothing hangs on them.
 
 ## Files
 
-Made by `node rider/levels.mjs` (20 s) from the dressed figures and their cloth (`rider/dress.mjs`, `rider/cloth.mjs`).
+Made by `node rider/levels.mjs` (20 s) from the dressed figures and their cloth (`rider/dress.mjs`, `rider/cloth.mjs`). For a figure made elsewhere: `OUT=<folder>/ node rider/levels.mjs files` (4 s), from the files of the full rider alone and the bones of `rider/rec.py` in `OUT`; it writes the levels only.
 
 - `site/assets/own/levels.json`: where everything stands in the files.
 - `site/assets/own/levels.bin`: what all builds share, and `strong`. L1, L2 and L3 together.
 - `site/assets/own/slim_levels.bin`, `heavy_levels.bin`: only the places of the points of that build.
-- `site/assets/own/<build>_folds.bin`: the three shapes of the clothes for the full rider (`site/own.js`), made in the same run.
-- No pictures are fetched. Each level's picture is drawn on the card from the materials of the full rider (`site/own.js`) the first time a set of looks is asked for. So the levels always wear what L0 wears, with all shirts, trousers, shoes, helmets and skins of the wardrobe (`site/looks.js`). Number 0 is our own design, with the print. Of the trousers only the colour is taken, not camouflage or stripes.
+- `site/assets/own/<build>_folds.bin`: the five shapes of the clothes (tuck, stand, toe and heel slide, loose) for the full rider (`site/own.js`), made in the same run.
+- No pictures are fetched. Each level's picture is drawn on the card from the materials of the full rider (`site/own.js`) the first time a set of looks is asked for. So the levels always wear what L0 wears, with all shirts, trousers, shoes, helmets and skins of the wardrobe (`site/looks.js`). Number 0 is our own design, with the print. The high-top (shoes from 7 on) is the exception: here he wears the low shoe in its colours. All of one level are drawn in one call with one net, so a second shoe would need nets, room in every picture and calls of its own, for what is a few dots large and mostly under the trousers. Of the trousers only the colour is taken, not camouflage or stripes, unless he has pictures. Pieces (long sleeve, shorts, chinos: `site/garments.js`) are another exception: here everybody is in T-shirt and jeans. What it would take: rider/FORM.md, "The plainer levels, later".
+- A figure with pictures (`meta.pictures`, rider/FORM.md): the levels' files have two more lists: `pics`, where each point lies in them, and `cloth`, where a point of the shirt lies in the cloth (rider/FORM.md), for the patterns of the colour bake. The colour goes into the level's own picture as above; the relief is read straight from `body_n` on L1 and L2, for L3 it is too fine. No edge of the pictures is joined with another when points are taken out.
 
 ## Use
 
-`?rider=own&crowd=1` loads `site/levels.js`; without `crowd` nothing of it is fetched and no shader changes. `main.js` makes the one object there is, `riders` (also `GAME.riders`), and draws it. Whoever has riders to show does this:
+`?crowd=1` loads `site/levels.js`, for trying out; without it nothing of it is fetched and no shader changes. **No race uses it yet:** with up to three others there is next to nothing to gain, the levels are for the fourth other rider and more (numbers and rule in HANDOFF.md, section 20). `Riders.make({builds})` then loads only the builds that are worn. `main.js` makes the one object there is, `riders` (also `GAME.riders`), and draws it. Whoever has riders to show does this:
 
 ```js
 const r=riders.add({build:'heavy',looks:packed(1,false),shade:1});   // once for each rider. looks: as looks.js packs them. shade: how bright the shirt is
@@ -37,7 +38,7 @@ r.level=Riders.fit(distance,r.level);   // 0 to 3. one number for each rider and
 riders.drop(r);            // when he leaves
 ```
 
-Which folds he wears between tuck and standing goes by the lie of his chest, so nothing has to be sent for it. Whoever knows better sets `r.upright` (0 in the tuck, 1 standing).
+Which folds he wears goes by his posture, so nothing has to be sent for it. Whoever knows better sets `r.upright` (0 in the tuck, 1 standing).
 
 Twelve of them are twelve times `add` and twelve times these six lines. They are drawn with one call for each level that occurs, whatever their builds and looks. There is room for 32 (`MOST`) and for 16 different sets of looks at once (`LOOKS`).
 
@@ -45,7 +46,7 @@ Twelve of them are twelve times `add` and twelve times these six lines. They are
 
 **Goofy**: nothing to do as long as `m` comes from the ride, which is turned over there already (`root()` in `game.js`), and the looks from `packed(i,goofy)`. After he has let go he is no longer turned over: `r.look=riders.look(packed(i,false))`, or the print stands in mirror writing until he rides again.
 
-**Falls**: set `fallen` and hand in the bones the game has while he falls, slides and lies (`Q`, the same as for the full one). `m` stays the frame of his ride. The folds of tuck and standing go within 0.3 s and the third shape comes: the clothes as they are cut, the hem laid on the trousers. Light, shade and dark patch then go by where his body is, not by his board. Seen on the card in a real fall (`rider/falls.py`), all three builds, 5 m and 14 m: L1 and L2 look like L0. What does not look good is the same in all levels: on `heavy` the hem stands off his belly like an apron when he lies on his back.
+**Falls**: set `fallen` and hand in the bones the game has while he falls, slides and lies (`Q`, the same as for the full one). `m` stays the frame of his ride. Within 0.3 s the shape for falls comes in above the waist and in part over the belly; the hem behind and beside him keeps to the shapes of his posture (`LOOSE` in `site/wear.js`), or it stands off his seat like a hoop. Light, shade and dark patch then go by where his body is, not by his board. Seen on the card in a real fall (`rider/falls.py`), all three builds, 5 m and 14 m: L1 and L2 look like L0. What does not look good is the same in all levels: on `heavy` the hem stands off his belly like an apron when he lies on his back.
 
 **Level 0** is not drawn here: he is one of the up to four full riders of `main.js`. Give both the same rider: `r.level=0` here, and in the view that goes to `frame()` set `v.part=r.full` (the share of him drawn in full, 0 to 1). While he changes, a quarter of a second, the two are laid into each other by dots, so nothing jumps; at `part=0` the full rider costs nothing. `Riders.fit` holds a level for a tenth of the way, so nobody flickers between two.
 
@@ -54,7 +55,7 @@ What `main.js` calls, in this order: `riders.pack(soft,sun,dt)` once a picture, 
 ## What is plainer
 
 - **Surface**: colour and roughness come from the picture. The light is that of L0 (sun, shade of trees, soft light of the place, helmet gloss), without weave, seams in relief, creases and glowing fuzz.
-- **Cloth**: three stored shapes for each build: tuck and standing, taken from the cloth trial, and loose for falls, and a small flutter that grows with speed and towards the hems. Nothing is worked out while riding.
+- **Cloth**: five stored shapes for each build: tuck, standing, toe slide, heel slide, and loose for falls, mixed by posture (`site/wear.js`), and a small flutter that grows with speed and towards the hems. Nothing is worked out while riding.
 - **Shade**: all of them stand in one map of 2048 dots along the sun, laid as tightly round them as it goes, and it falls on road, meadow, themselves and the full riders. With more than four L1 their shade is drawn from L2. Under each board lies a soft dark patch, so nobody floats.
 - **Movement blur**: L1 knows where each bone was in the picture before, L2 and L3 only where the whole rider was.
 
@@ -62,7 +63,7 @@ What `main.js` calls, in this order: `riders.pack(soft,sun,dt)` once a picture, 
 
 `rider/many.py` puts them on the road to Küblis and times it.
 
-On an Apple M1 Pro at 1920 x 1080, on the road to Küblis at 2150 m in the evening light, from the camera of the game, 27 December 2026, after the merge with `main`. Milliseconds a picture, best of three times twenty pictures. Other jobs were running on the same Mac: good to about 0.3 ms.
+On an Apple M1 Pro at 1920 x 1080, on the road to Küblis at 2150 m in the evening light, from the camera of the game, 27 December 2026, after the merge with `main`. Milliseconds a picture, best of three times twenty pictures. Other jobs were running on the same Mac: good to about 0.3 ms. "Today's rider" is the original author's. **Since then the full rider has become dearer (pictures) and cheaper again:** 1.7 ms for himself, 5.3 with three others near, on 28 December, so compare within this table only.
 
 | who is there | a picture | more than nobody |
 |---|---|---|
@@ -105,6 +106,7 @@ At 1280 x 720: nobody 10.1, himself 13.2, sixteen (as above) 14.9.
 ## Not done yet
 
 - The far shade map of the world does not know them: a rider under a tree is shaded, but his own shade is only in the map of the riders.
-- Slides, punches and pushing wear the folds of tuck or standing: seen for the full rider only.
+- Punches and pushing have no shape of their own.
+- Times, sizes and memory above were measured with three shapes. With five the files are larger (`levels.bin` 3.6 MB, 2.3 MB for each further build, folds 1.09 MB each); the times were not measured again.
 - Getting up after a fall was not looked at in the levels.
 - Not tried on a phone.

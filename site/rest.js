@@ -3,10 +3,8 @@
 // Everything of the body is kept in the frame of the board: x to the side his toes point to while he rides, y ahead, z straight up. Once the board stands still that frame does too, and it stays the measure for every step after it. Knows nothing of the graphics card and runs in Node (k2/rest.mjs)
 import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
-import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len,MOVES} from './motion.js';import {STANCE} from './moves.js';
+import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';
 const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
-// how much broader and taller than the first one the others are drawn (main.js)
-export const BUILD=[[1,1],[1.06,1.03],[.99,.985],[1.03,1.01]];
 // ---------- numbers. metres, seconds, degrees, m/s
 // where they stand: how far behind the place of the first one the others do, in the order in which these are given away. ASIDE: how far inside the edge of the asphalt the board stops, BESIDE: and how far inside he then waits. FAN: how much farther from the edge than the one before each stands for every metre behind him, so that they stand in a bow and see each other. PASS: how much room is left to somebody who stands or steps off there. LANE: a road that is narrower than this from its middle to its edge is a lane (Rüti): there they stop THIN[0] times as far apart, so that each is back at the edge before the next one has to get past, and then walk up until it is THIN[1] times, and stand in a line
 const PLACES=[0,1.7,3.4,5.1,6.8,-2.1,-4],FAN=.20,LANE=2.6,THIN=[1.9,1.35],ASIDE=.55,BESIDE=.12,PASS=1.12;
@@ -27,7 +25,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 
 export class Rest{
   // g: the ride that has just gone over the line
-  constructor(g){const P=this.path=g.path;this.g=g;this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.size=BUILD[this.no]||BUILD[0];this.k=g.feel.k;
+  constructor(g){const P=this.path=g.path;this.g=g;this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
     this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
@@ -37,7 +35,7 @@ export class Rest{
     const m=this.moves,on=this.v>SLOW+.5&&m.state==='out'&&m.old[0]?.w>.9;if(on){m.t=m.old.shift().t;m.state='in'}this.fast=on||this.v>HAND;this.sl=on?m.clip?-1:1:0;if(m.hold<3)m.hold-=5/120;this.steps=[];this.load=[[0,.5]];this.on=1;this.grab=0;
     const c={hx:.0,hy:-.01,hz:.94,h:62,hp:6,hr:0,c:44,cp:16,cr:0,n:4,np:0,nr:0,fx:.05};this.c={};for(const k in c)this.c[k]=new Go(c[k]);
     this.arm=[[14,22,34],[2,26,30]].map(a=>a.map(x=>new Go(x)));
-    const[F,R]=this.at0=MOVES.own?STANCE:[[-.018,.272,43.9],[.037,-.140,70.1]];this.feet=[F,R].map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
+    const[F,R]=this.at0=STANCE;this.feet=[F,R].map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));   // as he stands on the board in the clip: ball of the foot, where the toes point, how far the heel is up, how high it is lifted
     this.look={t:0};this.shift=0;this.set=0;this.plan();this.B=this.base();if(!g.alone||g.mates)this.see(Object.create(g,{traffic:{value:{view:()=>[]}}}).view().c)}   // the camera of the ride, without the cars
   // everybody else who is behind the line already
   get crew(){return this.g.crew.filter(q=>q.rest&&q.rest!==this).map(q=>q.rest)}
@@ -272,16 +270,15 @@ export const around=(q,rests)=>{if(q.parked||q.dir<0)return q.u;let w=0;for(cons
 export const leave=(tr,rests)=>{if(!rests.length)tr.off=null;else if(rests.every(r=>r.all)){tr.off??=new Set();const s=min(...rests.map(r=>r.s))-22;for(const q of tr.list)if(!q.parked&&q.dir>0&&q.s<s)tr.off.add(q)}return tr.off?tr.list.filter(q=>!tr.off.has(q)):tr.list};
 
 // ---------- on the bones. R: the rest. Q: the pose he rides in, laid under it as long as something of that is still seen (R.w<1), else whatever was there
-export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...spine]=fig.back.map(q=>q[0]),N=fig.n,P=new Array(N),w=sst(0,1,R.w),c=R.c,[b,h]=R.size,o=R.root(),x0=c.hx.x,y0=c.hy.x,z0=o.P[2],
-    // he may be drawn larger than he is. whatever touches the ground is put so much nearer that it stays where it is in the world
-    loc=(p,z,r=[0,0,0])=>[(p[0]-x0)/b+r[0],(p[1]-y0)/b+r[1],(z-z0)/h+r[2]],
+export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...spine]=fig.back.map(q=>q[0]),N=fig.n,P=new Array(N),w=sst(0,1,R.w),c=R.c,o=R.root(),x0=c.hx.x,y0=c.hy.x,z0=o.P[2],
+    loc=(p,z,r=[0,0,0])=>[p[0]-x0+r[0],p[1]-y0+r[1],z-z0+r[2]],
     face=(a,q)=>qm(spin(UPW,PI-a*DEG),q),body=(a,p,r)=>face(a,qm(spin(AX,p*DEG),spin(AY,-r*DEG))),set=(i,q,at)=>{const r=rotv(q,J[i]);P[i]=[q[0],q[1],q[2],q[3],at[0]-r[0],at[1]-r[1],at[2]-r[2]]};
   // the clips are at home on the slope of the road
-  if(w<1){const r=R.road,T=v=>[dot(v,o.r)*R.M,dot(v,o.f),v[2]],D=hinged(AY,UPW,T(r.f),T(r.up)),d=T(sub(r.P,o.P)),off=[d[0]/b,d[1]/b,d[2]/h];for(const q of Q)about(q,D,[0,0,0],off)}
+  if(w<1){const r=R.road,T=v=>[dot(v,o.r)*R.M,dot(v,o.f),v[2]],D=hinged(AY,UPW,T(r.f),T(r.up)),d=T(sub(r.P,o.P));for(const q of Q)about(q,D,[0,0,0],d)}
   // feet
   const B=R.B,feet=legs.map((g,i)=>{const f=R.feet[i],s=R.sole(f),q=qm(between([1,0,0,0],hinged(UPW,AY,s.n,part(AY,s.n)),1),face(f.yaw,spin(AX,s.p*DEG))),ball=g.sole.find(j=>j!==g.ft),low=SOLE,at=loc([s.x,s.y],s.z);return{q,ball,at,bend:clamp(s.p,0,46)*DEG,W:add(at,rotv(q,sub(g.W,J[ball])))}});
   // hips, back, head
-  const H=[0,0,c.hz.x-(z0-B.z)/h];set(hips,body(c.h.x,c.hp.x,c.hr.x),H);const chest=body(c.c.x,c.cp.x,c.cr.x),head=body(c.n.x,c.np.x,c.nr.x);
+  const H=[0,0,c.hz.x-(z0-B.z)];set(hips,body(c.h.x,c.hp.x,c.hr.x),H);const chest=body(c.c.x,c.cp.x,c.cr.x),head=body(c.n.x,c.np.x,c.nr.x);
   spine.forEach((i,j)=>set(i,between(P[hips],chest,(j+1)/3),xf(P[up[i]],J[i])));set(fig.neck,between(chest,head,.5),xf(P[up[fig.neck]],J[fig.neck]));set(fig.head,head,xf(P[fig.neck],J[fig.head]));set(fig.root,P[hips].slice(0,4),H);
   // arms: they hang from the shoulders, whichever way the chest leans
   arms.forEach((a,i)=>{const s=a.side,[A,W,E]=R.arm[i].map(g=>g.x*DEG),q=face(c.c.x,[1,0,0,0]),u=[s*sin(W),-sin(A)*cos(W),-cos(A)*cos(W)],v=part([-s*.36,-1,.05],u),l=add(mul(u,cos(E)),mul(v,sin(E))),k=cross(u,v),u0=nrm(sub(a.E,a.S)),l0=nrm(sub(a.W,a.E)),h0=nrm(cross(u0,l0));

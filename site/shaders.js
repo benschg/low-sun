@@ -133,56 +133,6 @@ fn among(k:u32,P:vec3f,N:vec3f,own:u32)->vec2f{var s=1.;var u=1.;let K=F.key[k].
 struct Mat{alb:vec3f,rough:f32,f0:vec3f,sheen:vec3f,sr:f32,coat:f32,tr:vec3f,occ:f32};
 fn sunSpec(N:vec3f,V:vec3f,L:vec3f,r:f32,f0:vec3f)->vec3f{let H=normalize(V+L);let nl=sat(dot(N,L));let nv=max(abs(dot(N,V)),1e-3);let nh=sat(dot(N,H));let a=max(r*r,.002);return fres(f0,sat(dot(V,H)))*min(D_ggx(nh,a),4000.)*V_ggx(nl,nv,a)*nl;}
 `;
-export const SKIN=/*wgsl*/`
-struct U{n:u32,ncl:u32,kp:u32,kl:u32,kw:u32,oc:u32,ob:u32,on:u32,od:u32,ns:u32,x:u32,y:u32}; // kw parts of the crease field: their amounts start at dyn[oc], their shapes at bP[ob]. the net that moves the shirt (cloth.js): which of its points move each of the first ns points, from bP[on]. from dyn[od] on two for each point of it: how far it is off and how loose it hangs, and where the stored shape has it
-@group(0) @binding(0) var<uniform> U_:U;
-@group(0) @binding(1) var<storage,read> rest:array<vec4f>;   // xyz, part
-@group(0) @binding(2) var<storage,read> bind_:array<vec4u>;  // bone ids, weights packed, then the two directions of the cloth at this point
-@group(0) @binding(3) var<storage,read> bP:array<u32>;
-@group(0) @binding(4) var<storage,read> bL:array<u32>;
-@group(0) @binding(5) var<storage,read> mL:array<vec4f>;
-@group(0) @binding(6) var<storage,read> dyn:array<vec4f>;    // coefP (kp/4), coefL (kl/4), then dual quats 2 per bone
-@group(0) @binding(7) var<storage,read_write> pos:array<vec4f>;
-@group(0) @binding(8) var<storage,read_write> prt:array<vec4f>;
-fn rq(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=U_.n){return;}
- var v=rest[i].xyz;
- if(i<U_.ncl){let g4=U_.kp/4u;for(var k=0u;k<g4;k++){let c=dyn[k];let o=i*g4*3u+k*3u;let a=unpack4x8snorm(bP[o])*127.;let b=unpack4x8snorm(bP[o+1u])*127.;let d=unpack4x8snorm(bP[o+2u])*127.;
-  v+=c.x*a.xyz+c.y*vec3f(a.w,b.xy)+c.z*vec3f(b.zw,d.x)+c.w*d.yzw;}}
- let pt=rest[i].w;if(pt<1.5||(pt>10.5&&pt<13.5)){let h=rest[i].z;let k=smoothstep(.64,.84,h)*(1.-smoothstep(.97,1.14,h));v.x*=1.-.075*k;v.y-=.07*k*max(v.y,0.);}
- // in a fall legs come to stand apart. the seam between them is pulled up then, where bones alone would leave it hanging like a bag
- {let f=dyn[U_.oc+U_.kw/4u];if(f.w>0.&&pt>.5&&pt<1.5){let R=rest[i].xyz;v.z+=f.w*.085*smoothstep(.115,.02,abs(R.x))*smoothstep(.90,.80,R.z)*smoothstep(.58,.70,R.z);}}
- // a fall raises and turns the arms farther than the sleeves were made for. there the arm is a little thinner under its sleeve, so that it doesn't come through near the hem
- {if(dyn[U_.oc+U_.kw/4u].z>0.&&pt>4.5&&pt<5.5&&abs(rest[i].x)>.19){let R=rest[i].xyz;let ax=vec3f(sign(R.x)*.6575,.007,-.7533);let q=R-vec3f(sign(R.x)*.198,-.0177,1.387);let al=dot(q,ax);if(al>-.05&&al<.19){v-=(q-ax*al)*.16*smoothstep(.188,.110,al);}}}
- // the sock's leg is as wide as the trousers over it, and came through as a pale patch on the calf. above the hem it is drawn in
- if(pt>1.5&&pt<2.5){let R=rest[i].xyz;let c=vec2f(sign(R.x)*mix(.192,.183,smoothstep(.10,.21,R.z)),-.008);v=vec3f(mix(v.xy,c,.30*smoothstep(.112,.16,R.z)),v.z);}
- // the wind of the ride runs down the back of the shirt in small waves, wider toward the hem and the sleeves' ends. it also fills the shirt a little
- // the net that moves the shirt: how far it is off here, and how loosely the cloth hangs. a detail of the stored shape stands a tenth as high where the cloth hangs loose, or a low sun draws it as sharp crumples along flank and hem, and only as far as the net allows
- var off=vec4f(0.);var mid=vec4f(0.);if(i<U_.ns){let o=U_.on+i*8u;for(var k=0u;k<8u;k++){let s=16u*(k&1u);let j=U_.od+2u*((bP[o+k/2u]>>s)&65535u);let w=f32(bitcast<i32>(bP[o+4u+k/2u]<<(16u-s))>>16u)/16384.;off+=dyn[j]*w;mid+=dyn[j+1u]*w;}}
- let wf=dyn[U_.oc+U_.kw/4u];var crisp=1.;
- // where it hangs loose, small waves run down over it with the air, in patches: 2 mm high on the back, 5 at the hem and the sleeves' ends. higher than that their slopes catch a low sun, burn out the print and look like film. the wide folds come from the net
- if(i<U_.ns&&off.w>.01){let R=rest[i].xyz;let sl=smoothstep(.215,.27,abs(R.x));let sx=sign(R.x);let ax=vec3f(sx*.6575,.007,-.7533);let q=R-vec3f(sx*.198,-.0177,1.387);let al=dot(q,ax);let out=normalize(mix(vec3f(R.x*.55,R.y+.01,0.),q-ax*al,sl)+vec3f(1e-5));
-  let u=mix(-R.z,al,sl);let a=mix(R.x,atan2(out.y,out.z)*.06,sl);let S=wf.x;let gust=smoothstep(-.35,.9,sin((u-S)*23.+a*13.+1.7*sin(a*21.+S*5.))*.6+sin((u-S*.8)*14.-a*29.+2.)*.4);crisp=1.-.35*off.w;
-  let z=(u-S*.52)*74.+a*21.+1.9*sin(a*33.+u*9.);let y=(u-S*.45)*86.-a*37.+1.6*sin(a*27.-u*15.+S*3.);let end=mix(smoothstep(.93,.84,R.z),smoothstep(.13,.235,al),sl);
-  v+=out*off.w*(1.5-.6*off.w)*gust*((.0020+.0035*end)*(sin(z)+.35)+(.0008+.0014*end)*sin(y));}
- if(U_.ns==0u&&pt<.5&&wf.y>0.){let R=rest[i].xyz;let sl=smoothstep(.215,.27,abs(R.x));let sx=sign(R.x);let ax=vec3f(sx*.6575,.007,-.7533);let q=R-vec3f(sx*.198,-.0177,1.387);let al=dot(q,ax);
-  let out=normalize(mix(vec3f(R.x*.55,R.y+.01,0.),q-ax*al,sl)+vec3f(1e-5));let loose=mix(mix(.35,1.,smoothstep(1.36,.98,R.z))*mix(.40,1.,smoothstep(-.06,.05,R.y))*smoothstep(1.42,1.33,R.z),smoothstep(.03,.20,al),sl);
-  let u=mix(R.z,-al,sl);let a=mix(R.x,atan2(out.y,out.z)*.06,sl);let t=wf.x;let g=.55+.45*sin(t*3.1+a*9.)*sin(t*1.7+2.);
-  let w=sin(u*33.+a*11.+t*21.)*.62+sin(u*52.-a*17.+t*29.+1.3)*.26+sin(u*19.+a*27.+t*13.+4.)*.40;let ruck=mix(smoothstep(.90,1.06,R.z),1.,sl);v+=out*wf.y*loose*ruck*mix(1.,.42,sl)*(.0025+.0046*g*(w+.55));
-  // the air that runs in at neck and sleeves lifts the back off him between the shoulder blades and the hem: a flat bag that breathes and leans from side to side
-  let bag=(1.-sl)*smoothstep(1.34,1.17,R.z)*mix(.55,1.,smoothstep(.93,1.06,R.z))*smoothstep(.015,.085,R.y)*smoothstep(.185,.07,abs(R.x));v+=out*wf.y*bag*.4*(.022+.007*sin(t*5.3+R.x*9.)+.006*sin(t*8.9-R.z*17.+1.)+.004*sin(t*14.1+R.x*23.));
-  // the hem at the back and the ends of the sleeves are free, so they snap: faster and wider, and only outward, never into what lies under them
-  let fr=mix(smoothstep(.985,.85,R.z)*mix(.30,1.,smoothstep(-.05,.04,R.y)),smoothstep(.10,.235,al)*.62,sl);v+=out*wf.y*fr*fr*(.003+.021*g*(.5+.5*sin(u*46.+a*15.+t*57.+1.8*sin(a*31.+t*8.3))));}
- let o1=U_.kp/4u;var l=mL[i];for(var k=0u;k<U_.kl;k++){l+=dyn[o1+k/4u][k%4u]*unpack4x8snorm(bL[i*U_.kl+k])*127.;}
- let o2=o1+U_.kl/4u;let bi=unpack4xU8(bind_[i].x);let bw=unpack4x8unorm(bind_[i].y);let q0=dyn[o2+bi.x*2u];let falls=dyn[U_.oc+U_.kw/4u].z>0.;var r=vec4f(0.);var d=vec4f(0.);
- for(var k=0u;k<4u;k++){let w0=bw[k];if(w0==0.){continue;}let q=dyn[o2+bi[k]*2u];let w=select(-w0,w0,dot(q,q0)>=0.||falls);r+=q*w;d+=dyn[o2+bi[k]*2u+1u]*w;}
- let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);
- var soil=0.;if(falls){let o4=U_.oc+U_.kw/4u+1u;for(var k=0u;k<4u;k++){soil+=bw[k]*dyn[o4+bi[k]/4u][bi[k]%4u];}}
- var p=rq(r,v)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));if(i<U_.ns){let e=(p-mid.xyz)*mix(1.,.1,smoothstep(.05,.45,off.w));p=mid.xyz+off.xyz+e*min(1.,(.014+mid.w*(1.-smoothstep(.006,.045,length(off.xyz))))/max(length(e),1e-5));}
- pos[i]=vec4f(p,soil);prt[i]=vec4f(rq(r,l.yzw),l.x);
- // creases finer than the mesh: slope times d d^T, d being the way the cloth is squeezed here, as the six numbers of a symmetric matrix over the body at rest
- if(i<U_.ncl){var w=mL[U_.n+i].xyz;let g4=U_.kw/4u;for(var k=0u;k<g4;k++){let c=dyn[U_.oc+k];let o=U_.ob+i*g4*3u+k*3u;let a=unpack4x8snorm(bP[o])*127.;let b=unpack4x8snorm(bP[o+1u])*127.;let d=unpack4x8snorm(bP[o+2u])*127.;w+=c.x*a.xyz+c.y*vec3f(a.w,b.xy)+c.z*vec3f(b.zw,d.x)+c.w*d.yzw;}
-  w*=crisp;let s=unpack4x8snorm(bind_[i].z).xyz;let t=unpack4x8snorm(bind_[i].w).xyz;prt[U_.n+i]=vec4f(w.x*s*s+2.*w.y*s*t+w.z*t*t,0.);prt[U_.n+U_.ncl+i]=vec4f(w.x*s.xxy*s.yzz+w.y*(s.xxy*t.yzz+t.xxy*s.yzz)+w.z*t.xxy*t.yzz,0.);}}`;
 export const NORM=/*wgsl*/`
 @group(0) @binding(0) var<storage,read> pos:array<vec4f>;@group(0) @binding(1) var<storage,read> off:array<u32>;@group(0) @binding(2) var<storage,read> adj:array<u32>;@group(0) @binding(3) var<storage,read_write> nor:array<vec4f>;
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i+1u>=arrayLength(&off)){return;}let p=pos[i].xyz;var n=vec3f(0.);var c=vec3f(0.);var e=0.;var m=0.;for(var k=off[i];k<off[i+1u];k++){let a=pos[adj[2u*k]].xyz-p;let b=pos[adj[2u*k+1u]].xyz-p;n+=cross(a,b);c+=a+b;e+=dot(a,a)+dot(b,b);m+=2.;}
@@ -191,198 +141,35 @@ export const NORM=/*wgsl*/`
 export const RIDER=/*wgsl*/`
 @group(1) @binding(0) var<storage,read> pos:array<vec4f>;@group(1) @binding(1) var<storage,read> posP:array<vec4f>;@group(1) @binding(2) var<storage,read> nor:array<vec4f>;@group(1) @binding(3) var<storage,read> prt:array<vec4f>;@group(1) @binding(4) var<storage,read> rst:array<vec4f>;
 @vertex fn vsS(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return F.sunR*(F.rm*vec4f(pos[i].xyz-nor[i].xyz*.0015,1.));}
-struct VO{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) l:vec4f,@location(3) r:vec3f,@location(4) c:vec4f,@location(5) q:vec4f,@location(6) @interpolate(flat) id:u32,@location(7) rn:vec3f,@location(8) wa:vec3f,@location(9) wb:vec3f,@location(10) oc:vec2f};
-@vertex fn vs(@builtin(vertex_index) i:u32)->VO{var o:VO;let nv_=arrayLength(&pos);let nc_=(arrayLength(&prt)-nv_)/2u;o.wa=vec3f(0.);o.wb=vec3f(0.);if(i<nc_){o.wa=prt[nv_+i].xyz;o.wb=prt[nv_+nc_+i].xyz;}let P=F.rm*vec4f(pos[i].xyz,1.);o.p=F.vp*P;o.w=P.xyz;o.n=(F.rm*vec4f(nor[i].xyz,0.)).xyz;o.l=vec4f((F.rm*vec4f(prt[i].xyz,0.)).xyz,prt[i].w);o.r=rst[i].xyz;o.c=F.vpN*P;o.q=F.vpP*(F.rmP*vec4f(select(posP[i].xyz,pos[i].xyz,F.cU.w<0.),1.));o.id=u32(rst[i].w+.5);o.rn=vec3f(nor[i].w,pos[i].w,0.);
+struct VO{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) l:vec4f,@location(3) r:vec3f,@location(4) c:vec4f,@location(5) q:vec4f,@location(6) @interpolate(flat) id:u32,@location(7) rn:vec3f,@location(8) oc:vec2f};
+@vertex fn vs(@builtin(vertex_index) i:u32)->VO{var o:VO;let P=F.rm*vec4f(pos[i].xyz,1.);o.p=F.vp*P;o.w=P.xyz;o.n=(F.rm*vec4f(nor[i].xyz,0.)).xyz;o.l=vec4f((F.rm*vec4f(prt[i].xyz,0.)).xyz,prt[i].w);o.r=rst[i].xyz;o.c=F.vpN*P;o.q=F.vpP*(F.rmP*vec4f(select(posP[i].xyz,pos[i].xyz,F.cU.w<0.),1.));o.id=u32(rst[i].w+.5);o.rn=vec3f(nor[i].w,pos[i].w,0.);
  // the other parts of him stand in the way of the soft light: an arm before the trunk, the knee over the board, the shoe on it. each place knows which bars (light.js) it is part of itself
- {let lf=o.r.x>0.;var own=0u;switch(o.id){case 0u:{own=select(3u,select(8u,4u,lf),abs(o.r.x)>.215&&o.r.z>1.1);}case 1u,12u,13u:{own=select(select(0xa00u,0x500u,lf),0x301u,o.r.z>.80);}case 2u:{own=select(0x2800u,0x1400u,lf);}case 3u,10u:{own=select(0xa0u,0x50u,lf);}case 4u:{own=3u;}case 5u,11u:{own=select(select(0xa8u,0x54u,lf),3u,abs(o.r.x)<.17);}default:{}}
+ {let lf=o.r.x>0.;var own=0u;switch(o.id){case 0u:{/* a long sleeve goes on over the forearm, beyond the hem of the T-shirt */let ax=abs(o.r.x);own=select(select(3u,select(8u,4u,lf),ax>.215&&o.r.z>1.1),select(0xa8u,0x54u,lf),ax>.326);}case 1u,12u,13u:{own=select(select(0xa00u,0x500u,lf),0x301u,o.r.z>.80);}case 2u:{own=select(0x2800u,0x1400u,lf);}case 3u,10u:{own=select(0xa0u,0x50u,lf);}case 4u:{own=3u;}case 5u:{own=select(select(select(0xa8u,0x54u,lf),3u,abs(o.r.x)<.17),select(0x2a00u,0x1500u,lf),o.r.z<.9);}case 11u:{own=select(0x2a00u,0x1500u,lf);}default:{}}
   let bk=normalize(o.n);if(dot(bk,normalize(F.cam.xyz-o.w))<-.35){o.oc=vec2f(.45,.30);}else{o.oc=among(u32(F.who.y),o.w,bk,own);}}
  // belt and waistband count as three centimetres farther away than they are, so that they never show through the shirt lying on them. in a fall so does the skin under shirt and sleeves
  let bk=select(select(0.,.03*smoothstep(.82,.90,o.r.z),o.id==1u),.03,o.id==12u||o.id==13u)+select(0.,.055,o.id==11u)+select(0.,.03*smoothstep(.196,.176,dot(vec3f(abs(o.r.x),o.r.yz)-vec3f(.198,-.018,1.387),vec3f(.6556,.008,-.7550)))*smoothstep(.90,1.0,o.r.z)*smoothstep(1.52,1.47,o.r.z),o.id==5u&&F.bod[0].w>0.);o.p.z*=o.p.w/(o.p.w+bk);return o;}
 struct FO{@location(0) c:vec4f,@location(1) v:vec4f};
 fn bump(P:vec3f,N:vec3f,h:f32)->vec3f{let a=dpdx(P);let b=dpdy(P);let r1=cross(b,N);let r2=cross(N,a);let d=dot(a,r1);let g=sign(d)*(dpdx(h)*r1+dpdy(h)*r2);return normalize(abs(d)*N-g+N*1e-12);}
 fn rbox(p:vec2f,b:vec2f,r:f32)->f32{let q=abs(p)-b+r;return length(max(q,vec2f(0.)))+min(max(q.x,q.y),0.)-r;}
-fn cap(p:vec2f,a:vec2f,b:vec2f)->f32{let q=p-a;let e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
 var<private> hgt:f32=0.; // relief in metres, set by material()
 // also from material(): how much print lies on the shirt, where it hangs as a single layer (sleeve ends, hem), how much hair stands here. dX, dY: the garment at rest from one dot to the next
-var<private> band_:f32=0.; // on the ribbed collar, which is too thick for small folds
-var<private> loose_:f32=1.; // 0 at a hem, where two layers sewn together lie flat, 1 a hand's breadth away from it
 var<private> inside_:f32=0.; // 1 on the inside of the shirt, where the print hardly comes through
 var<private> ink_:f32=0.;var<private> thin_:f32=0.;var<private> hair_:f32=0.;var<private> dX:vec3f;var<private> dY:vec3f;
-// the arm at rest: elbow, along the forearm, towards the thumb, towards the palm, length (bl/armshape.py; export.py checks them)
-const ARM_E=vec3f(.38314,-.01585,1.17461);const ARM_V=vec3f(.50356,-.71770,-.48098);const ARM_T=vec3f(-.42721,-.69073,.58342);const ARM_P=vec3f(-.75094,-.08831,-.65444);const ARM_L=.25677;
+// the forearm at rest: elbow, along it, length
+const ARM_E=vec3f(.38314,-.01585,1.17461);const ARM_V=vec3f(.50356,-.71770,-.48098);const ARM_L=.25677;
 fn rnd(a:f32)->f32{return a-6.2831853*round(a/6.2831853);} // an angle as the short way round
 fn line(x:f32,w:f32,px:f32)->f32{return 1.-smoothstep(w-px,w+px,abs(x));}
-fn x3(r:vec3f)->f32{return r.x;}
-var<private> hgtF:f32=0.;
+// n ribs round a collar, q: from the middle of the neck. they fade as they get smaller in the picture, seen slantwise as well: all of them where one is eight dots wide, none where it is three. finer ones turn into large stripes that are not there
+fn ribs(q:vec2f,n:f32)->f32{let f=length(vec2f(q.y*dX.x+q.x*dX.y,q.y*dY.x+q.x*dY.y))*n/(max(dot(q,q),1e-6)*6.2831853);return sin(atan2(q.x,q.y)*n)*smoothstep(.27,.10,f);}
 var<private> cot_:vec3f=vec3f(.4); // the cotton of this place, before anything is printed on it
 ${WEAR}
-// denim folds, as relief in metres and how deep in a crease: stacked behind the knee and over the shoe, curved under the seat, slack and slanting on the calf, pulled tight across the seat and the hip
-// no two folds are pressed in equally deep, or they read as lines on a map
-fn crease(t:f32,w:f32)->vec2f{let s=abs(sin(PI*t));let k=w*(.15+1.05*fract(sin(round(t)*12.9898+4.1)*43758.5453));return vec2f((sqrt(s*s+.03)-1.)*k,(1.-smoothstep(0.,.85,s))*k);}
-fn sq(x:f32)->f32{return x*x;}
-fn pcg3(v0:vec3u)->vec3u{var v=v0*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>vec3u(16u);v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
-// creases of the cloth: patches of waves strewn over the garment at rest, all turned the way the cloth is squeezed there. x: height from -1 to 1, yzw: its slope over the garment. lam: metres from fold to fold
-fn waves(r:vec3f,d:vec3f,lam:f32)->vec4f{let s=lam*2.25;let ra=1./(.52*s);let rt=1./(.75*s);let b=floor(r/s-.5);var n=vec4f(0.);var w=vec4f(.10,0.,0.,0.);
- for(var i=0;i<8;i++){let c=b+vec3f(f32(i&1),f32((i>>1)&1),f32(i>>2));var u=pcg3(vec3u(vec3i(c)+vec3i(4096)));for(var k=0;k<2;k++){let x=r-(c+.75+vec3f(u>>vec3u(16u))/131072.-.25*vec3f(1.)-.0)*s;let q=vec3f(u&vec3u(65535u))/65536.;u=pcg3(u);
-  let a=dot(x,d);let t=x-d*a;let m=1.-a*a*ra*ra-dot(t,t)*rt*rt;if(m<=0.){continue;}let g=m*m*(.5+q.z);let dg=-4.*m*(.5+q.z)*(d*a*ra*ra+t*rt*rt);let kk=6.2831853/(lam*(.72+.62*q.x));let sg=select(-1.,1.,q.y>.5);let cs=cos(kk*a)*sg;
-  n+=vec4f(g*cs,dg*cs-g*sin(kk*a)*sg*kk*d);w+=vec4f(g,dg);}}
- let h=n.x/w.x;return vec4f(h,(n.yzw-h*w.yzw)/w.x);}
-// the direction the cloth is squeezed in and how steep its folds are, from the crease field
-fn squeeze(A:vec3f,B:vec3f,n:vec3f)->vec4f{let a=normalize(cross(n,select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),abs(n.z)>.9)));let b=cross(n,a);let Ta=vec3f(A.x*a.x+B.x*a.y+B.y*a.z,B.x*a.x+A.y*a.y+B.z*a.z,B.y*a.x+B.z*a.y+A.z*a.z);let Tb=vec3f(A.x*b.x+B.x*b.y+B.y*b.z,B.x*b.x+A.y*b.y+B.z*b.z,B.y*b.x+B.z*b.y+A.z*b.z);
- let p=dot(a,Ta);let q=dot(a,Tb);let s=dot(b,Tb);let R=length(vec2f(.5*(p-s),q));let th=.5*atan2(2.*q,p-s+1e-6);return vec4f(a*cos(th)+b*sin(th),max(.5*(p+s)+R,0.));}
-fn folds(r:vec3f)->vec2f{let ax=abs(r.x);let sd=sign(r.x)*3.7;let z=r.z;let bk=smoothstep(-.015,.045,r.y);let u=atan2(r.y+.005,ax-.105)*.085;let n0=vn2(vec2f(u*24.+sd,z*19.));let n1=vn2(vec2f(u*41.-sd,z*37.+5.));let n2=vn2(vec2f(u*9.+sd,z*7.+2.));var o=vec2f(0.);
- var g=exp(-sq((z-.505)/.075))*bk;if(g>.02){o+=crease(z*29.+.9*sin(u*31.+sd)+1.9*n0,g*(.25+1.25*n1))*vec2f(.0024,1.);}
- g=exp(-sq((z-.785)/.055))*bk;if(g>.02){o+=crease(z*33.-26.*sq(ax-.10)*3.+1.3*n0,g*(.2+1.1*n1))*vec2f(.0021,.9);}
- g=smoothstep(.10,.15,z)*(1.-smoothstep(.36,.47,z));if(g>.02){o+=crease(z*17.+u*19.*sign(n2-.5)+1.9*n0+sd,g*smoothstep(.30,.62,n2)*(.35+n1))*vec2f(.0024,.8);}
- g=exp(-sq((z-.150)/.036));if(g>.02){o+=crease(z*52.+.8*sin(u*37.+sd)+1.4*n0,g*(.35+1.1*n1))*vec2f(.0024,1.);}
- let c=vec2f(ax,z-.785);let d=length(c);g=smoothstep(.035,.085,d)*(1.-smoothstep(.15,.24,d))*step(.0,c.y+.02);if(g>.02){o+=crease(atan2(c.y,c.x)*2.7+2.9*n2+.9*n0+sd,g*smoothstep(.25,.75,n0)*(.25+.9*n1))*vec2f(.0013,.42);}
- g=smoothstep(.53,.60,z)*(1.-smoothstep(.70,.76,z));if(g>.02){o+=crease(z*11.-u*17.+2.2*n0+sd,g*smoothstep(.45,.75,n2)*(.3+n1))*vec2f(.0019,.6);}
- return o;}
-fn deckW(y:f32)->f32{let a=abs(y);let e=clamp((a-.82)/.18,0.,1.);return .119*(1.-.07*pow(max(y,1e-6),1.5))*(1.-.13*pow(max(-y,1e-6),1.6))*(1.-(1.-sqrt(max(0.,1.-pow(max(e,1e-6),2.4))))*.72);}
-var<private> rel:vec3f; // relief from a picture: how fast the surface rises over the garment at rest, metres a metre
 // the middle line of a leg at rest, as in bl/skinmaps.py
 fn legC(z:f32)->vec2f{if(z<.511){return mix(vec2f(.198,-.014),vec2f(.149,-.027),(z-.072)/.439);}return mix(vec2f(.149,-.027),vec2f(.109,-.025),(z-.511)/.418);}
-const TAU=6.2831853;
-// a picture wound round a limb. p: across it, d: dots per metre along it. gives colour, and writes the relief
-fn wound(l:i32,p:vec2f,px_:vec2f,py_:vec2f,v:f32,vx:f32,vy:f32)->array<vec4f,2>{let q=1./(max(dot(p,p),1e-6)*TAU);let uv=vec2f(atan2(p.y,p.x)/TAU,v);let gx=vec2f((p.x*px_.y-p.y*px_.x)*q,vx);let gy=vec2f((p.x*py_.y-p.y*py_.x)*q,vy);return array<vec4f,2>(textureSampleGrad(tArt,sW,uv,l,gx,gy),textureSampleGrad(tArt,sW,uv,l+1,gx,gy));}
-// upper arm at rest: shoulder, along it, two directions across
-const UP_S=vec3f(.19839,-.01765,1.38684);const UP_V=vec3f(.65657,.0064,-.75423);const UP_T=vec3f(.75425,0.,.65659);const UP_P=vec3f(.0042,-.99998,-.00482);
-fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.rough=.8;m.sheen=vec3f(0.);m.sr=.5;m.coat=0.;m.tr=vec3f(0.);m.occ=1.;let r=o.r;let ax=abs(r.x);
- switch(o.id){
- case 0u:{ // sun-bleached cotton T-shirt with a worn screen print on the back
-  let mt=fb2(vec2f(r.x*9.+r.y*3.,r.z*9.));m.alb=vec3f(.495,.476,.434)*(.88+.20*mt);m.rough=.92;m.f0=vec3f(.030);m.sheen=vec3f(.014,.013,.012);m.sr=.42;m.tr=vec3f(.150,.137,.115);
-   // the yarn is uneven: thick threads run across and down for half a centimetre or so
-   // on a sleeve they follow the sleeve. where cloth is seen edge on they would close up into steps along the outline, so there they fade
-   var su=r.x+r.y*.8;var sv=r.z;if(ax>.17&&r.z>1.10){let d=vec3f(ax,r.y,r.z)-UP_S;let w=smoothstep(.17,.215,ax);let ra=atan2(dot(d,UP_P),dot(d,UP_T))*.062;su=mix(su,ra,step(.5,w));sv=mix(sv,dot(d,UP_V),step(.5,w));}
-   let gz=max(length(dX),length(dY));let slub=(vn2(vec2f(su*150.,sv*440.))*.8+vn2(vec2f(su*420.+7.,sv*120.))*1.2-1.)*smoothstep(.0036,.0014,px)*smoothstep(3.2,1.6,gz/max(px,1e-5));m.alb*=1.+.11*slub;
-  let hz=hemZ(r);let q=vec3f(ax,r.y,r.z)-vec3f(.198,-.018,1.387);let t=dot(q,vec3f(.6556,.008,-.7550));let onArm=step(.17,ax)*step(1.10,r.z);let e=px+.0003;
-  // hems are sewn twice, the collar is a ribbed band, the rest single seams
-  let sl=(.1837-t);let hem=r.z-hz;var s=max(line(sl-.020,.0008,px),line(sl-.0255,.0008,px))*onArm;s=max(s,max(line(hem-.020,.0008,px),line(hem-.0255,.0008,px))*(1.-onArm));
-  let cd=dot(vec3f(r.x,r.y,r.z)-vec3f(0.,-.023,1.487),vec3f(0.,-.4886,.8725));let nearN=1.-smoothstep(.16,.17,length(r-vec3f(0.,-.02,1.48)));let col_=smoothstep(-.0225-e,-.0225+e,cd)*nearN;
-  var sm=line(t-.004,.0012,px)*step(.15,ax);sm=max(sm,line(r.y+.022,.0010,px)*step(r.z,1.26)*step(.10,ax));sm=max(sm,line(cd+.0235,.0011,px)*nearN);
-  let ph=atan2(r.x,-(r.y+.03));let fn_=smoothstep(.0021,.0007,px);hgt=(-.0010*sm-.0005*s)*fn_+.0007*smoothstep(.0205,.0195,select(hem,sl,onArm>.5))*mix(.4,1.,fn_)+(.0010+.0004*sin(ph*190.)*smoothstep(.0022,.0010,px))*col_;band_=col_;loose_=smoothstep(.012,.055,select(hem,sl,onArm>.5));m.alb*=1.-.26*sm-.24*s-.06*col_;hgt+=.00016*slub;thin_=max(smoothstep(.055,.0,sl)*onArm,smoothstep(.075,.005,hem)*(1.-onArm));
-  if(worn(1)>0){let c=shirtAt(r,vec2f(su,sv),onArm,px);let l=dot(c,vec3f(.2126,.7152,.0722));m.alb=c*lumW(m.alb)/.46;m.tr=c*mix(1.3,.32,sat(l/.45));m.sheen=c*.028+.002;}cot_=m.alb;
-  if(r.y>-.01&&F.dbg.x!=4.&&worn(1)==0){let mr=select(1.,-1.,F.free[1].y>.5);let uv=vec2f(.5-mr*r.x/.315,(1.405-r.z)/.315);if(all(uv>vec2f(0.))&&all(uv<vec2f(1.))){let k=textureSampleGrad(tArt,sW,uv,0,dX.xz*vec2f(mr,1.)/-.315,dY.xz*vec2f(mr,1.)/-.315);let cr=fb2(r.xz*vec2f(170.,150.));let old=fb2(r.xz*13.+4.);let wear=smoothstep(.20+.16*old,.42+.16*old,cr+.10);let ink=k.a*mix(.45,1.,wear)*(1.-.88*inside_);
-   m.alb=mix(m.alb,pow(k.rgb/max(k.a,.02),vec3f(2.2))*(.80+.2*mt),ink*.93);m.tr*=1.-.8*ink;m.rough=mix(m.rough,.66,ink);m.sheen*=1.-.7*ink;ink_=ink;}}}
- case 1u:{ // trousers: his old jeans, or the other rider's work trousers of canvas. folds, seams, pockets and wear are worked out ahead of time (bl/skinmaps.py), threads come on top close up
-  let c=legC(r.z);let p=vec2f(ax-c.x,r.y-c.y);let sx=sign(r.x);let wp=worn(2);let other=wp==1||wp>3;let k=wound(select(1,3,other),p,vec2f(dX.x*sx,dX.y),vec2f(dY.x*sx,dY.y),(1.045-r.z)/.96,dX.z/-.96,dY.z/-.96);let g=(k[0].xy*2.-1.00392)*.9;let e=normalize(p);rel=vec3f(-e.y*g.x*sx,e.x*g.x,g.y);
-  m.alb=k[1].rgb*k[1].rgb;let up_=k[0].z*2.-1.;m.occ=1.-.55*sat(-up_*3.2);m.f0=vec3f(.014);
-  if(wp>1){var c=pantsC(0);if(wp==5){let q=vec2f(r.x*7.+r.y*11.,r.z*9.);let n=fb2(q+3.);let n2=fb2(q*1.3+vec2f(17.,5.));c=mix(c,vec3f(.17,.135,.075),smoothstep(.50,.52,n));c=mix(c,vec3f(.050,.038,.020),smoothstep(.56,.58,n2));c=mix(c,pantsC(1),smoothstep(.60,.62,fb2(q*1.7+31.)));}
-   if(wp==6){let o_=abs(p.y+.004);let e_=px+.0005;c=mix(c,pantsC(1),step(0.,p.x)*smoothstep(.0135+e_,.0135-e_,o_)*(1.-.0*o_));}
-   let l0=select(.0913,.1812,other);let k_=lumW(m.alb)/l0;m.alb=c*mix(1.,k_,select(.85,.62,wp==3||wp==6));}
-  let wv=vn2(vec2f((r.x+r.y)*1700.,r.z*620.));m.alb*=.82+.36*mix(.5,wv,smoothstep(.002,.0009,px));
-  if(other){m.rough=.92;m.sheen=vec3f(.022,.018,.012);m.sr=.55;hgt=.00012*wv*smoothstep(.0014,.0006,px);}
-  else{m.rough=.95;m.sheen=vec3f(.0022,.0025,.0034);m.sr=.6;let tw=sin((r.x+r.y+r.z*.62)*2*PI/.0019);m.alb*=1.+.20*tw*smoothstep(.0013,.0005,px);
-   let pt=rbox(vec2f(r.x+.078,r.z-.977),vec2f(.033,.017),.003);m.alb=mix(m.alb,vec3f(.23,.115,.046)*(.65+.7*k[0].z),smoothstep(px,-px,pt)*smoothstep(.03,.06,r.y));}}
- case 2u:{ // skate shoes, sunset pair: suede that fades from coral at the toe to plum at the heel, a cream saddle, teal laces, heel tab and sock rings, gum sole. the other rider keeps his brown ones
-  let z=r.z;let y=r.y;let fx=ax-.203;let af=abs(fx);let su=fb2(r.xz*90.+y*70.);let e=px+.0005;let hx=1.-smoothstep(.0032,.0014,px);
-  if(z>.0965){let rb=sin(atan2(r.y+.012,fx+.006)*60.)*smoothstep(.0022,.0010,px);m.alb=vec3f(.052,.052,.056)*(.84+.22*su)*(1.+.16*rb);m.alb=mix(m.alb,shoeC(3)*(.8+.3*su),max(line(z-.1235,.0042,px),line(z-.1385,.0042,px)));m.rough=.95;m.sheen=vec3f(.006);m.sr=.5;hgt=.0002*rb;}
-  else{let nap=fb2(vec2f(y*23.+fx*9.,z*31.)+3.);m.alb=mix(shoeC(0),shoeC(1),smoothstep(-.150,.045,y+.25*(z-.04)))*(.62+.42*su+.42*nap);m.rough=.90;m.sheen=vec3f(.013,.013,.014);m.sr=.5;m.f0=vec3f(.028);
-   // panels, lapped over each other: toe, side, heel. each edge is a step with a row of stitches beside it
-   let toe=y+.150+fx*fx*9.;let qu=y-.004-.35*(z-.05);let eye=af-.0255-.05*(y+.11);let st=step(.42,fract((y*1.+z*1.+fx*.6)*210.))*mix(1.,.55,hx);
-   let lap=smoothstep(-.0008,.0008,toe)*.0010+smoothstep(-.0008,.0008,qu)*step(.030,z)*.0011;hgt=lap+.00035*su+.0005*nap;
-   let sw=max(line(toe-.0038,.0006,px),max(line(toe-.0072,.0006,px),line(qu-.0040,.0006,px)*step(.026,z)))*(1.-hx*.5);m.alb=mix(m.alb,vec3f(.33,.30,.25),sw*st*.9);m.alb*=1.-.45*max(line(toe+.0008,.0008,px),line(qu+.0008,.0008,px)*step(.026,z));
-   // the saddle: a pale leather panel across the middle, sewn over the suede
-   let s1=y+.112-.42*(z-.03);let s2=.75*(z-.03)-.026-y;let sd=min(s1,s2);let sa=smoothstep(-e*.6,e*.6,sd)*step(.0245,af);
-   m.alb=mix(m.alb,shoeC(2)*(.70+.28*su+.36*nap),sa);m.alb*=1.-.40*sa*(line(sd-.0036,.0006,px)*st+line(sd-.0072,.0006,px)*st);m.alb*=1.-.5*line(sd+.0012,.0012,px)*step(.0245,af);m.rough=mix(m.rough,.56,sa);m.sheen*=1.-sa;hgt+=.0013*sa;
-   // tongue and laces, the lining that shows at the collar
-   let on_=step(-.152,y)*step(y,-.058)*step(.034,z);let tg=on_*(1.-smoothstep(.0235-e,.0235+e,af));m.alb=mix(m.alb,vec3f(.060,.058,.057)*(.75+.4*su),tg);hgt-=.0012*tg;
-   let ly=fract((y+.150)/.0135+af*3.)-.5;let la=0.;m.occ=1.-.5*tg;
-   let hv=length(vec2f(af-.0285,(fract((y+.1435)/.0135)-.5)*.0135));m.alb=mix(m.alb,vec3f(.30,.28,.25),on_*(1.-smoothstep(.0014,.0014+e,hv))*(1.-hx));
-   let col=smoothstep(.0855-e,.0855+e,z+.06*(y+.02))*step(-.058,y);m.alb=mix(m.alb,vec3f(.105,.100,.094)*(.8+.4*su),col);hgt+=.0012*col;
-   let tab=step(.5,abs(F.free[0].w-1.))*(1.-smoothstep(.0065,.0065+e,af))*step(.03,y)*smoothstep(.056,.056+e,z)*step(z,.092);m.alb=mix(m.alb,shoeC(3)*(.75+.4*su),tab);hgt+=.0009*tab;
-   // rubber: foxing with a dark line, a bumper over the toe, gum below. black streaks from the grip and the road
-   let ztop=.0118+.0125*smoothstep(-.135,-.205,y)+.0022*smoothstep(.03,.06,y);let rub=1.-smoothstep(ztop,ztop+e,z);if(rub>.0){hgt*=1.-rub;let ln=line(z-.0062,.0011,px);let gr=fb2(vec2f(r.x*60.+y*50.,z*120.));let rib_=(.5+.5*sin(atan2(y+.13,fx)*150.))*smoothstep(-.165,-.185,y)*step(.0076,z)*step(z,ztop-.0028)*smoothstep(.0016,.0007,px);
-    let scuf=smoothstep(.50,.72,fb2(vec2f(r.x*31.+y*37.,z*260.)+11.));let stk=smoothstep(.56,.82,fb2(vec2f((y+fx)*44.,z*210.+9.)))*.55;var ru=shoeC(4)*(.66+.42*gr)*mix(1.,.14,ln)*(1.-.35*rib_)*(1.-.52*scuf)*(1.-stk);ru=mix(ru,vec3f(.235,.112,.045)*(.7+.5*gr),1.-smoothstep(-.0045,-.0045+e,z));
-    // the sole from below: diamonds pressed into gum, rubbed flat and grey under the ball of the foot and the heel, a plain arch between them
-    if(z<-.0045){let q=vec2f(fx+y,fx-y)/.0125;let d=abs(fract(q)-.5);let pq=px/.0125;let ball=length(vec2f(fx,(y+.115)*.75));let heel=length(vec2f(fx,y-.045));let worn=smoothstep(.050,.016,min(ball,heel)+.018*gr);let arch=smoothstep(.052,.046,abs(y+.034)*2.6);
-     let gv_=smoothstep(.36-pq,.36+pq,max(d.x,d.y))*(1.-.75*worn)*(1.-arch);let bar=line(abs(y+.034)-.021,.0011,px);ru=mix(vec3f(.235,.112,.045)*(.75+.5*gr),vec3f(.120,.092,.068)*(.8+.4*gr),worn*.75);ru*=(1.-.62*gv_)*(1.-.5*bar);hgt-=.0011*gv_*smoothstep(.0045,.0020,px);}
-    m.alb=mix(m.alb,ru,rub);m.rough=mix(m.rough,.50+.25*scuf,rub);m.sheen*=1.-rub;m.f0=mix(m.f0,vec3f(.04),rub);hgt+=.0014*rub-.0008*ln*rub;}
-   m.occ*=1.-.45*line(z-ztop-.0016,.0022,px)*(1.-rub);
-   // dust lies low and in the nap, the toe is rubbed pale by the grip
-   {let gd_=fb2(vec2f(r.x*47.+y*39.,z*61.)+7.);let k=smoothstep(.34,.80,gd_+.42*smoothstep(.050,.008,z)-.16)*.34;m.alb=mix(m.alb,vec3f(.200,.165,.125)*(.7+.6*su),k*(1.-.6*la));let sc=smoothstep(.50,.72,fb2(vec2f(y*70.+fx*50.,fx*90.-z*60.)+21.))*smoothstep(-.125,-.175,y)*(1.-rub);m.alb=mix(m.alb,vec3f(.125,.118,.110),sc*.55);m.rough=mix(m.rough,.95,k);}}}
- case 3u:{ // slide gloves: a stretch back with a ribbed panel over the knuckles, a goatskin palm that comes round the edge of the hand and over the finger tips, cream stitches where they meet, a webbing strap at the wrist. the other rider's: tan hide with a dark palm
-  let other=F.who.y>.5;let g=fb2(vec2f(r.x*70.+r.y*31.,r.z*70.-r.y*20.));let fi=fb2(vec2f(r.x*260.+r.y*120.,r.z*260.-r.y*80.));let q=vec3f(ax,r.y,r.z);let wr=length(q-vec3f(.5124,-.2001,1.0511));let gq=q-ARM_E;let gt=dot(gq,ARM_V)/ARM_L;let ga=atan2(dot(gq,ARM_T),dot(gq,ARM_P));
-  let pn=dot(q-vec3f(.54628,-.27806,.98607),vec3f(-.7542,-.0159,-.6564));let pd=pn+.004*(g-.5)-.002+.016*smoothstep(.115,.150,wr);let pm=smoothstep(-px,px,pd);
-  let tw=(.5+.5*sin((r.x-r.z)*2900.)*sin(r.y*2900.))*smoothstep(.0020,.0009,px);
-  m.alb=mix(select(vec3f(.036,.036,.039),vec3f(.205,.122,.062),other)*(.68+.5*g)*(1.+.25*tw),select(vec3f(.185,.108,.055),vec3f(.052,.043,.037),other)*(.55+.55*g+.35*fi),pm);
-  m.alb=mix(m.alb,vec3f(.060,.054,.048),pm*smoothstep(.45,.75,fb2(vec2f(r.y*90.,r.x*70.-r.z*60.)+5.))*.75);
-  m.rough=mix(.78,.52+.22*g,pm);m.f0=vec3f(.036);m.sheen=vec3f(.016)*(1.-pm);m.sr=.5;hgt=.0005*g+.0011*pm+.00025*fi*pm+.0001*tw;
-  let sm_=line(pd-.0035,.0006,px)*step(.38,fract((wr+r.y*.5)*230.));m.alb=mix(m.alb,vec3f(.40,.36,.28),sm_*.8*step(1.075,gt));m.alb*=1.-.5*line(pd+.0008,.0010,px);
-  // the joints of the fingers crease the back
-  let jo=sin(wr*620.+2.*g)*smoothstep(.108,.118,wr)*(1.-pm)*smoothstep(.0022,.0010,px);hgt+=.00035*jo;
-  // the stretch cuff, finely ribbed, and the webbing strap with its hook-and-loop end
-  if(gt<1.075){let rib=sin(ga*150.)*smoothstep(.0016,.0007,px);m.alb=vec3f(.034,.034,.036)*(1.+.22*rib)*(.8+.4*g);m.rough=.86;m.sheen=vec3f(.030,.030,.032);m.sr=.5;hgt=.00022*rib;
-   if(gt>.9205&&gt<.9945){let wb=sin(gt*ARM_L*3900.)*sin(ga*110.)*smoothstep(.0014,.0006,px);let ed=max(line((gt-.9275)*ARM_L,.0004,px),line((gt-.9875)*ARM_L,.0004,px));m.alb=vec3f(.105,.101,.095)*(1.+.20*wb)*(1.-.45*ed)*(.75+.5*g);m.rough=.78;hgt=.0009+.0002*wb-.0003*ed;
-    let ta=rnd(ga+2.1);if(abs(ta)<.42){m.alb=vec3f(.024,.024,.026)*(.8+.5*g);m.rough=.62;hgt+=.0009;m.alb=mix(m.alb,vec3f(.40,.080,.022),smoothstep(.335,.335+px*30.,ta)*(1.-ed));}}}
-  let kn=abs(wr-.0827);let pa=smoothstep(.0137+px,.0137,kn)*(1.-pm);let rb=sin(wr*2400.)*smoothstep(.0018,.0008,px);m.alb=mix(m.alb,vec3f(.120,.117,.114)*(1.+.3*rb)*(.8+.4*g),pa);m.rough=mix(m.rough,.66,pa);hgt+=.0014*pa+.0003*rb*pa;
-  m.alb=mix(m.alb,vec3f(.42,.085,.022),line(kn-.0151,.0011,px)*.9*(1.-pm));}
- case 4u:{ // full-face helmet: gloss shell, smoked visor with a rubber gasket, vents, rubber rim
-  let z=r.z;let y=r.y;let q=vec2f(y+.128,z-1.617-.10*(y+.12));let v=rbox(q,vec2f(.088,.047),.034)+smoothstep(.0,.03,y+.03)*.1;
-  let sd=ax/.11;let stripe=line(ax,.021,px);let pin=line(ax-.028,.0022,px);let low=smoothstep(-px,px,-(z-1.592+.35*(y-.02)-.018*sin(y*22.)));
-  m.alb=mix(helmC(0),helmC(1),max(stripe,0.));m.alb=mix(m.alb,helmC(2),max(pin,low*step(.03,ax)*(1.-stripe)));m.rough=.30;m.coat=1.;
-  // vents: two on the crown, two at the back
-  let c1=cap(vec2f(ax-.052,y),vec2f(0.,-.045),vec2f(.006,.018))+step(z,1.70)*.05;let c2=cap(vec2f(ax-.040,z),vec2f(0.,1.632),vec2f(.004,1.682))+step(y,.02)*.05;let ve=min(c1,c2)-.0062;
-  let rim=z-(1.5535+.16*(y-.08)+select(0.,.22*(y+.02),y<-.02));
-  hgt=-.0030*smoothstep(.0035,-.0035,ve)+.0014*smoothstep(-.001,.003,.0105-rim)-.0012*line(v,.0016,.001)+.0012*smoothstep(.0055,.0035,abs(v-.0045))-.0006*line(z-1.592+.35*(y-.02)-.018*sin(y*22.),.0010,.0008)*step(.03,ax);
-  if(ve<0.){m.alb=vec3f(.002);m.coat=0.;m.rough=.9;m.occ=.15;}
-  if(rim<.0105||abs(v-.0035)<.0028){m.alb=vec3f(.012);m.coat=0.;m.rough=.72;m.f0=vec3f(.03);}
-  if(v<0.){m.alb=vec3f(.0025);m.rough=.09;m.coat=1.;}
-  let sc=length(vec2f(y+.052,z-1.622));if(sc<.0125&&ax>.06){m.alb=vec3f(.03);m.coat=0.;m.f0=vec3f(.42);m.rough=.34;hgt+=.0016*smoothstep(.0125,.0105,sc)-.0012*line(y+.052,.0012,.0006)*step(sc,.007);}
-  // stickers on the side, and road grime
-  let st=rbox(vec2f(y-.028,z-1.668),vec2f(.020,.009),.002);if(st<0.&&ax>.05){let sp_=vec2f(y-.028,z-1.6635);let hs=length(sp_);m.alb=mix(vec3f(.40,.38,.33),vec3f(.42,.085,.022),smoothstep(.0088+px*.4,.0088-px*.4,hs)*step(0.,sp_.y)*(1.-line(sp_.y-.0030,.0007,px)));m.coat=.6;}
-  let dirt=fb2(vec2f(y*38.+x3(r)*21.,z*34.));m.rough+=.10*dirt;let du_=smoothstep(.42,.72,fb2(vec2f(y*17.+x3(r)*13.,z*19.)+4.)+.16*smoothstep(1.66,1.75,z)+.10*smoothstep(1.60,1.56,z))*step(.5,m.coat);m.alb=mix(m.alb,vec3f(.20,.165,.125),.13*du_*(.5+dirt));m.coat*=1.-.42*du_*(.4+dirt);
-  let q1=vec2f(y*.8+z*.6,z*.8-y*.6+ax*.5);let ss=smoothstep(.972,.992,vn2(q1*vec2f(26.,1500.)))+smoothstep(.975,.994,vn2(q1.yx*vec2f(34.,1700.)+31.));m.alb+=vec3f(.10,.095,.09)*sat(ss)*step(.5,m.coat)*smoothstep(.0030,.0010,px);let scr=smoothstep(.985,1.,vn2(vec2f(y*900.+z*260.,z*40.-y*30.)));m.alb+=vec3f(.05)*scr;}
- case 5u:{ // skin: tanned below the sleeve and paler under it. hair, veins, cords, creases, freckles and red patches of the arm are drawn ahead of time (bl/skinmaps.py)
-  let q=vec3f(ax,r.y,r.z);let sx=vec3f(sign(r.x),1.,1.);let qx=dX*sx;let qy=dY*sx;let t=dot(q-vec3f(.198,-.018,1.387),vec3f(.6556,.008,-.7550));let el=q-ARM_E;let mo=fb2(vec2f(r.x*31.+r.y*17.,r.z*27.));
-  // along the forearm from elbow to wrist, and round its middle: 0 the inner side, a quarter turn the thumb's, half the back of the arm
-  let s_=dot(el,ARM_V);let u=s_/ARM_L;let pf=vec2f(dot(el,ARM_P),dot(el,ARM_T));let ph=atan2(pf.y,pf.x);
-  let nk=step(ax,.13)*smoothstep(1.43,1.47,r.z);let tan=max(smoothstep(.150,.192,t+.02*(mo-.5)),nk);let outer=smoothstep(-.6,.7,-cos(ph)+.35*sin(ph));let fo_=max(smoothstep(-.65,.55,u)*mix(.45,1.,outer)*step(.13,ax),nk*.8);
-  m.alb=mix(mix(vec3f(.455,.318,.245),vec3f(.362,.226,.154),tan),vec3f(.304,.182,.118),fo_)*(.80+.40*mo);m.alb*=mix(vec3f(1.),vec3f(1.03,.91,.88),smoothstep(.050,.012,abs(s_+.005))*step(.17,ax)*.6);var hi_=0.;
-  if(ax>.17){let w=smoothstep(-.016,.022,s_+.010*(mo-.5));var c=vec3f(0.);
-   if(w>0.){let k=wound(5,pf,vec2f(dot(qx,ARM_P),dot(qx,ARM_T)),vec2f(dot(qy,ARM_P),dot(qy,ARM_T)),.5*clamp((s_+.03)/(ARM_L+.05),.004,.996),.5*dot(qx,ARM_V)/(ARM_L+.05),.5*dot(qy,ARM_V)/(ARM_L+.05));let g=(k[0].xy*2.-1.00392)*.9;let e=normalize(pf);rel+=((ARM_T*e.x-ARM_P*e.y)*g.x+ARM_V*g.y)*w;c+=k[1].rgb*k[1].rgb*w;hi_+=(k[0].z*2.-1.)*w;}
-   if(w<1.){let d=q-UP_S;let p2=vec2f(dot(d,UP_T),dot(d,UP_P));let k=wound(5,p2,vec2f(dot(qx,UP_T),dot(qx,UP_P)),vec2f(dot(qy,UP_T),dot(qy,UP_P)),.5+.5*clamp((dot(d,UP_V)-.02)/.29138,.004,.996),.5*dot(qx,UP_V)/.29138,.5*dot(qy,UP_V)/.29138);let g=(k[0].xy*2.-1.00392)*.9;let e=normalize(p2);rel+=((UP_P*e.x-UP_T*e.y)*g.x+UP_V*g.y)*(1.-w);c+=k[1].rgb*k[1].rgb*(1.-w);hi_+=(k[0].z*2.-1.)*(1.-w);}
-   rel*=sx*1.25;m.alb*=mix(vec3f(1.),c/.7,1.15);}
-  let ha=smoothstep(-.35,.55,-cos(ph)+.25*sin(ph))*smoothstep(-.10,.12,u)*tan*step(.13,ax);hair_=ha;
-  // from three metres single hairs are thinner than a dot: what is left of them is a brown shade in tufts that run along the arm
-  {let tu=vn2(vec2f(ph*7.+u*2.,u*9.))*.6+vn2(vec2f(ph*19.-u*5.,u*21.+3.))*.4;m.alb*=1.-vec3f(.34,.41,.46)*ha*smoothstep(.25,.75,tu)*smoothstep(.0010,.0024,px);}
-  let wet=tan*smoothstep(.38,.72,fb2(vec2f(r.x*47.-r.y*31.,r.z*39.+r.y*20.)+9.))*step(.13,ax);
-  if(nk>0.&&r.y>-.03){let hl=fb2(vec2f(r.x*260.,r.z*34.));let line_=r.z-1.519-.010*cos(r.x*70.)-.016*smoothstep(.03,-.01,r.y);let hd=smoothstep(-.012,.020,line_+.018*(hl-.5));let st=vn2(vec2f(r.x*820.+r.y*500.,r.z*70.));m.alb=mix(m.alb,skinC(1)*(.55+.9*st),hd*(.55+.45*smoothstep(.30,.60,hl)));hgt+=.0006*hd*st;}
-  m.alb=min(m.alb*skinC(0),vec3f(.72,.60,.52));
-  m.rough=.45+.14*mo+.05*ha-.17*wet;m.f0=vec3f(.028)+.020*wet;m.sheen=vec3f(.009,.0065,.004)*tan*(.35+1.1*ha);m.sr=.36;m.occ=1.-.45*sat(-hi_*5.);hgt=.00025*(mo-.5);}
- case 6u:{ // deck: grip on top, maple edge, painted bottom
-  let yn=r.y/.47;let hf=deckW(yn);let dW=(deckW(yn+.004)-deckW(yn-.004))/.00376;let ed=min((hf-ax)/sqrt(1.+dW*dW),.47-abs(r.y));let dz=.010*pow(clamp(ax/max(hf,.001),0.,1.),2.4)*(1.-.3*pow(abs(yn),6.))-r.z;let wn=fb2(r.xy*vec2f(150.,70.))+.5*fb2(r.xy*vec2f(33.,21.));let rim=smoothstep(px,-px,ed-.0015-.0042*smoothstep(.70,1.05,wn)*(.18+.82*smoothstep(.36,.45,abs(r.y))));
-  if(dz<.0009){// grip: black grit that the sky greys, rubbed smooth where the shoes turn, dust ground in along the board, scrapes across it
-   let sp=mix(.5,vn2(r.xy*1500.),smoothstep(.0016,.0006,px));let wear=fb2(r.xy*vec2f(18.,9.)+3.);let du=fb2(r.xy*vec2f(46.,7.)+11.);let ft=max(exp(-dot((r.xy-vec2f(.01,.19))*vec2f(13.,9.),(r.xy-vec2f(.01,.19))*vec2f(13.,9.))),exp(-dot((r.xy-vec2f(-.01,-.20))*vec2f(12.,8.),(r.xy-vec2f(-.01,-.20))*vec2f(12.,8.))));
-   m.alb=vec3f(.060,.062,.067)*(.55+.9*sp);m.rough=.84;m.alb+=vec3f(.050,.046,.040)*smoothstep(.42,.74,wear)*(.5+.7*du);m.alb=mix(m.alb,vec3f(.098,.092,.083)*(.6+.8*du),ft*.55);let sk_=smoothstep(.80,.93,vn2(vec2f(r.y*210.+r.x*60.,r.x*9.+r.y*3.)))*smoothstep(.45,.7,wear);m.alb=mix(m.alb,vec3f(.17,.165,.155),sk_*.5);m.f0=vec3f(.05);hgt=.00018*sp;m.alb=mix(m.alb,vec3f(.46,.31,.17)*(.65+.5*wn),rim*.92);}
-  // plies thinner than a dot run together, or the edge falls apart into beads
-  else if(dz<.0116){let ply=dz/.00166;let k_=floor(ply);m.alb=select(vec3f(.52,.355,.195),vec3f(.30,.165,.075),fract(k_*.5)>.25);m.alb=mix(m.alb,vec3f(.45,.10,.03),step(2.5,k_)*step(k_,3.5));m.alb*=.86+.28*fb2(vec2f(r.x+r.y,r.z)*vec2f(60.,900.));m.alb=mix(vec3f(.41,.235,.120),m.alb,smoothstep(.0020,.0009,px));m.rough=.55;}else{m.alb=vec3f(.02,.09,.12);m.rough=.35;}}
- case 7u:{ // cast aluminium, dull from the road, with a rust-red bushing between hanger and baseplate
-  let g=fb2(r.xy*80.+r.z*60.);let gs=smoothstep(.66,.88,vn2(vec2f(r.x*70.+r.z*40.,(r.y+r.z)*900.)))*smoothstep(.0024,.0010,px);m.alb=vec3f(.125,.121,.114)*(.6+.7*g)*(1.+.5*gs);m.f0=vec3f(.42,.41,.395)*(1.-.35*smoothstep(.45,.7,g));m.rough=.40+.24*g-.10*gs;hgt=.0004*g-.00015*gs;
-  if(length(vec2f(ax,abs(r.y)-.335))<.0145&&r.z<-.0312&&r.z>-.0562){m.alb=vec3f(.42,.085,.022);m.f0=vec3f(.04);m.rough=.5;}
-  if(ax>.066){m.alb=vec3f(.05);m.f0=vec3f(.55,.54,.52);m.rough=.30;}}
- case 8u:{let y=vec2f(r.y-sign(r.y)*.335,r.z+.083);let d=length(y);if(d<.0178){m.alb=vec3f(.35,.34,.32);m.rough=.45;}else{m.alb=vec3f(.72,.085,.018);m.rough=.42;m.tr=vec3f(.13,.012,.002);let dust=fb2(r.xy*vec2f(50.,120.));m.alb=mix(m.alb,vec3f(.30,.26,.22),smoothstep(.030,.0349,d)*(.35+.3*dust));let e=max(px,.0004);m.alb=mix(m.alb,vec3f(.62,.55,.46),(smoothstep(.0212-e,.0212+e,d)-smoothstep(.0272-e,.0272+e,d))*.42*step(.066,ax));}if(ax>.066&&d<.0118){m.alb=mix(vec3f(.05),vec3f(.42),smoothstep(.0102,.0112,d));m.f0=vec3f(.42);m.rough=.34;if(d<.0052){m.alb=vec3f(.14,.135,.13);m.rough=.42;}}}
- case 10u:{ // slide puck: a white plastic disc with a coloured heart, its face ground dull and scored one way by the road, tar in the scores, its rim chipped
-  let d=vec3f(ax,r.y,r.z)-vec3f(.51326,-.25601,.9909);let hn=dot(d,vec3f(.7542,.0159,.6564));let p=vec2f(dot(d,vec3f(.429,-.769,-.474)),dot(d,vec3f(-.4972,-.6391,.5868)));let l=length(p);let face=smoothstep(-.0035,-.0050,hn);
-  let sc_=vn2(vec2f(p.y*900.+vn2(p*70.)*4.,p.x*26.))*.6+vn2(vec2f(p.y*2100.,p.x*50.))*.4;let gr_=fb2(p*85.+7.);let e=px+.0004;m.alb=vec3f(.60,.575,.52)*(.72+.40*gr_);
-  let heart=1.-smoothstep(.0195-e*.5,.0195+e*.5,l+.0018*(gr_-.5));m.alb=mix(m.alb,select(vec3f(.46,.080,.022),vec3f(.035,.26,.17),F.who.y>.5)*(.7+.5*gr_),heart);
-  let sr_=smoothstep(.60,.86,sc_)*(.35+.65*face);m.alb*=1.-.50*sr_;let ch=smoothstep(.0385,.0420,l+.004*(gr_-.5));m.alb=mix(m.alb,vec3f(.115,.108,.098),ch*face*.75);
-  m.rough=.46+.26*gr_*face+.1*sr_;m.f0=vec3f(.040);m.tr=vec3f(.10,.08,.06)*(1.-heart);hgt=(-.00030*sr_)*smoothstep(.0022,.0009,px)-.0006*ch*gr_-.0005*line(l-.0195,.0006,px);}
- case 12u:{ // belt: plain dark brown webbing
-  let ph=atan2(r.y+.02,r.x)*.165;let w=sin(ph*6.283/.0021)*smoothstep(.0016,.0007,px);m.alb=vec3f(.060,.044,.032)*(1.+.3*w);m.rough=.60;m.sheen=vec3f(.020);m.sr=.5;hgt=.0004*w;}
- case 13u:{let mt=fb2(r.xz*90.);m.alb=vec3f(.045,.062,.100)*(.8+.4*mt);m.rough=.80;m.sheen=vec3f(.022,.022,.024);m.sr=.55;}
- case 11u:{let mt=fb2(r.xz*30.);m.alb=vec3f(.30,.30,.31)*(.85+.25*mt);m.rough=.92;m.sheen=vec3f(.03);}
- case 14u:{ // shoe laces: flat woven cotton, grey where fingers and road have been
-  let g=fb2(r.xy*vec2f(150.,150.)+r.z*90.);let wv=sin((r.x*sign(r.x)+r.y)*2100.)*sin((ax-r.y)*2100.)*smoothstep(.0018,.0008,px);m.alb=shoeC(5)*(.62+.55*g)*(1.+.22*wv);m.rough=.90;m.sheen=vec3f(.02);m.sr=.5;hgt=.00015*wv;}
- default:{m.alb=vec3f(.02);m.f0=vec3f(.5);m.rough=.3;}}
- return m;}
-// where the shirt ends. its front is a hand shorter than it was simulated: hanging free under a rider bent forward it showed below the seat as a pale rim
-fn hemZ(r:vec3f)->f32{return F.brd.w+.118*smoothstep(.055,-.115,r.y);}
-// what gloss shows: the traced light of this place knows hills and trees but is blurred, so where it lets the sky through the sky itself is drawn, clouds and all
+/*MATERIAL*/// what gloss shows: the traced light of this place knows hills and trees but is blurred, so where it lets the sky through the sky itself is drawn, clouds and all
 fn mirror(d:vec3f,px:f32)->vec3f{let e=env(d,1);if(d.z<.004){return e;}let s=sky(d);let k=vec3f(.2126,.7152,.0722);let q=vec2f(textureDimensions(tSkyD));let y=clamp(1.-sqrt(asin(min(d.z,1.))/(PI*.5)),.5/q.y,1.-.5/q.y);let t=textureSampleLevel(tSkyD,sW,vec2f(sph(d).x,y),clamp(log2(px*2.7*q.x),0.,6.)).rgb;return mix(e,s*exp2((t-.5)*3.),smoothstep(.40,.80,dot(e,k)/max(dot(s,k),1e-4)));}
 @fragment fn fs(o:VO,@builtin(front_facing) ff_:bool)->FO{let V=normalize(F.cam.xyz-o.w);var N=normalize(o.n);let turned=F.free[1].y>.5;var ff=ff_!=turned;if(o.id<2u&&!ff){ff=o.id==0u&&dot(o.l.xyz,V)>.1*length(o.l.xyz); // a fold of the shirt lying upside down, but on the outside of him, is as light as the cloth around it
- N=-N;}let gone_=(o.id==1u&&(o.r.z>1.018||(!ff&&o.r.z>.21)))||(o.id==0u&&o.r.z<hemZ(o.r));if(gone_){discard;} // where a fold of the jeans pokes through the cloth in front of it, its inside is not drawn. the jeans end behind the belt. one discard for all of it: after several in a row an Apple card keeps the depth of a dot but not its colour and motion, and one dot with a wild motion smears a whole box round him
- let ds=length(F.cam.xyz-o.w);let px=ds*F.cR.w;var N1=N;dX=dpdx(o.r)*F.cF.w*.8;dY=dpdy(o.r)*F.cF.w*.8;inside_=select(0.,1.,o.id==0u&&!ff);var m=material(o,&N1,px*F.cF.w*.7);let gn=N;
+ N=-N;}/*GONE*/
+ {let a=dpdx(o.r);let b=dpdy(o.r);let c=dpdx(o.w);let d=dpdy(o.w);if(o.id==4u){N=onShell(o.r,N,a,b,c,d);}}let ds=length(F.cam.xyz-o.w);let px=ds*F.cR.w;var N1=N;dX=dpdx(o.r)*F.cF.w*.8;dY=dpdy(o.r)*F.cF.w*.8;inside_=select(0.,1.,o.id==0u&&!ff);var m=material(o,&N1,px*F.cF.w*.7);let gn=N;
  // the other rider: rust red shirt, tan canvas trousers, natural leather gloves, pale helmet, green wheels. dark clothes made one black shape of him wherever the sun stood in front
  if(F.who.y>.5){switch(o.id){case 8u:{if(m.alb.r>m.alb.g*2.){m.alb=vec3f(.050,.33,.20);m.tr=vec3f(.01,.06,.03);}}default:{}}}
  // what a fall leaves on him: dust of the road in patches, dark rub marks on the shirt, pale ones on denim and helmet
@@ -392,14 +179,9 @@ fn mirror(d:vec3f,px:f32)->vec3f{let e=env(d,1);if(d.z<.004){return e;}let s=sky
  // fine weave and creases the cloth mesh is too coarse to hold
  let hv=o.rn.x*4.5;let hollow=select(0.,sign(hv)*clamp((abs(hv)-.24)*1.2,0.,1.),o.id<2u);
  if(o.id<2u){let q=o.r*vec3f(1.,1.,1.)*44.;let e=.35;let a=vec2f(q.x+q.y*.6,q.z);let h0=fb2(a);let g=vec2f(fb2(a+vec2f(e,0.))-h0,fb2(a+vec2f(0.,e))-h0);let T=normalize(cross(vec3f(0.,0.,1.),N)+vec3f(1e-4));N=normalize(N-(T*g.x+cross(N,T)*g.y)*select(.13,.15,o.id==0u));}
- // folds the cloth is squeezed into: denim in broad rounds that hardly rise, cotton in soft round ones five centimetres apart. narrower or steeper ones look like stripes painted on or like satin in a low sun
- var dp=0.;let rx=dpdx(o.r);let ry=dpdy(o.r);let Pa=dpdx(o.w);let Pb=dpdy(o.w);if(o.id<2u){let sq_=squeeze(o.wa,o.wb,normalize(cross(rx,ry)+vec3f(0.,0.,1e-12)));if(sq_.w>.03){let lam=select(.034,.080,o.id==0u);let be=select(.32,0.,o.id==0u);var w=waves(o.r,sq_.xyz,lam);let am=min(sq_.w*select(1.,.6,o.id==0u),select(.17,.20,o.id==0u)*mix(.40,1.,smoothstep(.05,.5,abs(dot(N,F.sun.xyz)))))*mix(.25,1.,smoothstep(.08,.50,abs(dot(gn,V))))*select(1.,mix(.15,1.,smoothstep(.16,.30,o.r.z)),o.id==1u)*mix(.45,1.30,smoothstep(.30,.62,fb2(vec2f(o.r.x*11.+o.r.y*8.,o.r.z*10.)+3.)))*lam/6.2831853*F.siz.z*(1.-.85*band_)*mix(.15,1.,loose_)*select(1.,.65,o.id==0u&&F.who.y>.5); // where the sun only brushes cloth, narrow ridges stand out like the barbs of a feather or like crumpled paper, so they lie flatter there
-   let g=w.yzw*(1.-2.*be*w.x)*am;let r1=cross(Pb,N);let r2=cross(N,Pa);let dt=dot(Pa,r1);N=normalize(abs(dt)*N-sign(dt)*(dot(g,rx)*r1+dot(g,ry)*r2)+N*1e-12);dp=sat(-w.x*.9+.1)*min(sq_.w*1.6,1.);if(dot(N,V)<.02){N=normalize(N+V*(.02-dot(N,V)));}}}
- m.occ*=1.-.50*dp;if(o.id==1u){m.alb*=1.-.22*dp;}else if(o.id==0u&&lumW(cot_)<.25){m.alb*=1.-.20*max(dp,max(hollow,0.));}
+ let Pa=dpdx(o.w);let Pb=dpdy(o.w);if(o.id==0u&&lumW(cot_)<.25){m.alb*=1.-.20*max(hollow,0.);}
  // white cotton lights up its own folds: light that misses the eye bounces on to the cloth opposite, so a hollow is never as deep as it is dark (Jimenez 2016)
  if(o.id==0u){let a=m.occ;m.occ=max(a,((a*(2.0404*.6-.3324)-(4.7951*.6-.6417))*a+(2.7552*.6+.6903))*a);}
- if(o.id==1u){rel*=mix(.45,1.,smoothstep(.05,.5,abs(dot(gn,F.sun.xyz))))*mix(.5,1.,smoothstep(.12,.26,o.r.z));}
- if(o.id==1u||o.id==5u){let r1=cross(Pb,N);let r2=cross(N,Pa);let dt=dot(Pa,r1);N=normalize(abs(dt)*N-sign(dt)*(dot(rel,rx)*r1+dot(rel,ry)*r2)+N*1e-12);}
  N=bump(o.w,N,hgt);
  let L=F.sun.xyz;let nv=max(dot(N,V),.02);near_(F.brd.x,noiseT(o.p.xy+17.));let sw=shadowW(o.w,gn,noiseT(vec2f(9.,5.)),12,1.)*carS(o.w);soft_=select(.0021,select(.0065,.0105,o.id==0u),o.id<2u||o.id==11u);let sr=shadowR(o.w,gn,select(o.p.xy,vec2f(23.,41.),o.id==0u&&!ff));let vis=sw*sr.x;let nl=dot(N,L);let gv=dot(gn,V);let gg=vec2f(dpdx(gv),dpdy(gv));
  var c=vec3f(0.);let E=F.sunE.rgb;
@@ -429,7 +211,7 @@ let up=soft(sk,o.w,vec3f(0.,0.,1.));
  let oc_=o.oc;
  // the soft light comes mostly from one side: what faces it is bright, what turns away or lies in the shade of an arm or the head is dark. that gives him his round shape where no sun reaches him
  // deep in a gorge the walls all round give him light as well, and his far side does not go black
- let dp_=deep(sk)*(1.-sw);let kd=dot(mix(gn,N,.55),F.key[sk].xyz);var oc=mix(select(mix(.18,.45,sw),.78,o.id==1u||o.id==2u),mix(1.6,1.42,sw),sat(kd*.62+.38)*mix(.30,1.,oc_.y));oc=mix(oc,max(oc,1.15),.6*dp_);let a0_=max(o.l.w,select(select(select(.05,.16,o.id==5u),.10,o.id<2u),select(.12,.18,ff),o.id==0u));
+ let dp_=deep(sk)*(1.-sw);let kd=dot(mix(gn,N,.55),F.key[sk].xyz);var oc=mix(select(mix(.18,.45,sw),.78,o.id==1u||o.id==2u),mix(1.6,1.42,sw),sat(kd*.62+.38)*mix(.30,1.,oc_.y));oc=mix(oc,max(oc,1.15),.6*dp_);let a0_=max(o.l.w,select(select(select(.05,.16,o.id==5u),.10,o.id<2u),select(.12,.05,ff),o.id==0u)); // only the inside of a folded hem is shut in that far. it looks up at the sky under the arm and must not shine
  // the traced shade of the pose and that of the bars tell mostly of the same limbs: the darker one counts, and a little of both
  var am_=mix(a0_*oc_.x,min(a0_,oc_.x),.7)*m.occ*(1.-select(.46,.26,o.id==0u)*max(hollow,0.)+.10*max(-hollow,0.))*oc;
  // light that misses the eye strikes the cloth opposite, so a hollow in something pale is never as deep as it is dark, and it takes on the colour (Jimenez 2016)

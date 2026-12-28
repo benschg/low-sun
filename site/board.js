@@ -3,7 +3,7 @@
 // top(road) answers with the lines of a road, the best first, add(line) puts one in. Behind them are three places, asked in this order: 1. the database of the page online (a claude.ai artifact), 2. the server of k2/serve.py, 3. what this browser keeps.
 // Nobody ever waits for them. A new line goes into this browser at once, stays there until one of the first two places has it, and goes along next time if none could take it. known(road) is what can be shown right now. A place that fails changes nothing but that the lines of others are missing
 // Names are text from strangers: they go into the page as textContent, never as markup
-import {RUN} from './world.js';import {ROADS} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS,shown as asked} from './builds.js';import {build as built} from './looks.js';
+import {RUN} from './world.js';import {ROADS} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS} from './builds.js';import {build as built} from './looks.js';
 const LONG=12,TEN=10,FIVE=5,KEEP=100,MINE='low-sun-board',NOW='low-sun-board-now',NAMES='low-sun-names';   // MINE: the lines that no other place has yet. NOW: those of the ride that has just ended, while their names can still change. NAMES: what each player was called last
 // where the browser keeps nothing it lasts until the page is closed
 const mem={},read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem[k]},list=k=>{const v=read(k);return Array.isArray(v)?v:[]},write=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -48,7 +48,7 @@ const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getD
 // ---------- the end of a ride. everybody who came down has a box: the place, the best five, and the name, which can be changed as long as the box is there. only then does the line go to its place
 // W: the boxes. one of them: {no: which player, time, falls, name, line, on: 'keys' or 'pad' while the name is being written}
 let W=[],named=null,road='',since=0,mute=false,padded=false;const now=()=>performance.now(),open=()=>W.find(w=>w.on==='keys'),busy_=()=>W.some(w=>w.on),ready=w=>w.can&&!w.on&&now()-since>600&&!w.box.closest('.off');
-const lineOf=w=>({road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date,...(asked.on?{build:built(w.no).key}:{})}),hold=()=>write(NOW,W.map(lineOf));
+const lineOf=w=>({road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date,build:built(w.no).key}),hold=()=>write(NOW,W.map(lineOf));
 // who: one entry for each of them, players: how many rode. before or into: the element the box stands before or in. keys: what steers him, as in duo.js, and pad: his gamepad. alone he has all of them
 export const ended=(name,who,players=1,told=null)=>{if(window.HANDS)return;closed_();named=told;road=name;since=now();const names=list(NAMES),date=today();
   W=who.filter(w=>fit({road,name:'x',time:w.time,falls:w.falls,date})).map(w=>{const k=w.keys?Object.keys(w.keys).filter(c=>w.keys[c]==='h'):['KeyE'],box=el('div','lb'),at=el('p','lb_at'),ol=el('ol'),p=el('p','lb_name'),press=el('kbd'),what=el('span','lb_what'),field=el('input'),letters=el('span','lb_pad'),how=el('span','lb_how');
