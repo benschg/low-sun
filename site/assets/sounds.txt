@@ -10,3 +10,49 @@ horn_e  "honk2.mp3" by genel, freesound.org/people/genel/sounds/178402 - CC0
 bone_a, bone_b, bone_c, snap_a, snap_b, snap_c, snap_d
         layered from bone_break1 to 7 of CM-SS13 (github.com/cmss13-devs/cmss13) and bonebreak1, 3 and 4 of Baystation 12 (github.com/Baystation12/Baystation12)
         CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). These seven files may be used further under the same licence
+
+People and animals beside the road (life/sound/make.py): cut, freed of rumble, brought to one level and turned into mp3 for this game, all from freesound.org.
+CC BY 3.0: creativecommons.org/licenses/by/3.0, CC BY 4.0: creativecommons.org/licenses/by/4.0
+
+shout_a   "batlle shouts: Come over, this way, hey, over here" by AmeAngelofSin, freesound.org/people/AmeAngelofSin/sounds/362665 - CC BY 4.0
+          a woman, one short sharp "Hey!"; seconds 8.655 to 9.21 of it
+shout_b   "excuse me_woman.wav" by BJP09, freesound.org/people/BJP09/sounds/619918 - CC BY 3.0
+          a woman, annoyed: "Excuse me!"; seconds 0.035 to 1.36 of it
+shout_c   "Hey where you going" by JonathanHoleton, freesound.org/people/JonathanHoleton/sounds/788402 - CC0
+          another woman: "Hey, where are you going?"; seconds 0.205 to 1.5 of it
+shout_d   "hey_give_it_back.wav" by deleted_user_958643, freesound.org/people/deleted_user_958643/sounds/328842 - CC0
+          a man outdoors, "Hey!"; seconds 0.915 to 1.36 of it; steady background noise taken down
+shout_e   "Look out, Tex!" by unfa, freesound.org/people/unfa/sounds/187359 - CC0
+          a man, "Look out!"; seconds 0.415 to 0.885 of it
+shout_f   "Whoa! selection.aif" by bandooga, freesound.org/people/bandooga/sounds/543778 - CC0
+          a man startled, "Whoa!"; seconds 6.615 to 7.25 of it
+shout_g   "20231228 - Düsseldorf metro guard hallo" by LG, freesound.org/people/LG/sounds/718048 - CC0
+          a German platform guard, "Hallo!"; seconds 0.02 to 0.6 of it; steady background noise taken down
+moo_a     "Cow mooing in south of France (Limousin)" by felix.blume, freesound.org/people/felix.blume/sounds/163727 - CC0
+          a cow close by, one long moo; seconds 0.2 to 2.32 of it
+moo_b     "OWI_Cow Moo" by Cllari, freesound.org/people/Cllari/sounds/445572 - CC BY 3.0
+          another cow, one moo that swells; seconds 3.3 to 5 of it; steady background noise taken down
+moo_c     "Two Calves Long Moo 2" by OpenWindow_2023_Group_14, freesound.org/people/OpenWindow_2023_Group_14/sounds/707961 - CC BY 4.0
+          a calf, one long moo; seconds 0.45 to 2.2 of it
+baa_a     "Ewe baa" by satoristudios3, freesound.org/people/satoristudios3/sounds/677221 - CC0
+          a ewe, deep and rattling; seconds 0.03 to 1.25 of it
+baa_b     "Sheep baaing 5 - Norwegian sheep expressing itself concisely" by michaelperfect, freesound.org/people/michaelperfect/sounds/710300 - CC0
+          a grown sheep, long and wavering; seconds 0.02 to 1.8 of it
+baa_c     "Sheep bleating" by zachrau, freesound.org/people/zachrau/sounds/362283 - CC0
+          another sheep on a farm, loud and short; seconds 11.77 to 12.76 of it
+baa_d     "baby lamb calling his mother .WAV" by EduFigueres, freesound.org/people/EduFigueres/sounds/266689 - CC0
+          a lamb calling its mother; seconds 1 to 2.05 of it
+bell_a    "Cow bell" by cdrk, freesound.org/people/cdrk/sounds/556150 - CC BY 4.0
+          a deep cowbell recorded in a studio, irregular strokes; seconds 11.795 to 18.6 of it
+bell_b    "cowbell.aif" by ignotus, freesound.org/people/ignotus/sounds/14782 - CC BY 4.0
+          a deep bell on a cow in a high pasture; seconds 0.25 to 7 of it; steady background noise taken down
+bell_c    "Swiss Cow Bell" by iainmccurdy, freesound.org/people/iainmccurdy/sounds/646030 - CC BY 4.0
+          a small bright Swiss cowbell with its clapper; seconds 1.685 to 6.5 of it
+bell_s    "Goat_Bell.wav" by UncleSigmund, freesound.org/people/UncleSigmund/sounds/61497 - CC BY 4.0
+          a small brass goat bell, five strokes; seconds 9.555 to 13.4 of it
+bells_far "Cowbells" by ferdinand9, freesound.org/people/ferdinand9/sounds/256207 - CC0
+          a herd with bells at some distance; seconds 30 to 48 of it
+hoof_a    "Hevoset ohi, kaviot / Two horses passing by walking on asphalt, hooves clattering" by YleArkisto, freesound.org/people/YleArkisto/sounds/369538 - CC BY 4.0
+          horses walking on asphalt; seconds 31.08 to 33.75 of it
+hoof_b    "Hevoset ohi, kaviot / Two horses passing by walking on asphalt, hooves clattering" by YleArkisto, freesound.org/people/YleArkisto/sounds/369538 - CC BY 4.0
+          the same horses a little further on; seconds 35.27 to 37.9 of it
