@@ -181,7 +181,12 @@ Work with `quick` until everything stands where it should. **After every change 
 
 **Limits to keep:**
 - no single net over 1,048,576 triangles
-- no more than 256 light probes along the road: for a long road put them farther apart (`ENV` in the run file, 52 m on the Heuberge)
+- no more than 256 light probes along the road: for a long road put them farther apart (`ENV` in the run file, 52 m on the Heuberge, 82 m on the 20 km to Filisur)
+- over about 15 km: `COARSE` in the table, so that the ground far from the road lies in larger squares, and `MOST` in the run file, or Nico's plan ends before the finish
+
+**What the builder can do beside slopes, woods and houses,** each switched on for one road (`albula/HANDOFF.md`, section 6 and 8): a railway with viaducts and tunnel mouths (`rail.py`), rock that hangs over the road (`rock.py`, `ROOFS`), a village paved up to its walls (`VILLAGE`), boulder fields and lakes (`SCREE`), bare rock from the road's edge on (`CUT`).
+
+**A long road takes long to build:** 16 minutes for each light at 20 km. The lights can be built at the same time, each needs 3 GB. With `OUT=<folder>/` the finished world goes elsewhere; a light alone then needs the shape's `world.json` in that folder.
 
 ## 6. Put it in the game
 
@@ -257,6 +262,9 @@ Rüti forks off the road to Schiers, and Schiers off the one to Küblis. Then mo
 | House walls missed each other at the corners, bright lines showed | look at houses from close up, in all three lights |
 | Newcomers fell in the first bends every time | guide them past those bends (`GUIDED` in the run file) |
 | Cars on a lane too narrow to pass | only list places with 4 m of asphalt |
+| A pass road in grey scree got gravel yards on both sides | the land register calls bare stone and paving the same: `SCREE` |
+| Rock faces showed the same picture row by row | lay the scan with `gdn` and `gnn`, which never repeat |
+| A light was worked out for 16 minutes and could not be saved | put `world.json` of the shape into the folder first |
 | Tests with `?run=` in the address passed, the start screen was broken | always test from the start screen as well |
 
 ## Who can do what at the same time

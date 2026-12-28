@@ -13,7 +13,8 @@ if(OFF)for(let r=0;r<ROWS;r++){const s=r*DS,own=s>=LANE.from;if(!L.second_(s)||s
 // whether there is no strip at metre s of the lane, so that nothing grows there
 const none=(s,o)=>OFF&&s>=LANE.from&&ext[o>0?0:1][clamp(Math.round(s/DS),0,ROWS-1)]<edge(s)+.1;
 // ---------- the plants
-const BAD=(x,y)=>{if(roadAt(x,y)>0||T.hit(x,y,.4)||T.wet(x,y)||T.scree(x,y))return true;return L.beside(x,y)<.2};
+const cliff=(x,y)=>Math.hypot(hAt(x+1.5,y)-hAt(x-1.5,y),hAt(x,y+1.5)-hAt(x,y-1.5))>3.3;   // steeper than 48 degrees: bare rock on a road that is cut into it (CUT)
+const BAD=(x,y)=>{if(roadAt(x,y)>0||T.hit(x,y,.4)||T.wet(x,y)||T.scree(x,y)||ROAD.CUT&&cliff(x,y))return true;return L.beside(x,y)<.2};
 const FIR=[23,20,15],firs=[0,1,2].map(k=>[0,1,2].map(l=>S.spruce(11+k*7,FIR[k],l))),TREE=[[13.5,4.9],[6.6,2.9]],trees=TREE.map(([h,w],k)=>[0,1,2].map(l=>S.broad(5+k*4,h,w,l)));
 const GR={gA:{n:44,h:.34,spread:.40,w:.0050,lean:.8},gB:{n:34,h:.38,spread:.42,w:.0047,lean:.6,flowers:7},gC:{n:46,h:.18,spread:.36,w:.0048,lean:1.1},gD:{n:16,h:.60,spread:.28,w:.0036,lean:.45,flowers:3},gE:{n:70,h:.50,spread:.48,w:.0064,lean:.9}},grass=Object.fromEntries(Object.entries(GR).map(([k,o],i)=>[k,[0,1,2].map(l=>S.tuft(31+i,o,l))]));
 let R=rng(4),OUT_=0;const R1=rng(14),inst={},put=(k,s,x,y,z,c,o={})=>{if(!NEW||!B0.green(x,y)){const q={s,x,y,z,c,r:R(),q:R(),lean:128,up:o.up??.5,all:o.all};if(!OUT_)(inst[k]=inst[k]||[]).push(q)}},clear=(x,y,r)=>!T.blocks.some(b=>Math.abs(b[0]-x)<b[2]+r&&Math.abs(b[1]-y)<b[2]+r&&Math.hypot(b[0]-x,b[1]-y)<b[2]+r);
