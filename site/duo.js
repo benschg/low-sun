@@ -5,7 +5,7 @@ import {autopilot,Glance,START} from './game.js';
 import {Sound} from './sound.js';
 import {RUN,FINISH} from './world.js';
 import {RoadMap} from './map.js';import {pads,one,label} from './pad.js';import {LITE} from './lite.js';import {Fork} from './fork.js';
-import {back,ROADS} from './roads.js';import {HARD,settled} from './hard.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';
+import {back,ROADS} from './roads.js';import {HARD,settled,glance} from './hard.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // the keyboard, for whoever has no gamepad. one alone has all of it, two have a side each, a third the middle and a fourth the block of numbers
 const LEFT={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'s',ShiftLeft:'s',KeyE:'h'},RIGHT={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'s',ShiftRight:'s',Enter:'h'},ALL={...LEFT,...RIGHT,Space:'s'},MIDDLE={KeyJ:'l',KeyL:'r',KeyI:'u',KeyK:'s',KeyO:'h'},BLOCK={Numpad4:'l',Numpad6:'r',Numpad8:'u',Numpad5:'s',Numpad2:'s',Numpad9:'h',Digit4:'l',Digit6:'r',Digit8:'u',Digit5:'s',Digit9:'h'};
@@ -40,8 +40,8 @@ export async function duo({people,party,quiet,refresh,lamp,frame,stats,D,cv,say,
   const draw=(dt,t)=>{const v=trial.views();frame(v[0],dt,t,v,N)};
   // ---------- how long a picture takes at the start, behind the loading text, times what the slowest place of the road takes longer (hard.js): that gives the size at which this graphics card keeps up
   say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);const warm=+(Q.get('warm')??1),hard=HARD[RUN.name+'/'+lamp]||1.3,run=async n=>{for(let i=0;i<n;i++){trial.step(1/60);draw(1/60,trial.a.time)}await D.queue.onSubmittedWorkDone()},put=s=>{trial.all.forEach((q,i)=>q.reset(s+i*6,18,i%2?.6:-.6));cut()};
-  const time=async()=>{const n=many?3:4;put(START[0]);await run(2);const t=performance.now();await run(n);return(performance.now()-t)/n},measure=()=>quiet(async()=>await settled(time,1)*hard);
-  let cost=0;if(warm){cost=await measure();for(let i=0;i<4&&cost>29&&scale>.5;i++){scale=Math.max(.5,scale*clamp(Math.sqrt(27/cost),.72,.94));fit();cost=await measure()}}else{put(START[0]);await run(1)}
+  const time=async brief=>{const n=many||brief?3:4;put(START[0]);await run(2);const t=performance.now();await run(n);return(performance.now()-t)/n},measure=(how=settled)=>quiet(async()=>await how(time,1)*hard);
+  let cost=0;if(warm){cost=await measure();for(let i=0;i<4&&cost>29&&scale>.5;i++){scale=Math.max(.5,scale*clamp(Math.sqrt(27/cost),.72,.94));fit();cost=await measure(glance)}}else{put(START[0]);await run(1)}
   const period=refresh()||1/60;
   let rate=+(Q.get('fps')||0)||(cost<14?60:30);
   // ---------- who steers with what

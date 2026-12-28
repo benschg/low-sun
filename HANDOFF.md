@@ -610,7 +610,7 @@ The owner's wish of 28 December 2026: things are to stream in, so that loading d
 
 **The asphalt mirrors the surroundings of its own place** since then, from about 100 m behind the rider to 300 m and more ahead (`alongside` in `shaders.js`). Before, the whole road mirrored what was round the rider.
 
-**On the start screen** (`early` in `main.js`) the lit mountain comes first, then the rider and the stones, then the small pictures of the road that is lit. If it stays lit for more than half a second, what it needs at the start follows, then its programs (`warm`), and last the other mountains and the sharp pictures that all roads share. Whoever goes on to another road has the files and programs still outstanding dropped. With the browser's data saver on only the first three come unasked.
+**On the start screen** (`early` in `main.js`) the lit mountain comes first, then the stones and as many riders as are to ride at this screen, with what each of them wears, then the small pictures of the road that is lit. If it stays lit for more than half a second, what it needs at the start follows, then its programs (`warm`), and last the other mountains and the sharp pictures that all roads share. Whoever goes on to another road has the files and programs still outstanding dropped. With the browser's data saver on only the first three come unasked.
 
 **Measured on the Mac's card** (M1 Pro, headless Chromium, line held to so many MB/s, 28 December, with the new cars and the moving clothes), seconds until one rides. First step: small pictures first, whole worlds. Now: worlds in pieces as well:
 
@@ -632,9 +632,13 @@ That table was measured with the programs already kept by the browser. **Whoever
 | the same on 2 MB/s | 9.5 | 1.7 |
 | Ride pressed two seconds after the page opened, 5 MB/s | 10.4 | 4.6 |
 | nine seconds of choosing, everything on this computer, several rides | 7.2 to 8.8 | 2.4 to 3.2 |
+| two players at one screen, eight seconds of choosing, 3 MB/s | 8.6 | 2.1 |
+| four players, the same | 11.5 | 3.5 |
 | straight to the road by its address, 3 MB/s, programs kept, from opening the page | 10.2 | 6.2 |
 
 The writing on the start page stands after 0.3 s instead of 0.9, and the page goes on at 116 pictures a second while the programs are made. Of the two seconds that are left 0.4 go into making rider and scene, 0.5 into laying the next pieces, 0.2 into three falls out of sight, 0.7 to 1.1 into timing the picture. To hold back the next pieces was thought of and dropped: short rides need them 20 to 85 m after the start.
+
+**Where the card is too slow for the full size,** as this Mac is for four players, the picture is made smaller step by step and timed each time. The first look has to wait until the chip is awake (`settled` in `hard.js`), after that a third of a second is enough for each (`glance`). That took 4.4 to 4.7 s with four players and takes 2.2 to 3.1 now, with three on a large window 3.3 and 1.9. The size it ends at is the same, or a little larger.
 
 **Seen on that card:** at more than 1100 places on all fifteen rides the picture with only the needed pieces is the same as with the whole world (`enough.py`; the largest difference 0.019 % of the dots). Pictures come as evenly as before while the pieces arrive; a piece takes about 0.1 s, in steps of 5.5 ms at most. **Only reckoned:** shape and light read back from the pieces are the same numbers as before, but for the evening of Küblis and Schiers, which is stored a little coarser (at most 0.39 % a number). **Not tried:** a real phone, a real slow line.
 
