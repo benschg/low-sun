@@ -37,7 +37,7 @@ The Heuberge took one night and one day, from the first line to the last check. 
 - `node setup.mjs`, with Node 22 or newer.
 - Two Python environments in the main folder:
   - `.venv` for pictures of the game: `pip install playwright pillow numpy opencv-python`, then `playwright install chromium`
-  - `.venv-geo` for the survey: `pip install numpy scipy opencv-python pillow`
+  - `.venv-geo` for the survey: `pip install numpy scipy opencv-python pillow matplotlib`
 - About 6 GB of free memory for the builder, and about 550 MB of disk for the raw data of a 13 km road.
 - A real graphics card for looking at the result.
 
@@ -68,7 +68,9 @@ Then write the route down in `route.json`: the ways of the topographic model swi
 
 ## 2. Survey the line
 
-Copy the scripts of `heuberg/real/` to `<name>/real/` and those of `heuberg/k2/` to `<name>/k2/`. **They hold numbers of the Heuberge road in many places.** Before the first run, change these:
+**The shorter way since the Albula:** `albula/real/` and `albula/k2/` serve any number of roads. Copy only `albula/lapunt/frame.json` and `eye.json` into a folder of your own beside `lapunt`, change the boxes and empty the lists, and run every script with `ROAD=<name>` (`albula/HANDOFF.md`, section 1). Then the table below does not concern you.
+
+The old way: copy the scripts of `heuberg/real/` to `<name>/real/` and those of `heuberg/k2/` to `<name>/k2/`. **They hold numbers of the Heuberge road in many places.** Before the first run, change these:
 
 | File | What to change |
 |---|---|
@@ -157,19 +159,21 @@ python clear.py         # what stands in the road or too near to it
 
 **Enter the road in the builder:** one line in `TABLE` in `schiers/k2/place.mjs`, modelled on `heuberg`. The comments above the table explain each field.
 
-**Two places in the builder still belong to single roads.** Sort them out before the first build:
-- `ALP` in `place.mjs` is true for the Heuberge only. It switches on measured roofs, everything in `things.json` and the bushes. A new road with such lists needs it too, but the alp grass, the heath and the signs of Fideris behind the same switch (`alp.mjs`) must stay out.
+**Two things to know first:**
+- `LISTS:true` in the table switches on measured roofs, `things.json`, `signs.json` and the bushes. `OPEN` says between which heights the alp goes over into bare ground. What belongs to the alp of Fideris only is behind `HEU`.
 - `fronts.mjs` has the turn of the Küblis world (119°) and its height of zero (690 m) written in. A world with other values gets its houses turned or at the wrong height.
 
-**Give the road its lights** in `site/lights.js`: morning, evening and low sun, each with the sun's bearing and height. Check first how much of the road each sun reaches. In a valley that is open to the north only, the evening sun of Küblis would have left the first 4.5 km dark. Then `python far.py <light>` for the slopes far away.
+**Give the road its lights** in `site/lights.js`: morning, evening and low sun, each with the sun's bearing and height. Check first how much of the road each sun reaches. `albula/real/sun.py` tells it for any place of the sun in a second. In a valley that is open to the north only, the evening sun of Küblis would have left the first 4.5 km dark. Then `python far.py <light>` for the slopes far away.
 
 **Build**, in `schiers/k2/`:
 
 ```
-nice -n 10 node --max-old-space-size=6000 build.mjs quick <name>          # rough, 2 to 3 minutes
-nice -n 10 node --max-old-space-size=6000 build.mjs <name>                # the shape and the first light, 5 to 6 minutes
+nice -n 10 node --max-old-space-size=6000 build.mjs quick <name>          # rough, one to two minutes
+nice -n 10 node --max-old-space-size=6000 build.mjs <name>                # the shape and the first light, 2 to 7 minutes
 nice -n 10 node --max-old-space-size=6000 build.mjs <name> light=morning  # then each other light
 ```
+
+Sun and sky are worked out on several cores. `prove` as a further word works part of it out again on one core and stops at the first difference.
 
 Work with `quick` until everything stands where it should. **After every change of the shape, all lights have to be built again**; the game refuses a light made for another shape.
 

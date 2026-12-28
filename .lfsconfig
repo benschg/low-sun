@@ -1,3 +1,3 @@
 # Vercel fetches the whole repository for every push to main, and GitHub lets 10 GB of large files a month go out for nothing. the game itself is site/ (284 MB); what lies here is only needed to build a world anew. whoever wants that says once, before anything else: git config lfs.fetchexclude nothing && git lfs pull
 [lfs]
-	fetchexclude = heuberg,k,leaf,rueti,schiers,streets
+	fetchexclude = albula,heuberg,k,leaf,rueti,schiers,streets

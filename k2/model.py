@@ -1,7 +1,7 @@
 # The mountains of the start screen, second part: from what model.mjs has written to k2/model/ it makes the reliefs, the photographs and site/mountains.js
-# node k2/model.mjs, then .venv/bin/python k2/model.py. what has once been fetched stays in k2/model/ and is not asked for again
+# node k2/model.mjs, then .venv/bin/python k2/model.py [mountain ...]. with names only those mountains are made anew, and what site/mountains.js says of the others stays word for word. what has once been fetched stays in k2/model/ and is not asked for again
 # Sources: heights from tiles.mapterhorn.com, which hands out swissALTI3D of swisstopo, 3.3 m a pixel; photograph SWISSIMAGE of swisstopo by wms.geo.admin.ch. Both may be used freely if the source is named: "Maps: © swisstopo"
-import base64,io,json,math,os,struct,urllib.parse,urllib.request,zlib
+import base64,io,json,math,os,re,struct,sys,urllib.parse,urllib.request,zlib
 import numpy as np
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';OUT=ROOT+'k2/model/';SITE=ROOT+'site/'
@@ -91,8 +91,11 @@ def js(v):
     if isinstance(v,(list,tuple)):return '['+','.join(map(js,v))+']'
     return json.dumps(v,ensure_ascii=False)
 if __name__=='__main__':
-    STEP=.25;PX=2;out=[];total=0
+    STEP=.25;PX=2;out=[];total=0;ONLY=sys.argv[1:];had={}
+    if ONLY:
+        for q in re.split(r',\n (?=\{name:)',re.search(r'MOUNTAINS=\[\n (.*?)\];\n//',open(SITE+'mountains.js').read(),re.S)[1]):had[re.match(r'\{name:"(\w+)"',q)[1]]=q
     for n,m in M.items():
+        if ONLY and n not in ONLY:out.append(had[n]);continue
         print(m['title']);x0,y0,x1,y1,w,h=grid(m);Z=alps(m);A=fit(m,Z)
         low=math.floor(A.min());b=png(np.round((A-low)/STEP).astype('<u2').tobytes());f=f'model_{n}_heights.png';open(SITE+'assets/'+f,'wb').write(b)
         I=air(m).resize((round((x1-x0)/PX),round((y1-y0)/PX)),Image.LANCZOS);p=f'model_{n}_photo.webp';I.save(SITE+'assets/'+p,quality=74,method=6)

@@ -1,0 +1,12 @@
+# windows of the height models as they came, and the aerial picture at its finest along the road: real/fetch.py gets them again
+/*/cog/
+/*/fine/
+/*/near/
+# what lies farther round the road: real/fetch_land.py gets it again
+/*/land/
+# mosaics that real/load.py and real/wide.py put together in seconds
+/*/*.npy
+# what heights.py and prep.py make of the survey in a minute or two, and schiers/k2/build.mjs reads
+/*/*.f32
+/*/*.u8
+/*/*.u32

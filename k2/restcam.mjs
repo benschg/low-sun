@@ -1,11 +1,11 @@
 // the camera at the end of a ride (site/rest.js), in every layout of the screen and with one to four of them: is the rider covered by another one, is he in the free part beside or above the words, and all of them once everybody is there? node restcam.mjs [road] [all=1]
-const S=new URL(process.env.SITE?`file://${process.env.SITE}/`:'../site/',import.meta.url).href,want=process.argv[2]&&!process.argv[2].includes('=')?[process.argv[2]]:['kueblis','schiers','rueti','heuberg'],all=process.argv.includes('all=1'),only=process.argv.find(a=>/^only=/.test(a))?.slice(5);
+const S=new URL(process.env.SITE?`file://${process.env.SITE}/`:'../site/',import.meta.url).href,want=process.argv[2]&&!process.argv[2].includes('=')?[process.argv[2]]:['kueblis','schiers','rueti','heuberg','lapunt'],all=process.argv.includes('all=1'),only=process.argv.find(a=>/^only=/.test(a))?.slice(5);
 const W=await import(S+'world.js'),G=await import(S+'game.js'),{Race}=await import(S+'race.js'),{looks}=await import(S+'looks.js'),{inWay}=await import(S+'walls.js');
 const{abs,min,max,hypot,tan,PI,cos,sin}=Math,{sub,add,mul,dot}=W;
 // the screens: name, players, width, height, and what is left free of words, from left to right and from below to the top (-1..1)
 const SCREENS=[['one, desktop',1,1440,810,-.14,-1],['one, phone',1,390,844,-1,.10],['two side by side',2,1440,810,-1,-.22],['two above each other',2,390,844,-.04,-1],['three',3,1440,810,-.04,-1],['four',4,1440,810,-.04,-1]];
 let bad=0;
-for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run);G.begin(run);const F=W.FINISH,v0={kueblis:10,schiers:10,rueti:10,heuberg:17}[n]??32;
+for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run);G.begin(run);const F=W.FINISH,v0={kueblis:10,schiers:10,rueti:10,heuberg:17,lapunt:15}[n]??32;
   for(const[name,P,w,h,left,low]of SCREENS){if(only&&!name.includes(only))continue;globalThis.innerWidth=w;globalThis.innerHeight=h;let worst=[0],out=[0],part=[9],wall=0,N=0,late=[0],cut=[0];const list=[];
     for(const gap of P<2?[-40,-14,-5,5,14,40]:[3,7,14,30])for(let k=0;k<4;k++){looks.forEach((l,i)=>l[5]=(k>>(i&1))&1);let A,step;const u=i=>[.5,-.6,.1,-.9][(i+k)%4],v=v0*(1-.06*k),tag=`gap ${gap}, ${k}`;
       if(P<2){const g=new G.Ride(new W.Path());g.reset(F-30,v,u(0));const m=g.mate.r;m.s=m.ps=F-30+gap;m.v=v;m.u=u(1);A=[g,m];step=()=>g.step(1/120,G.autopilot(g))}

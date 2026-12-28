@@ -1,0 +1,125 @@
+{
+ "title": "La Punt",
+ "OE": 2787000,
+ "ON": 1162000,
+ "TURN": 119,
+ "BASE": 690,
+ "NAMES": [
+  "Alvra"
+ ],
+ "LINKS": [],
+ "TOP": [
+  2783895,
+  1161858
+ ],
+ "VIA": [],
+ "BOTTOM": [
+  2790587,
+  1161654
+ ],
+ "FROM": 1405,
+ "TO": 8484,
+ "BOX": [
+  2782000,
+  1159800,
+  2792500,
+  1164600
+ ],
+ "MOSAIC": [
+  2784500,
+  1163000,
+  6500,
+  2000
+ ],
+ "START": 75,
+ "FINISH": 6595,
+ "END": 7074,
+ "WIDTH": 6.8,
+ "BRIDGES": [
+  [
+   1134,
+   1163
+  ],
+  [
+   2913,
+   2926
+  ]
+ ],
+ "ROOFS": [],
+ "LAND": [
+  2782000,
+  1159800,
+  2792500,
+  1164600
+ ],
+ "TILES": {
+  "14": [
+   8638,
+   8644,
+   5788,
+   5791
+  ],
+  "12": [
+   2158,
+   2162,
+   1445,
+   1449
+  ],
+  "9": [
+   269,
+   271,
+   180,
+   181
+  ]
+ },
+ "ALM": [
+  5900,
+  1700
+ ],
+ "ABOUT_LAND": "LAND: everything round the road that is asked for, left, lower, right, upper edge. TILES: tiles of heights, zoom: first and last x, first and last y. ALM: as far as this metre and above this height small buildings are huts of plain wood",
+ "PICS": [
+  [
+   19,
+   2784400,
+   1164100,
+   3600
+  ],
+  [
+   28,
+   2787900,
+   1164100,
+   3600
+  ],
+  [
+   30,
+   2784800,
+   1163300,
+   1900
+  ],
+  [
+   31,
+   2786650,
+   1163250,
+   1900
+  ]
+ ],
+ "SIDES": [
+  2785100,
+  1161650,
+  5250,
+  1150
+ ],
+ "POSTS": [
+  [
+   0,
+   4500
+  ],
+  [
+   5990,
+   7069
+  ]
+ ],
+ "SIGNS": [
+  "La Punt Chamues-ch"
+ ]
+}

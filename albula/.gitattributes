@@ -1,0 +1,4 @@
+# scripts must not carry the absolute path of the folder they lie in, as in the other folders (../.gitattributes)
+**/*.mjs filter=root
+**/*.py filter=root
+**/*.md filter=root

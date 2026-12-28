@@ -1,5 +1,5 @@
 // the real terrain round the road, and the light on it. heights, woods, houses and streams come from real/ (swisstopo, land register)
-import fs from 'fs';import * as W from '/home/claude/schiers/site/world.js';import {LT,lift} from './lights.mjs';import {run,first,second,third,DIR,REAL,NEAR as N_,MAP,NEW,FORK,FORKED,OFF,ROAD} from './place.mjs';import {line} from './pair.mjs';const TURN=ROAD.TURN,HALF=run.HALF;
+import fs from 'fs';import * as W from '/home/claude/schiers/site/world.js';import {LT,lift} from './lights.mjs';import {rays} from './rays.mjs';import {run,first,second,third,DIR,REAL,NEAR as N_,MAP,NEW,FORK,FORKED,OFF,ROAD} from './place.mjs';import {line} from './pair.mjs';const TURN=ROAD.TURN,HALF=run.HALF;
 W.use(first);export const PATH0=new W.Path();W.use(second);export const PATH1=new W.Path();W.use(third);const PATH2=new W.Path();W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/schiers/site/lane.js';import {Mouth,MOUTH,MOUTHS} from '/home/claude/schiers/site/mouth.js';import * as SD from './sides.mjs';export {W,run,HALF,SD};const BASE=690;
 export const path=line(W),FIN=W.FINISH,
  // the lane beside the road to Küblis, through Luzein. arm: from the fork on, the other one of the two roads, as far as one sees it from there
@@ -87,36 +87,13 @@ export function wood(x,y){const[e,n]=toEN(x,y),i=Math.floor(e-MAP.e),j=Math.floo
   return sst(-.10,.25,p+.62*north+.9*(sl-.42))*sst(...ROAD.TREES,h+190*p)*sst(.10,.24,sl)}
 // ---------- light. sunE: the sun, sky(d): the evening sky without it
 export const sun=LT?LT.sun:[.5114150437472745,.8511375642739817,.11840396830650095],sunE=LT?LT.sunE:[12.890317735892717,6.66041619334272,2.1780894764591467],ES=LT?LT.Es:[.585,.72,.965];
-const sl=Math.hypot(sun[0],sun[1]),sh=[sun[0]/sl,sun[1]/sl],mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));let NORM=[1,1,1];
-export function sky(d){if(LT?.sky)return LT.sky(d);const z=Math.max(d[2],0),el=Math.asin(Math.min(1,z)),h=Math.hypot(d[0],d[1])||1e-6,ca=(d[0]*sh[0]+d[1]*sh[1])/h,to=.5+.5*ca,cs=d[0]*sun[0]+d[1]*sun[1]+Math.max(d[2],0)*sun[2],g=Math.acos(clamp(cs,-1,1));
-  const hor=mix3([.50,.47,.56],[1.55,1.12,.70],to**2.2),low=mix3([.36,.44,.66],[.95,.86,.76],to**2),top=[.105,.225,.50];let c=mix3(hor,low,sst(0,.20,el));c=mix3(c,top,1-Math.exp(-Math.max(0,el-.03)*2.3));
-  const m=[1,.80,.50].map(k=>k*(5.2*Math.exp(-g/.062)+1.5*Math.exp(-g/.20)+.42*Math.exp(-g/.62)));return c.map((v,i)=>(v+m[i])*NORM[i])}
-if(!LT?.sky){let E=[0,0,0];const n=64;for(let j=0;j<n;j++)for(let i=0;i<4*n;i++){const u=(j+.5)/n,z=Math.sqrt(u),r=Math.sqrt(1-u),a=(i+.5)/(4*n)*2*Math.PI,c=sky([r*Math.cos(a),r*Math.sin(a),z]);for(let k=0;k<3;k++)E[k]+=c[k]*Math.PI/(4*n*n)}NORM=ES.map((v,k)=>v/E[k]);console.log('sky norm',NORM)}
-// two nets to look along: the near one and the whole valley
-export const FC=40,FN=440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=new Float32Array(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
-export const G2=new Float32Array(NX*NY),TREE=new Float32Array(NX*NY),COV=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
-const FCOV=new Float32Array(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FCOV[j*FN+i]=wood(FX+i*FC,FY+j*FC);
-const farAt=(A,x,y)=>{const f=clamp((x-FX)/FC,0,FN-1.001),g=clamp((y-FY)/FC,0,FN-1.001),i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,q=j*FN+i;return mix(mix(A[q],A[q+1],u),mix(A[q+FN],A[q+FN+1],u),v)};
-export const hAt=(x,y)=>inside(x,y)?grid(G2,x,y):farAt(FH,x,y);
+// two nets to look along: the near one and the whole valley. in memory that helpers can share (many.mjs)
+const shared=n=>new Float32Array(new SharedArrayBuffer(n*4));
+export const FC=40,FN=440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
+export const G2=shared(NX*NY),TREE=shared(NX*NY),COV=shared(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
+const FCOV=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FCOV[j*FN+i]=wood(FX+i*FC,FY+j*FC);
 // slabs in the air, such as a railway bridge: x, y the middle, d along, e across, hl, hw half as long and wide, z its underside
 export const decks=[];const DECK={n:0};
-const roofed=(x,y,z,d)=>{for(const k of decks){if(Math.abs(x-k.x)>70||Math.abs(y-k.y)>70||z>k.z-.05||d[2]<=.01)continue;const t=(k.z-z)/d[2],X=x+d[0]*t-k.x,Y=y+d[1]*t-k.y;if(Math.abs(X*k.d[0]+Y*k.d[1])<k.hl&&Math.abs(X*k.e[0]+Y*k.e[1])<k.hw)return true}return false};
-const HIT={x:0,y:0,z:0,t:0,tr:1};
-// follows a line of sight. answers how much of it gets through (the crowns of trees are thin), HIT: where it ends
-export function look(x,y,z,d,far=8500,jit=.5){let t=1.2+jit*1.5,st=1.5,tr=1;const top=2300;HIT.t=0;while(t<far){const X=x+d[0]*t,Y=y+d[1]*t,Z=z+d[2]*t;if(Z>top)break;const near_=inside(X,Y);if(!near_&&(X<FX||Y<FY||X>FX+(FN-1)*FC||Y>FY+(FN-1)*FC))break;const h=near_?grid(G2,X,Y):farAt(FH,X,Y);if(Z<h){HIT.x=X;HIT.y=Y;HIT.z=h;HIT.t=t;break}
-   if(near_){const T=grid(TREE,X,Y);if(T>.4&&Z<h+T*1.0){tr*=Math.exp(-st*.115*sst(1,.35,(Z-h)/T));if(tr<.03){HIT.x=X;HIT.y=Y;HIT.z=h;HIT.t=t;break}}}else if(Z<h+9&&farAt(FCOV,X,Y)>.4)tr*=Math.exp(-st*.03);
-   st=near_?Math.max(1.5,Math.min(9,.35*(Z-h)+t*.02)):Math.max(14,Math.min(160,.45*(Z-h)));t+=st}HIT.tr=tr;return HIT.t?0:tr}
-export const sunAt=(x,y,z)=>{let s=0;for(let k=0;k<3;k++){const d=[sun[0]+(k-1)*.0045*sh[1],sun[1]-(k-1)*.0045*sh[0],sun[2]+(k-1)*.004];s+=roofed(x,y,z,d)?0:look(x,y,z,d,8500,k/3)}return s/3};
-// what the ground gives back
-export const nrmAt=(x,y)=>{const e=inside(x,y)?CELL:FC,a=hAt(x+e,y)-hAt(x-e,y),b=hAt(x,y+e)-hAt(x,y-e),l=Math.hypot(a,b,2*e);return[-a/l,-b/l,2*e/l]};
-const LIT={n:null,f:null};export function relight(){const f=(x,y,cov)=>{const h=hAt(x,y),n=nrmAt(x,y),nl=Math.max(0,n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2]),v=nl>0?sunAt(x,y,h+1+cov*8):0,up=h+690,sn=sst(2350,2650,up)*sst(.5,.75,n[2]),al=mix3(mix3([.135,.175,.050],[.030,.043,.018],cov),[.70,.72,.78],sn),o=.5+.5*n[2];return al.map((a,i)=>a/Math.PI*(sunE[i]*Math.max(nl,.02+.35*cov*sst(0,.05,nl))*v+ES[i]*o*.85))};
-  const n2=Math.ceil(NX/4)*Math.ceil(NY/4);LIT.nx=Math.ceil(NX/4);LIT.ny=Math.ceil(NY/4);LIT.n=new Float32Array(n2*3);for(let j=0;j<LIT.ny;j++)for(let i=0;i<LIT.nx;i++){const q=Math.min(j*4,NY-1)*NX+Math.min(i*4,NX-1);LIT.n.set(f(GX+i*4*CELL,GY+j*4*CELL,COV[q]),(j*LIT.nx+i)*3)}
-  LIT.f=new Float32Array(FN*FN*3);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)LIT.f.set(f(FX+i*FC,FY+j*FC,FCOV[j*FN+i]),(j*FN+i)*3)}
-const give=(x,y,o)=>{let q,A;if(inside(x,y)){q=(clamp(Math.round((y-GY)/CELL/4),0,LIT.ny-1)*LIT.nx+clamp(Math.round((x-GX)/CELL/4),0,LIT.nx-1))*3;A=LIT.n}else{q=(clamp(Math.round((y-FY)/FC),0,FN-1)*FN+clamp(Math.round((x-FX)/FC),0,FN-1))*3;A=LIT.f}o[0]=A[q];o[1]=A[q+1];o[2]=A[q+2];return o};
-const O=[0,0,0];export const AIR=c=>c;
-export function seen(x,y,z,d,jit){if(roofed(x,y,z,d))return[.045,.043,.036];const t=look(x,y,z,d,8500,jit),s=HIT.t&&HIT.tr>=.03?null:sky(d),o=[0,0,0];const g=d[2]<=0||HIT.t?give(HIT.t?HIT.x:x+d[0]*900,HIT.t?HIT.y:y+d[1]*900,O):[.02,.026,.012];const a=HIT.tr;
-  // haze over the far slopes
-  const hz=HIT.t?1-Math.exp(-HIT.t*.00016):0;for(let i=0;i<3;i++){let gi=g[i];const k=HIT.t?HIT.tr:HIT.tr;o[i]=HIT.t?(gi*k+[.040,.054,.024][i]*(1-k)):s[i]*k+[.048,.062,.029][i]*(1-k)}if(hz>.02){const q=sky([d[0],d[1],.02]);for(let i=0;i<3;i++)o[i]=mix(o[i],q[i]*.7,hz)}return o}
-export const LIFT=lift?.(path,ES);   // a road whose evening gets brighter on the way (lights.mjs)
-const basis=n=>{const a=Math.abs(n[2])>.9?[1,0,0]:[0,0,1],t=W.nrm(W.cross(a,n)),b=W.cross(n,t);return[t,b]};
-export function ambient(x,y,z,n,N=24,R=Math.random){const[t,b]=basis(n),o=[0,0,0],r0=R(),r1=R();for(let k=0;k<N;k++){const u=(k+r0)/N,a=2*Math.PI*((k*.61803398875+r1)%1),r=Math.sqrt(u),h=Math.sqrt(1-u),p=r*Math.cos(a),q=r*Math.sin(a),d=[0,1,2].map(i=>t[i]*p+b[i]*q+n[i]*h),c=seen(x,y,z,d,R());for(let i=0;i<3;i++)o[i]+=c[i]*1.38/N}return LT?LT.shade(o):LIFT?LIFT.shade(o,x,y):o}   // light over pi
+// what the light needs of it, and the light itself (rays.mjs)
+export const NETS={sun,sunE,ES,LT,G2,TREE,COV,NX,NY,GX,GY,CELL,FC,FN,FX,FY,FH,FCOV,decks},RAYS=rays(NETS),{sky,hAt,look,sunAt,nrmAt,relight,AIR,seen,ambient}=RAYS;
+export const LIFT=lift?.(path,ES);   // a road whose evening gets brighter on the way (lights.mjs) RAYS.LIFT=LIFT;
