@@ -13,7 +13,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
-| The Albula pass road, both sides | **South side online:** 6.5 km to La Punt, a mountain of its own, three lights. North side to Filisur (20 km): line and survey done, world not built | `albula/HANDOFF.md` |
+| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Not yet ridden by hand | `albula/HANDOFF.md` |
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
@@ -40,7 +40,7 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold. Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
 
-The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 5646b35; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
+The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
 ### Coast, Canyon and Forest are out
 
@@ -203,7 +203,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
 2. A rider of our own: done, on branch `own-live`. Next: more shirts and trousers as pieces of their own (`figure/README.md`).
 3. Small things: gardens along the road to Schiers.
-4. The north side of the Albula pass, on branch `albula` (`albula/HANDOFF.md`, section 6). And the Heuberge's list of houses for the camera, which lacks some 16 (section 5 there).
+4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
 ### A rider of our own, with better shirts
@@ -226,7 +226,7 @@ Since 27 December 2026 the owner wants the game on Vercel as well, brought up to
 
 - `vercel.sh` runs before that and stops where one of the rider's files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
-- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`, for Filisur `ArrowDown 1 ArrowDown,ArrowDown`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
 - Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.

@@ -1,6 +1,6 @@
 # Low Sun
 
-A downhill longboard game in the browser: WebGPU, plain JavaScript modules, no build step, no libraries. Its five courses are real roads in Graubünden (Switzerland), true to scale: from Tratza to Küblis, Schiers and Rüti, from the Fideriser Heuberge to Fideris, and from the Albula pass to La Punt. Work in progress.
+A downhill longboard game in the browser: WebGPU, plain JavaScript modules, no build step, no libraries. Its six courses are real roads in Graubünden (Switzerland), true to scale: from Tratza to Küblis, Schiers and Rüti, from the Fideriser Heuberge to Fideris, and from the Albula pass to La Punt and to Filisur. Work in progress.
 
 The original Low Sun was [created by @brandongalang](https://x.com/brandongalang/status/2135105706399613052). This is a copy of it that has been developed further.
 

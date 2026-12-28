@@ -7,17 +7,17 @@ const ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=ROOT+'k2/model/',D=M
 const c1=Math.cos(119*D),s1=Math.sin(119*D);
 // the world of the Heuberge is turned by 63 degrees round 2775000 and 1196250 (heuberg/HANDOFF.md, section 3)
 const c3=Math.cos(63*D),s3=Math.sin(63*D),heu=(x,y,z)=>[x*c3-y*s3,x*s3+y*c3-4750,z+690];
-// the Albula: the world of its southern side lies round 2787000 and 1162000
-const laPunt=(x,y,z)=>[12000+x*c1-y*s1,-39000+x*s1+y*c1,z+690];
+// the Albula: the world of its southern side lies round 2787000 and 1162000, that of its northern one round 2778000 and 1166000
+const laPunt=(x,y,z)=>[12000+x*c1-y*s1,-39000+x*s1+y*c1,z+690],filisur=(x,y,z)=>[3000+x*c1-y*s1,-35000+x*s1+y*c1,z+690];
 const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690];
-// box: what is shown of the mountain. cell: metres between two heights. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
+// box: what is shown of the mountain. cell: metres between two heights. photo: metres to a dot of the photograph, 2 without it. frame at a road: when its world is another one than that of the mountain. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
   {name:'praettigau',title:'Prättigau',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]},
   {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
     roads:[{name:'heuberg',level:3,from:'site/'}]},
-  {name:'albula',title:'Albulapass',say:'Over the alps behind the pass and down into the Engadin',real:true,picture:'start_lapunt.webp',frame:laPunt,box:[9700,-41600,15900,-36400],cell:8,
-    roads:[{name:'lapunt',level:2,from:'site/'}]}];
+  {name:'albula',title:'Albulapass',say:'From the pass down either side: south into the Engadin, north beside the railway to Filisur',real:true,picture:'start_lapunt.webp',frame:laPunt,box:[-3492,-41004,15900,-29100],cell:16,photo:4,
+    roads:[{name:'lapunt',level:2,from:'site/'},{name:'filisur',level:3,from:'site/',frame:filisur}]}];
 
 const r=(x,n=0)=>+x.toFixed(n);
 for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await import(S+'world.js'),run=(await import(S+`run-${o.name}.js`)).default,said=(await import(S+'roads.js')).ROADS.find(q=>q.name===o.name);W.use(run);
@@ -29,9 +29,9 @@ for(const m of MOUNTAINS){for(const o of m.roads){const S=ROOT+o.from,W=await im
     // the steepest place: over 50 m on every road, as the page reads it out (said() in plan.js). told by its middle
     const over=50;let st=[0,0];for(let i=0;i+over<g.length;i++){const v=(P.at(A+i).z-P.at(A+i+over).z)/over;if(v>st[0])st=[v,i+over/2]}
     let t=0;k.forEach((v,i)=>{if(Math.abs(v)>Math.abs(k[t]))t=i});
-    const n=Math.round(L/(L>5000?5:4)),step=L/n,at=s=>{const p=P.at(s);return m.frame(p.x,p.y,p.z)};
+    const n=Math.round(L/(L>5000?5:4)),step=L/n,at=s=>{const p=P.at(s);return(o.frame||m.frame)(p.x,p.y,p.z)};
     Object.assign(o,{title:said.title,say:said.say,km:r(L/1000,1),down:r(P.at(A).z-P.at(B).z),hairpins:turns.filter(q=>Math.abs(q.t)>100*D).length,longest:long[1]-long[0],nico:run.NICO.FIRST,steep:[r(st[1]),r(st[0]*100,1),over],tight:[t,r(1/Math.abs(k[t]),1)],step:r(step,5)});delete o.from;
     console.log(JSON.stringify(o));
-    o.points=Array.from({length:n+1},(_,i)=>at(A+i*step).map(v=>r(v,2)));o.fine=Array.from({length:Math.floor(P.len)},(_,i)=>[...at(i),run.HALF?.(i)??W.RHW].map(v=>r(v,2)));o.ends=[A,B]}   // fine: every metre of the whole road, also before the start and after the finish, and half its width
+    o.points=Array.from({length:n+1},(_,i)=>at(A+i*step).map(v=>r(v,2)));o.fine=Array.from({length:Math.floor(P.len)},(_,i)=>[...at(i),run.HALF?.(i)??W.RHW].map(v=>r(v,2)));o.ends=[A,B];delete o.frame}   // fine: every metre of the whole road, also before the start and after the finish, and half its width
   delete m.frame}
 fs.writeFileSync(OUT+'mountains.json',JSON.stringify(MOUNTAINS));

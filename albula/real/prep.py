@@ -1,6 +1,6 @@
 # the land round the road as the builder of the world wants it: woods, side streets, yards, water, railway: python3 prep.py. a minute. run houses.py, heights.py, trees.py first. the forms are those of schiers/real/schiers/prep.py
 # not in git: cover.u8, how much wood stands at a place, 0 to 254. roads.u8, 1 where it is paved. both over LAND of frame.json, a metre a cell from its top left corner (MAP in schiers/k2/place.mjs). land.u8: what grows or lies there (LAND below), cells of two metres from the same corner
-# in git: surf.json, nets that lie on the ground: kind 9 streets, yards and tracks (e: how far each point lies inside, g: 1 where it is gravel), 8 water (bed 1: the bed of a stream with its gravel), 10 the railway. brooks.json: the thread of water in the streams: p downhill in steps of 2 m, w how wide, s the metre of the road nearest to it. crossings.json: where a stream passes below the road or below another street
+# in git: surf.json, nets that lie on the ground: kind 9 streets, yards and tracks (e: how far each point lies inside, g: 1 where it is gravel), 8 water (bed 1: the bed of a stream with its gravel, 2: a field of blocks, without water. lake 1: standing water), 10 the railway. brooks.json: the thread of water in the streams: p downhill in steps of 2 m, w how wide, s the metre of the road nearest to it. crossings.json: where a stream passes below the road or below another street
 from way import *
 from scipy.ndimage import gaussian_filter,distance_transform_edt,binary_fill_holes
 from scipy.spatial import Delaunay
@@ -38,6 +38,15 @@ def paved_at(cx,cy,W,H):   # over one tile: its left and upper edge in cells of 
         a=np.array(A[cy+y:cy+min(H,y+1000),cx:cx+W]).astype(np.int16);l=a.sum(2)/3;z=np.array(TG[cy+y:cy+min(H,y+1000),cx:cx+W])-np.array(G[cy+y:cy+min(H,y+1000),cx:cx+W]);flat=~(np.nan_to_num(z)>.6);c[y:y+1000]=(l>92)&(a[...,1]-(a[...,0]+a[...,2])/2<np.clip(4+(l-105)*.06,4,8))&(a[...,0]-a[...,2]<np.clip(20+(l-150)*.3,16,34))&(a[...,2]-a[...,0]<14)&flat;white[y:y+1000]=l>176
     slope=np.hypot(*np.gradient(gaussian_filter(np.nan_to_num(np.array(G[win][::4,::4]),nan=0),1.),2.));c&=(cv2.resize(slope.astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)<.42).astype(np.uint8);b=cv2.resize(BM[int(Y1-TOP):int(Y1-TOP)+H//2,int(E0-X0):int(E0-X0)+W//2],(W,H),interpolation=cv2.INTER_NEAREST);c&=way&(1-cv2.dilate(b,np.ones((3,3),np.uint8)))
     c=cv2.morphologyEx(cv2.morphologyEx(c,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+    # SCREE in frame.json: from which to which metre fields of blocks lie beside the road, as grey and as level as a yard. what is paved or gravel is smooth there: the picture changes little from one half metre to the next
+    SC=np.zeros((H,W),np.uint8)
+    for a_,b_ in FRAME.get('SCREE',[]):
+        g_=mine[(mine>=a_)&(mine<=b_)]
+        if not len(g_):continue
+        zone=np.zeros((H,W),np.uint8);cv2.polylines(zone,[P(WAY[g_])],False,1,140*2,cv2.LINE_8,3);l_=np.array(A[cy:cy+H,cx:cx+W]).astype(np.float32).mean(2);h_=l_-cv2.GaussianBlur(l_,(0,0),2);m_=np.sqrt(cv2.GaussianBlur(h_*h_,(0,0),2.5))/np.maximum(40,cv2.GaussianBlur(l_,(0,0),4));calm=cv2.morphologyEx((m_<.11).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13)));c&=calm|(1-zone)
+        # the blocks themselves, within 60 m of the road: rough, and grey as a whole. in the shade of the mountain blue and not quite black
+        zone=np.zeros((H,W),np.uint8);cv2.polylines(zone,[P(WAY[g_])],False,1,120*2,cv2.LINE_8,3);p_=np.array(A[cy:cy+H,cx:cx+W]).astype(np.float32);p_=cv2.GaussianBlur(p_,(0,0),4);l_=p_.mean(2);gr_=p_[...,1]-(p_[...,0]+p_[...,2])/2;t_=((l_>70)&(m_>.10)&(gr_<6)&(p_[...,0]-p_[...,2]<30)&(p_[...,0]-p_[...,1]<7)|(l_>19)&(l_<=48)&(p_[...,2]>p_[...,0]+2)).astype(np.uint8)
+        SC|=cv2.morphologyEx(cv2.morphologyEx(t_&zone,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)));del l_,h_,m_,p_,t_
     # the bed of a stream is grey as well
     wet=np.zeros((H,W),np.uint8)
     for k,_,l in tm('water'):
@@ -57,17 +66,17 @@ def paved_at(cx,cy,W,H):   # over one tile: its left and upper edge in cells of 
     hard=np.zeros((H,W),np.uint8)
     for k,h,l in WAYS_:
         if h==100 and k in WIDE:cv2.polylines(hard,[P(l)],False,1,round(WIDE[k]*2+3),cv2.LINE_8,3)
-    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+H/2)/2.5),round((E0-X0)/2.5):round((E0-X0+W/2)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;white=cv2.morphologyEx(cv2.morphologyEx(white,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));g=(gr|(up&(c>0)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))&(1-white);g[yard==1]=0;g[yard==2]=1;return al,g.astype(np.uint8)*al,road      # what is white in the picture is concrete, like the road up there
+    up=cv2.resize(NEARH[::-1][round((Y1-TOP)/2.5):round((Y1-TOP+H/2)/2.5),round((E0-X0)/2.5):round((E0-X0+W/2)/2.5)],(W,H),interpolation=cv2.INTER_LINEAR)>930;white=cv2.morphologyEx(cv2.morphologyEx(white,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)),cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));g=(gr|(up&(c>0)))&(1-hard)&(1-(r&(~up).astype(np.uint8)))&(1-white);g[yard==1]=0;g[yard==2]=1;return al,g.astype(np.uint8)*al,road,SC&(1-b)      # what is white in the picture is concrete, like the road up there
 E0_,TOP_=E0,TOP
 def paved():   # the whole square, tile by tile where the road is near, each with a margin of its own. a box as large as that of the northern road does not fit into memory otherwise
-    PV,GR,RO=[np.zeros((H,W),np.uint8) for _ in range(3)];S=4000;M=320
+    PV,GR,RO,SC=[np.zeros((H,W),np.uint8) for _ in range(4)];S=4000;M=320
     for y in range(0,H,S):
         for x in range(0,W,S):
             c=[E0+(x+S/2)/2,TOP-(y+S/2)/2]
             if not (abs(WAY-c)<S/4+420).all(1).any():continue
             x0,y0,x1,y1=max(0,x-M),max(0,y-M),min(W,x+S+M),min(H,y+S+M);r=paved_at(x0,y0,x1-x0,y1-y0);X,Y=min(W,x+S),min(H,y+S)
-            for A_,q in zip((PV,GR,RO),r):A_[y:Y,x:X]=q[y-y0:Y-y0,x-x0:X-x0]
-    return PV,GR,RO
+            for A_,q in zip((PV,GR,RO,SC),r):A_[y:Y,x:X]=q[y-y0:Y-y0,x-x0:X-x0]
+    return PV,GR,RO,SC
 def smooth(P,s):
     if len(P)<12:return P
     from scipy.ndimage import gaussian_filter1d as f;P=P.astype(float);return np.c_[f(P[:,0],s,mode='wrap'),f(P[:,1],s,mode='wrap')]
@@ -139,7 +148,7 @@ def streams(way):
             q=q[(np.arange(len(q))>=0)];k=int(np.argmin(d[q]));B.append(dict(s=[int(s[q[k]])]*2,w=round(float(w),1),p=np.round(p[q],2).tolist(),bed=[round(float(v),1) for v in wid[q]],**({'name':name} if name else {})))
     return B,X
 if __name__=='__main__':
-    PV,GR,ROAD=paved();print('paved beside the road and round it: %d m2, of it gravel %d'%(PV.sum()/4,(PV&GR).sum()/4))
+    PV,GR,ROAD,SCREE=paved();print('paved beside the road and round it: %d m2, of it gravel %d'%(PV.sum()/4,(PV&GR).sum()/4))
     B,X=streams(cv2.dilate(PV|ROAD,np.ones((5,5),np.uint8)));json.dump(B,open(HERE+'brooks.json','w'),separators=(',',':'));json.dump(X,open(HERE+'crossings.json','w'),separators=(',',':'));print('brooks',len(B),'metres',sum(len(b['p'])*2 for b in B),'crossings',[(x['kind'],x['s'],x['d'],x['down'],x['bed'],x['name']) for x in X])
     # beds: where the picture shows more than 2 m of gravel round a stream
     bed=np.zeros((H,W),np.uint8)
@@ -151,15 +160,17 @@ if __name__=='__main__':
     road=cv2.morphologyEx(PV&(1-ROAD),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
     for a,b in BRIDGES:cv2.fillPoly(road,[np.int32([[(e-E0)*16,(TOP-n)*16] for e,n in beam(a-1,b+1,3.5)])],0,cv2.LINE_8,3)
     tri(road,9,230,1.7,.7,whole=full,gravel=GR);tri(bed,8,260,2.6,.9,least=60,bed=1)
-    del PV,GR,ROAD,full
+    if SCREE.any():SCREE&=1-cv2.dilate(PV|ROAD|bed,np.ones((5,5),np.uint8));SCREE=cv2.morphologyEx(SCREE,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)));print('fields of blocks beside the road: %d m2'%(SCREE.sum()/4));tri(SCREE,8,60,3.2,1.2,least=160,bed=2)
+    del PV,GR,ROAD,SCREE,full
     def of(k):   # the cells of one kind in the register, row by row: the whole of it at once takes too much room
         o=np.zeros(RG.shape,np.uint8)
         for y in range(0,len(o),2000):o[y:y+2000]=np.asarray(RG[y:y+2000])==k
         return o
     big=of(4);big=cv2.morphologyEx(cv2.morphologyEx(big,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
+    lake=np.zeros_like(big)
     for k,_,l in tm('water'):
-        if k==101:cv2.fillPoly(big,[np.int32(np.round(np.c_[(l[:,0]-X0)*2,(Y1-l[:,1])*2]))],1)
-    big[uy:uy+H,ux:ux+W]&=1-bed;tri(big,8,1500,9,2.2,(X0,Y1),least=200);del big,bed;rail=of(5);rail=cv2.morphologyEx(cv2.morphologyEx(rail,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8));tri(rail,10,700,6,2,(X0,Y1));del rail
+        if k==101:cv2.fillPoly(lake,[np.int32(np.round(np.c_[(l[:,0]-X0)*2,(Y1-l[:,1])*2]))],1)
+    big[uy:uy+H,ux:ux+W]&=1-bed;big&=1-lake;tri(lake,8,1500,9,2.2,(X0,Y1),least=200,lake=1);tri(big,8,1500,9,2.2,(X0,Y1),least=200);del big,bed;rail=of(5);rail=cv2.morphologyEx(cv2.morphologyEx(rail,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)),cv2.MORPH_OPEN,np.ones((5,5),np.uint8));tri(rail,10,700,6,2,(X0,Y1));del rail
     json.dump(SURF,open(HERE+'surf.json','w'),separators=(',',':'));print('nets',[(k,len([1 for q in SURF if q['kind']==k]),sum(len(q['v']) for q in SURF if q['kind']==k),sum(len(q['t'])//3 for q in SURF if q['kind']==k)) for k in(8,9,10)],os.path.getsize(HERE+'surf.json')//1000,'kB')
     # ---------- woods and streets as rasters of a metre
     small=lambda k:np.array(RG[::2,::2])==k      # every second cell

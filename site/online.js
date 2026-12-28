@@ -2,7 +2,7 @@
 // One person opens a room for the road that is chosen (host), the others come in with the link (enter). Names are text from strangers: they go into the page as textContent, never as markup
 import {Party} from './netrace.js';
 import {rooms,fresh,people,taken} from './net.js';import {qr} from './qr.js';
-import {looks,build} from './looks.js';import {ROADS} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
+import {looks,build} from './looks.js';import {ROADS,tooBig} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
 import {clean,called,rename} from './board.js';import {GLASS,awake} from './touch.js';
 const EACH=4,HOST='low-sun-host',KEY='low-sun-seat',CREW='low-sun-players',$=id=>document.getElementById(id),el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 // each rider's colour, in the order in which they stand in the room: the same on every screen
@@ -27,7 +27,7 @@ export const enter=code=>{let n=1;try{n=GLASS?1:Math.min(4,Math.max(1,Math.round
   const one=n=>join(code,crew(n,bots),null).catch(e=>e.why==='full'&&n>1?one(1):Promise.reject(e));
   // full, but somebody's line is gone: his place is free again in a moment. often it is one's own, from a page that was closed just now
   const go=k=>one(n).catch(e=>{const l=e.why==='full'&&k?e.room?.seats.filter(s=>s.lost)||[]:[];if(!l.length)throw e;msg.textContent='This race is full. A place may be free in a moment';return new Promise(f=>setTimeout(f,Math.max(1000,Math.min(...l.map(s=>s.lost))+21000-e.room.now))).then(()=>go(k-1))});
-  return go(4).then(p=>{if(!ROADS.some(r=>r.name===p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This page does not know the road. Load it again.')}return p}).catch(e=>new Promise(()=>{msg.textContent='';const d=el('div','m_no',msg);el('p','',d,e.message);el('button','m_big',d,'To the start page').onclick=()=>location.href=location.pathname;style()}))};
+  return go(4).then(p=>{if(!ROADS.some(r=>r.name===p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This page does not know the road. Load it again.')}if(tooBig(p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This race is on a road too large for a phone. Join it at a computer.')}return p}).catch(e=>new Promise(()=>{msg.textContent='';const d=el('div','m_no',msg);el('p','',d,e.message);el('button','m_big',d,'To the start page').onclick=()=>location.href=location.pathname;style()}))};
 
 let styled=false;const style=()=>{if(!styled){styled=true;document.head.append(el('style','',null,STYLE))}};
 export class Lobby{
