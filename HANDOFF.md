@@ -284,7 +284,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit our own movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
 | `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | our own movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
 | `node --import ./k2/own.mjs k2/rest.mjs` | any check with our own movements, from the main folder. `B=heavy`: that build |
-| `movepic.py at=tuck,toe,heel cmp=1 out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front; `cmp=1`: recorded left, ours right |
+| `movepic.py at=tuck,toe,heel cmp=1 out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front; `cmp=1`: recorded left, ours right. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
@@ -494,7 +494,7 @@ Two who touch share the push by their weights; how hard it was for each goes by 
 - `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` changes the body when it changes.
 - Bodies: done for our own rider (`?rider=own`): each rider wears the body of his build, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rider/FORM.md`). The old rider has one body, there `BUILD` in `rest.js` still draws riders 2 to 4 a little broader.
 - Movements: done. With `?moves=own` each rider moves as he is built (`view().build`, in the wardrobe `figure(i)`); `&build=heavy,slim` draws the first and second so for a look, whatever they chose.
-- Then set `READY=true`, once our own rider is the one everybody sees.
+- Then set `READY=true`, once our own rider is the one everybody sees. In the same step let `HIGH` in `site/looks.js` be true: the high-top is offered only with `?rider=own`, for today's rider has none.
 
 **The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.
 
