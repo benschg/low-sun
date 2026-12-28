@@ -256,6 +256,10 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `first.py [check=1]`, `paces.mjs [road] `, `hard.py [road]` | what the game would otherwise work out before a ride: small pictures, Nico's plan, how slow a road gets (section 21) |
 | `fallblock.py . <road> 60 <out>` | throws riders at the blocks beside a road (`fallhouse.py`: at its houses) |
 | `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
+| `carview.py kind=pickup [views=front34,side,...] [s=6900 in the sun, 4900 in shade]` | one kind of car from all sides, on the graphics card |
+| `carfilm.py what=postbus,down-mini,over [run=] [rides=]` | the traffic as the rider meets it, on the graphics card: strips of one ride |
+| `drive.mjs [roads] [rides] [solo\|race] [first ride]` | how the cars drive, in numbers: speed sideways, overtaking, cars inside each other, falls. `SITE=` measures another folder |
+| `hitcar.mjs [luck] [seconds until it brakes] [kinds]` | the rider thrown at every kind of car, simulated |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |
 | `strip.mjs` | rides over the parking strip above the fork while it is open which way they go |
@@ -629,3 +633,16 @@ Each has a start, a finish, traffic, times, best times and races of its own. Wor
 **One more:** `site/run-<name>.js` with `cut()` from `site/parts.js` (its first lines say what it needs: a straight at the start, 60 m of nearly straight road behind the finish). `node albula/k2/nico.mjs <name>` tells what Nico can ride there, for PAR and NICO. An entry in `roads.js` behind the whole roads, then `node k2/model.mjs short`, `k2/model.py short`, `k2/hard.py <road>`. Checks: `albula/k2/pace.mjs <name> 32`, `albula/k2/race4.mjs <name>`, `ROAD=<name> node albula/k2/demo.mjs`, `k2/rest.mjs <name>`, `k2/restcam.mjs <name>`.
 
 **Simulated, 32 rides each** against Nico with all cars: no fall on seven of the nine. On Pany cars in a hurry hit the rider in 7 of 32, far less often than on the whole road. On Nine hairpins the two collide in one bend if Nico rides exactly 186 s. Four riders together arrive on all nine.
+
+## 23. The cars
+
+**Six kinds** (`site/kinds.js`, the one table of their sizes): the wagon, the rally car, a farmer's pickup with hay and milk cans, an old camper van (2.06 m wide), a small town car, and the yellow post bus (2.34 m wide, 8.4 m long). Each new one is a file of its own (`pickup.js`, `camper.js`, `mini.js`, `postbus.js`): its mesh, made at loading, and its share of the shader. `bodywork.js` holds what they have in common. A new kind: a row in `KINDS`, colours in `PAINTS`, a file, a branch in `fsCar`, a place in `fleet` (`main.js`), **in the same order everywhere**.
+
+- Who needs a car's size asks `kindOf(q)`: the ride (who touches it), the body that falls against it, shade, mirrors, Nico, the finish.
+- **The bus** says where it goes: `BUS` in the run file, [below, above]. Which of the two hangs on its paint, two yellows as good as the same, because the shader does not know the direction.
+- Three cars at most are drawn at a time, the nearest. The kind travels in `carC.b`.
+
+**How they drive** (`site/drive.js`): every road has a table by the metre, how fast a bend can be taken and how far it may be cut. A car in a hurry cuts bends, but as smoothly as a car can, and overtakes: only where the other lane is free for long enough, and it finishes what it begins. It decides three seconds before it meets a rider and then keeps its line, so he can read it. Wide cars come only where the road is wide enough, the bus not in tight bends. Cars go both ways: those that drive down come from behind or are caught up.
+
+- Which cars there are is drawn with dice of their own, so that everything else on a ride is as before.
+- **Races over the network** (`net.js`): the kind stands in bits 4 to 6 of what a car sends, and a sixth number says how far it is over on the other side.

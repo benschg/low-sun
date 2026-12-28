@@ -94,14 +94,14 @@ const PAINT=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21
 // somebody in a hurry who drives up the valley (RUN.WILD): keeps to his side on the straights, cuts the bends over the middle line where they turn away from him, and gets past slower cars where there is room (drive.js). WHOOSH: how many seconds before he is there he sounds his horn
 const WHOOSH=2.4;
 // where across the road such a car will be when it meets g, and so which side of the road any car takes from g, -1 the left
-const meetsAt=(q,g)=>{const d=q.s-g.s;return d<-3||q.w>.3&&d<1.5*(g.v+q.v)?q.u:cutAt(g.traffic?.path||g.path,(g.way??g.s)+max(0,d)*g.v/max(1,g.v+q.v),q.bid)},sideOf=(q,g)=>q.wild?(meetsAt(q,g)>.2?1:-1):q.dir;
+const meetsAt=(q,g)=>{const d=q.s-g.s;return d<-3||q.dir>0||q.w>.3&&d<1.5*(g.v+q.v)?q.u:cutAt(g.traffic?.path||g.path,(g.way??g.s)+max(0,d)*g.v/max(1,g.v+q.v),q.bid)},sideOf=(q,g)=>q.wild?(meetsAt(q,g)>.2?1:-1):q.dir;
 // PAINTS: what such cars are painted
 const PAINTS=[[.008,.045,.34],[.008,.045,.34],[.36,.37,.38],[.05,.10,.05],[.30,.03,.025]];
 export class Traffic{
   constructor(path){this.path=path;this.list=[];this.cars=CARS}
   clear(){this.list.length=0}
   // he sounds his horn when he is about to be on the wrong side
-  heed(q,g){if(!q.wild)return;const d=q.s-g.s;if(!q['horn'+(g.no||0)]&&d>4&&d/(g.v+q.v)<WHOOSH&&!g.crash&&!g.done&&(q.w>.4||cutAt(this.path,g.s+d*g.v/max(1,g.v+q.v),q.bid)>-.35)){q['horn'+(g.no||0)]=1;g.events?.push(['wild',q])}}
+  heed(q,g){if(!q.wild||q.dir>0)return;const d=q.s-g.s;if(!q['horn'+(g.no||0)]&&d>4&&d/(g.v+q.v)<WHOOSH&&!g.crash&&!g.done&&(q.w>.4||cutAt(this.path,g.s+d*g.v/max(1,g.v+q.v),q.bid)>-.35)){q['horn'+(g.no||0)]=1;g.events?.push(['wild',q])}}
   // where across the road a car drives if nobody is in its way
   lineOf(q){return lineAt(this.path,q)}
   // where the last of the two is: what lies between them stays on the road for him
@@ -111,10 +111,10 @@ export class Traffic{
   step(dt,g){const folk=g.folk||[g,g.mate?.r].filter(Boolean),T=g=>max(g.v,14);for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
       // one that stands behind cones is there from afar
       if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1,stood:1});if(!q)continue}
-      if(!q){if(ahead<135+(c.far||0)+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;q={id,v:c.v,dir:c.dir,wild:c.wild,kind:c.kind||0,col:c.col,seen:0};let s=whence(this.path,q,c.at,c.v,ahead/T(g));if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
+      if(!q){const prey=c.hunt&&this.list.find(o=>o.dir>0&&!o.wild&&this.cars[o.id]?.at===c.hunt);if(c.hunt&&!prey)continue;if(ahead<135+(c.far||0)+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;q={id,v:c.v,dir:c.dir,wild:c.wild,kind:c.kind||0,col:c.col,seen:0};let s=whence(this.path,q,c.at,c.v,ahead/T(g));if(prey){s=prey.s-38;q.v=22}if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
         // nor into another car: behind it, and as fast as that one
         for(let i=0;i<4;i++){const o=this.list.find(o=>o.dir===c.dir&&!o.parked&&!o.stood&&abs(o.s-s)<kindOf(o).long+kindOf(q).long+7);if(!o)break;s=o.s-c.dir*(kindOf(o).long+kindOf(q).long+8);q.v=min(q.v,o.v)}
-        if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
+        if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)&&!this.list.some(o=>o.past&&o.dir!==c.dir&&(o.s-s)*c.dir>-12&&(o.s-s)*c.dir<190)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
       // speed that brings both to the meeting place together, within what a car would do, and what the bends and the others leave of it
       if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk);this.heed(q,g)}
       const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&hits(this.path,q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
