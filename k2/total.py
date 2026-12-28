@@ -25,7 +25,10 @@ def work():
         while True:
             try:ride,l,more=todo.get_nowait()
             except queue.Empty:break
-            n,k=ask(b,ride,l,more)
+            try:n,k=ask(b,ride,l,more)
+            except Exception as e:   # once more, for the computer may have gone to sleep in between
+                try:n,k=ask(b,ride,l,more)
+                except Exception as e:wrong.append(f'{ride}/{l}{more}: {str(e)[:200]}');continue
             if more:NEW['lite']=n;continue
             NEW[f'{ride}/{l}']=n;print(f'{ride}/{l}: {n/1e6:.1f} MB in {k} files (main.js says {OLD.get(f"{ride}/{l}",0)/1e6:.1f})',flush=True)
         b.close()
