@@ -46,8 +46,8 @@ export class Garments{
     return this.card(`skin ${top?.file} ${legs?.file} ${b}`,async()=>{const u=under(s,y.P,c,d),pics=[await this.own,u.on[1].length?await this.pictures('skin',s.m):null];return{g,...this.drawn(u.P,u.on,g.isl??=islands(s.T,s.n)),pics,rest:this.put(rested(u.P,s.pid)),folds:this.none,light}})}
   // all that somebody wears who is built like b. l: [top, legs], entries of looks.js or nothing. gone: the parts of his own it takes the place of
   outfit(l,b){return this.card(name(l,b),async()=>{const p=await Promise.all([...l.filter(Boolean).map(q=>this.piece(q.file,b,q)),...bare(l)?[this.skin(...l,b)]:[]]),gone=new Set(l.flatMap(q=>q?.gone||[]));if(bare(l))for(const w of this.M.parts)if(w.pid===5)gone.add(w.name);return{p,gone}})}
-  // asks for it, and again after five seconds if it did not come. best: the best there is of it now, all or one of the two or nothing
-  need(l,b){if(!l[0]&&!l[1])return Promise.resolve();const k=name(l,b);let a=this.asked.get(k);if(!a){this.asked.set(k,a=this.outfit(l,b).then(o=>{this.here.set(k,o)}));a.catch(e=>{console.warn(e.message);setTimeout(()=>this.asked.delete(k),5000)})}return a}
+  // asks for it, and again after five seconds if it did not come, then after ten, up to three minutes. best: the best there is of it now, all or one of the two or nothing
+  need(l,b){if(!l[0]&&!l[1])return Promise.resolve();const k=name(l,b);let a=this.asked.get(k);if(!a){this.asked.set(k,a=this.outfit(l,b).then(o=>{this.here.set(k,o);this.pause=0}));a.catch(e=>{console.warn(e.message);setTimeout(()=>this.asked.delete(k),this.pause=Math.min(18e4,2*this.pause||5000))})}return a}
   best(l,b){if(!l[0]&&!l[1])return null;const at=q=>this.here.get(name(q,b)),o=at(l);if(o)return o;this.need(l,b).catch(()=>{});return at([l[0],null])||at([null,l[1]])||null}
   // whether something of it is still on its way
   waits(l,b){return!!(l[0]||l[1])&&!this.here.has(name(l,b))}
