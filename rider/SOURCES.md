@@ -44,6 +44,6 @@ Targets used (`body.mjs`, `BUILDS`):
 - `hip/`: hip-scale-depth-incr, hip-scale-horiz-incr; `buttocks/`: buttocks-volume-incr; `buttocks-volume-decr`; `neck/`: neck-scale-horiz-incr, neck-scale-depth-incr, neck-double-incr; `head/`: head-fat-incr
 - `measure/`: measure-waist-circ-incr and -decr, measure-hips-circ-incr and -decr, measure-neck-circ-decr
 
-Made here, by the programs in this folder: gloves (over the CC0 hands), pucks, helmet, socks, board, the print (`print.py`), all materials (`site/own.js`), the cloth (`cloth.mjs`), the soft shade (`light.mjs`).
+Made here, by the programs in this folder: gloves (over the CC0 hands), pucks, helmet, socks, board, the print (`print.py`), all materials (`site/own.js`), the cloth (`cloth.mjs`), the soft shade (`light.mjs`). Knee pads and elbow pads, shape and pictures alike, by `figure/pads.py`: drawn after no particular product, without names or marks.
 
 **From the original author's rider** nothing is in the game any more: no file, picture or movement (28 December 2026). The names of the bones are those of the Unreal mannequin, the places of the joints are the ones the game was built round (`site/skeleton.js`, `meta.joints` in `site/assets/own/rider.json`). The movements are reckoned from poses in numbers (`site/moves.js`, `rider/MOVES.md`).

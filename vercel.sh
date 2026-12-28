@@ -3,6 +3,8 @@ bad=0
 for f in rider.json rider.bin strong_folds.bin slim.json slim.bin slim_folds.bin heavy.json heavy.bin heavy_folds.bin keys.json body_c.webp body_n.webp print.png shoes_high.json shoes_high.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (HANDOFF.md, \"The rider\")"; bad=1; }; done
 # what is worn in the place of T-shirt and jeans, and the skin under it (looks.js, garments.js). without one of these the game goes on in T-shirt and jeans, but the wardrobe would offer what is not there
 for p in skin tops/long tops/tank tops/button tops/buttonlong tops/hoodie legs/shorts legs/chino; do for f in .json .bin _slim.bin _strong.bin _heavy.bin _c.webp _n.webp; do [ -s "site/assets/own/$p$f" ] || { echo "missing: site/assets/own/$p$f"; bad=1; }; done; done
+# the pads: the same pictures for knees and elbows
+for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin elbows.json elbows.bin elbows_slim.bin elbows_strong.bin elbows_heavy.bin pads_c.webp pads_n.webp; do [ -s "site/assets/own/gear/$f" ] || { echo "missing: site/assets/own/gear/$f (figure/pads.py)"; bad=1; }; done
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }

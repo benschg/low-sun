@@ -2,9 +2,9 @@ import {BUILDS,STRONG} from './builds.js';
 // What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the four. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
 // skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1): what is of canvas is no pair of jeans in another colour but chinos, a piece of its own (CHINO). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. number 0 is drawn as its picture is, so its colours stand here only for the wardrobe, taken from there (MARKS.shoes in pictures.js). helmet: shell, stripe, line
 // top, legs: how shirt and trousers are cut. the first are his own (rider.bin), the others are pieces (garments.js) and fetched when somebody first wears one. of: the row whose colours they come in. file: below assets/own. gone: the parts of his own that are left out for it. bare: it shows skin that he has none of himself, so all of it comes from the file for that. canvas: of canvas in every colour, and of a shirt: woven, not knitted. words: what a colour is called there, if not as on the first
-const CHINO={file:'legs/chino',gone:['pants'],canvas:1};
+const CHINO={file:'legs/chino',gone:['pants'],canvas:1},KNEES={file:'gear/knees'},ELBOWS={file:'gear/elbows'};
 export const WARDROBE=[
-  // these stay six, and Stance below stays two: the cut of the trousers and of the shirt is sent on top of them (sent)
+  // these stay six, and so does Helmet, and Stance below stays two: the cut of the trousers, the pads and the cut of the shirt are sent on top of them (sent)
   {key:'skin',name:'Skin',list:[
     {n:'Fair',c:[[1.42,1.52,1.62],[.200,.110,.045]]},{n:'Light',c:[[1.20,1.22,1.24],[.085,.050,.026]]},{n:'Tanned',c:[[1,1,1],[.050,.031,.019]]},{n:'Olive',c:[[.80,.78,.66],[.016,.012,.010]]},{n:'Brown',c:[[.56,.50,.47],[.014,.011,.010]]},{n:'Deep',c:[[.29,.245,.23],[.010,.009,.009]]}]},
   {key:'shirt',name:'Shirt',list:[
@@ -19,10 +19,12 @@ export const WARDROBE=[
   {key:'stance',name:'Stance',list:[{n:'Regular'},{n:'Goofy'}]},   // regular: the left foot in front. never more than these two, see Skin
   {key:'build',name:'Build',list:BUILDS.map(b=>({n:b.name}))},   // how he is built, and so how he rides (builds.js)
   {key:'top',name:'Cut of the shirt',of:1,list:[{n:'T-shirt'},{n:'Long sleeve',file:'tops/long',gone:['shirt','arms']},{n:'Tank top',file:'tops/tank',gone:['shirt'],bare:1},{n:'Button-up',file:'tops/button',gone:['shirt'],bare:1,canvas:1},{n:'Long button-up',file:'tops/buttonlong',gone:['shirt'],bare:1,canvas:1},{n:'Hoodie',file:'tops/hoodie',gone:['shirt','arms']}]},
-  {key:'legs',name:'Cut of the trousers',of:2,list:[{n:'Long'},{n:'Shorts',file:'legs/shorts',gone:['pants','socks'],bare:1,canvas:1,words:['Blue','Tan','Black','Ecru','Olive','Camouflage','Side stripes','Brick']}]}];
+  {key:'legs',name:'Cut of the trousers',of:2,list:[{n:'Long'},{n:'Shorts',file:'legs/shorts',gone:['pants','socks'],bare:1,canvas:1,words:['Blue','Tan','Black','Ecru','Olive','Camouflage','Side stripes','Brick']}]},
+  // what he puts on against a fall: pieces like the cuts, but worn over the clothes, which they hold down (held in garments.js). never more than five entries, see sent. they do not change how he rides
+  {key:'gear',name:'Pads',list:[{n:'None'},{n:'Knees',wear:[KNEES]},{n:'Elbows',wear:[,ELBOWS]},{n:'Both',wear:[KNEES,ELBOWS]}]}];
 // the high-top (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs, but for the first, which is dyed like a sunset. LOW: how many there are without it
 const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-top',high:true,c:[[.80,.44,.006],[.010,.010,.011],[.72,.70,.67],[.80,.44,.006],[.70,.68,.61],[.008,.007,.009]]},...[{n:'Sunset',c:[[.78,.150,.085],[.170,.030,.150],[.62,.55,.43],[.020,.30,.29],[.55,.515,.445],[.030,.40,.37]]},...WARDROBE[SHOE].list.slice(1)].map(q=>({n:'High-top, '+q.n.toLowerCase(),high:true,c:q.c})));
-const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0]),KEY='low-sun-looks',SKIN=0,STANCE=5,TOP=7,LEGS=8,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
+const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0,0]),KEY='low-sun-looks',SKIN=0,HELMET=4,STANCE=5,TOP=7,LEGS=8,GEAR=9,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
 // looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears. what is not there, or no number of anything, is as at first: looks kept before there were cuts have none of them
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch(e){}};
@@ -30,11 +32,11 @@ export const plain=i=>{looks[i].splice(0,FIRST[i].length,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
 // mirror: 1 while he is drawn the other way round, which is how somebody goofy rides
 // guests: riders of others in a race over the network, each in what he chose himself. they are never kept here
-// sent: what the others are told of him, six numbers from 0 to 31, or the room refuses him (room/room.js). the cut of the shirt rides on top of the stance, that of the trousers on top of the skin: a game that knows no cuts takes each number modulo how much there is to choose from, so it draws him in T-shirt and jeans and the rest as it is. for that these two rows must never grow. a cut that is not known here is a T-shirt or jeans
-export const sent=i=>{const l=looks[i],o=l.slice(0,6);o[STANCE]+=2*l[TOP];o[SKIN]+=6*l[LEGS];return o};
-const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{if(!l){guests[i]=null;return}const v=k=>Math.abs(l[k]|0);guests[i]=[...WARDROBE.slice(0,6).map((w,k)=>v(k)%w.list.length),0,cut(TOP,v(STANCE)>>1),cut(LEGS,v(SKIN)/6|0)]};
-// what he wears in the place of T-shirt and jeans: a piece for each (garments.js), or nothing for his own
-export const suit=i=>{const l=worn(i),[t,p]=[TOP,LEGS].map(k=>{const q=WARDROBE[k].list[l[k]|0];return q?.file?q:null});return[t,p||(WARDROBE[2].list[l[2]].k?CHINO:null)]};
+// sent: what the others are told of him, six numbers from 0 to 31, or the room refuses him (room/room.js). the cut of the shirt rides on top of the stance, that of the trousers on top of the skin: a game that knows no cuts takes each number modulo how much there is to choose from, so it draws him in T-shirt and jeans and the rest as it is. the pads ride on top of the helmet in the same way: without them he is drawn as he is otherwise. for that these three rows must never grow, and 6 helmets leave room for five kinds of pads (31). a cut that is not known here is a T-shirt or jeans, pads that are not known are none
+export const sent=i=>{const l=looks[i],o=l.slice(0,6);o[STANCE]+=2*l[TOP];o[SKIN]+=6*l[LEGS];o[HELMET]+=6*l[GEAR];return o};
+const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{if(!l){guests[i]=null;return}const v=k=>Math.abs(l[k]|0);guests[i]=[...WARDROBE.slice(0,6).map((w,k)=>v(k)%w.list.length),0,cut(TOP,v(STANCE)>>1),cut(LEGS,v(SKIN)/6|0),cut(GEAR,v(HELMET)/6|0)]};
+// what he wears in the place of T-shirt and jeans: a piece for each (garments.js), or nothing for his own. then what he wears over it, on the knees and on the elbows
+export const suit=i=>{const l=worn(i),[t,p]=[TOP,LEGS].map(k=>{const q=WARDROBE[k].list[l[k]|0];return q?.file?q:null});const g=WARDROBE[GEAR].list[l[GEAR]|0]?.wear;return[t,p||(WARDROBE[2].list[l[2]].k?CHINO:null),g?.[0]||null,g?.[1]||null]};
 // the row that says how what stands in row k is cut, if there is one, and what number i of row k is called on whoever wears l
 export const cutOf=k=>WARDROBE.findIndex(w=>w.of===k),called=(k,i,l)=>WARDROBE[cutOf(k)]?.list[l[cutOf(k)]].words?.[i]||WARDROBE[k].list[i].n;
 export const packed=(i,mirror)=>[...worn(i).slice(0,5),mirror?1:0,0,0],goofy=i=>worn(i)[5]===1,high=i=>worn(i)[SHOE]>=LOW;

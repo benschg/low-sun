@@ -26,6 +26,7 @@ For whoever puts another figure in the place of our rider. The files are in `sit
 | deck | 6 | 8,900 | its box gives the shade under the board |
 | truck_f, truck_b | 7 | 4,500 | |
 | wheel_fl, _fr, _bl, _br | 8 | 3,500 | front is +y, l is -x. their middle is the axle |
+| (pads) | 15 | 4,540 and 3,810 | not in here: pieces, see "Pads" |
 
 `ncl` = points of shirt and pants together. Only these carry folds. Together 96,000 points and 182,000 triangles, which costs about 4 ms a picture on an M1 Pro. Fewer are welcome, more are not.
 
@@ -91,6 +92,32 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - `levels.mjs` thins each of them alone for L1, L2, L3 and keeps the points along waist, neck, cuffs and ankles, where they meet. It only takes points out and never moves one, so `cover` holds for the skin's levels as it stands.
 - Each of the four has a fixed quarter of the level's picture, as on the second sheet, and a fixed greatest number of points and triangles for each level. An outfit is then only a list of which four are drawn: one call for each piece that somebody wears, instead of one for everybody.
 - In the game that would take: `levels.mjs` run on each piece (by its share of the points about 0.4 MB, and 0.25 for each further build; not tried); a list of pieces for each rider and level in `site/levels.js`, whose points are read from one buffer today; and in the colour bake (`BAKE` there) a quarter for each piece instead of one picture for the whole body. Needed only once more than four ride together (HANDOFF.md, section 20). Until then the levels (`?crowd=1`) show everybody in T-shirt and jeans, in the colours he chose.
+
+## Pads
+
+Knee pads and elbow pads (`site/looks.js`, row "Pads": none, knees, elbows, both), since 28 December 2026. They are pieces like the clothes (`kind` `gear`, `pid` 15), but worn over what he has on, and they do not change how he rides. By default nobody wears any, Nico neither: his place is also that of the second player, and it would be 0.36 MB more for everybody who rides alone. To give them to him: the last number of the second entry in `FIRST` (`looks.js`), 3 instead of 0.
+
+In `site/assets/own/gear/`: `knees` and `elbows`, each with `.json`, `.bin` and one file for each build, and one sheet for both, `pads_c.webp`, `pads_n.webp`. All of it is made by `figure/pads.py`, by calculation alone. **Again whenever `skin.bin` or the joints have changed**, then `k2/lite.py` and `k2/pads.mjs`.
+
+- Only the left one is in the files. The right one is its mirror image, made when it is loaded (`twice` in `garments.js`): the skin is the same left and right to 0.6 mm in the mean.
+- Lists besides those of a piece: `tube` (81 x 12 f32: for each 5 mm along the limb its middle, which way is out, to the side, and on), and for each build `room` and `hold` (u8, 64 round by 81 along). No `folds`, no `cover`: what lies under a pad stays as it is.
+- `room`: how far from the middle of the limb cloth may stand, half millimetres. `hold`: how fast it is held there, 0 to 255. `meta.band`: where the upper band lies, in steps along the tube. `meta.groups`: which points are shell, padding, rivets and bands, for `k2/pads.mjs` only.
+- The shell hangs half on the one bone and half on the other, so it stays rigid, and clears the limb in every bend from 0 to 140 degrees at the knee, 14 to 130 at the elbow. In a fall the arm gets straighter than that; so what lies under the elbow shell is drawn in by up to 15 mm, a sleeve by `room` (`deep` in `figure/pads.py`), bare skin in the shader (`hidden()` in `own.js`, with the place of the elbow as numbers: **other joints, other numbers**). Nobody sees it, the shell lies over it. The padding goes with it in the middle and with the limb at its rim, the bands go with the limb.
+
+**The cloth under them** (`held()` in `garments.js`). Each point of cloth has room for a sixth shape beside the five. For whoever wears pads it is worked out once for each piece and build, when the first one puts them on: three numbers for the way in, the fourth for how firmly it is held, 0 to 1. In the shader (`SKIN` in `own.js`) that number takes away as much of the five shapes and of the wind; `dyn` says for each rider whether he wears them (`PADS`: knees, elbows), for a shape lies on the card once for everybody.
+- Near the pads the cloth is cinched, beyond them it opens again over 11 cm. The change is spread evenly along the net, or a sleeve folds over itself where it goes into the armpit and shows as a tear.
+- Of a top only the sleeves are held. A sleeve that ends above the upper band (T-shirt, short button-up) is left alone.
+- Shorts end under the padding. They are drawn up until their hem lies under the upper band; there they hang on other bones than before (`hang`, for whoever wears them only), and the skin below the band is there again (`bared`).
+- A new top or new trousers need nothing for this: it goes by where their points are. But look at them with pads, and run `k2/pads.mjs` with them.
+- Whatever else moves cloth has to leave it where the fourth number says 1.
+
+Material: `case 15u` in `pictured()` (`pictures.js`); alpha of `pads_c`: 0 cloth, 1 shell, halfway metal. Dust and scratches of a fall come as on the rest of him.
+
+Races: sent on top of the helmet (helmet + 6 x pads, at most 23 of 31), so there may be six helmets and never more, and up to five entries in this row. A game that knows no pads shows him without.
+
+**Seen** on the card (M1 Pro, headless Chromium), all three builds: riding upright, tuck, both slides, push, both punches, falls, getting up, the finish, regular and goofy, with shorts, jeans, chinos and every top there is (hoodie and long button-up on all three builds), also at 80 km/h picture by picture, on split screens, in a race over the network and with the files for phones. **Calculated** (`k2/pads.mjs`, 13 moments, every build): riding, tuck, curves, slides, push, punches, getting up: nothing comes through a shell. In falls something does, for short: see "Known". The cost of a picture at 1920 x 1080, both pads: one rider 19.4 ms and 0.2 more, four riders on one screen 44.4 ms and 1.6 more, as every one of them is drawn four times.
+
+**Known:** in a fall, with the arm quite straight, a few places at the upper edge of the elbow shell (at most 0.1 % of them) have skin in front, mostly by 1 to 9 mm, single ones by up to 30. At the finish a single place at the elbow. Through the knee shell nothing comes at all, but legs do not push each other away, so in a fall the other leg can reach into it. With the arm stretched (push, punch) a long sleeve bulges over the upper rim of the padding at the elbow, as a sleeve does: 1 to 3 % of its places, single ones by up to 3 cm. The shell and the bands stay free. Behind the knee thigh and calf press into each other in a deep crouch, with or without pads; the bands lie in that fold and shorts reach over the upper one there by up to 1 cm. Elbow pads and knee pads do not know of each other: in the heel slide the front elbow may touch the knee. Black pads on black trousers show little but the shell.
 
 ## Wind
 
