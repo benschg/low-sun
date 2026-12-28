@@ -1,4 +1,4 @@
-# Where the new rider comes from
+# Where the rider comes from
 
 Fetched on 27 December 2026. Nothing else from outside is in him.
 
@@ -40,4 +40,4 @@ Targets used (`body.mjs`, `BUILDS`):
 
 Made here, by the programs in this folder: gloves (over the CC0 hands), pucks, helmet, socks, board, the print (`print.py`), all materials (`site/own.js`), the cloth (`cloth.mjs`), the soft shade (`light.mjs`).
 
-**Still from today's rider, for the draft only:** the names and places of the joints (`meta.bones`, `meta.joints` in `site/assets/rider.json`) and the recorded movements (`boneQ`, `boneT`). They are read from today's file while the game runs and are not copied into the new files. With `?moves=own` (`rider/MOVES.md`) the movements are ours as well. What is left then is the list of joints, and that `site/own.js` still fetches today's file for its form: both have to go before the new rider stands on his own.
+**From the original author's rider** nothing is in the game any more: no file, picture or movement (28 December 2026). The names of the bones are those of the Unreal mannequin, the places of the joints are the ones the game was built round (`site/skeleton.js`, `meta.joints` in `site/assets/own/rider.json`). The movements are reckoned from poses in numbers (`site/moves.js`, `rider/MOVES.md`).

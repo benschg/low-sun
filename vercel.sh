@@ -1,6 +1,6 @@
 # Vercel runs this on every push to main (vercel.json). There is nothing to build: it only makes sure that the whole game is there, for otherwise the last good version should stay online
 bad=0
-for f in assets/rider_0 assets/rider_1 assets/rider_2; do [ -f "site/$f.png" ] || { echo "missing: site/$f.png (HANDOFF.md, \"The rider\")"; bad=1; }; done
+for f in rider.json rider.bin strong_folds.bin slim.json slim.bin slim_folds.bin heavy.json heavy.bin heavy_folds.bin keys.json body_c.webp body_n.webp print.png shoes_high.json shoes_high.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (HANDOFF.md, \"The rider\")"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address

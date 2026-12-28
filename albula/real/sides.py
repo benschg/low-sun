@@ -12,6 +12,11 @@ for q in json.load(open(HERE+'surf.json')):
 NET=np.concatenate(NET);SOFT=np.concatenate(SOFT);NB=np.c_[NET.min(1),NET.max(1)]
 HS=[(x,y,w+.55,l+.55,b['t']) for b in json.load(open(HERE+'houses.json')) for x,y,w,l in b['p']]
 own=cKDTree(WAY);tiles={}
+# VILLAGE in frame.json: from which to which metre the street runs between houses. there it is paved up to their walls, YARD metres from the middle at most, which the register does not say, unless the aerial picture shows green
+TOWNS=[tuple(b) for b in FRAME.get('VILLAGE',[])];YARD=6.8;inside_=lambda x,y:(lambda s:any(a<=s<=b for a,b in TOWNS))(int(own.query([x,y])[1])) if TOWNS else False
+if TOWNS:
+    from wide import pic
+    PIC=pic();_g=lambda x0,y0,w,h:(lambda a:cv2.medianBlur(((2*a[...,1]-a[...,0]-a[...,2]>16)&(a.sum(2)>60)).astype(np.uint8),5))(np.asarray(PIC[int(Y1-y0-h):int(Y1-y0),int(x0-X0):int(x0-X0)+w]).astype(int))[::-1]
 # first, stretch by stretch, what is paved: 1 beside the road, 2 the road, 4 gravel. all of it goes into one picture, and each stretch sees 30 m more than it gives, so that two neighbours never judge the same yard differently
 ALL=np.zeros((GH*K,GW*K),np.uint8);cells=lambda x0,y0,h,w:(slice(max(0,(y0-GN)*K),max(0,(y0-GN)*K+h)),slice(max(0,(x0-GE)*K),max(0,(x0-GE)*K+w)))
 def window(s,more):
@@ -26,13 +31,15 @@ for s in range(0,L-1,100):
         fill(net,q)
         if g:fill(soft,q)
     for x,y,a,l,t in HS:
-        if x0-20<x<x1+20 and y0-20<y<y1+20:c,q=math.cos(t),math.sin(t);fill(house,[(x+c*i*a/2-q*j*l/2,y+q*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+        if x0-20<x<x1+20 and y0-20<y<y1+20:c,q=math.cos(t),math.sin(t);a,l=(a-.95,l-.95) if inside_(x,y) and own.query([x,y])[0]<40 else (a,l);fill(house,[(x+c*i*a/2-q*j*l/2,y+q*i*a/2+c*j*l/2) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
     # where the real road is only a little wider than the course, that is no side street
     want=cv2.dilate(net,disc(.12))&(1-house)&(1-cv2.dilate(way,disc(.2)));want&=cv2.dilate(cv2.morphologyEx(want,cv2.MORPH_OPEN,disc(.8)),disc(1.))
     # lanes read off by eye, as wide as they are
     eye=np.zeros((h,w),np.uint8)
     for w_,_,l in LANES:
         for M in(want,eye):cv2.polylines(M,[np.int32(np.round((joined(l)-[x0,y0])*K*16)).reshape(-1,1,2)],False,1,round(w_*K),cv2.LINE_8,4)
+    for a_,b_ in TOWNS:
+        if s<b_ and s+101>a_:Zo=np.zeros((h,w),np.uint8);fill(Zo,beam(max(a_,s-6),min(b_,s+107),YARD));want|=Zo&(1-cv2.resize(_g(x0,y0,math.ceil(w/K),math.ceil(h/K)),(math.ceil(w/K)*K,math.ceil(h/K)*K),interpolation=cv2.INTER_NEAREST)[:h,:w])
     want&=1-way&(1-house)
     # joined to the road, and a disc rolled along the inner corners makes a mouth of each
     U=want|(cv2.morphologyEx(want|way,cv2.MORPH_CLOSE,disc(1.7))&cv2.dilate(want,disc(2.6))&(1-house));U=cv2.morphologyEx(U|way,cv2.MORPH_OPEN,disc(.8))|way

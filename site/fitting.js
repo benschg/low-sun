@@ -1,6 +1,6 @@
 // The rider in front of the mirror: the picture in the wardrobe (wardrobe.js). It is the very rider of the game, his own points, bones and folds, coloured by the same shaders (shaders.js), so what is seen here is what rides. Only the world is a small one: an evening sky, a piece of road, and the sun over the shoulder of whoever looks.
 // It has a graphics device of its own, which is given back when the wardrobe closes: the game has not begun yet and asks for one later
-import {COMMON,NORM} from './shaders.js';import {SKIN,PRINT,Closet,folds} from './own.js';
+import {COMMON,NORM} from './shaders.js';import {SKIN,told,PRINT,Closet,folds} from './own.js';
 import {MOVES} from './motion.js';import {rig,NC} from './moves.js';
 import {Soft,SOFT} from './light.js';
 import {NOISE} from './noise.js';
@@ -65,8 +65,8 @@ export function fitting(cv,get,who,failed){
     // ---------- the rider, unpacked as in main.js
     const{NV,ncl,NB}=M,{rest:bnd,pid,bi,bw:bww,tri}=lists,bA=new Float32Array(NV*4),bw=new Uint32Array(NV*4);
     for(let i=0;i<NV;i++){bA.set([bnd[i*3],bnd[i*3+1],bnd[i*3+2],pid[i]],i*4);const k=i*4;bw[k]=bi[k]|bi[k+1]<<8|bi[k+2]<<16|bi[k+3]<<24;bw[k+1]=(bww[k]|bww[k+1]<<8|bww[k+2]<<16|bww[k+3]<<24)>>>0}
-    const PICS=M.pictures||null,[cnt,adj]=ring(tri,NV,M.same),B={bind:buf(bA,ST),bw:buf(bw,ST),bL:buf(new Int8Array(16),ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX),uv:PICS&&buf(lists.uv,ST)};
-    const KP=16,KL=4,KW=4,store=n=>D.createBuffer({size:n*16,usage:ST}),pos=store(NV),nor=store(NV),prt=store(NV+2*ncl),HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array(HANG*4+8),dynB=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST}),skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,0,0,0]),BU.UNIFORM);
+    const PICS=M.pictures||null,[cnt,adj]=ring(tri,NV,M.same),B={bind:buf(bA,ST),bw:buf(bw,ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX),uv:PICS&&buf(lists.uv,ST)};
+    const{O,dyn,head}=told(NV,ncl,NB),store=n=>D.createBuffer({size:n*16,usage:ST}),pos=store(NV),nor=store(NV),prt=store(NV),dynB=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST}),skU=buf(head,BU.UNIFORM);
     const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5])}}),L=lightOf(),soft=new Soft(L.probes,M,bnd,spots,{at:()=>({x:0,y:0,z:0,h:0,k:0,g:0}),len:1000});
     // a body for each build (own.js), and his movements for each (moves.js), reckoned once. body: whose he wears now
     const closet=new Closet(M,a=>buf(a,ST),D),wanted=i=>MOVES.build[i]||figure(i);await closet.need(wanted(who()));if(gone)return;let body;
@@ -91,11 +91,11 @@ export function fitting(cv,get,who,failed){
       D.createRenderPipelineAsync({layout:pl(sbgl,rbgl),vertex:{module:rM,entryPoint:'vsS'},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'less',depthWriteEnabled:true,depthBias:1,depthBiasSlopeScale:1.5}}),
       D.createRenderPipelineAsync({layout:pl(bgl),vertex:{module:bM,entryPoint:'vb'},fragment:{module:bM,entryPoint:'fb',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'always',depthWriteEnabled:false}}),
       D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'ff',targets:[{format:fmt}]},primitive:tl})]);if(gone)return;
-    const res=b=>({buffer:b}),set=(p,l)=>D.createBindGroup({layout:p.getBindGroupLayout(0),entries:l.map((r,i)=>({binding:i,resource:r}))}),bS=()=>body.on??=set(kS,[skU,body.rest,B.bw,body.folds,B.bL,body.light,dynB,pos,prt].map(res)),edges=()=>set(kN,[pos,B.off,B.adj,nor].map(res)),ctx=cv.getContext('webgpu');ctx.configure({device:D,format:fmt,alphaMode:'opaque'});const kU=D.createBuffer({size:16,usage:BU.UNIFORM|BU.COPY_DST});
+    const res=b=>({buffer:b}),set=(p,l)=>D.createBindGroup({layout:p.getBindGroupLayout(0),entries:l.map((r,i)=>({binding:i,resource:r}))}),bS=()=>body.on??=set(kS,[skU,body.rest,B.bw,body.folds,body.light,dynB,pos,prt].map(res)),edges=()=>set(kN,[pos,B.off,B.adj,nor].map(res)),ctx=cv.getContext('webgpu');ctx.configure({device:D,format:fmt,alphaMode:'opaque'});const kU=D.createBuffer({size:16,usage:BU.UNIFORM|BU.COPY_DST});
     // the high-top (own.js): it comes when somebody chooses it. tall: the triangles with it
     let bN=edges(),tall=null,asked=null;const low={ib:B.tri,n:tri.length,points:M.low||NV},net=i=>{if(M.low===NV||!high(i))return low;asked??=closet.shoes(B,adj).then(h=>{if(gone)return;tall={ib:buf(h.tri,BU.INDEX),n:h.tri.length,points:NV};bN=edges()}).catch(e=>{console.warn(e.message);setTimeout(()=>asked=null,5000)});return tall||low};
     // ---------- how he stands: upright on his board as he rides (clip 2), a little to and fro. t: which moment of it
-    const O=KP+KL,HEM=(p=>{let m=9;for(let i=p.off;i<p.off+p.n;i++)m=min(m,bnd[i*3+2]);return m})(M.parts[0]);
+    const HEM=(p=>{let m=9;for(let i=p.off;i<p.off+p.n;i++)m=min(m,bnd[i*3+2]);return m})(M.parts[0]);
     const pose=(t,m)=>{const{fig,boneQ:bq,boneT:bt}=rigOf(who());dyn.fill(0);const kf=2*NC+clamp(t*60,0,NC-1.001),i=Math.floor(kf),g=kf-i;
       fig.mix([{i,f:g,w:1}],bq,bt);const Q=fig.pose({lean:0},null);folds(dyn,Q,M.bones,{},body.name);for(let b=0;b<NB;b++){const[w,x,y,z,a,c,d]=Q[b];dyn.set([x,y,z,w,.5*(a*w+c*z-d*y),.5*(c*w+d*x-a*z),.5*(d*w+a*y-c*x),-.5*(a*x+c*y+d*z)],O+b*8)}D.queue.writeBuffer(dynB,0,dyn);
       const v={r:{m,P:[0,0,0],s:0}};soft.body(0,v,Q);soft.body(1,v,Q);D.queue.writeBuffer(fB,FL*4+4096,soft.pack([v,v],[]))};

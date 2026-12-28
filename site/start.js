@@ -1,6 +1,6 @@
 // The start screen, two pages. The first one shows the mountains: a picture of the one that is lit fills the window, and in the list each stands with its road drawn from the side, all to one scale. The second one (plan.js) shows the lit mountain as a model with its roads, and from there one rides. How many ride and what they wear is chosen on either page.
 // What mountains and roads there are stands in mountains.js. A road can be ridden when roads.js has it and does not hide it; ?roads=all also shows those that are still being built
-import {remember,best,rides} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
+import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files} from './plan.js';
 import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';
@@ -61,7 +61,7 @@ let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(p.light)next(1);else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab||p.light);requestAnimationFrame(pads)};
 
 // name: the road that is chosen at first. asked: it is shown even if it is not finished
-const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filter(r=>can(r)||Q.get('roads')==='all'||asked&&r.name===name);if(!R.length)return null;const S=from_side(R);S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
+const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name);if(!R.length)return null;const S=from_side(R);S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
   at=Math.max(0,M.findIndex(q=>q.R[q.i].name===name));plan=new Plan({can,told:i=>{here().i=i;ready()}});
   views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
   list();hide($('msg'));show($('start'));set(at)};

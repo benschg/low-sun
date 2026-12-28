@@ -1,7 +1,7 @@
 // a stand-in rides, pushes and rides on: joints and soles of every picture for strip.py. args: v0 view-dt out
 import fs from 'fs';
 const S=process.env.SITE||'/home/claude/site';const {Figure,xf,rotv,qm,spin,hinged,part}=await import(S+'/motion.js'),{Push,shares,pushing}=await import(S+'/push.js'),{crown,mul,add,sub,cross,nrm}=await import(S+'/world.js');
-const M=JSON.parse(fs.readFileSync(S+'/assets/rider.json')).meta,N=M.bones,ix=n=>N.indexOf(n),R2=Math.PI/180;
+const M={...JSON.parse(fs.readFileSync(S+'/assets/own/rider.json')).meta,bones:(await import(S+'/skeleton.js')).BONES},N=M.bones,ix=n=>N.indexOf(n),R2=Math.PI/180;
 const wh={wheel_fl:[-.09,.30,.045],wheel_fr:[.09,.30,.045],wheel_bl:[-.09,-.30,.045],wheel_br:[.09,-.30,.045]};
 const spots=Object.keys(wh).map(n=>({b:ix(n),c:wh[n]})).concat(['hand_l','hand_r'].map(n=>({b:ix(n),c:M.joints[n]})));
 export const fig=new Figure(N,M.joints,spots);const J=fig.skel.J,up=fig.skel.up;

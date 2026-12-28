@@ -1,7 +1,7 @@
 # the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|tilt|none] [start=1]
 # presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
 # start=1: from the start screen by taps, with the whole warm-up
-# q="rider=own&moves=own": what else stands in the address
+# q="build=heavy": what else stands in the address
 import sys,os,threading,tempfile,time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
@@ -55,6 +55,10 @@ with sync_playwright() as p:
     # the end: a late thumb does not wipe it away, a later tap begins the next ride
     J("async()=>{const W=await import('./world.js');RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=700}");g.wait_for_function("document.body.classList.contains('over')",timeout=9000);g.touchscreen.tap(W/2,H/3);g.wait_for_timeout(3200);ok('the end stays',J("document.body.classList.contains('over')"));pic('end');g.touchscreen.tap(W/2,H/4);g.wait_for_timeout(1300);ok('a tap: the next ride',not J("document.body.classList.contains('over')"))
     # a phone that is too slow: every picture is held up, and it has to draw less by itself
-    g.wait_for_timeout(1200);J("()=>{window.HOLD=true;const f=()=>{const t=performance.now();while(performance.now()-t<55);if(HOLD)requestAnimationFrame(f)};f()}");g.wait_for_timeout(9000);l=J('RIDE.level');J('window.HOLD=false');g.wait_for_timeout(600);ok('too slow: it draws less, to the last rung',l==5,l);pic('least')
+    g.wait_for_timeout(1200);J("()=>{window.HOLD=true;const f=()=>{const t=performance.now();while(performance.now()-t<55);if(HOLD)requestAnimationFrame(f)};f()}");way=[(J('RIDE.aim'),J('RIDE.rate'),J('RIDE.level'))]
+    for _ in range(45):
+        g.wait_for_timeout(200);x=(J('RIDE.aim'),J('RIDE.rate'),J('RIDE.level'));way+=[x] if x!=way[-1] else []
+    # who aims for 60 gets to the last rung, then goes for 30 and begins anew from the second one
+    J('window.HOLD=false');g.wait_for_timeout(600);ok('too slow: it draws less, to the last rung',any(l==5 for *_,l in way),way);pic('least')
     ok('graphics card',not J('window.GPUERR'),J('window.GPUERR'));print(f'  {n_[0]-len(bad)} of {n_[0]} right');[print('  ',x) for x in bad];b.close()
 sys.exit(bool(bad))

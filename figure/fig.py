@@ -1,5 +1,5 @@
 # What the steps in this folder share. Runs inside Blender's Python (numpy, mathutils). Metres, z up, he looks along -y, his left is +x.
-import sys,os,json,math,numpy as np
+import sys,os,re,json,math,numpy as np
 from mathutils.bvhtree import BVHTree
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.join(HERE,'..','');WORK=os.environ.get('WORK','/tmp/figure')+'/'
 os.makedirs(WORK,exist_ok=True)
@@ -94,7 +94,7 @@ def skin(P,bi,bw,Q):
 def unskin(X,bi,bw,Q):
     A,B=blend(bi,bw,Q);v=-A[1:].T;w=A[0][:,None];t=2*(A[0]*B[1:]-B[0]*A[1:]).T+2*np.cross(A[1:].T,B[1:].T);X=X-t;u=2*np.cross(v,X);return X+w*u+np.cross(v,u)
 # ---------- the game's bones
-RJ=json.load(open(ROOT+'site/assets/rider.json'))['meta'];BONES=RJ['bones'];JOINT={k:np.array(v) for k,v in RJ['joints'].items()};bone=BONES.index
+BONES=re.search(r"BONES='([^']+)'",open(ROOT+'site/skeleton.js').read())[1].split();JOINT={k:np.array(v) for k,v in json.load(open(ROOT+'site/assets/own/rider.json'))['meta']['joints'].items()};bone=BONES.index
 def four(W):                                                        # weights as the file has them: four a point, sum 255, the heaviest first
     W=np.maximum(W,0);i=np.argsort(-W,1,kind='stable')[:,:4];w=np.take_along_axis(W,i,1);w=np.where(w<.004,0,w);w/=w.sum(1,keepdims=True);b=np.round(w*255).astype(int);b[:,0]+=255-b.sum(1);i=np.where(b>0,i,0);return i.astype(np.uint8),b.astype(np.uint8)
 # ---------- the owner's shoes (shoe/*.glb), in the rider's rest pose and axes, as shoe/load.mjs gives them: list of (material, colour, roughness, P, N, T) for his left side

@@ -36,12 +36,13 @@ def alps(m):
         for j in range(c,d+1):
             p=np.asarray(fetched(f'tiles/{i}_{j}.webp',f'https://tiles.mapterhorn.com/14/{i}/{j}.webp')).astype(np.float32);T[(j-c)*512:(j-c)*512+512,(i-a)*512:(i-a)*512+512]=p[...,0]*256+p[...,1]+p[...,2]/256-32768
     return look(soft(T,.8),X-a*512,Y-c*512).astype(np.float64)
-def air(m,px=1.):   # the photograph, in four pieces of about 3000 pixels
-    x0,y0,x1,y1,_,_=grid(m);xm,ym=(x0+x1)/2,(y0+y1)/2;W,H=int((x1-x0)/px),int((y1-y0)/px);o=Image.new('RGB',(W,H))
-    for c,(a,b) in enumerate(((x0,xm),(xm,x1))):
-        for r,(d,e) in enumerate(((ym,y1),(y0,ym))):
-            q=dict(SERVICE='WMS',VERSION='1.3.0',REQUEST='GetMap',LAYERS='ch.swisstopo.swissimage',STYLES='',CRS='EPSG:2056',BBOX=f'{2775000+a:.0f},{1201000+d:.0f},{2775000+b:.0f},{1201000+e:.0f}',WIDTH=W//2,HEIGHT=H//2,FORMAT='image/jpeg')
-            o.paste(fetched(f'air/{q["BBOX"].replace(",","_")}.jpg','https://wms.geo.admin.ch/?'+urllib.parse.urlencode(q)),(c*(W//2),r*(H//2)))
+def air(m,px=1.):   # the photograph, in four pieces of about 3000 pixels, that of a large mountain in more, or the server takes too long
+    x0,y0,x1,y1,_,_=grid(m);W,H=int((x1-x0)/px),int((y1-y0)/px);n=2 if px==1 else math.ceil(W/2000);k=2 if px==1 else math.ceil(H/2000);w,h=W//n,H//k;o=Image.new('RGB',(W,H))
+    for c in range(n):
+        for r in range(k):
+            a,b=[x0+(x1-x0)*v/n for v in(c,c+1)];e,d=[y1-(y1-y0)*v/k for v in(r,r+1)]
+            q=dict(SERVICE='WMS',VERSION='1.3.0',REQUEST='GetMap',LAYERS='ch.swisstopo.swissimage',STYLES='',CRS='EPSG:2056',BBOX=f'{2775000+a:.0f},{1201000+d:.0f},{2775000+b:.0f},{1201000+e:.0f}',WIDTH=w,HEIGHT=h,FORMAT='image/jpeg')
+            o.paste(fetched(f'air/{q["BBOX"].replace(",","_")}.jpg','https://wms.geo.admin.ch/?'+urllib.parse.urlencode(q)),(c*w,r*h))
     return o
 
 # ---------- the relief and the roads are made to fit. on a grid of 6 to 8 metres a lane along a steep slope is lost: beside the road the land is brought to its height, and wherever it still stood over the road it is lowered. what no lowering helps (two legs of a needle curve in one cell) lifts the line
@@ -49,14 +50,14 @@ def fit(m,Z):
     x0,y0,x1,y1,w,h=grid(m);C=m['cell'];R=[np.array(o['fine']) for o in m['roads']];A=Z.copy();at=lambda B,P:look(B,(P[:,0]-x0)/C,(P[:,1]-y0)/C)
     for o,P in zip(m['roads'],R):
         s=slice(o['ends'][0],o['ends'][1]+1);d=at(A,P[s])-P[s][:,2];o['before']=d
-    near=np.full(Z.shape,1e9);want=np.zeros(Z.shape)   # how far each place lies from the nearest road, and how high that is there
+    FAR=max(30,2.8*C);near=np.full(Z.shape,1e9);want=np.zeros(Z.shape)   # how far each place lies from the nearest road, and how high that is there
     for P in R:
-        n=int(30/C)+2;ok=(P[:,0]>x0-20)&(P[:,0]<x1+20)&(P[:,1]>y0-20)&(P[:,1]<y1+20);P=P[ok];ci=np.rint((P[:,0]-x0)/C).astype(int);cj=np.rint((P[:,1]-y0)/C).astype(int)
+        n=int(FAR/C)+2;ok=(P[:,0]>x0-20)&(P[:,0]<x1+20)&(P[:,1]>y0-20)&(P[:,1]<y1+20);P=P[ok];ci=np.rint((P[:,0]-x0)/C).astype(int);cj=np.rint((P[:,1]-y0)/C).astype(int)
         for b in range(-n,n+1):
             for a in range(-n,n+1):
-                i=ci+a;j=cj+b;v=(i>=0)&(j>=0)&(i<w)&(j<h);q=np.hypot(x0+i*C-P[:,0],y0+j*C-P[:,1]);k=np.flatnonzero(v&(q<30));k=k[np.argsort(-q[k])];l=q[k]<near[j[k],i[k]];k=k[l]
+                i=ci+a;j=cj+b;v=(i>=0)&(j>=0)&(i<w)&(j<h);q=np.hypot(x0+i*C-P[:,0],y0+j*C-P[:,1]);k=np.flatnonzero(v&(q<FAR));k=k[np.argsort(-q[k])];l=q[k]<near[j[k],i[k]];k=k[l]
                 near[j[k],i[k]]=q[k];want[j[k],i[k]]=P[k,2]
-    t=np.clip((near-C*.6)/(C*2.2),0,1);t=t*t*(3-2*t);A=np.where(near<30,A*t+(want-.4)*(1-t),A)
+    t=np.clip((near-C*.6)/(C*2.2),0,1);t=t*t*(3-2*t);A=np.where(near<FAR,A*t+(want-.4)*(1-t),A)
     for _ in range(60):
         worst=0
         for P in R:
@@ -98,7 +99,7 @@ if __name__=='__main__':
         if ONLY and n not in ONLY:out.append(had[n]);continue
         print(m['title']);x0,y0,x1,y1,w,h=grid(m);Z=alps(m);A=fit(m,Z)
         low=math.floor(A.min());b=png(np.round((A-low)/STEP).astype('<u2').tobytes());f=f'model_{n}_heights.png';open(SITE+'assets/'+f,'wb').write(b)
-        I=air(m).resize((round((x1-x0)/PX),round((y1-y0)/PX)),Image.LANCZOS);p=f'model_{n}_photo.webp';I.save(SITE+'assets/'+p,quality=74,method=6)
+        px=m.get('photo',PX);I=air(m,px/2).resize((round((x1-x0)/px),round((y1-y0)/px)),Image.LANCZOS);p=f'model_{n}_photo.webp';I.save(SITE+'assets/'+p,quality=74,method=6)
         print(f'  heights {w} x {h}, {len(b)/1e3:.0f} kB; photograph {I.size[0]} x {I.size[1]}, {os.path.getsize(SITE+"assets/"+p)/1e3:.0f} kB; land from {A.min():.0f} to {A.max():.0f} m');total+=len(b)+os.path.getsize(SITE+'assets/'+p)
         R=[{**{k:v for k,v in o.items() if k not in('points','fine','ends','line')},'line':packed(o['line'])} for o in m['roads']]
         o={k:m[k] for k in('name','title','say','real','picture')};o['model']=dict(w=w,h=h,box=m['box'],low=low,step=STEP,water=None,photo=p,heights=f);out.append(js(o)[:-1]+',roads:[\n  '+',\n  '.join(map(js,R))+']}')

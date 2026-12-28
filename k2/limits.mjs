@@ -1,7 +1,9 @@
 // measures a pose of the rider: joints against what a man's joints give (JOINT in site/body.js), parts of him against each other, against the board and the road, feet on the board, the weight over the wheels. used by moves.mjs
 import fs from 'fs';import{fileURLToPath}from'url';
 export const SITE=process.env.SITE||fileURLToPath(new URL('../site',import.meta.url));const {Fall}=await import(SITE+'/body.js'),mo=await import(SITE+'/motion.js'),W=await import(SITE+'/world.js');const{qm,rotv,xf,arc,about,Figure}=mo;
-export const M=JSON.parse(fs.readFileSync(SITE+'/assets/rider.json')).meta,bone=n=>M.bones.indexOf(n);
+// M: the figure as the game has it (dressed() in own.js), and his points where a check asks for them (points(): rest, bi, bw)
+const file=JSON.parse(fs.readFileSync(SITE+'/assets/own/rider.json')),{BONES}=await import(SITE+'/skeleton.js'),{NC}=await import(SITE+'/moves.js');export const M={...file.meta,bones:BONES,clip:NC},bone=n=>M.bones.indexOf(n);
+export const points=()=>{const b=fs.readFileSync(SITE+'/assets/own/rider.bin'),of=(n,T)=>new T(b.buffer.slice(b.byteOffset+file[n].off,b.byteOffset+file[n].off+file[n].len));return{rest:of('P',Float32Array),bi:of('bi',Uint8Array),bw:of('bw',Uint8Array)}};
 // how thick each build is, from the files the game loads (own.js): the test sees the body that rides. OWN=folder: from there, or from one .json with all three, {strong:{measures},slim:{joints,measures},heavy:{...}}
 export const OWN=process.env.OWN||SITE+'/assets/own';export const builds=from=>{const o={};if(/\.json$/.test(from)){const h=JSON.parse(fs.readFileSync(from));for(const b in h)o[b]=h[b].measures||h[b].joints?h[b]:{measures:h[b]};return o}
   for(const b of['strong','slim','heavy']){const f=`${from}/${b==='strong'?'rider':b}.json`;if(fs.existsSync(f)){const h=JSON.parse(fs.readFileSync(f)),{joints,measures}=h.meta||h;o[b]={joints,measures}}}return o};
@@ -13,7 +15,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+
 // nearest points of two straight pieces: shares along each
 function near(p,q,r,s){const d1=sub(q,p),d2=sub(s,r),w=sub(p,r),a=dot(d1,d1),e=dot(d2,d2),f=dot(d2,w),c=dot(d1,w),b=dot(d1,d2),D=a*e-b*b;let u=D>1e-9?cl((b*f-c*e)/D,0,1):0,v=(b*u+f)/(e||1);if(v<0){v=0;u=cl(-c/(a||1),0,1)}else if(v>1){v=1;u=cl((b-c)/(a||1),0,1)}return[u,v]}
 const at=(p,q,t)=>p.map((x,i)=>x+(q[i]-x)*t);
-// who: {joints, more}: another figure's joints, and by how much he is thicker than the figure of today (moves.js)
+// who: {joints, more}: another figure's joints, and by how much he is thicker than the strong one (moves.js)
 export function measure(Q,who={}){const joints=who.joints||M.joints,more={belly:0,chest:0,thigh:0,arm:0,...who.more};const wh=spots.slice(0,4).map(q=>({...q,p:xf(Q[q.b],q.c)})),f=new Fall(Q,ID,joints,bone,wh,flat,{s:0,u:0,v:[0,.1,0],out:[1,0,0],car:null},{qm,rotv,xf,arc,about,names:M.bones,wall:null,walls:null,land:null,things:[]});
   const o={joint:[],hit:[],board:[],road:[],angles:{}};
   for(const j of f.joins){const x=[...j.x].map(v=>v*57.3),l=[...j.own].map(v=>v*57.3);o.angles[j.n]=x.map(v=>+v.toFixed(0));if(j.hinge){const e=Math.max(x[0]-l[1],l[0]-x[0]);if(e>0)o.joint.push([j.n,'x',e])}

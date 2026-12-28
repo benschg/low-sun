@@ -1,6 +1,6 @@
 # how long the pieces are in which the second world of a fork is made while the first is ridden (prepare in main.js), the longest first, each with the place in the source where it ends. pieces.py n=12 out=/tmp/pieces.json. a copy of the world of Kueblis stands in for the second one, as in swap.py
 # next: one step of a generator, others: what runs in one go outside of them. gap: the longest time between two pictures meanwhile, with nothing else to do
-from man2 import *
+from man import *
 n_=int(args.get('n','14'));_g=Hd.do_GET
 def marked(p,t):return re.sub(r'\byield(?=[;}])',lambda m:f"yield void(globalThis.AT_='{p}:{m.start()}')",t)
 def g4(s):
@@ -22,7 +22,7 @@ Hd.do_GET=g4
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page(viewport={'width':900,'height':600})
     g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text and '404' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}&cloth=0');g.wait_for_function('window.GAME||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}');g.wait_for_function('window.GAME||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
     r=g.evaluate('''async()=>{const run=(await import('./run-schiers.js')).default,G=await import('./game.js');window.PIECES=[];let on=true,last=performance.now(),t0=last,gaps=[],tasks=[];const f=()=>{const n=performance.now();gaps.push([n-last,PIECES.length,n-t0]);last=n;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);
       const o=new PerformanceObserver(l=>{for(const e of l.getEntries())tasks.push(e.duration)});try{o.observe({entryTypes:['longtask']})}catch(e){}const t=performance.now();await GAME.prepare(run,()=>G.paces());const took=performance.now()-t;await new Promise(f=>setTimeout(f,300));on=false;return{took,pieces:PIECES,gaps:gaps.sort((a,b)=>b[0]-a[0]).slice(0,12),tasks:tasks.sort((a,b)=>b-a).slice(0,12)}}''')
     src={}

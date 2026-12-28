@@ -4,7 +4,7 @@ The owner asked on 27 December 2026 for "the Albula-pass street, both sides", bu
 
 | | `lapunt`, the south side | `filisur`, the north side |
 |---|---|---|
-| state | finished, on the start screen (mountain "Albulapass") | line and survey done, ridden as a bare line, world not built |
+| state | finished, on the start screen (mountain "Albulapass") | finished, on the start screen, the longest road of the game |
 | start | the hump behind the pass, 2301 m (metre 1480 from the pass; chosen by the owner) | the pass, 2309 m |
 | finish | above La Punt, 1788 m | above Filisur, 1046 m |
 | length / fall | 6.5 km / 513 m | 20.0 km / 1263 m |
@@ -61,6 +61,53 @@ New ones: `near.py` draws the road pulled straight, 10 dots a metre, for reading
 - `prep.py` works in tiles: a box of 15.5 x 13.6 km fits into memory.
 - `k2/model.py <mountain>` makes only that mountain anew.
 
-## 6. North: what is left
+## 6. North: how true it is
 
-Rides on the bare line, simulated: 1158 s, no fall, mean 62, top 107 km/h; the three climbs can be ridden. Then: walls and rails by eye, the railway's viaducts and its track beside the road, the rock gallery at the Bergüner Stein (15,399 to 15,455 from the pass), the village of Bergün, limits of the game at 20 km (light probes, triangles in one net, Nico's plan), the world, three lights.
+- **Measured:** heights, 916 houses (1153 parts with their real shape, `forms.json`), 259,000 trees, 35 painted lines, 390 guide posts, the height of the walls, 46 places where streets and roads of the map meet this one, 26 railway bridges with 64 arches, 4.7 km of track, 26 tunnel mouths, the outer face of the rock at the Bergüner Stein.
+- **Read by eye** in the picture from the air (`eye.json`): fences, walls and rails, 9 parked cars.
+- **Guessed:** how high the rock hangs above the asphalt in the gallery (nobody measured it, the laser sees a cliff from above), how wide the arches of the viaducts are, colours of the houses, the places of the three signs (Preda, Bergün/Bravuogn, Filisur).
+- **By rule:** in Bergün (`VILLAGE` in `frame.json`) the ground is paved up to the walls, except where the picture is green. The land register says nothing about what lies between street and house there.
+- `fronts.mjs` moves houses that stand in the way of the road: 23 of them, 3 by more than 1.5 m (13,511, 13,546, 13,719).
+
+New scripts: `rail.py` (track, bridges and tunnels from the map's line and the laser heights), `rock.py` (rock over the road), `pics.py` (lays the squares of the picture from the air along a long road by itself).
+
+New in `frame.json`: `ROOFS` rock over the road, `OVER` where the railway crosses above, `VILLAGE` paved to the walls, `SCREE` where boulder fields may lie, `LIGHTER` the shadows of the mountains are taken out of the picture from the air (`relief.py`).
+
+## 7. North: riding
+
+**Only simulated,** `albula/k2/`: alone 1156 s (19 min), no fall, mean 62, top 106 km/h at 16,019. All three climbs can be ridden. 100 rides with cars and Nico: no fall. Races of two to four: all get down, the last after 1219 s. Cars come up at 99 places. Taken out because they caused falls: cars at 960, 11,940 and 12,060, deer at 840, 2500 and 8920. The three builds lie 0.85 % apart.
+
+The race ends for everybody 300 s after the first one is down (`LATE` in the run file; elsewhere 120).
+
+**Nobody has ridden it by hand yet.** Two questions only a rider can answer: whether 19 minutes are too long, and whether the climb after Bergün (14,225 to 14,374, up to 3.8 %) is a bore.
+
+## 8. North: the world
+
+In `schiers/k2/`: `node --max-old-space-size=9000 build.mjs filisur`, then `light=evening` and `light=low`: 16 minutes and 3 GB each. All three can run at the same time. **With `OUT=<folder>/` a light needs the `world.json` of the shape in that folder,** or the build stops at the very end, when all is worked out. Try things with `quick`.
+
+Lights: morning first (sun 112°, 25° high), evening (280°, 18°), low (304°, 12°).
+
+**Seen on the graphics card** (Mac, Chrome): pictures every 150 to 270 m in the morning, every 350 m in each of the other two lights, all viaducts, the gallery, Bergün and the needle curves; the start from the start screen by keys, for all six roads, for this one in every light and with two players; a race over the network opened at one computer and joined at another. 20 to 31 ms a picture at 1920 x 1080 where it is heaviest, as on the Heuberge. **Not seen:** a whole ride by hand.
+
+**Closed on phones and tablets** (`heavy` in `site/roads.js`): it would take 901 MB of graphics memory and 855 MB for the script there, the Heuberge 690 and 534 (`k2/phonemem.py 'road=filisur&slow'`, a simulated phone). The start screen shows it with "Only on a computer". The way to open it: fewer plants and a coarser far ground for phones, or the road in two halves, loaded one after the other.
+
+| Check | Result |
+|---|---|
+| holes | 7 single points, 1.8 m2 |
+| gaps | 11, together 0.29 m2 |
+| slits | 196 over 331 m by calculation, most in steep rock 40 m from the road. At the six worst no sky can be seen in the picture |
+| ground over the paving | 40 points, none within 30 m of the middle |
+| end of the ride (`rest.mjs`) | a foot jumps 4.3 cm at the line, limit 4 (La Punt 4.3, Heuberge 4.0) |
+| falls against houses | none in a house |
+| the other roads | simulated times the same to the last digit; La Punt and Heuberge built again byte for byte the same |
+
+**Known flaws:** trees on rock faces stand on it as if stuck on; at La Punt (not here) one of four players can stand before another in the picture after the finish (`restcam.mjs`).
+
+What the builder learned for it, all switched on in the entry `filisur` of `place.mjs`, so that the other roads stay as they were:
+
+- `rail.mjs`: viaducts, track, tunnel mouths and rock over the road, from lists. Walls for rider and camera with them.
+- `town.mjs`: boulder fields (`SCREE`, laid with blocks, no grass) and still lakes. `STYLE:'engadin'`: how the houses look.
+- `CUT`: where the ground is steeper than 48° nothing grows, and `site/run-albula-look.js` draws bare rock there right from the road's edge.
+- `ENV` 82 m between two light probes (Heuberge 52), to stay below 256 layers. `site/see.js` sorts nets of more than a million triangles.
+- `COARSE`: farther than 520 m from the road the ground lies in squares of 20 m.
+

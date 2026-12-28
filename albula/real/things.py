@@ -45,6 +45,21 @@ for side in(-1,1):
         for r in np.split(M[o],np.flatnonzero(np.diff(M[o])>4)+1):
             if len(r)<8 or any(a-3<r[len(r)//2]<b+3 for a,b in BRIDGES):continue
             r=np.r_[r[:-1:4],r[-1]];add('bank',beside([(i,side*(U[k[i]]+.37)) for i in r]),h=round(float(np.median([abs(g[i,min(len(U)-1,k[i]+5)]-g[i,max(0,k[i]-1)]) for i in r])),1),up=int(up>0))
+# ---------- where the ground falls away by 1.2 m or more within 1.25 m of the edge there is a wall below, and one sees the stones of its top: only for roads that say COPING, and where nothing else stands already. of the walls read by eye on the southern road this finds six in ten, and hardly any that is none
+if FRAME.get('COPING'):
+    from scipy.ndimage import median_filter
+    n_=len(WAY);al=np.arange(n_);wa=hw(al.astype(float));A_=np.arange(-.5,1.26,.25);made=0;SKIP=np.zeros(n_,bool)
+    for a,b in [*BRIDGES,*ROOFS]:SKIP[max(0,a-4):b+5]=True
+    for side in(-1,1):
+        g=ground(WAY[:,None]+RIGHT[:,None]*(side*(wa[:,None]+A_[None]))[...,None]);k=np.nan_to_num(np.nanmedian(g[:,:2],1)-np.nanmin(g,1))>1.2;k=median_filter(k.astype(np.uint8),13)>0;k&=~SKIP
+        for o in OUT:
+            if o['kind'] in('wall','rail','fence'):
+                for p,q in zip(o['p'],o['p'][1:]):
+                    d,j=TW.query([p,q]);j.sort()
+                    if np.sign((np.array(p)-WAY[TW.query(p)[1]])@RIGHT[TW.query(p)[1]])==side and d.min()<9:k[max(0,j[0]-3):j[1]+4]=False
+        for r in np.split(al[k],np.flatnonzero(np.diff(al[k])>3)+1):
+            if len(r)>=12:r=np.r_[r[:-1:6],r[-1]];add('wall',beside([(i,side*(wa[i]+.45)) for i in r]),of='stone',h=.35);made+=1
+    print('tops of walls below the road',made)
 # ---------- ski lifts and power lines
 for k,n,l in tm('lifts'):
     if TW.query(l)[0].min()<1500:add('lift',l,h=9,name=n)

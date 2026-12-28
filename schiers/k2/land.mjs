@@ -89,11 +89,11 @@ export function wood(x,y){const[e,n]=toEN(x,y),i=Math.floor(e-MAP.e),j=Math.floo
 export const sun=LT?LT.sun:[.5114150437472745,.8511375642739817,.11840396830650095],sunE=LT?LT.sunE:[12.890317735892717,6.66041619334272,2.1780894764591467],ES=LT?LT.Es:[.585,.72,.965];
 // two nets to look along: the near one and the whole valley. in memory that helpers can share (many.mjs)
 const shared=n=>new Float32Array(new SharedArrayBuffer(n*4));
-export const FC=40,FN=440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
+export const FC=40,FN=ROAD.FN||440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
 export const G2=shared(NX*NY),TREE=shared(NX*NY),COV=shared(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
 const FCOV=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FCOV[j*FN+i]=wood(FX+i*FC,FY+j*FC);
 // slabs in the air, such as a railway bridge: x, y the middle, d along, e across, hl, hw half as long and wide, z its underside
 export const decks=[];const DECK={n:0};
 // what the light needs of it, and the light itself (rays.mjs)
-export const NETS={sun,sunE,ES,LT,G2,TREE,COV,NX,NY,GX,GY,CELL,FC,FN,FX,FY,FH,FCOV,decks},RAYS=rays(NETS),{sky,hAt,look,sunAt,nrmAt,relight,AIR,seen,ambient}=RAYS;
+export const NETS={sun,sunE,ES,LT,G2,TREE,COV,NX,NY,GX,GY,CELL,FC,FN,FX,FY,FH,FCOV,decks,TOP:ROAD.HIGHEST||2300},RAYS=rays(NETS),{sky,hAt,look,sunAt,nrmAt,relight,AIR,seen,ambient}=RAYS;
 export const LIFT=lift?.(path,ES);   // a road whose evening gets brighter on the way (lights.mjs) RAYS.LIFT=LIFT;

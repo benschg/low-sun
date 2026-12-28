@@ -13,7 +13,7 @@ fn shadowC(P:vec3f,N:vec3f,px:vec2f)->f32{if(CR.i.w<.5){return 1.;}let q=CR.m*ve
 fn shadowR(P:vec3f,N:vec3f,px:vec2f)->vec2f{let a=shadowR0(P,N,px);return vec2f(a.x*shadowC(P,N,px+vec2f(11.,29.)),a.y);}
 // sun on the still world:`);return c};
 // the full rider goes and comes by dots as well: F.free[1].z says which share of him is missing
-export const fading=c=>c.replace('let gone_=','let gone_=noiseT(o.p.xy+vec2f(5.,31.))<F.free[1].z||');
+export const fading=c=>c.replace('/*GONE*/','if(noiseT(o.p.xy+vec2f(5.,31.))<F.free[1].z){discard;}');
 const HEAD=/*wgsl*/`
 struct Lv{at:array<vec4u,2>,sh:array<vec4u,${SHAPES.length}>,n:vec4u}; // where in the file things stand: bones, weights, rest, uv; info, uv in the pictures of the full rider and the place in the cloth (PICS: whether there are any); the shapes of each build (wear.js)
 struct One{m:mat4x4f,mP:mat4x4f,prb:array<vec4f,12>,a:vec4f,b:vec4f,c:vec4f}; // a: share of the shape stand in what he wears, share of him that is drawn, how fast he goes, his own time. b: build, looks, brightness of his shirt, how much of the dark under him is ours to draw. c: how far he has fallen, 0 to 1, whether he is drawn as in a mirror, shares of the shapes toe and heel. what is left is tuck

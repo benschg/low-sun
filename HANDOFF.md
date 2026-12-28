@@ -13,11 +13,12 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
-| The Albula pass road, both sides | **South side online:** 6.5 km to La Punt, a mountain of its own, three lights. North side to Filisur (20 km): line and survey done, world not built | `albula/HANDOFF.md` |
+| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Not yet ridden by hand | `albula/HANDOFF.md` |
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
-| Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. 16 need the lighter riders | section 20 |
+| Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
+| A rider of our own in three builds, with the high-top, in place of the original author's | **prepared on branch `own-live`, not online.** Goes to `main` once the owner has said yes | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -37,7 +38,9 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 ### The rider
 
-`site/assets/rider_0.png`, `rider_1.png` and `rider_2.png` hold the rider: **without them no road starts**. They are work of the original author, without a licence. Since 27 December 2026 they are in Git by the owner's decision, **for the time being**: a rider of our own is to take their place (section 9). They are pictures whose pixels are packed bytes and must be copied as they are. Most test scripts put a jointed mannequin in the rider's place; `forkplay.py`, `play4.py` and `shots.py` take the real one.
+He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold. Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
+
+The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
 ### Coast, Canyon and Forest are out
 
@@ -61,7 +64,7 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
 - Half the width of the asphalt is `RUN.HALF(s)`; more than 0.2 m beyond it he falls, unless a side street (`sides.js`, section 6) or the mouth of the fork (`mouth.js`, section 7) goes on there.
-- **Rider's body:** 64 bones, `assets/rider.json`. A bone is `[w,x,y,z,t0,t1,t2]`, from the resting pose (which faces −y, left is +x) into the rider's frame (x right, y ahead, z up). `Skeleton` mixes stored clips bone by bone; `Figure.pose()` adds lean, then the push, then springs and IK. Goofy is the mirrored matrix.
+- **Rider's body:** 64 bones, names in `skeleton.js` (`BONES`), joints in `assets/own/rider.json`. A bone is `[w,x,y,z,t0,t1,t2]`, from the resting pose (which faces −y, left is +x) into the rider's frame (x right, y ahead, z up). `Skeleton` mixes the clips that `moves.js` writes out when a road is loaded, bone by bone; `Figure.pose()` adds lean, then the push, then springs and IK. Goofy is the mirrored matrix.
 - **Küblis' look** is `run-kueblis-look.js`: replacements in the text of the shared shaders. Change a line in `shaders.js` and a replacement may no longer find its place; `wgsl.py` shows that.
 - **World files:** `world_0..3.png` hold packed numbers, three bytes to a pixel, undone by `pixels()` in `main.js` and `unpack.js`. `node k2/build.mjs` writes them (8 to 9 minutes on the old machine, `quick` for a rough one) together with `run-kueblis-ground.js`. Afterwards `TOTAL` in `main.js` must follow: `node k2/changed.mjs` gives the number.
 - Style: compact code, comments in plain full sentences, no libraries.
@@ -198,19 +201,16 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own (below): branches `rider` (figure, clothes, cloth; three builds slim, strong, heavy; lighter versions L1 to L3 for phones and for online play with 16 riders), `moves` (movements). How the builds ride and the choice in the wardrobe are done, the choice hidden until the figures are there (section 19).
+2. A rider of our own: done, on branch `own-live`. Next: more shirts and trousers as pieces of their own (`figure/README.md`).
 3. Small things: gardens along the road to Schiers.
-4. The north side of the Albula pass, on branch `albula` (`albula/HANDOFF.md`, section 6). And the Heuberge's list of houses for the camera, which lacks some 16 (section 5 there).
+4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
 
-### Planned: a rider of our own, with better shirts
+### A rider of our own, with better shirts
 
-The owner's wish of 27 December 2026, to be begun once the Heuberge, the house fronts and the end of a ride are in the game.
+The owner's wish of 27 December 2026. Figure, clothes, three builds, high-top and movements are done (`rider/FORM.md`, `rider/MOVES.md`). **When the figure changes:** `node k2/fits.mjs <folder with its .json files>` says whether each pose of each build is still free, then `levels.mjs files` and `k2/lite.py`.
 
-1. **Figure** from a freely licensed source (licence noted beside it), with own clothes, helmet, shoes, board, and the four looks of today. It has to fit the skeleton the game uses (names in `rider.json`; `body.js`, `fall.js`, `rest.js`, `push.js`, `cloth.js` go by them), or those files are fitted to it. The skeleton stays (owner, 27 December): same bones, names and structure, joints moved to fit the new body.
-2. **Movements** of our own: **built, switched on with `?moves=own`** (`site/moves.js`, `rider/MOVES.md`): tuck, way up, both slides, arms wide, reckoned from poses in numbers, with nothing from the recorded ones, for three builds. A second round made the tuck lower and longer, the free arms livelier, and took out the short jerks. Without it the recorded ones play as before. Push, falls and the end of a ride work with both. A third one gave the stout build a real tuck, found from the measures in the figure's files. Seen on the graphics card with today's mesh and with the new figure. **When the figure changes: `node k2/fits.mjs <folder with its .json files>`** says whether each pose of each build is still free.
-3. **Shirts that move by physics:** today `cloth.js` moves a cage of points round the body. Wanted: cloth that flutters in the wind of the ride, lies on the back in the tuck, folds, and follows a fall, for up to four riders at the speed of today.
-4. Then the author's three files, his pictures of the clothes and his clips leave the repository.
+Still open: shirts that move by physics. Today he wears five stored shapes, worked out in Blender and mixed by his posture, and a flutter that grows with the speed. `site/drape.js` is a try at more, not in use by itself.
 
 ## 10. Publishing
 
@@ -224,9 +224,9 @@ The owner's wish of 27 December 2026, to be begun once the Heuberge, the house f
 
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
-- `vercel.sh` runs before that and stops where one of the three files of the rider is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- `vercel.sh` runs before that and stops where one of the rider's files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
-- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`, for Filisur `ArrowDown 1 ArrowDown,ArrowDown`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
 - Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.
@@ -250,11 +250,11 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |
 | `strip.mjs` | rides over the parking strip above the fork while it is open which way they go |
-| `forkplay.py n=2 way=right gap=45 out=/tmp/x` | the fork on the real page, pictures and a film of the choice. Also `nico=`, `slow=1`, `again=1 then=left`, `phone=1`, `ride=1`, explained in its first lines |
+| `forkplay.py n=1 way=right out=/tmp/x` | the fork on the real page, pictures and a film of the choice. With two riders and more it no longer runs. Also `nico=`, `slow=1`, `again=1 then=left`, `phone=1`, `ride=1`, explained in its first lines |
 | `pieces.py` | how long the pieces are in which the second world is made, and where in the source each ends |
 | `lane.mjs` | the shortcut at four speeds |
 | `gait.mjs`, `pushgame.mjs`, `pushjump.mjs` | the push in numbers; in a ride; looking for jumps |
-| `clips.mjs`, then `pushpic.py cam=side\|game\|rear v=5 n=12 step=.08 goofy=1 out=/tmp/x` | the push in the real renderer |
+| `pushpic.py cam=side\|game\|rear v=5 n=12 step=.08 goofy=1 out=/tmp/x` | the push in the real renderer |
 | `play4.py n=3 pads=1 end=1 size=960x540` | the real page with 3 or 4 players |
 | `quad.py`, `tags.py` | several riders in one picture; the numbers over their heads |
 | `ab.py root=<folder> mode=one\|two out=x.png` | the same picture from two versions, to compare |
@@ -266,31 +266,32 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
-| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1] [q="rider=own&moves=own"]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
+| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1] [q="..."]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18). `q=`: more for the address |
 | `ladder.py [phone=1] [road=]`, `laddertest.mjs` | effects that come and go with the speed: in the real page, and the reckoning alone |
 | `lite.py [check=1]` | the half-size pictures for phones; run it when pictures change |
-| `phonemem.py [lite=0] [q="rider=own&moves=own"]` | how much memory the game asks for on a phone, and what takes it |
+| `phonemem.py [lite=0] [q="..."]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
-| `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of our own rider: big screen, phone, four players, beside the plainer levels |
+| `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of the rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
 | `same.mjs`, `facts.mjs`, `tune.mjs` | the two roads compared |
 | `apart.mjs`, `behind.mjs` | cars for riders far apart; who stops behind the finish |
-| `rest.mjs [road] [all=1]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
+| `rest.mjs [road] [all=1] [build=heavy]` | the end of a ride in numbers: feet, knees, hand and board, jumps, on every road, slope and bend; then 64 endings with 1 to 4 riders and cars |
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
-| `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit our own movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
-| `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | our own movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
-| `node --import ./k2/own.mjs k2/rest.mjs` | any check with our own movements, from the main folder. `B=heavy`: that build |
-| `movepic.py at=tuck,toe,heel cmp=1 out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front; `cmp=1`: recorded left, ours right. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
+| `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit the movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
+| `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | the movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
+| `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
 
-Scripts that are not in this list are older and may no longer run.
+The picture tests show the real rider now; `man.py` loads him for `shot.py`, `rshot.py`, `carshot.py`, `time.py`, `st.py`.
+
+No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, `duo3.py`, `play2.py`, `play3.py`, `forkplay.py` with two and more. Without use: `same.py`, `stride.mjs` (they read his files). Other scripts that are not in this list are older and may no longer run.
 
 ## 13. Traps
 
@@ -445,7 +446,7 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 **Memory: `site/lite.js`.** On a device with fingers only (tablets too), or with `?lite=1`, every picture is kept at half its size, they are unpacked one after the other (`small()` in `main.js`), and fewer dots are drawn (`area`, `out` in `play.js`). `?lite=0` turns it off. It goes by the kind of device, not by measured memory. Graphics memory on Küblis at 844x390: 1659 MB before, 740 now; the script holds about 400 MB more.
 
 **Speed and loading (27 December, after the owner found his phone slow).** All of it only where `LITE` is on; the computer version draws as before.
-- *Pictures at half size* lie ready in `site/lite/`, made by `k2/lite.py`: a phone downloads about 76 MB a road in place of 120. **Run `k2/lite.py` whenever a picture in `site/assets*/` changes or a road is added** (`check=1` says what is missing). Without it a phone fetches the big one. `SPARED` in `main.js` is the difference, for the loading bar.
+- *Pictures at half size* lie ready in `site/lite/`, made by `k2/lite.py`: a phone downloads about 58 MB for Küblis in place of 103, 61 for Schiers (28 December, with our own rider). **Run `k2/lite.py` whenever a picture in `site/assets*/` changes or a road is added** (`check=1` says what is missing). Without it a phone fetches the big one. `SPARED` in `main.js` is the difference, for the loading bar.
 - *Ground beside the road* (`see.js`, `plain()`, `level()`): a far block of eight rows leaves rows out as long as the ground is then off by less than a dot. *Buildings* (`tunnel`) are cut into bunches, so those out of the picture are left out. Plants change to their plainer copies at .6 of the distance, as with four players. Triangles: 35 to 60 % fewer.
 - *The picture is not built up to more dots* than are drawn (`out` 0): that alone took about 9 of 26 ms. The rider's plainer body comes sooner (`wider`).
 - *No trying out before the ride:* it starts on the second of the `RUNGS` in `play.js` and goes on from there (next section).
@@ -466,11 +467,11 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 
 ## 19. Three builds: slim, strong, heavy
 
-The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one that ride a little differently, chosen in the wardrobe ("Style" on the start screen). **How they ride and the choice are done. The choice is hidden** until their figures are in the game: `READY` in `site/builds.js`. `?builds=1` in the address shows it before. Until then everybody is strong, and strong is the ride of before to the last digit.
+The owner's wish of 27 December 2026: a thin one, a muscular one and a fat one that ride a little differently, chosen in the wardrobe ("Style" on the start screen). How they ride, their bodies, movements and the choice are done. Who has not chosen is strong, and strong is the ride of before to the last digit. `?build=heavy,slim` draws the first and second rider so for a look, whatever they chose; they ride as chosen.
 
 **All numbers stand in one table, `BUILDS` in `site/builds.js`**, each explained above it. nothing is written anywhere else. Every number of the strong one is the one that changes nothing, so leave his alone.
 
-**A ride goes by its own build and by nothing else:** `ride.build` in `game.js`. It is given as a word, `ride.build='heavy'`, and read as the entry of the table (`ride.build.key` is the word again). Missing, empty or unknown is strong. The flag counts only where somebody at this page has chosen: `build(i)` in `looks.js`, asked once when his ride is made (`Ride`, `Race`). Nico is never given one, so he is strong. A rider at another computer gets the word that was sent, and rides with it here whether this page shows the row or not; what goes out for player i is `build(i).key`, and his look stays the first six numbers.
+**A ride goes by its own build and by nothing else:** `ride.build` in `game.js`. It is given as a word, `ride.build='heavy'`, and read as the entry of the table (`ride.build.key` is the word again). Missing, empty or unknown is strong. What somebody at this page has chosen: `build(i)` in `looks.js`, asked once when his ride is made (`Ride`, `Race`). Nico is never given one, so he is strong. A rider at another computer gets the word that was sent, and rides with it here; what goes out for player i is `build(i).key`, and his look stays the first six numbers.
 
 | | slim 62 kg | strong 80 kg | heavy 105 kg |
 |---|---|---|---|
@@ -490,19 +491,26 @@ Two who touch share the push by their weights; how hard it was for each goes by 
 
 **To tune:** change a number of slim or heavy, or try it with `TUNE=` first, then `node k2/builds.mjs feel`, and `alone`, `drop`, `cars`, `traffic` and `mixed` for each road. Heavy is quick on Küblis and slow on Schiers: `air` moves both, `wheels` mostly Küblis, `brake`, `turn`, `late` and `quick` mostly Schiers. `care` and `lead` are only for the autopilot. With cars a single run is off by 0.3 % by chance.
 
-**To hook in the figures.** One net, one skeleton and the names `slim`, `strong`, `heavy` are agreed.
+**Figures.** One net, one skeleton, the names `slim`, `strong`, `heavy`.
 - `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` changes the body when it changes.
-- Bodies: done for our own rider (`?rider=own`): each rider wears the body of his build, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rider/FORM.md`). The old rider has one body, there `BUILD` in `rest.js` still draws riders 2 to 4 a little broader.
-- Movements: done. With `?moves=own` each rider moves as he is built (`view().build`, in the wardrobe `figure(i)`); `&build=heavy,slim` draws the first and second so for a look, whatever they chose.
-- Then set `READY=true`, once our own rider is the one everybody sees. In the same step let `HIGH` in `site/looks.js` be true: the high-top is offered only with `?rider=own`, for today's rider has none.
+- Each rider wears the body of his build and moves as he is built, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rig` in `site/moves.js`). A page loads the builds of those who sit at it, others when they are first drawn; until then such a rider wears one that is there.
 
-**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.
+**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It shows no kilos. It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.
 
 ## 20. Races over the network
 
 Friends race each other by a link. On the page with the model the button "Race online" opens a room for the road and light that are chosen, `?race=CODE` leads into it. 1 to 4 people sit at each computer, on its split screen, and all are in the same race. Decided by the owner: up to 16 riders, only friends with the link, bumps, punches and slipstream as at one screen, the room server on Cloudflare.
 
-**State.** Rooms hold 4 riders in all (`MOST` in `room/room.js`), because the shaders have room for four bodies. The network part is simulated with 16. What is missing for 16: drawing the others with the lighter riders (`rider/LEVELS.md`, branch `rider`), and lists of four that would have to grow: `looks`, `BUILD` and `PLACES` in `rest.js`, `players` in `board.js` and `k2/serve.py`. `Online` itself, `ORD`, `WORD` and the colours (`COLOURS` in `online.js`) are ready for 16.
+**State.** Rooms hold 4 riders in all (`MOST` in `room/room.js`), because the shaders have room for four bodies. The network part is simulated with 16. What is missing for more: drawing the others with the lighter riders (they are in the game, `rider/LEVELS.md`, but `duo.js` does not hand them out yet), and lists of four that would have to grow: `looks`, `PLACES` in `rest.js`, `players` in `board.js` and `k2/serve.py`. `Online` itself, `ORD`, `WORD` and the colours (`COLOURS` in `online.js`) are ready for 16.
+
+**When to use the lighter riders** (measured on an Apple M1 Pro, 28 December 2026). With up to three others everybody stays in full, on phones too. From the fourth other on, all others go into the levels (`Riders.fit`), only himself stays full; only then load `levels.js`, with the builds that are worn (`Riders.make({builds})`). Until rooms hold more than 4 nothing has to be done. Milliseconds a picture:
+
+| | himself | and three near (3 to 6 m), full | near, L1 | far (15 to 40 m), full | far, L2 |
+|---|---|---|---|---|---|
+| 1920 x 1080 | 16.9 | 20.5 | 19.2 | 17.8 | 18.4 |
+| simulated phone | 9.3 | 11.6 | 11.7 | 10.5 | 10.4 |
+
+That the levels are there at all costs 1.2 ms (phone 0.8), about 100 MB on the card, and 4.1 MB to fetch, 2.4 more for each further build. So with three others they gain 1.3 ms at best (all near, big screen), lose .6 when those are far, and gain nothing on a phone: they pay only when there are more.
 
 **Where it is.** The room server runs in the owner's Cloudflare account, `wss://low-sun-rooms.praetigau-ride.workers.dev` (`HOME` in `site/net.js`); `low-sun` was taken as a name. After a change in `room/`: `npx wrangler deploy` in that folder (the owner is logged in; else once `npx wrangler login`). Rooms in which somebody is keep their state. `site/net.js` belongs to the server too (`busy`, `riding`), so deploy again if these change, and the server before the game. It lets in pages from `low-sun….vercel.app` and localhost only (`OURS` in `room/worker.js` and in `net.js`): another address of the game has to be added in both. A race of 16 for ten minutes is about 12,000 requests, four riders much less; the free plan has 100,000 a day.
 
@@ -529,7 +537,7 @@ Friends race each other by a link. On the page with the model the button "Race o
 
 **Between two races** messages of the last one are still on their way. The room drops what the new race cannot have reached yet (`early` in `room.js`); without it the others are drawn hundreds of metres off from the second race on. So test several races in a row: `net.mjs … next`.
 
-**Builds** (section 19) go along as a word for each rider, and he rides by it at every computer, whether `?builds=1` is set there or not. `look` stays at six numbers, or the room refuses him.
+**Builds** (section 19) go along as a word for each rider, and he rides by it at every computer. `look` stays at six numbers, or the room refuses him.
 
 **Key F** shows the way to the room and back, and for each of the others how old his news are, the longest silence, and how far he was off. If silences above 150 ms are common or riders close by jump, the next step would be a direct line between the computers (WebRTC), in the place of `open()` in `net.js`.
 

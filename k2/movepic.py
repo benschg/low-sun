@@ -1,5 +1,5 @@
-# every movement of the rider on the graphics card, as he rides in the game: one column for each moment, one row for each camera. with own=1 the movements of site/moves.js, else the stored ones
-# movepic.py at=tuck,stand,toe,heel own=1 view=game,side,front size=360x400 v=18 s=6484 goofy=0 out=/tmp/moves.jpg     cmp=1: each moment twice, stored on the left, own on the right
+# every movement of the rider on the graphics card, as he rides in the game: one column for each moment, one row for each camera.
+# movepic.py at=tuck,stand,toe,heel view=game,side,front size=360x400 v=18 s=6484 goofy=0 out=/tmp/moves.jpg
 # same=1: chance is taken out, so that two runs give the same picture dot by dot and what a change does can be told. now and then a run gives a second one, up to 8 of 255 away on the rider and in the grass: it comes with the loading of the page, whatever the version, so compare a few runs
 # at: name of a moment (SCENES) or name@seconds. a fourth value in SCENES: how fast he goes there, m/s. game: the camera of the game, moved closer by zoom. run=kueblis. look=2,0,0,7,0: what he wears, the numbers of the wardrobe. fall: thrown off his board after 3 s, fall@3.6 is .6 s later
 import sys,http.server,threading,functools,base64,io,os
@@ -18,19 +18,17 @@ TAKE="""async([name,T,keys,views,o])=>{const W=await import('./world.js'),G=awai
   const h=r.path.at(r.s).h+{side:90,left:-90,front:0,back:180,half:40}[name]*Math.PI/180,P=v.fall?.P||v.r.P,l=v.fall?.3:o.look,c=[P[0]+Math.sin(h)*o.D,P[1]+Math.cos(h)*o.D,P[2]+l+.25],F=W.nrm([P[0]-c[0],P[1]-c[1],P[2]+l-c[2]]),R=W.nrm(W.cross(F,[0,0,1]));return{...c0,c,F,R,U:W.cross(R,F),fov:o.zoom}};
  while(t<T-1e-6){const k={steer:G.autopilot(r).steer,slide:false,tuck:false};for(const[a,b,q]of keys)if(t>=a&&t<b)Object.assign(k,q);k.slide=!!k.slide;k.tuck=!!k.tuck;if(k.fall&&!r.crash)r.tumble(null,{o:1,push:[2,1]});if(!r.crash)r.v=o.v;for(let i=0;i<2;i++){r.step(1/120,{...k,hit:!!k.hit&&!i});if(!r.crash)r.u=o.u};t+=1/60;v=r.view();v.cars=[];v.mate=null;if(t>T-1.2)GAME.frame({...v,c:cam(views[0])},1/60,100+t)}
  const out=[];for(const n of views){for(let i=0;i<2;i++)GAME.frame({...v,c:cam(n)},1/600,100+t);await GAME.D.queue.onSubmittedWorkDone();out.push(await GAME.read(.94))}return{out,info:`${name} lean ${v.lean.toFixed(2)} crash ${r.crash?1:0}`}}"""
-at=[a.split('@') for a in A.get('at','tuck,up,stand,right,left,toein,toe,toeout,heelin,heel,heelout').split(',')];kinds=[0,1] if A.get('cmp')=='1' else [int(A.get('own','1'))];cell={}
+at=[a.split('@') for a in A.get('at','tuck,up,stand,right,left,toein,toe,toeout,heelin,heel,heelout').split(',')];cell={}
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
-    for own in kinds:
-        g=b.new_page();A.get('same')=='1' and g.add_init_script('{let x=7;Math.random=()=>(x=x*16807%2147483647)/2147483647}');g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
-        g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}{"&moves=own" if own else ""}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
-        for i,a in enumerate(at):
-            T,keys,*u=SCENES[a[0]];T=float(a[1]) if len(a)>1 else T;r=g.evaluate(TAKE,[a[0],T,keys,views,dict(u=u[0] if u else 0,s=float(A.get('s','6484')),v=float(u[1] if len(u)>1 else A.get('v','18')),goofy=A.get('goofy')=='1',zoom=float(A.get('zoom','26')),D=float(A.get('D','4.6')),look=float(A.get('high','.72')),look_=[int(x) for x in A['look'].split(',')] if 'look' in A else None)]);print(own,r['info'],flush=True)
-            for j,x in enumerate(r['out']):cell[own,i,j]=Image.open(io.BytesIO(base64.b64decode(x.split(',')[1]))).convert('RGB')
-        g.close()
+    g=b.new_page();A.get('same')=='1' and g.add_init_script('{let x=7;Math.random=()=>(x=x*16807%2147483647)/2147483647}');g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
+    for i,a in enumerate(at):
+        T,keys,*u=SCENES[a[0]];T=float(a[1]) if len(a)>1 else T;r=g.evaluate(TAKE,[a[0],T,keys,views,dict(u=u[0] if u else 0,s=float(A.get('s','6484')),v=float(u[1] if len(u)>1 else A.get('v','18')),goofy=A.get('goofy')=='1',zoom=float(A.get('zoom','26')),D=float(A.get('D','4.6')),look=float(A.get('high','.72')),look_=[int(x) for x in A['look'].split(',')] if 'look' in A else None)]);print(r['info'],flush=True)
+        for j,x in enumerate(r['out']):cell[i,j]=Image.open(io.BytesIO(base64.b64decode(x.split(',')[1]))).convert('RGB')
     b.close()
-K=len(kinds);o=Image.new('RGB',(len(at)*W*K+(len(at)-1)*6*(K>1),len(views)*H),'white')
-for(own,i,j),m in cell.items():
-    if j==0:ImageDraw.Draw(m).text((6,4),at[i][0]+('' if K<2 else ' own' if own else ' stored'),fill='yellow')
-    o.paste(m,((i*K+kinds.index(own))*W+i*6*(K>1),j*H))
+o=Image.new('RGB',(len(at)*W,len(views)*H))
+for(i,j),m in cell.items():
+    if j==0:ImageDraw.Draw(m).text((6,4),at[i][0],fill='yellow')
+    o.paste(m,(i*W,j*H))
 o.save(A.get('out','/tmp/moves.jpg'),quality=92);print(o.size)
