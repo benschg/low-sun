@@ -20,8 +20,9 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Less waiting before a ride: things come in while one rides | **goes to `main` on 28 December 2026.** The ride waits for shape, light and small pictures; the sharp pictures follow while one rides | section 21 |
 | "Partial routes that are more alluring than the full rides", beside the full ones | **goes to `main` on 28 December 2026.** Nine short rides, not yet ridden by hand | section 22 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
-| A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers | **on `main` since 28 December 2026 with the owner's yes.** Hoodie, long button-up and the new buttons of the short one are on branch `own-clothes`, not merged yet | "The rider" below, sections 9, 19, 20, `rider/` |
+| A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
+| Pickup, old camper van, small town car, post bus; cars both ways; the rally car calmer, overtaking and never through others | **online**, section 23: each seen on the card from all sides and in a ride, the driving measured in Node | `site/` |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
@@ -203,7 +204,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt are on `main`, so are hoodie and long button-up (`figure/README.md`). Knee pads and elbow pads are in the game on branch `gear` (`rider/FORM.md`, "Pads"), off by default. A button-up worn open over a T-shirt is not begun; tried once in Blender, it works standing and not yet in the tuck (`figure/README.md`, "The garments, one by one").
+2. A rider of our own: done, on `main`, with more shirts and trousers as pieces of their own (`rider/FORM.md`, "Clothes as pieces"; `figure/README.md`), knee pads and elbow pads ("Pads"), off by default, and clothes that move by physics on computers ("Cloth that moves by physics"). A button-up worn open over a T-shirt is not begun; tried once in Blender, it works standing and not yet in the tuck (`figure/README.md`, "The garments, one by one").
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
@@ -216,7 +217,7 @@ Since 28 December 2026 his clothes wave (`site/wind.js`; for some hours before t
 
 **Judge clothes in motion**, frames in a row, never by a still.
 
-Still open: shirts that move by physics, so that cloth lags behind, swings out when he brakes, slumps in a fall. `site/drape.js` is a try at it, not in use by itself.
+On computers shirt and trousers of every cut have weight as well (`site/drape.js`, `rider/FORM.md`, "Cloth that moves by physics"). They stay behind when he folds up or gets up, swing on in slides and bends, trail the leg that pushes, and follow late in a fall. `?cloth=0` turns it off, to compare; phones, the plainer levels and riders more than 25 m off have the wind alone. `k2/acts.py` films it.
 
 ## 10. Publishing
 
@@ -256,6 +257,10 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `first.py [check=1]`, `paces.mjs [road] `, `hard.py [road]` | what the game would otherwise work out before a ride: small pictures, Nico's plan, how slow a road gets (section 21) |
 | `fallblock.py . <road> 60 <out>` | throws riders at the blocks beside a road (`fallhouse.py`: at its houses) |
 | `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
+| `carview.py kind=pickup [views=front34,side,...] [s=6900 in the sun, 4900 in shade]` | one kind of car from all sides, on the graphics card |
+| `carfilm.py what=postbus,down-mini,over [run=] [rides=]` | the traffic as the rider meets it, on the graphics card: strips of one ride |
+| `drive.mjs [roads] [rides] [solo\|race] [first ride]` | how the cars drive, in numbers: speed sideways, overtaking, cars inside each other, falls. `SITE=` measures another folder |
+| `hitcar.mjs [luck] [seconds until it brakes] [kinds]` | the rider thrown at every kind of car, simulated |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |
 | `strip.mjs` | rides over the parking strip above the fork while it is open which way they go |
@@ -294,6 +299,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | the movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
 | `pads.mjs <folder with postures> [build=] [on=jeans,legs/shorts,tops/long] [where=1]` | knee pads and elbow pads: does cloth or skin come through, in every posture, in millimetres (`rider/FORM.md`, "Pads"). The postures are those of `rider/rec.py`. About half a minute a build |
 | `motion.py out=/tmp/m at=stand,tuck v=50,80 view=ride,back` | the clothes in motion: frames in a row, 30 a second, and in centimetres how far hem, back, sleeve and trouser leg move, and how often a second |
+| `acts.py out=/tmp/a at=tuck,heel,brake,bend,push,fall [q="&cloth=0"] [only=14,15] [duo=<other folder>]` | the clothes while he moves: real rides with a script of keys, frames in a row, two versions side by side |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
@@ -317,6 +323,7 @@ No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, 
 - **Plants that shone in the shade of a mountain:** outside the map of the shade the shaders took the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`; `run-kueblis-look.js` puts it in for all four roads.
 - In the builder (`schiers/k2/place.mjs`) `OFF` is only the shared world of Schiers and Rüti, which forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
 - More of them in the other handoffs, in the section "Traps".
+- **Squares on whoever has fallen** (28 December): with four players a quarter is drawn at half its size, in a fall at 0.43 of it, and the smoothing over several pictures (`taa` in `shaders.js`) kept old colours within bounds that were the same for a whole drawn dot. Falls now have a version of that step of their own (`X.fell`, the constant `FALLS`) with bounds round every shown dot. Whoever changes `taa`: a new branch alone makes the compiler round differently, so riding changes by a hair as well; a constant set at build time does not.
 
 ## 14. The start screen: mountains and roads
 
@@ -627,3 +634,22 @@ Each has a start, a finish, traffic, times, best times and races of its own. Wor
 **One more:** `site/run-<name>.js` with `cut()` from `site/parts.js` (its first lines say what it needs: a straight at the start, 60 m of nearly straight road behind the finish). `node albula/k2/nico.mjs <name>` tells what Nico can ride there, for PAR and NICO. An entry in `roads.js` behind the whole roads, then `node k2/model.mjs short`, `k2/model.py short`, `k2/hard.py <road>`. Checks: `albula/k2/pace.mjs <name> 32`, `albula/k2/race4.mjs <name>`, `ROAD=<name> node albula/k2/demo.mjs`, `k2/rest.mjs <name>`, `k2/restcam.mjs <name>`.
 
 **Simulated, 32 rides each** against Nico with all cars: no fall on seven of the nine. On Pany cars in a hurry hit the rider in 7 of 32, far less often than on the whole road. On Nine hairpins the two collide in one bend if Nico rides exactly 186 s. Four riders together arrive on all nine.
+
+## 23. The cars
+
+**Six kinds** (`site/kinds.js`, the one table of their sizes): the wagon, the rally car, a farmer's pickup with hay and milk cans, an old camper van (2.06 m wide), a small town car, and the yellow post bus (2.34 m wide, 8.4 m long). Each new one is a file of its own (`pickup.js`, `camper.js`, `mini.js`, `postbus.js`): its mesh, made at loading, and its share of the shader. `bodywork.js` holds what they have in common. A new kind: a row in `KINDS`, colours in `PAINTS`, a file, a branch in `fsCar`, a place in `fleet` (`main.js`), **in the same order everywhere**.
+
+- Who needs a car's size asks `kindOf(q)`: the ride (who touches it), the body that falls against it, shade, mirrors, Nico, the finish.
+- **The bus** says where it goes: `BUS` in the run file, [below, above]. Which of the two hangs on its paint, two yellows as good as the same, because the shader does not know the direction.
+- Three cars at most are drawn at a time, the nearest. The kind travels in `carC.b`.
+
+**How they drive** (`site/drive.js`): every road has a table by the metre, how fast a bend can be taken and how far it may be cut. A car in a hurry cuts bends, but as smoothly as a car can, and overtakes: only where the other lane is free for long enough, and it finishes what it begins. It decides three seconds before it meets a rider and then keeps its line, so he can read it. Wide cars come only where the road is wide enough, the bus not in tight bends. Cars go both ways: those that drive down come from behind or are caught up.
+
+- **An overtaking one can see:** coming up it is only safe 200 m and more before the rider, mostly behind a bend. So once or twice a ride somebody slow and somebody in a hurry both drive down, 60 to 110 m ahead of him, on a wide and nearly straight stretch (`hunt` in `more()`). The Heuberge, Schiers and Rüti have few such stretches.
+- He gives up what takes longer than five seconds, or when somebody comes, and falls back behind the other. No car is sent out into the middle of it (`Traffic.step`).
+- Cars from behind wait for riders who are over the line and still on the road. `rest.mjs` did not see that before: its cars stood still in races.
+
+**Simulated, 40 rides alone on the six roads:** no car inside another (before: 5 in six rides on Küblis, 23 in three races), 3 falls. The rally car goes sideways slower than 1.5 m/s for 95 % of the time (on Küblis before: 6.3, with jumps of 70).
+
+- Which cars there are is drawn with dice of their own, so that everything else on a ride is as before.
+- **Races over the network** (`net.js`): the kind stands in bits 4 to 6 of what a car sends, and a sixth number says how far it is over on the other side.

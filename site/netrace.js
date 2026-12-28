@@ -3,7 +3,7 @@
 import {Race,Cars,paint} from './race.js';
 import {Ride,Mate,autopilot} from './game.js';
 import {RUN,FINISH,PARK,halfAt,clamp} from './world.js';
-import {laneOf} from './lane.js';import {dress,build} from './looks.js';
+import {KINDS} from './kinds.js';import {laneOf} from './lane.js';import {place_} from './drive.js';import {dress,build} from './looks.js';
 import {Net,busy,people,taken,pack,packCar,SLIDE,TUCK,DOWN,HOME_,SELF,ASIDE} from './net.js';
 const {abs,max,min,exp,sign}=Math;
 const EVERY=.05,BLEND=13,KEEP=1.5,FAR=[9,3.5];   // seconds between two states, how fast a difference goes (1/s), how long is remembered where somebody was, and what is too far off to blend: metres along and across
@@ -11,10 +11,10 @@ const DEAF=.45,LOST=3,ROLL=1.6;   // seconds without news: after which he rides 
 const {tumble}=Ride.prototype;
 class Fleet extends Cars{
   // the cars as the computer that drives them says, ridden on to now
-  follow(dt){for(const q of[...this.list]){q.was=q.s;const e=(q.off||0)*(1-exp(-dt*8));q.off=(q.off||0)-e;q.s+=q.v*q.dir*dt+e;if(!q.parked)q.u=this.lineOf_(q);if(q.s<6||q.s>this.path.len-6)this.list.splice(this.list.indexOf(q),1)}}
-  lineOf_(q){return q.id>=1000||q.wild?this.lineOf(q):q.dir>0?-this.lineOf(q):this.lineOf(q)}
-  told(age,l,T){const ids=new Set(l.map(c=>c[0]));this.list=this.list.filter(q=>ids.has(q.id));for(const[id,s,v,b,tint]of l){const dir=b&2?-1:1,to=s+v*dir*age;let q=this.list.find(q=>q.id===id);
-      if(!q){const wild=b&4?1:0;q={id,s:to,v,set:v,dir,wild,tint,seen:0,...b&8?{u:PARK[1],parked:1,col:[.42,.40,.34]}:{col:id>=1000?paint(wild,max(0,tint)):this.cars[id]?.col||paint(0,id)}};if(!q.parked)q.u=this.lineOf_(q);q.was=q.s;this.list.push(q)}
+  follow(dt){for(const q of[...this.list]){q.was=q.s;const e=(q.off||0)*(1-exp(-dt*8));q.off=(q.off||0)-e;q.s+=q.v*q.dir*dt+e;if(!q.parked){q.w=(q.w||0)+((q.to||0)-(q.w||0))*(1-exp(-dt*5));place_(this.path,q,this.lineOf(q)+q.w,dt)}if(q.s<6||q.s>this.path.len-6)this.list.splice(this.list.indexOf(q),1)}}
+  told(age,l,T){const ids=new Set(l.map(c=>c[0]));this.list=this.list.filter(q=>ids.has(q.id));for(const[id,s,v,b,tint,w]of l){const dir=b&2?-1:1,to=s+v*dir*age;let q=this.list.find(q=>q.id===id);
+      if(!q){const wild=b&4?1:0,kind=KINDS[b>>4&7]?b>>4&7:0;q={id,s:to,v,set:v,dir,wild,kind,tint,seen:0,w:w||0,...b&8?{u:PARK[1],parked:1,col:[.42,.40,.34]}:{col:id>=1000?paint(wild,max(0,tint),kind):this.cars[id]?.kind===kind&&this.cars[id].col||paint(0,id,kind)}};if(!q.parked)q.u=this.lineOf(q)+q.w;q.was=q.s;this.list.push(q)}
+      q.to=w||0;
       // one that has just braked for somebody who fell here: the other computer hears of it in a moment
       if(q.stop&&!(b&1)&&T-(q.held??=T)<1)continue;q.held=undefined;q.stop=b&1?1:0;q.v=v;q.off=to-q.s;if(abs(q.off)>12){q.s=to;q.was=to;q.off=0}}}
 }
@@ -48,7 +48,7 @@ export class Online extends Race{
     for(const[i,q]of this.all.entries()){if((q.far||q.bot)&&!(this.watching&&!i))q.events.length=0;if(!q.far&&q.fall&&!q.told){q.told=true;const f=q.fall,h=q.blow;this.send('f',q.seat,this.ms,pack(q,0,0),[f.from?.nr??-1,f.by?.id??-1,f.jab?1:0,h?sign(h.o)||0:0,clamp(h?.push[0]||0,-40,40),clamp(h?.push[1]||0,-40,40)])}}
     if(this.T>=this.next){this.next=max(this.next+EVERY,this.T);if(!this.over)this.report()}}   // once all are down nobody needs to know where they stand, and the room can sleep
   get ms(){return Math.round(this.T*1000)}
-  report(){const rows=[];for(const q of this.here)rows[q.seat]=this.all.includes(q)?pack(q,q.sent?.x||0,q.sent?.b||0):0;const cars=this.driving&&++this.turn%2===0?this.traffic.list.slice(0,24).map(packCar):0;this.send('s',this.ms,rows,cars)}
+  report(){const rows=[];for(const q of this.here)rows[q.seat]=this.all.includes(q)?pack(q,q.sent?.x||0,q.sent?.b||0):0;const cars=this.driving&&++this.turn%2===0?this.traffic.list.slice(0,24).map(q=>packCar(q,q.w&&!q.parked?q.u-this.traffic.lineOf(q):0)):0;this.send('s',this.ms,rows,cars)}
   drive(dt){if(this.driving)this.traffic.move(dt,this.there);else this.traffic.follow(dt)}
   // from now on, or no longer, the cars are driven here
   wheel(on){if(on&&!this.driving)this.traffic.n=max(this.traffic.n,...this.traffic.list.map(q=>q.id-999));this.driving=on}
@@ -107,7 +107,7 @@ export class Online extends Race{
     if(r[8]>.25&&!q.sway)q.struck(min(1,r[8]),r[9]||1,0)}
   // somebody has gone or comes back. out: the room has said so, and only the room says that he is there again
   away(no,on,out=false){const q=this.by(no);if(!q?.far)return;q.far.out=on&&out;if(!!q.absent===on)return;q.absent=on;q.far.gone=on?ROLL:0;if(!on){q.time=this.T;this.clean(q);q.far.heard=this.T}this.friends()}
-  views(){const v=this.all.map((q,i)=>!q.far||this.watching&&!i?q.view():q.absent&&!q.far.gone?null:Mate.prototype.view.call({r:q}));if(v[0])v[0].mate=v[1];return v}
+  views(){const v=this.all.map((q,i)=>!q.far||this.watching&&!i?q.view():q.absent&&!q.far.gone?null:Mate.prototype.view.call({r:q}));v.forEach((w,i)=>{if(w&&this.all[i].far)w.far=true});if(v[0])v[0].mate=v[1];return v}
 }
 // ---------- what a page has of a room: the line, the room as it was last told, and the race, once the road is there
 export class Party{

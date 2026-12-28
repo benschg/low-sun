@@ -26,7 +26,7 @@ START:[START,17,0],ENTRY:'tuck',GUIDED:START+40,OPENING:{up:1.04,back:3.0,level:
 BENDS:BEND.filter(b=>b.from>300&&Math.abs(b.deg)>40).slice(0,1).map(p=>({at:Math.round(p.from-24),end:Math.round(p.to-4),v:.92*Math.sqrt(15*p.R)})),TIPS:[START+25,START+190],
 // cars come up only between NARROW and the fork, at the same places as on the road to Schiers (k2/sight.mjs there: one sees a car 60 m before one is at it, at the place of WILD for 90 m)
 CARS:[{at:7065,dir:-1,v:12,col:[.34,.045,.028]},{at:7419,dir:-1,v:22,col:[.008,.045,.34],wild:1},{at:7690,dir:-1,v:12.5,col:[.40,.40,.38]}],
-MEET:[6855,7065,7250,7395,7500,7690],BUSY:[2,4],WILD:[7419],WILDS:[0,1],PLATES:'GR',PAIRS:[],FLOCKS:[],
+MEET:[6855,7065,7250,7395,7500,7690],BUSY:[2,4],WILD:[7419],WILDS:[0,1],PLATES:'GR',BUS:['SCHIERS','PANY'],PAIRS:[],FLOCKS:[],
 EVENTS:{rocks:[],works:[],slow:[],queue:[]},
 // as far as the fork as on the road to Schiers. on the lane it stays behind him, for there is a wall or a bank close by on either side, and rises over the two needle curves in the meadow
 FLY:[[0,BEHIND],[PANZER+40,BEHIND],[FIRST+60,BEHIND],[NARROW,BEHIND],[6940,RIGHT],[7100,BEHIND],[7330,BEHIND],[7460,RIGHT],[7570,BEHIND],[7700,HIGH],[7840,BEHIND],[8170,BEHIND],[8250,HIGH],[8345,HIGH],[8420,BEHIND],[8720,BEHIND],[FINISH,RIGHT]],
