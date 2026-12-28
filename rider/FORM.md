@@ -6,7 +6,7 @@ For whoever puts another figure in the place of our own rider (`?rider=own&moves
 
 - Metres, z up, he looks along **-y**, his left is **+x** (as Blender's front view). Height 0 is the top of the deck, the wheels end at -0.118. Top of the helmet 1.77.
 - He stands upright, feet at x ±0.198 with the soles on the deck, knees nearly straight. Arms down and outward: upper arm along (.66, 0, -.75), forearm bent forward along (.50, -.72, -.48).
-- **64 bones, names and order as in `meta.bones` of `site/assets/rider.json`** (Unreal mannequin names: pelvis, spine_01-03, clavicle, upperarm, lowerarm, hand, fingers, neck_01, head, thigh, calf, foot, ball, twist bones, then deck and four wheels). Weights refer to the number in this list.
+- **64 bones, names and order as in `BONES` of `site/skeleton.js`** (Unreal mannequin names: pelvis, spine_01-03, clavicle, upperarm, lowerarm, hand, fingers, neck_01, head, thigh, calf, foot, ball, twist bones, then deck and four wheels). Weights refer to the number in this list.
 - **Joints**: 18 stand in `meta.joints` (rider.json, slim.json, heavy.json), the others, among them all fingers, are fixed in `site/skeleton.js` (`LEFT`, the right side is the mirror image). A figure with other proportions has to be bent and scaled onto these joints, or it brings its own 18 and the numbers in `LEFT` are changed. All three builds have the same joints today.
 - A recorded pose (`rec.py`) and everything in the game gives for each bone `[w,x,y,z, x,y,z]`: turn and shift that carry a point **from the rest pose** straight to its place, in the rider's frame. No parent, no bone roll.
 - Skinning is by dual quaternions, 4 bones a point, weights 0 to 255 with sum 255, the heaviest first.
@@ -77,7 +77,7 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 - The levels' files hold the same as a list `cloth`.
 - Threads of jersey, denim and canvas lie over it close up. Everything that repeats fades: full where one is eight dots wide, gone at three.
 - Skin 0 to 5, all shirts, trousers, helmets as before. Shoe number 0 is the picture as it is.
-- The helmet has a new net (`figure/helmet.mjs`): its points lie exactly on the lines of `visor()` and `slots()` in `own.js`, so the frame is not ragged. `visor()` has lost its kink in the middle: `.18*u` became `.18*sqrt(u*u+.0004)`. Change both together or neither.
+- The helmet has a new net (`figure/helmet.mjs`): its points lie exactly on the lines of `visor()` and `slots()` in `own.js`, so the frame is not ragged. `visor()` has lost its kink in the middle: `.18*u` became `.18*sqrt(u*u+.0004)`. Change both together or neither. `node figure/helmetin.mjs <folder with helmet.f32 and helmet.u32> <own folder>` puts a new helmet into finished files, then `levels.mjs files`.
 - Shirt and trousers keep the places they have in the source, dot for dot, so another garment of that library fits into the same frame.
 
 **The steps, in this order** (each script says in its first lines what it reads and writes; `WORK` is a folder for what lies between): `get.py`, `cut.py` and `pose.py` for each garment and the body, `rider/body.mjs` (ref, slim, heavy) and `builds.py`, `wear.py` (strong first), `skin.py`, `helmet.mjs`, `atlas.py`, `make.py`, `stand.mjs`, `settle.py` for each build, `folds.mjs`. `look.py` takes pictures of the result. `settle.py` only keeps the shirt in front of trousers and body in each posture, it makes no folds.
@@ -89,10 +89,12 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 
 ## What the game takes from where
 
-- `own.js`, `dressed()` puts all this into the lists of today's `rider.json`, which `main.js` and `fitting.js` read alike: `rest`, `bind` (the strong one, for the materials), `pid`, `bi`, `bw`, `tri`, `basisP` (folds), `meanL` (open to the light, way out of the body). The rest is filled with zeros.
-- Still from today's file: names and joints, `NF`, `NB`, `KW`, `clip`, `clips`, `gstep`, `ground`, and the clips themselves without `?moves=own`. So `rider.json` and `rider_0-2.png` are still fetched.
+- `own.js`, `dressed()`: what all builds share, once, from `rider.json` and `rider.bin`: `bind` (the strong one at rest, for the materials), `pid`, `bi`, `bw`, `tri`, `uv`, `same`. `main.js` and `fitting.js` read it alike.
+- `own.js`, `Closet`: what a build has of its own: places at rest, folds, how open each point lies, joints, measures, from `<build>_folds.bin`, and for slim and heavy `<build>.json` and `<build>.bin`. One Closet for each graphics card (ride, wardrobe), the files are fetched once for both.
+- With `?moves=own` nothing of the old rider is fetched: no `site/assets/rider.json`, no `rider_0-2.png`, no clips, not his print, denim, canvas and arm pictures. The names of the bones stand in `site/skeleton.js` (`BONES`), how the movements lie one after the other in `FRAME` in `own.js`. Without `?moves=own` he still moves by the old clips and needs `rider.json` and `rider_0-2.png`.
+- **The inside of a folded hem** is told by its openness: a point of the shirt that is under 0.05 open in all five shapes stays dark, every other one is taken as at least 0.4 open. So `folds` must give 0 for the inside of a hem.
 - With pictures also: `uv` (two numbers of 16 bits in one u32), `meta.pictures`, `meta.same`. A figure without `meta.pictures` is drawn as before, dot for dot.
-- One build for everybody on the page (`?build=`), not yet one for each rider.
+- **Each rider wears his own build**: `view().build` in the ride, `figure(i)` in the wardrobe, and `?build=heavy,slim` before either, for the first and second rider. The builds of those who sit at this page are there from the start, strong comes behind them, any other one is fetched when somebody is first drawn in it: until then he wears the first one that is there, and nobody changes in the middle of a fall. Riders 2 to 4 are no longer drawn broader or taller than the first one, as the old rider still is.
 - `levels.js` reads only `levels.json`, the `levels.bin` files and `keys.json`, and draws its pictures with `MATERIAL`, `pictures.js` and `looks.js`.
 
 ## What went wrong in the figure before this one

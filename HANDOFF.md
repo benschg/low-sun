@@ -489,10 +489,10 @@ Two who touch share the push by their weights; how hard it was for each goes by 
 **To tune:** change a number of slim or heavy, or try it with `TUNE=` first, then `node k2/builds.mjs feel`, and `alone`, `drop`, `cars`, `traffic` and `mixed` for each road. Heavy is quick on Küblis and slow on Schiers: `air` moves both, `wheels` mostly Küblis, `brake`, `turn`, `late` and `quick` mostly Schiers. `care` and `lead` are only for the autopilot. With cars a single run is off by 0.3 % by chance.
 
 **To hook in the figures.** One net, one skeleton and the names `slim`, `strong`, `heavy` are agreed.
-- `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` has to change the body when it changes.
-- In `main.js` each of the four riders needs points at rest of his own (today all share `B.rest`), and `BUILD` in `rest.js`, by which `main.js` draws riders 2 to 4 a little broader, goes when the bodies differ by themselves.
+- `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` changes the body when it changes.
+- Bodies: done for our own rider (`?rider=own`): each rider wears the body of his build, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rider/FORM.md`). The old rider has one body, there `BUILD` in `rest.js` still draws riders 2 to 4 a little broader.
 - Movements: done. With `?moves=own` each rider moves as he is built (`view().build`, in the wardrobe `figure(i)`); `&build=heavy,slim` draws the first and second so for a look, whatever they chose.
-- Then set `READY=true`.
+- Then set `READY=true`, once our own rider is the one everybody sees.
 
 **The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.
 
