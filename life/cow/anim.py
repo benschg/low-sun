@@ -1,7 +1,6 @@
 # The movements, worked out bone by bone: body first, then the feet (planted feet stay where they are on the ground), the legs follow by solving for them, last the bell as a pendulum.
 import numpy as np
-from bones import names,parent,head as BH,tail as BT
-from shape import H,HU,HV
+from bones import names,parent,head as BH,tail as BT,HU,HV,COLLAR,BELL
 N={n:i for i,n in enumerate(names)};FPS=30;R_=np.radians;TAU=2*np.pi
 def rx(a):c,s=np.cos(a),np.sin(a);return np.array([[1,0,0],[0,c,-s],[0,s,c]])
 def ry(a):c,s=np.cos(a),np.sin(a);return np.array([[c,0,s],[0,1,0],[-s,0,c]])
@@ -58,7 +57,8 @@ def leg_(R,T,side,fore,fet,pitch,knee,tilt):
     for k,i in enumerate(ids[:-1]):R[i]=Rs[k];T[i]=Ts[k]
     R[ids[-1]]=rx(pitch);T[ids[-1]]=end;return miss,(tgt-end)[0]/np.linalg.norm(tgt-Ts[0])
 FET={('R',True):BH[N['hoofR']],('L',True):BH[N['hoofL']],('R',False):BH[N['footR']],('L',False):BH[N['footL']]}
-TOE={True:np.array([0,.572,0.]),False:np.array([0,-.706,0.])}
+TOE={True:np.array([0,.411,0.]),False:np.array([0,-.832,0.])}
+LIP=np.array([0,1.20,.705]);NECK=None # middle of the lips; points and weights of the skin, for the collar
 def footpath(ph,duty,step,fore,centre,lift,roll):
     """ph 0..1 from landing. gives shift of the fetlock (y,z) against rest, pitch of the hoof, bend of the knee"""
     y0=centre+step*duty/2;fy=FET['R',fore][1]
@@ -103,8 +103,14 @@ def still(n,fn,feet=None):
         for (s,fore),f in FET.items():d=(feet or {}).get((s,fore),(0,0));miss=max(miss,leg(R,T,s,fore,f+np.array([d[1],d[0],0]),0.,d[2] if len(d)>2 else 0.))
         W.append((R,T))
     print('   furthest a foot was missed: %.1f mm'%(miss*1000));return W
+def strap(W):
+    """the collar is stiff and goes with the skin under it: the turn and shift that fit that skin best"""
+    p,w=NECK;Y=BH[N['collar']]-BELL;Y=Y/np.linalg.norm(Y);n=np.cross([1.,0,0],Y);m=(np.abs((p-COLLAR)@n)<.035)&(np.abs(p[:,1]-.75)<.2);p,w=p[m],w[m];c=p.mean(0);i=N['collar']
+    for R,T in W:
+        A=np.array(R);q=np.einsum('vb,bvi->vi',w,np.einsum('bij,vj->bvi',A,p)+(np.array(T)-np.einsum('nij,nj->ni',A,BH))[:,None]);d=q.mean(0);U,_,Vt=np.linalg.svd((p-c).T@(q-d));S=np.diag([1,1,np.sign(np.linalg.det(Vt.T@U.T))]);R[i]=Vt.T@S@U.T;T[i]=d+R[i]@(BH[i]-c)
+    return W
 def bell(W,loop,push=0.,rest=0.,**k):
-    n=len(W);b=N['bell'];p=N['neck2'];A=np.array([T[p]+R[p]@(BH[b]-BH[p]+np.array([0,push*.4,-push])) for R,T in W]);q=pendulum(A,n,loop,rest,**k)
+    strap(W);n=len(W);b=N['bell'];p=N['collar'];A=np.array([T[p]+R[p]@(BH[b]-BH[p]+np.array([0,push*.4,-push])) for R,T in W]);q=pendulum(A,n,loop,rest,**k)
     for i,(R,T) in enumerate(W):R[b]=rx(q[i,0])@ry(-q[i,1]);T[b]=A[i]
     return W
 def out(W):
@@ -141,8 +147,8 @@ GR,HP,ST=-62.,20.,.055 # the skin and the joints of the neck give a little when 
 def solve_graze():
     """how far neck and head must go down for the lips to touch the grass"""
     global GR,HP
-    lip=H(.505,-.075,0);h=N['head']
-    for GR in np.arange(-40,-100,-.5):
+    lip=LIP;h=N['head']
+    for GR in np.arange(-8,-100,-.5):
         # the line of the nose at 65 degrees against the ground
         p=grazefn(0.0);R,T=p.world();HP=HP+np.degrees(np.arctan2(*( (R[h]@HU)[[2,1]]*[1,1])))*0+(-65-np.degrees(np.arctan2((R[h]@HU)[2],(R[h]@HU)[1])));p=grazefn(0.0);R,T=p.world();q=T[h]+R[h]@(lip-BH[h])
         if q[2]<.030 or np.degrees(np.arctan2((R[N['neck3']]@(BH[N['head']]-BH[N['neck3']]))[2],(R[N['neck3']]@(BH[N['head']]-BH[N['neck3']]))[1]))<-80:break
@@ -151,7 +157,7 @@ def clips():
     C={};print('stand');C['stand']=(out(bell(still(180,stand),True)),dict(fps=30,loop=True))
     print('graze');solve_graze();C['graze']=(out(bell(still(150,grazefn,{('R',True):(.15,0),('L',True):(-.14,0),('R',False):(-.05,0),('L',False):(.06,0)}),True,push=.03,limit=(-.02,.6))),dict(fps=30,loop=True))
     print('walk');ph={('L',False):0.,('L',True):.24,('R',False):.5,('R',True):.74}
-    C['walk']=(out(bell(gait(36,1.5,.62,ph,dict(bob=.009,bobph=.6,sway=.014,drop=.022,yaw=2.2,roll=1.7,pitch=.6,pph=1.,neck=-9,nod=4.2,nodph=.4,headp=4,belly=.010,udder=5,tail=3.,tailx=3,ear=-4,cf=-.01,ch=.05,lf=.075,lh=.055,roll_toe=34,narrow=.035)),True)),dict(fps=30,loop=True,stride=1.5))
+    C['walk']=(out(bell(gait(36,1.5,.62,ph,dict(bob=.009,bobph=.6,sway=.014,drop=.022,yaw=2.2,roll=1.7,pitch=.6,pph=1.,neck=-9,nod=4.2,nodph=.4,headp=4,belly=.010,udder=5,tail=3.,tailx=3,ear=-4,cf=-.01,ch=.05,lf=.075,lh=.055,roll_toe=34,narrow=.02,knee=.85)),True)),dict(fps=30,loop=True,stride=1.5))
     print('trot');ph={('L',False):0.,('R',True):.02,('R',False):.5,('L',True):.52}
-    C['trot']=(out(bell(gait(20,1.75,.50,ph,dict(bob=.026,bobph=2.6,sway=.012,drop=.030,surge=.008,yaw=1.8,roll=1.6,pitch=1.3,pph=2.,neck=6,nod=3.,nodph=2.2,headp=-4,belly=.020,udder=9,tail=5.,tailx=-13,ear=14,eardown=2,cf=.0,ch=.05,lf=.13,lh=.095,roll_toe=40,narrow=.04,knee=1.25,jaw=2.)),True,damp=3.)),dict(fps=30,loop=True,stride=1.75))
+    C['trot']=(out(bell(gait(20,1.75,.50,ph,dict(bob=.026,bobph=2.6,sway=.012,drop=.030,surge=.008,yaw=1.8,roll=1.6,pitch=1.3,pph=2.,neck=6,nod=3.,nodph=2.2,headp=-4,belly=.020,udder=9,tail=5.,tailx=-13,ear=14,eardown=2,cf=.0,ch=.05,lf=.13,lh=.095,roll_toe=40,narrow=.025,knee=1.25,jaw=2.)),True,damp=3.)),dict(fps=30,loop=True,stride=1.75))
     print('look');C['look']=(out(bell(still(90,lookfn),True)),dict(fps=30,loop=True));return C

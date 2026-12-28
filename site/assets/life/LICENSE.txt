@@ -1,0 +1,9 @@
+Models of others among the people and animals beside the road
+
+cow.bin, cow.json, cow_c.webp to cow_c5.webp, cow_n.webp
+  Based on "Cow frame test" by Nyilonelycompany
+  https://sketchfab.com/3d-models/cow-frame-test-c5782e43dcf442718a25b49bed00f582
+  Licensed under Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+  Changed for Low Sun: set into a straight stand and to 1.40 m, belly raised, reduced to 6000, 1500 and 400 triangles,
+  38 bones instead of 191, five new coats (the black and white one after the original picture), new relief picture, new movements,
+  tail tuft, collar and bell added.

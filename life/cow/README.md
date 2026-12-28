@@ -1,26 +1,30 @@
-# The cow, built by code
+# The cow
 
-A Swiss Brown, 1.40 m at the withers, with collar and bell. Nothing is drawn by hand and nothing is taken from elsewhere (`../SOURCES-cow.md`).
+A Swiss Brown, 1.40 m at the withers, with collar and bell, made from a found cow with a skeleton (`../SOURCES-cow.md`). The found file is not in the repository: get the glb from its page.
 
 | file | what it does |
 |---|---|
-| `field.py` | the tool: a body as a distance field, parts melted together, turned into a mesh |
-| `shape.py` | her anatomy: trunk, neck, legs, head, and the strokes of muscles, bones, folds |
-| `parts.py` | ears, horns, eyes, hair tufts, collar, buckle, bell |
-| `bones.py` | the 37 bones |
-| `hi.py` | the fine mesh (1 million triangles) and the parts |
-| `low.py` | Blender: reduces to about 10700 triangles of skin, cuts it into sheets, lays them out, weights by heat |
-| `paint.py` | colour and relief pictures, worked out from the place on the body; relief straight from the distance field |
-| `anim.py` | the movements: body, feet on fixed paths, legs solved to the feet, bell as a pendulum |
-| `finish.py` | plain mesh, weights of the parts, writes `cow.bin` and `cow.json`, measures sliding feet |
-| `show.py`, `look.py`, `clay.py`, `lookparts.py` | pictures to judge her: the finished file, the bare shape |
+| `found.py` | reads the glb into arrays |
+| `bones.py` | the 38 bones: where they lie in the mesh as found, and in the straight stand |
+| `base.py`, `heat.py` | size, weights (by heat in Blender; head, jaw and ears from the found skeleton), sets her straight |
+| `parts.py`, `sheets.py`, `pack_uv.py` | tail tuft, collar, buckle, bell; cuts the head off her one big sheet so that it gets more of the picture; lays out all sheets |
+| `steps.py` | the three steps of detail: 6000, 1500, 400 triangles |
+| `paint.py` | the five coats, and the one relief they share: the shape of all 29345 triangles seen from the 6000, with hair and folds |
+| `anim.py`, `finish.py` | the movements; writes `cow.bin` and `cow.json`, measures sliding feet |
+| `show.py` | pictures of the finished file |
 
-In order, W being a work folder outside the repository, python one with numpy, scipy, scikit-image, numba, Pillow:
+In order, W being a work folder outside the repository, python one with numpy, scipy, numba, Pillow, `blender` with `-b --factory-startup -Y -P`:
 
-    python hi.py .004 W/hi.npz; python bones.py W/bones.npz
-    blender -b --factory-startup -Y -P low.py -- W/hi.npz W/bones.npz W/low.npz
-    python paint.py W/low.npz W/out; python finish.py W/low.npz W/out
-    blender -b --factory-startup -Y -P show.py -- W/out/cow.json W/out W/x.png 2 800 560 stand:0:q34 walk:9:side
+    python -I found.py cow.glb W/found.npz W/found.png
+    python base.py W/found.npz W/bones.npz W/skin0.npz;  blender heat.py -- W/skin0.npz W/bones.npz W/heat.npz
+    python base.py W/found.npz W/heat.npz W/base.npz straight
+    python sheets.py W/base.npz W/sheets.npz;            blender pack_uv.py -- W/sheets.npz W/all.npz
+    python steps.py W/all.npz W/steps.npz                (after every change of base, parts or sheets)
+    for k in c c2 c3 c4 c5; do python paint.py W/all.npz W/steps.npz W/found.png W/out $k; done
+    python finish.py W/all.npz W/steps.npz W/out
+    blender show.py -- W/out/cow.json W/out W/x.png 2 800 560 stand:0:q34 walk:9:side graze:0:side:1
 
-About four minutes in all. The four files `cow.*`, `cow_c.webp`, `cow_n.webp` of W/out go to `site/assets/life/`.
-Where to turn: fatter or thinner, the outlines of the trunk in `shape.py`; coat, `base, dark, light, cream` in `paint.py`; gait, the calls of `gait` at the end of `anim.py`.
+About six minutes in all. The files `cow.bin`, `cow.json`, `cow_c.webp` to `cow_c5.webp` and `cow_n.webp` of W/out go to `site/assets/life/`.
+Coats, listed as `coats` in `cow.json`: `c` Swiss Brown, `c2` dark Swiss Brown, `c3` Raetian Grey, `c4` Simmental, `c5` black and white Holstein (patches after the found picture). `COAT=c4` before `blender show.py` shows one of them.
+Where to turn: the table `COAT` in `paint.py`; how she stands, `N1`, `FN`, `HN_` in `bones.py`; gait, the calls of `gait` at the end of `anim.py`.
+Short hair drawn by the game (`fur`) was tried and left out: it showed as dots on brow and ears.
