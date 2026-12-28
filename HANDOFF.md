@@ -38,7 +38,7 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 ### The rider
 
-He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/wind.js` how they wave in the air of the ride, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, tank top, button shirt, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
+He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/wind.js` how they wave in the air of the ride, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, tank top, button shirt, shorts, chinos: a piece is fetched when somebody first wears it) and the pads he wears over it. Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
 
 The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt on branch `own-clothes`; a hoodie is to follow (`figure/README.md`).
+2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt on branch `own-clothes`; a hoodie is to follow (`figure/README.md`). Knee pads and elbow pads are in the game on branch `gear` (`rider/FORM.md`, "Pads"), off by default.
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
@@ -289,6 +289,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
 | `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit the movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
 | `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | the movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
+| `pads.mjs <folder with postures> [build=] [on=jeans,legs/shorts,tops/long] [where=1]` | knee pads and elbow pads: does cloth or skin come through, in every posture, in millimetres (`rider/FORM.md`, "Pads"). The postures are those of `rider/rec.py`. About half a minute a build |
 | `motion.py out=/tmp/m at=stand,tuck v=50,80 view=ride,back` | the clothes in motion: frames in a row, 30 a second, and in centimetres how far hem, back, sleeve and trouser leg move, and how often a second |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
@@ -502,7 +503,7 @@ Two who touch share the push by their weights; how hard it was for each goes by 
 - `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` changes the body when it changes.
 - Each rider wears the body of his build and moves as he is built, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rig` in `site/moves.js`). A page loads the builds of those who sit at it, others when they are first drawn; until then such a rider wears one that is there.
 
-**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It shows no kilos. It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong. The eighth and ninth are how shirt and trousers are cut; without them he wears T-shirt and jeans.
+**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It shows no kilos. It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong. The eighth and ninth are how shirt and trousers are cut; without them he wears T-shirt and jeans. The tenth is the pads; without it he wears none.
 
 ## 20. Races over the network
 

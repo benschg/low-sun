@@ -1,4 +1,4 @@
-# Knee pads and elbow pads, our own work from the first to the last dot: this script reckons their shape, their weights and their pictures. python -I pads.py <own folder> [<folder for looks at the charts>], 40 s. needs numpy and Pillow, no Blender.
+# Knee pads and elbow pads, our own work from the first to the last dot: this script reckons their shape, their weights and their pictures. python -I pads.py <own folder> [<folder for looks at the charts>], 65 s. needs numpy and Pillow, no Blender.
 # It reads the skin of the three builds (skin.*, rider.json) and writes gear/knees.* and gear/elbows.* and the one sheet they share, gear/pads_c.webp and gear/pads_n.webp. How the files are laid out stands in rider/FORM.md, "Pads". Again whenever skin.bin or the joints have changed.
 #
 # A pad is made on the limb as if that were a tube: t goes round it (0 in front of the knee, at the tip of the elbow; outward on the left leg), s along it from the joint (down is plus), h stands out from the skin. x = t * R0 is t in metres. Everything below is a function of x and s, so net and picture come from the same lines, and what the net is too coarse for goes into the relief.
@@ -11,10 +11,10 @@ from PIL import Image,ImageDraw
 OWN=sys.argv[1].rstrip('/')+'/';SHOW=sys.argv[2] if len(sys.argv)>2 else None;OUT=OWN+'gear/';os.makedirs(OUT,exist_ok=True)
 sst=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1));unit=lambda a:a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12);mix=lambda a,b,t:a+(b-a)*t
 BUILDS=('strong','slim','heavy');BONES='Root pelvis spine_01 spine_02 spine_03 clavicle_l upperarm_l lowerarm_l hand_l index_01_l index_02_l index_03_l middle_01_l middle_02_l middle_03_l pinky_01_l pinky_02_l pinky_03_l ring_01_l ring_02_l ring_03_l thumb_01_l thumb_02_l thumb_03_l clavicle_r upperarm_r lowerarm_r hand_r index_01_r index_02_r index_03_r middle_01_r middle_02_r middle_03_r pinky_01_r pinky_02_r pinky_03_r ring_01_r ring_02_r ring_03_r thumb_01_r thumb_02_r thumb_03_r neck_01 head thigh_l calf_l foot_l ball_l thigh_r calf_r foot_r ball_r upperarm_twist_l lowerarm_twist1_l lowerarm_twist2_l'.split(' ')
-# ---------- the two kinds. joints: above, here, below. flex: how far the joint opens and shuts from where it is at rest, degrees. R0: radius of the limb, for x. cap, body: corners of the outline (x, s) for x > 0, and how round they are. straps: where each lies and half its width. foam: how thick the padding is, rise: how far the shell stands out in the middle beyond its rim
-KNEE=dict(name='knees',joints=('thigh_l','calf_l','foot_l'),moves=('calf_l','foot_l'),bones=('thigh_l','calf_l'),part=('legs',),hinge=(1,0,.10),flex=(0,140),R0=.068,
+# ---------- the two kinds. joints: above, here, below. flex: how far the joint opens and shuts from where it is at rest, degrees. R0: radius of the limb, for x. cap, body: corners of the outline (x, s) for x > 0, and how round they are. straps: where each lies and half its width. deep: how much further in the cloth is drawn under the shell, for an arm that is stretched farther than the shell clears (hidden() in own.js does the same with bare skin). foam: how thick the padding is, rise: how far the shell stands out in the middle beyond its rim
+KNEE=dict(name='knees',joints=('thigh_l','calf_l','foot_l'),moves=('calf_l','foot_l'),bones=('thigh_l','calf_l'),part=('legs',),hinge=(1,0,.10),flex=(0,140),R0=.068,deep=0,
     cap=([(.012,-.032),(.028,-.017),(.023,.019),(.006,.042)],.031),body=([(.046,-.090),(.070,-.076),(.058,-.039),(.054,.029),(.064,.073),(.038,.088)],.022),straps=((-.088,.0195),(.086,.0195)),foam=.0090,rise=.0118,rim=.0068,rivets=[(.0420,-.0350),(.0365,.0390)],tab=.150)
-ELBOW=dict(name='elbows',joints=('upperarm_l','lowerarm_l','hand_l'),moves=('lowerarm_l','hand_l','lowerarm_twist1_l','lowerarm_twist2_l'),bones=('upperarm_l','lowerarm_l','lowerarm_twist1_l'),part=('arms',),hinge=None,flex=(-24,84),R0=.047,
+ELBOW=dict(name='elbows',joints=('upperarm_l','lowerarm_l','hand_l'),moves=('lowerarm_l','hand_l','lowerarm_twist1_l','lowerarm_twist2_l'),bones=('upperarm_l','lowerarm_l','lowerarm_twist1_l'),part=('arms',),hinge=None,flex=(-32,84),R0=.047,deep=.015,
     cap=([(.009,-.025),(.021,-.013),(.0165,.013),(.004,.030)],.0245),body=([(.032,-.071),(.050,-.059),(.041,-.027),(.038,.025),(.045,.060),(.025,.073)],.018),straps=((-.069,.0145),(.071,.0145)),foam=.0078,rise=.0095,rim=.0060,rivets=[(.0318,-.0262),(.0275,.0285)],tab=.105)
 # ---------- his skin
 TY=dict(f32=np.float32,u16=np.uint16,i16=np.int16,u8=np.uint8);WD=dict(P=3,T=3,bi=4,bw=4,way=3)
@@ -272,7 +272,7 @@ def write(p,L):
     ends_=(K['straps'][0][0]-K['straps'][0][1],K['straps'][1][0]+K['straps'][1][1])
     for b in BUILDS:
         U=L.b[b]['U'];between=(ss>ends_[0])&(ss<ends_[1]);fl=np.maximum(0,d-.013);gather=1+.42*np.sin(tt*7+1.7*np.sin(tt*2+1)+ss*9)*sst(.008,.022,fl)*(1-sst(.05,.08,fl));fl=np.where(between,.017*(1-np.exp(-fl/.017)),fl*.80*gather)
-        room=U+.0010+fl-.0030*sst(.002,.008,-d);hold_=1-sst(.028,.115,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
+        room=U+.0010+fl-.0030*sst(.002,.008,-d)-K['deep']*sst(-.012,.006,-p.cap_(x,ss));hold_=1-sst(.028,.115,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
         if b!='strong':w=P[b]-P['strong'];step=float(abs(w).max()/32767);q=dict(way=np.round(w/step).astype(np.int16),**q)
         H['builds'][b],size=pack(OUT+f"{K['name']}_{b}.bin",q);total.append(size)
         if b!='strong':H['builds'][b]['step']=step

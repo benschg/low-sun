@@ -90,6 +90,10 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 
 Left: the hoodie. It starts from the T-shirt's waist (`suit.py`) and the long sleeve's arms.
 
+## Pads
+
+Knee pads and elbow pads come from no garment and need no Blender: `python -I figure/pads.py site/assets/own [<folder for charts to look at>]` reckons shape, weights, pictures and how the cloth lies under them from the skin of the three builds, 65 s. All measures stand in `KNEE` and `ELBOW` at its top: outline of shell and padding, bands, foam, rivets, how far the joint bends. Then `k2/pads.mjs`, `k2/lite.py`, and look at them in the game (`k2/movepic.py`, last number of `look` 3). More in `rider/FORM.md`, "Pads".
+
 ## Into the game
 
 Each garment is a list of its own that takes the place of shirt or trousers. How that is read stands in `rider/FORM.md`, "Clothes as pieces"; `outfit.py` does it, from the files alone.
