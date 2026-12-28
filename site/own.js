@@ -15,7 +15,7 @@ export const dressed=async()=>{const[h,b,,H2]=await Promise.all([read('rider.jso
   const uv=new Uint32Array(NV+(pics?parts[0].n:0)).fill(0xffffffff),each=()=>Uint32Array.from({length:NV},(_,i)=>i),same=pics&&(h.same?(a=>(a.set(of('same')),a))(each()):twins(P1,bi,bw,parts));if(pics){const q=of('uv');for(const p of parts)if(p.pic)for(let i=p.off;i<p.off+p.n;i++)uv[i]=(q[i*2]|Math.min(65534,q[i*2+1])<<16)>>>0;/* and behind these, for the shirt alone, where each point lies in its cloth */uv.set(woven(P1,of('T'),q,same||each(),parts[0]),NV)}
   const lists={rest:P1,uv,pid,bi,bw,tri:(()=>{/* the belt always lies under the shirt: it is left out, or it pokes through where the front folds */const q=parts.find(p=>p.name==='belt'),t=of('T'),i=t.findIndex(x=>x>=q.off&&x<q.off+q.n),j=t.findLastIndex(x=>x>=q.off&&x<q.off+q.n)+1,o=new Uint32Array(t.length-j+i);o.set(t.subarray(0,i));o.set(t.subarray(j),i);return o})()};
   const meta={bones:BONES,NB:BONES.length,/* the text of his shader. still: for the plainer levels (pictures.js) */shader:still=>RIDER(BODY,pics&&{...h.meta,low:NL,marks:{high:high?.meta.marks?.shoes||MARKS.high,...h.meta.marks}},NV,still),/* what his own clothes say of themselves there. garments.js has the same for the pieces, whose marks take the place of these */cut:cut({shirt:parts[0].n,cloth:NV,high:high?NL:undefined,sock:.055,marks:h.meta.marks}),marks:h.meta.marks,/* the pictures on him, if he has any (pictures.js) */pictures:pics&&{...pics,files:[pics.colour,pics.relief].map(n=>'assets/own/'+n),skin:h.meta.relief?.skin},same,joints,NV,low:NL,ncl,parts,/* what our own movements (moves.js) have to know of each body. Closet adds the others */builds:{strong:{joints,measures:h.meta.measures}}};
-  fig={P1,NV,NL,high,T:lists.tri,ncl,parts,pid,joints,measures:h.meta.measures,relief:h.meta.relief};own.P1=P1;own.T=lists.tri;own.shirt=parts[0].n;own.pid=pid;own.ncl=ncl;return{meta,lists}};
+  fig={P1,NV,NL,high,bi,bw,T:lists.tri,ncl,parts,pid,joints,measures:h.meta.measures,relief:h.meta.relief};own.P1=P1;own.T=lists.tri;own.shirt=parts[0].n;own.pid=pid;own.ncl=ncl;return{meta,lists}};
 // the points at rest and what each is part of, as the card wants them
 export const rested=(P,pid,NV=pid.length)=>{const o=new Float32Array(NV*4),n=P.length/3;for(let i=0;i<n;i++){o[i*4]=P[i*3];o[i*4+1]=P[i*3+1];o[i*4+2]=P[i*3+2];o[i*4+3]=pid[i]}return o};
 // the same for the shapes of a garment and for the light on it. P1: its places on the strong one, fo: the shapes, one for each posture they were worked out in, he rides in a mix of them (wear.js), op: how open each point lies that has no shapes, n: how many points, shirt: how many of them, from the first on, are his shirt
@@ -37,7 +37,7 @@ let bared=null,asks=null;export const ankles=()=>asks??=get('shoes_bare.bin').th
 // the builds on one graphics card: the ride has one, the wardrobe another. M: the header from above, put: makes a buffer of a list, D: the card
 export class Closet{
   constructor(M,put,D){this.M=M;this.put=put;this.D=D;this.got={};this.asked={}}
-  need(b){return this.asked[b]??=body(b).then(q=>{const{joints,measures,smooth}=q;this.M.builds[b]={joints,measures};const g=this.got[b]={name:b,joints,smooth,lit:q.light,...Object.fromEntries(['rest','folds','light'].map(n=>[n,this.put(q[n])]))};if(this.high)this.shod(g);return g}).catch(e=>{setTimeout(()=>delete this.asked[b],5000);throw e})}
+  need(b){return this.asked[b]??=body(b).then(q=>{const{joints,measures,smooth}=q;this.M.builds[b]={joints,measures};const g=this.got[b]={name:b,lists:q,joints,smooth,lit:q.light,...Object.fromEntries(['rest','folds','light'].map(n=>[n,this.put(q[n])]))};if(this.high)this.shod(g);return g}).catch(e=>{setTimeout(()=>delete this.asked[b],5000);throw e})}
   // the high-top comes when somebody first wears it. B: the buffers all builds share, adj: the edges as they are without it. B.adj is another one after that. hands back what highs() made
   add(b,k,a){this.D.queue.writeBuffer(b,fig.NL*k,a)}
   shod(g){this.add(g.rest,16,this.high.rest);this.add(g.light,16,this.high.light);if(g.bare)this.add(g.bare.light,16,this.tall())}
@@ -53,8 +53,10 @@ let keys=null;export const keyed=async()=>keys??=(await read('keys.json')).keys;
 export const worn=(build,Q,names,fallen=0,o)=>wear(keys[build]||keys.strong,Q,names,fallen,o);
 // dyn: what the points are moved by, Q: his bones, v: the view of his ride
 export const folds=(dyn,Q,names,v,build)=>{worn(build,Q,names,v.fall?Math.min(1,Math.max(0,v.t-(v.fall.t0??v.t))/.3):0,dyn)};
-// his shirt as cloth that moves (drape.js). the net is the same for every build
-export const drape=async(D,skins)=>{const{Drape,lay}=await import('./drape.js'),d=own.drape=new Drape(D,lay(own.P1,own.T,own.shirt),skins);await d.ready;return d};
+// shirts and trousers that move by physics (drape.js)
+export const drape=async(...a)=>{const{Drape}=await import('./drape.js');return own.drape=new Drape(...a)};
+// what a net needs to know of his own clothes. g: whose body (Closet)
+export const sewn=g=>g.sewn??=(()=>{const B=new Uint32Array(fig.bi.buffer),W=new Uint32Array(fig.bw.buffer),{rest,folds}=g.lists;return{at:i=>rest.subarray(i*4,i*4+3),folds,hang:i=>[B[i],W[i]]}})();
 // the clothes of this picture, handed in from outside. rest: the buffer of all his points, light: that of how open each of them is
 export const clothe=(D,rest,light)=>{const n=own.ncl,q=own.now?.();if(!q)return;const a=own.a||(own.a=new Float32Array(n*4));for(let i=0;i<n;i++){a[i*4]=q[i*3];a[i*4+1]=q[i*3+1];a[i*4+2]=q[i*3+2];a[i*4+3]=own.pid[i]+100}D.queue.writeBuffer(rest,0,a);if(own.light){D.queue.writeBuffer(light,0,own.light);own.light=null}};
 // bones move the points, except those of clothes that are handed in: they stand where they are already
