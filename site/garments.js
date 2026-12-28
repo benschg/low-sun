@@ -25,9 +25,9 @@ const under=(s,P,a,b)=>{const{n,T,same}=s,N=new Float32Array(n*3),o=P.slice(),c=
   for(let i=0;i<n;i++){if(!c[i])continue;const m=same[i]*3,k=Math.min(c[i],254)*5e-5/(Math.hypot(N[m],N[m+1],N[m+2])||1);for(let r=0;r<3;r++)o[i*3+r]-=N[m+r]*k}
   // his own pictures hold arms and neck, those of the skin the rest. whatever lies under cloth with all three corners is left out
   const own=s.m.parts.filter(p=>p.picture==='body'),his=i=>own.some(p=>i>=p.off&&i<p.off+p.n);for(let t=0;t<T.length;t+=3)if(c[T[t]]<255||c[T[t+1]]<255||c[T[t+2]]<255)on[his(T[t])?0:1].push(T[t],T[t+1],T[t+2]);return{P:o,on}};
-const name=(l,b)=>[...l.map(q=>q?.file||'-'),b].join(' ');
+const bare=l=>l.some(q=>q?.bare),name=(l,b)=>[...l.map(q=>q?.file||'-'),b].join(' ');
 // the files alone, before there is anything to put them on. l: [top, legs], entries of looks.js or nothing, b: the build
-export const ahead=(l,b,rest)=>Promise.all((l[0]||l[1]?[...l.filter(Boolean).map(q=>q.file),'skin']:[]).map(x=>net(x,rest).then(s=>body(s,b))));
+export const ahead=(l,b,rest)=>Promise.all([...l.filter(Boolean).map(q=>q.file),...bare(l)?['skin']:[]].map(x=>net(x,rest).then(s=>body(s,b))));
 // ---------- for one graphics card
 export class Garments{
   // D: the card. put(list), index(list): make a buffer of it. move, ring: what moves the points and what finds which way they face, both as they come (SKIN in own.js, NORM in shaders.js). layout: group 1 of the rider's shader. M: his header, own: his own pictures on the card, or a promise of them, print(name): a picture below assets/own as a blob, half: 1 where pictures come at half their size (lite.js). rest: see slowly(). still: one picture at a time and none before it, so nothing has to know where it was (the wardrobe)
@@ -45,10 +45,12 @@ export class Garments{
   async skin(top,legs,b){const g=await this.shared('skin'),{s}=g,y=await body(s,b),of=async(x,own)=>x?(await net(x.file)).cover:own,[c,d]=await Promise.all([of(top,s.cover_shirt),of(legs,s.cover_pants)]),light=await this.card('light on the skin '+b,async()=>this.put(y.light));
     return this.card(`skin ${top?.file} ${legs?.file} ${b}`,async()=>{const u=under(s,y.P,c,d),pics=[await this.own,u.on[1].length?await this.pictures('skin',s.m):null];return{g,...this.drawn(u.P,u.on,g.isl??=islands(s.T,s.n)),pics,rest:this.put(rested(u.P,s.pid)),folds:this.none,light}})}
   // all that somebody wears who is built like b. l: [top, legs], entries of looks.js or nothing. gone: the parts of his own it takes the place of
-  outfit(l,b){const[top,legs]=l;return this.card(name(l,b),async()=>{const p=await Promise.all([...l.filter(Boolean).map(q=>this.piece(q.file,b,q)),this.skin(top,legs,b)]),gone=new Set([...top?['shirt']:[],...legs?['pants']:[]]);for(const q of p)for(const w of q.g.s.m.parts)if(w.pid===11)gone.add('socks');for(const w of this.M.parts)if(w.pid===5)gone.add(w.name);return{p,gone}})}
+  outfit(l,b){return this.card(name(l,b),async()=>{const p=await Promise.all([...l.filter(Boolean).map(q=>this.piece(q.file,b,q)),...bare(l)?[this.skin(...l,b)]:[]]),gone=new Set(l.flatMap(q=>q?.gone||[]));if(bare(l))for(const w of this.M.parts)if(w.pid===5)gone.add(w.name);return{p,gone}})}
   // asks for it, and again after five seconds if it did not come. best: the best there is of it now, all or one of the two or nothing
   need(l,b){if(!l[0]&&!l[1])return Promise.resolve();const k=name(l,b);let a=this.asked.get(k);if(!a){this.asked.set(k,a=this.outfit(l,b).then(o=>{this.here.set(k,o)}));a.catch(e=>{console.warn(e.message);setTimeout(()=>this.asked.delete(k),5000)})}return a}
   best(l,b){if(!l[0]&&!l[1])return null;const at=q=>this.here.get(name(q,b)),o=at(l);if(o)return o;this.need(l,b).catch(()=>{});return at([l[0],null])||at([null,l[1]])||null}
+  // whether something of it is still on its way
+  waits(l,b){return!!(l[0]||l[1])&&!this.here.has(name(l,b))}
   // what of it belongs to rider i alone: where his points stand now and stood before. dyn: the numbers his bones are in
   given(o,dyn){const{D,M}=this,ST=GPUBufferUsage.STORAGE,res=b=>({buffer:b}),set=(l,...r)=>D.createBindGroup({layout:l,entries:r.map((q,i)=>({binding:i,resource:q}))}),mine=[],store=n=>{const b=D.createBuffer({size:n*16,usage:ST});mine.push(b);return b};
     const p=o.p.map(q=>{const{g}=q,n=g.s.n,a=store(n),pos=this.still?[a,a]:[a,store(n)],nor=store(n),prt=store(n),L=this.layout;return{n,q,move:pos.map(x=>set(this.move.getBindGroupLayout(0),...[g.head,q.rest,g.hang,q.folds,q.light,dyn,x,prt].map(res))),ring:pos.map(x=>set(this.ring.getBindGroupLayout(0),...[x,g.off,g.adj,nor].map(res))),
