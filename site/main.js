@@ -96,7 +96,7 @@ async function boot(){
   const whole=(ib,t)=>({ib,n:t.length,to:14,runs:runs(t,M.parts)}),thin=(t_,part)=>{const t=fewer(rest,t_,.018,part,i=>pid[i]===4);return{ib:buf(new Uint32Array(t),BU.INDEX),n:t.length,to:1e9,far:true,runs:runs(t,M.parts)}},bodies=[whole(B.tri,tri),thin(tri,PICS?islands(tri,NV):pid)];   // runs: where each part of him lies in it, for whoever wears pieces (garments.js)
   // all riders have the same body, worked out for each of them in his own pose
   const skin=Array.from({length:SLOTS},()=>({pos:[0,1].map(()=>D.createBuffer({size:NV*16,usage:ST})),nor:D.createBuffer({size:NV*16,usage:ST}),prt:D.createBuffer({size:NV*16,usage:ST})}));
-  const{O,FELL,DUST,dyn,head}=OWN.told(NV,ncl,NB);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(head,BU.UNIFORM);
+  const{O,FELL,DUST,WIND_,dyn,head}=OWN.told(NV,ncl,NB);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(head,BU.UNIFORM);
   // resting centres of the wheels and the hand pucks, so dust and marks start where they touch
   const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5]),at:[]}}),dust=new Fx(),fxP=D.createBuffer({size:NP*PS*4,usage:BU.VERTEX|BU.COPY_DST}),fxM=D.createBuffer({size:NM*MS*4,usage:BU.VERTEX|BU.COPY_DST});
   // a body for each build (own.js, Closet), and his movements for each (moves.js), reckoned once: the places and folds are fetched when somebody first wears it. those who sit here have theirs from the start, and strong, which most others are, comes behind it. wears: whose body each one has in this picture
@@ -287,7 +287,7 @@ async function boot(){
     // the two signs a turn can have mean the same for one bone, but not for skin that hangs between two. in the ride the nearer one is right; in a fall the thighs come to stand so far apart
     // that the trousers between them went the long way round and stood out like a bag. there every bone takes the sign of the one it hangs on
     if(v.fall)for(let b=0;b<NB;b++){const q=Qb[b],o=Qb[UP[b]];if(o&&q[0]*o[0]+q[1]*o[1]+q[2]*o[2]+q[3]*o[3]<0)for(let i=0;i<4;i++)q[i]=-q[i]}
-    window.OWN.seen?.(nr,v,Qb);OWN.folds(dyn,Qb,M.bones,v,wears[nr].name);if(!nr)OWN.clothe(D,wears[0].rest,wears[0].light);
+    window.OWN.seen?.(nr,v,Qb);OWN.folds(dyn,Qb,M.bones,v,wears[nr].name);{const V=v.fall?.sim?.V,h=of_(v);OWN.blow(dyn,WIND_,nr,{t:v.t,v:V?Math.hypot(...V):v.v,way:V&&Math.hypot(...V)>.5?V:[Math.sin(h.h),Math.cos(h.h),-h.g],m:v.r.m,lee:v.lee,fallen:dyn[4],upright:dyn[1]},Qb,M.bones)}if(!nr)OWN.clothe(D,wears[0].rest,wears[0].light);
     for(let b=0;b<NB;b++){const[w,x,y,z,t0,t1,t2]=Qb[b];
       dyn.set([x,y,z,w,.5*(t0*w+t1*z-t2*y),.5*(t1*w+t2*x-t0*z),.5*(t2*w+t0*y-t1*x),-.5*(t0*x+t1*y+t2*z)],O+b*8)}
     if(v.fall){dyn[FELL]=1;v.fall.sim?.soils(DUST,dyn)}drape?.feel(nr,v);D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
