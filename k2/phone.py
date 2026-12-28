@@ -49,7 +49,7 @@ with sync_playwright() as p:
     # the pause, and starting over from it
     g.tap('.g_pause');g.wait_for_timeout(250);s0=G()['s'];g.wait_for_timeout(250);ok('the pause holds him',G()['s']==s0 and J("!document.getElementById('hold').hidden"));pic('pause')
     ok('the pause fits',J("[...document.querySelectorAll('.g_hold button')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
-    g.tap('.g_hold button:nth-of-type(1)');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('.g_hold button:nth-of-type(2)');g.wait_for_timeout(1500);ok('starts over',G()['s']<250,G()['s'])
+    g.tap('.g_hold button:nth-of-type(1)');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('.g_hold button:nth-of-type(2)');g.wait_for_timeout(1500);ok('starts over',G()['s']<J("import('./game.js').then(m=>m.START[0])")+175,G()['s'])
     # a fall, and a tap that gets him up
     J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(1200);ok('he is up again',not G()['crash'],G()['crash'])
     # the end: a late thumb does not wipe it away, a later tap begins the next ride

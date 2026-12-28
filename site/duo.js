@@ -14,7 +14,7 @@ const kbd=t=>`<kbd>${t}</kbd>`,how=(l,r,u,s,h)=>`${l}${r?' '+r:''} steer &nbsp; 
 // each player's colour, on the small maps and over the riders' heads
 export const TINT=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0'],ORD=['1st','2nd','3rd',...Array.from({length:13},(_,i)=>i+4+'th')],WORD=['You win','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth','13th','14th','15th','16th'];
 
-export async function duo({people,party,quiet,refresh,lamp,frame,stats,D,cv,say,Q,setSize,cut,light,bright,prepare,go}){
+export async function duo({people,party,quiet,refresh,lamp,frame,stats,D,cv,say,Q,setSize,cut,light,bright,prepare,go,reach}){
   const N=clamp(people||2,party?1:2,4),many=N>2,crowd=many||!!party;document.body.classList.add('two');document.body.classList.toggle('solo',N===1);if(party){document.body.classList.add('online','meets')}
   // trial: who rides while the page finds out how fast it is. in a race over the network that is as many as there may be
   const race=party?new Online(undefined,party.folk):new Race(undefined,N),trial=party?new Race(undefined,4):race,lobby=party?.lobby,fork=race.fork=RUN.FORK&&!party?new Fork({prepare,go}):null,P=Array.from({length:N},(_,i)=>(party?race.folk:race.all)[i]||trial.all[i]).map((q,i)=>({q,i,name:`player ${i+1}`,was:null,steer:0,x:0,slide:false,tuck:false,down:new Set(),fade:1,to:0,hurry:false,word:0,snd:new Sound(many?.62:1),eyes:new Glance(),place:''}));
@@ -82,7 +82,9 @@ export async function duo({people,party,quiet,refresh,lamp,frame,stats,D,cv,say,
   // where the others are in his picture: the way there, seen from his camera. the same lens as in main.js (frame)
   const names=(p,v,V)=>{if(!p.tags.length)return;const{c,R,U,F,fov}=v.c,w=p.e.clientWidth,h=p.e.clientHeight,k=w/2/(Math.tan(fov*Math.PI/360)*(N>1?.85:1));for(const{q:o,t}of p.tags){const r=V[o.no];if(!r){t.style.opacity=0;continue}const B=r.fall?.P,H=B?[B[0],B[1],B[2]+.75]:r.head?[r.head[0],r.head[1],r.head[2]+.42]:r.r.P.map((x,i)=>x+r.r.up[i]*2.12),d=H.map((x,i)=>x-c[i]),z=dot(d,F),on=z>1.2&&z<120;t.style.opacity=on&&!race.over?clamp((120-z)/45,0,1):0;if(on)t.style.transform=`translate(${(w/2+dot(d,R)/z*k).toFixed(1)}px,${(h/2-dot(d,U)/z*k).toFixed(1)}px)`}};
   // ---------- the ride
-  let last=performance.now(),lastDraw=0,ema=0,slow=0,less=0,line=0;const loop=now=>{requestAnimationFrame(loop);last=now;poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=(many?2:3))return;const real=(now-lastDraw)/1000;lastDraw=now;if(document.hidden||!party&&(paused||real>.5&&!Q.has('slow'))||party&&!party.riding)return;
+  // on a very slow line the ride waits for what is seen next. a race over the network cannot
+  let there=true;const far=()=>{const ok=reach(...P.map(p=>p.q.way))||!!party;if(ok!==there){there=ok;P.forEach(p=>p.snd.rest(!ok))}return!ok};
+  let last=performance.now(),lastDraw=0,ema=0,slow=0,less=0,line=0;const loop=now=>{requestAnimationFrame(loop);last=now;poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=(many?2:3))return;const real=(now-lastDraw)/1000;lastDraw=now;if(document.hidden||!party&&(paused||real>.5&&!Q.has('slow'))||party&&!party.riding||far())return;
     const dt=Math.min(.1,Math.max(1,Math.round(real/period))*period),n=Math.max(1,Math.ceil(dt*120-.01));ema+=(real-ema)*.05;
     // too much for this graphics card after all: a little smaller, three times at most
     slow=real>1/rate+period*.6?slow+1:Math.max(0,slow-.12);if(slow>16&&live){slow=0;if(rate>30)rate=30;else if(less<3&&scale>.5){less++;scale=Math.max(.5,scale*.87);fit();cut()}}

@@ -18,7 +18,10 @@ for(const l of ALL){let q;try{q=world(tmp,l)}catch(e){end(e.message)}const H=new
   console.log(`checked: ${l}, ${n} numbers; light on the rider, kilometre by kilometre: ${at.join(' ')}; ${(fs.readdirSync(tmp+l).reduce((s,f)=>s+fs.statSync(tmp+l+'/'+f).size,0)/1e6).toFixed(1)} MB`)}
 if(bad.length)end(bad.join('\n'));
 // into its place. far pictures of the slopes (far.py) stay, they do not hang on the shape
-for(const f of fs.readdirSync(tmp))if(!f.endsWith('.log')){const a=tmp+f,b=TO+f;if(fs.statSync(a).isDirectory()){fs.mkdirSync(b,{recursive:true});for(const g of fs.readdirSync(b))if(/^light_\d/.test(g))fs.rmSync(b+'/'+g);for(const g of fs.readdirSync(a))fs.copyFileSync(a+'/'+g,b+'/'+g)}else fs.copyFileSync(a,b)}
-if(!has('stay')){try{console.log(execFileSync(process.execPath,[K2+'../join.mjs']).toString().trim())}catch(e){end('join.mjs: '+(e.stdout||e))}
-  const G=K2+'../../site/',D=`assets-${road}/`,list=['world.json','packed.json',...ALL.flatMap(l=>fs.readdirSync(tmp+l).map(f=>l+'/'+f))];for(const f of list)if(!fs.readFileSync(tmp+f).equals(fs.readFileSync(G+D+f)))end(`${f} in the game is not the one that was built`);console.log('the game holds what was built:',list.length,'files')}
+for(const f of fs.readdirSync(TO))if(/^world[-_].+\.png$|^packed\.json$/.test(f))fs.rmSync(TO+f);
+for(const f of fs.readdirSync(tmp))if(!f.endsWith('.log')){const a=tmp+f,b=TO+f;if(fs.statSync(a).isDirectory()){fs.mkdirSync(b,{recursive:true});for(const g of fs.readdirSync(b))if(/^light[-_].+\.png$|^packed\.json$/.test(g))fs.rmSync(b+'/'+g);for(const g of fs.readdirSync(a))fs.copyFileSync(a+'/'+g,b+'/'+g)}else fs.copyFileSync(a,b)}
+// cut into pieces, by what is seen from where (k2/outlook.py: needs a graphics card, and python with playwright: PYTHON=...). without that the world stays in one piece, and every ride waits for all of it
+if(!has('stay')){const env={...process.env,SITE_:SITE};try{for(const[p,...a]of[[process.env.PYTHON||'python3',K2+'../../k2/outlook.py',road,tmp+'look'],[process.execPath,'--max-old-space-size=8000',K2+'split.mjs',road,tmp+'look']])console.log(execFileSync(p,a,{env,maxBuffer:1e8}).toString().trim())}catch(e){end('looked at or cut wrongly: '+(e.stderr||e.stdout||e))}
+ try{console.log(execFileSync(process.execPath,[K2+'../join.mjs']).toString().trim())}catch(e){end('join.mjs: '+(e.stdout||e))}
+  const G=K2+'../../site/',D=`assets-${road}/`,id=d=>JSON.parse(fs.readFileSync(d+'world.json')).id;if(id(tmp)!==id(G+D))end('the world in the game is not the one that was built');for(const l of ALL)world(G+D,l);console.log('the game holds what was built')}
 fs.rmSync(tmp,{recursive:true});console.log('done in',min(t0));

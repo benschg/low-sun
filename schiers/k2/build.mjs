@@ -154,4 +154,4 @@ if(SHAPE)log(execFileSync(process.execPath,['--max-old-space-size=6000','/home/c
  if(SHAPE){table(NAME,T_.subarray(0,(Math.floor(SLEN/4)+1)*24));if(OFF){const k=Math.ceil((LANE.from-JUMP)/4),o=new Int16Array((k+rows)*24-(k+JUMP/4)*24);o.set(T_.subarray(0,k*24));o.set(T_.subarray((k+JUMP/4)*24),k*24);table('rueti',o)}}}
 // ---------- packing: the shape of the land and this light, each by itself (pack.mjs). a build with light=<name> leaves the shape alone, and what the game knows of the road
 align();const total=off,raw=new Uint8Array(total);let at=0;for(const p of parts){raw.set(p,at);at+=p.length}if(!NEW&&SHAPE)fs.writeFileSync('/home/claude/schiers/k2/world.bin',raw);
-store({raw,plan,J,LJ,dir:OUT,name:LIGHT,fine:!LT,shape:SHAPE,parts:ROAD.PARTS,quick:QUICK,log});log('done',(total/1e6).toFixed(1)+' MB raw');
+store({raw,plan,J,LJ,dir:OUT,name:LIGHT,shape:SHAPE,parts:ROAD.PARTS,quick:QUICK,log});log('done',(total/1e6).toFixed(1)+' MB raw');

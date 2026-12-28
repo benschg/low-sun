@@ -9,6 +9,9 @@
     { "source": "/(.*)", "headers": [
       { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
       { "key": "X-Content-Type-Options", "value": "nosniff" }
-    ] }
+    ] },
+    { "source": "/(.*)/world-([0-9a-f]+).png", "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ] },
+    { "source": "/(.*)/light-([0-9a-f]+).png", "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ] },
+    { "source": "/first/(.*).webp", "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ] }
   ]
 }

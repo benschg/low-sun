@@ -8,7 +8,7 @@ import {Glass} from './touch.js';import {HARD,settled} from './hard.js';
 import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
 
-export async function play(kit){if(kit.people>1||kit.party)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go,ease,coarser,quiet,refresh,lamp,parts:fx}=kit;
+export async function play(kit){if(kit.people>1||kit.party)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go,reach,ease,coarser,quiet,refresh,lamp,parts:fx}=kit;
   // ---------- picture size: fills the window. about as many pixels as 1080p are drawn, and on a screen that has more of them the steadying pass builds the picture up to out pixels, from many slightly shifted ones
   // how many pictures a second somebody wants: 30, 60 or 120, chosen in the pause or with Q, and kept. then effects go and come back with the speed, one rung of this ladder at a time (ladder.js). 0, off: nothing changes while one rides, as measured at the start. a computer begins with that, a phone with 60 or 30, whichever the first pictures speak for
   // k: how many dots are drawn. e: how near things beside the road get plainer. up: whether the picture is built up to the screen's own dots. less: the plainer shaders (plain.js), which a phone has always. corners: shade in corners. blur: what streaks past. cost: about how long a picture takes, the first rung as 1
@@ -154,9 +154,11 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
   // the first moments are drawn behind the loading text, at the real pace, so that the graphics card is up to speed. then the ride opens out of white
   let live=Q.has('slow'),born=0,demos=1;const open=()=>{LOAD.push(['done',performance.now()/1e3]);live=true;fork?.load();begin();g.events.length=0;cut();fresh();lastNear=-9;slow=0;seen.length=0;fade=1;fadeTo=0;say('');if(!mine)$('tip').classList.remove('off');if(start.picked)snd.wake()};g.reset(...START);cut();if(live)open();
   // at most three pictures are under way at once, which only acts when the graphics card is really jammed. two cost a frame a second on the M1 Pro and cured no long picture. RIDE.line=0 takes the limit away
+  // on a very slow line the ride waits for what is seen next
+  let there=true;const far=()=>{const ok=reach(g.way);if(ok!==there){there=ok;snd.rest(!ok)}return!ok};
   let line=0;let LINE=+(Q.get('line')??3)||99;
   const loop=now=>{requestAnimationFrame(loop);pace(now);poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=LINE)return;   // by the clock, not by counting refreshes: the browser leaves some out while the graphics card is busy
-    const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>.3)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden){return}
+    const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>.3)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden||far()){return}
     const dt=filming&&now-rolled<1200?1/rate:Math.min(1,Math.max(1,Math.round(real/period))*period);ema+=(real-ema)*.05;if(live){log.push([g.s,real*1e3,work,parts,stats.gpu,stats.parts,now-told[1]<250?told[0]:'']);load.push(stats.gpu)}const begun=performance.now();seen.push(real);if(seen.length>120)seen.shift();
     if(!force&&best&&(filming||!aim)){const l=rates();if(rate>30){slow=real>1/rate+period*.6?slow+1:Math.max(0,slow-.12);if(slow>14){rate=l[Math.min(l.length-1,l.indexOf(rate)+1)]||30;slow=0}}}
     // effects go or come back, one rung. not in a clip, which is always drawn alike, nor behind the loading text

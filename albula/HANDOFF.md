@@ -83,7 +83,7 @@ The race ends for everybody 300 s after the first one is down (`LATE` in the run
 
 ## 8. North: the world
 
-In `schiers/k2/`: `node --max-old-space-size=9000 build.mjs filisur`, then `light=evening` and `light=low`: 16 minutes and 3 GB each. All three can run at the same time. **With `OUT=<folder>/` a light needs the `world.json` of the shape in that folder,** or the build stops at the very end, when all is worked out. Try things with `quick`.
+In `schiers/k2/`: `node --max-old-space-size=9000 build.mjs filisur`, then `light=evening` and `light=low`: 16 minutes and 3 GB each. All three can run at the same time. **With `OUT=<folder>/` a light needs the `world.json` of the shape in that folder,** or the build stops at the very end, when all is worked out. Try things with `quick`. When all three are there: `k2/outlook.py filisur <folder>`, then `node --max-old-space-size=8000 schiers/k2/split.mjs filisur <folder>`, which cut the world into the pieces it is loaded in (`HANDOFF.md` at the top, section 21).
 
 Lights: morning first (sun 112°, 25° high), evening (280°, 18°), low (304°, 12°).
 

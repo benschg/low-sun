@@ -4,8 +4,8 @@
 from man import *
 N=int(args.get('n','2'));way=args.get('way','right');nico=args.get('nico');gap=float(args.get('gap','12'));VW,VH=map(int,args.get('view','1280x720').split('x'));out=args.get('out','/tmp/fp');TWO=args.get('fork')=='2';ROAD=args.get('run','schiers' if TWO else 'kueblis');AT=7790 if TWO else 2204
 PATCH={
- 'duo.js':[("const h=!!p.jab;p.jab=false;return{","const h=!!p.jab;p.jab=false;const a=window.PILOT?.(p.q);return a||{"),("if(paused||document.hidden||real>.5","if(window.STOP||paused||real>.5")],
- 'play.js':[("const a=mine?input(h):null","const a=mine?window.PILOT?.(g)||input(h):null"),("if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden)","if(window.STOP||real>.25&&!Q.has('slow')||paused||testing||prep)")]}
+ 'duo.js':[("const h=!!p.jab;p.jab=false;return{","const h=!!p.jab;p.jab=false;const a=window.PILOT?.(p.q);return a||{"),("if(document.hidden||!party&&(paused||","if(window.STOP||!party&&(paused||")],
+ 'play.js':[("const a=mine?input(h):null","const a=mine?window.PILOT?.(g)||input(h):null"),("if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden||far())","if(window.STOP||real>.25&&!Q.has('slow')||paused||testing||prep||far())")]}
 _g=Hd.do_GET
 def g3(s):
     p=s.path.split('?')[0].lstrip('/')

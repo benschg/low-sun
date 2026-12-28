@@ -7,11 +7,12 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const GOLD=[1,.77,.42],INK=[1,.97,.91],DARK=[.03,.05,.09],SWAY=.62,TILT=.52,LEVEL=['','easy','needs practice','hard'],COUNT=['','One','Two','Three','Four','Five','Six'],big=()=>clamp(innerHeight/1000,1,2);   // big: lines and numbers grow with a large window
 
 // ---------- the files of a model: heights and photograph, fetched once
-const at_=n=>n.includes('/')?n:'assets/'+n,kept=new Map(),get=async n=>{for(let t=1;;t++)try{const r=await fetch(at_(n),{priority:'high'});if(!r.ok)throw new Error(`${n}: answer ${r.status}`);return await r.blob()}catch(e){if(t>1)throw e;await new Promise(f=>setTimeout(f,600))}};
-export const files=m=>{if(!kept.has(m)){const f={heights:get(m.model.heights).then(b=>heights(b,m.model)),photo:get(m.model.photo)};for(const p of Object.values(f))p.catch(()=>kept.delete(m));kept.set(m,f)}return kept.get(m)};
-// a picture whose pixels are the bytes, three to a pixel (as in main.js), undone without a canvas. two bytes make a height, the low one first
+export const at_=n=>n.includes('/')?n:'assets/'+n;const kept=new Map(),get=async(n,signal)=>{for(let t=1;;t++)try{const r=await fetch(at_(n),{priority:'high',signal});if(!r.ok)throw new Error(`${n}: answer ${r.status}`);return await r.blob()}catch(e){if(t>1||signal?.aborted)throw e;await new Promise(f=>setTimeout(f,600))}};
+// half: the photograph at half its size (k2/lite.py). it is enough as long as nobody looks closely: while a ride loads, and on a phone
+export const half=m=>'lite/'+at_(m.model.photo),files=m=>{if(!kept.has(m)){const f={heights:get(m.model.heights).then(b=>heights(b,m.model)),photo:get(half(m)).catch(()=>get(m.model.photo))};for(const p of Object.values(f))p.catch(()=>kept.delete(m));kept.set(m,f)}return kept.get(m)};
+// a picture whose pixels are the bytes, three to a pixel (as in main.js), undone without a canvas. two bytes make a height, and how they do stands in mountains.js
 const heights=async(b,{w,h,low,step})=>{const f=new Uint8Array(await b.arrayBuffer()),V=new DataView(f.buffer),row=V.getUint32(16)*3+1,idat=[];for(let p=8;p<f.length;){const l=V.getUint32(p);if(V.getUint32(p+4)===0x49444154)idat.push(f.subarray(p+8,p+8+l));p+=l+12}
-  const u=new Uint8Array(await new Response(new Blob(idat).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),H=new Float32Array(w*h),at=i=>u[i+1+(i/(row-1)|0)];for(let i=0;i<w*h;i++)H[i]=low+(at(i*2)|at(i*2+1)<<8)*step;return H};
+  const u=new Uint8Array(await new Response(new Blob(idat).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()),n=w*h,Z=new Int32Array(n),H=new Float32Array(n),at=i=>u[i+1+(i/(row-1)|0)];for(let i=0;i<n;i++){const z=at(i)|at(n+i)<<8,x=i%w;Z[i]=(z>>1^-(z&1))+(x?Z[i-1]:0)+(i<w?0:Z[i-w]-(x?Z[i-w-1]:0));H[i]=low+Z[i]*step}return H};
 
 // ---------- the model: one pass works out slopes, hollows and shadows once, then come land, cut edges and ropes
 const V3='#version 300 es\nprecision highp float;precision highp sampler2D;',HEAD=V3+`uniform sampler2D tH;uniform vec4 box;uniform ivec2 N;
@@ -60,7 +61,7 @@ class Model{
     const S=[],X=i=>mix(box[0],box[2],i/nx),Y=j=>mix(box[1],box[3],j/ny),edge=(x,y)=>S.push(x,y,Math.max(at(x,y),lo),1,x,y,foot,0);for(let i=0;i<=nx;i++)edge(X(i),box[1]);for(let j=1;j<=ny;j++)edge(box[2],Y(j));for(let i=nx-1;i>=0;i--)edge(X(i),box[3]);for(let j=ny-1;j>=0;j--)edge(box[0],Y(j));
     this.vSide=this.vao([new Float32Array(S)]);this.nSide=S.length/4;
     this.ropes=L.map(P=>{const n=P.length-1,A=[],T=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1,z=Math.max(p[2],at(p[0],p[1]))+3;for(const e of[-1,1]){A.push(p[0],p[1],z,0);T.push(d[0]/l,d[1]/l,d[2]/l,e)}});return{v:this.vao([new Float32Array(A),new Float32Array(T)]),n:(n+1)*2}});g.bindVertexArray(null)}
-  photo(im){const g=this.g,t=this.tex();g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);this.tP=this.sharp(t)}
+  photo(im){const g=this.g,t=this.tex();if(this.tP)g.deleteTexture(this.tP);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);this.tP=this.sharp(t)}
   // where a place stands on the glass, in css pixels
   see(p){const m=this.m,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(.5+.5*(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w)*this.w,(.5-.5*(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)*this.h,w]}
   // the eye turns round the point aim. stage: the part of the window that is free for the model
@@ -99,11 +100,13 @@ export class Plan{
     b.classList.remove('seen');b.hidden=false;b.offsetWidth;b.classList.add('on');b.focus({preventScroll:true});this.rows();this.side();requestAnimationFrame(t=>this.frame(t,my));this.load(m,my).catch(e=>{console.warn(e);if(my===this.my)this.fail()})}
   fail(){this.ready=false;this.box.classList.remove('seen');$('p_note').textContent=this.busy?'':'The model cannot be shown here. The roads can still be chosen and ridden.'}
   back(){this.on=false;this.my++;this.box.inert=true;this.box.classList.remove('on');const my=this.my;setTimeout(()=>{if(my===this.my)this.box.hidden=true},400)}
-  async load(m,my){const f=files(m),mine=()=>my===this.my,same=this.made===m&&!!this.model?.tP,photo=same||f.photo.then(b=>createImageBitmap(b,{colorSpaceConversion:'none',...COARSE.matches?{resizeWidth:2048,resizeHeight:Math.round(2048*(m.model.box[3]-m.model.box[1])/(m.model.box[2]-m.model.box[0]))}:{}}));if(!same)photo.catch(()=>{});
+  async load(m,my){const f=files(m),mine=()=>my===this.my,same=this.made===m&&!!this.model?.tP,open=p=>p.then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})),photo=same||open(f.photo);if(!same)photo.catch(()=>{});
     const H=await f.heights;if(!mine())return;this.model||=new Model($('p_model'));if(!same){this.made=null;this.model.land(m.model,H,this.L.map(l=>l.P));this.made=m}
     {const W=this.L.filter((_,i)=>!this.part[i]),F=faces(W,this.model.at,.42);this.faces=this.home.map(h=>F[W.indexOf(this.L[h])])}this.mids=this.L.map(({P})=>[0,1,2].map(k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2));this.mid=this.mids[this.at];this.yaw0=this.faces[this.at];this.fit();this.marks();if(this.part[this.at]){this.zoom=this.nearer(this.at);this.mid=this.mids[this.at]}
     if(!same){setTimeout(()=>{if(mine()&&this.made===m)this.box.classList.add('seen')},700);const im=await photo.catch(e=>console.warn(e));if(im){if(mine())this.model?.photo(im);im.close()}if(!mine())return}   // whoever has gone back meanwhile leaves the model alone: it may already belong to the next opening
-    this.drawn='';this.ready=true;this.box.classList.add('seen');if(this.busy)this.freeze()}
+    this.drawn='';this.ready=true;this.box.classList.add('seen');if(this.busy)return this.freeze();
+    // now the model stands. then the photograph as sharp as it is, unless a ride begins meanwhile (wait)
+    if(!same)this.fine=null;if(this.fine===m||COARSE.matches)return;this.stop=new AbortController();const im=await open(get(m.model.photo,this.stop.signal)).catch(()=>null);if(im&&mine()&&!this.busy&&this.made===m){this.model.photo(im);this.fine=m;this.drawn=''}im?.close()}
   frame(now,my){if(my!==this.my)return;requestAnimationFrame(t=>this.frame(t,my));const dt=clamp((now-this.last)/1e3,0,.05),calm=CALM.matches,m=this.model,l=this.L[this.at];this.last=now;if(this.asleep&&this.drawn)return;
     if(this.busy){const d=this.share-this.seen;if(d>1e-4){this.seen=calm||d<.001?this.share:this.seen+d*(1-Math.exp(-5*dt));this.filled(this.seen)}}
     if(this.to&&!this.busy){const d=this.to-this.zoom;this.zoom=calm||Math.abs(d)<.002?this.to:this.zoom+d*(1-Math.exp(-4*dt));if(this.zoom===this.to)this.to=0}   // nearer to a short ride, and back again
@@ -166,7 +169,7 @@ export class Plan{
   // how steep it is counts over 50 m, as in the word on the steepest place (k2/model.mjs)
   said(i){const{n,step}=this.L[this.at],a=Math.max(0,i-25/step),b=Math.min(n,i+25/step),g=Math.round((this.spot(a)[2]-this.spot(b)[2])/((b-a)*step)*100);return`${(i*step/1e3).toFixed(1)} km, ${n0(this.spot(i)[2])} m high, ${g<0?`${-g}% up`:g?`${g}% down`:'level'}`}
   // ---------- while the game loads: the model stands still and gives its graphics memory back, and the road fills on the picture that is left of it
-  wait(){this.busy=true;this.over=-1;this.point=null;this.seen=0;this.box.classList.add('load');$('p_note').textContent='';$('p_read').textContent='';this.tint();this.filled(0);if(this.ready)this.freeze()}
+  wait(){this.busy=true;this.stop?.abort();this.over=-1;this.point=null;this.seen=0;this.box.classList.add('load');$('p_note').textContent='';$('p_read').textContent='';this.tint();this.filled(0);if(this.ready)this.freeze()}
   freeze(){const m=this.model,a=$('p_model');if(!m||!this.ready)return;m.size();this.view(this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY);m.draw(this.at,-1,true,this.part);this.place();const c=a.cloneNode();c.width=a.width;c.height=a.height;c.style.cssText=`width:${m.w}px;height:${m.h}px`;c.getContext('2d').drawImage(a,0,0);a.replaceWith(c);
     this.trace();this.model=this.made=null;this.cold=true;m.free()}
   // where the chosen road runs on the glass, for the line that fills. until the photograph is there the model is still a live one, and this is done anew with every picture of it

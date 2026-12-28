@@ -120,7 +120,7 @@ What else 13 km ask for:
 
 ## 7. The world: how it is made, what was seen, what is left
 
-**Build it:** `cd schiers/k2`, `nice -n 10 node --max-old-space-size=6000 build.mjs heuberg` (5 to 6 minutes, `quick heuberg` 2 to 3 with coarse light). It writes the shape (`site/assets-heuberg/world_*.png`, `world.json`, `packed.json`), the light `low`, `site/run-heuberg-ground.js`, `-sides.js` and `-walls.js`. Then `build.mjs heuberg light=morning` and `light=evening`, each writes only its folder. After every change of the shape all three again; `id` in the files refuses a light that belongs to another shape. The same input gives the same bytes. `full.mjs` knows only Küblis and Schiers. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
+**Build it:** `cd schiers/k2`, `nice -n 10 node --max-old-space-size=6000 build.mjs heuberg` (5 to 6 minutes, `quick heuberg` 2 to 3 with coarse light). It writes the shape (`site/assets-heuberg/world-<hash>.png`, `world.json`), the light `low`, `site/run-heuberg-ground.js`, `-sides.js` and `-walls.js`. Then `build.mjs heuberg light=morning` and `light=evening`, each writes only its folder. After every change of the shape all three again; `id` in the files refuses a light that belongs to another shape. The same input gives the same bytes. When all three are there, cut the world into pieces: `k2/outlook.py heuberg <folder>`, `node --max-old-space-size=8000 schiers/k2/split.mjs heuberg <folder>` (`HANDOFF.md` at the top, section 21). `full.mjs` knows only Küblis and Schiers. Before it, on a new computer, the surroundings of section 8 (`land/`, `near.f32` and so on are not in git).
 
 **Where what is:**
 | | |
@@ -332,6 +332,6 @@ The builder is `schiers/k2/` on the branch `schiers`, read at 8de4147. It tells 
 | trees far away | 113,361 | 182,168 | 81,127 |
 | tufts of grass | 914,829 | 961,875 | 1,104,881 |
 | shape, unpacked | 130 MB | 141 MB | 178 MB |
-| shape, `world_*.png` | 16.4 MB | 18.5 MB | 21.8 MB in five parts, the largest 10.6 |
+| shape, packed | 16.4 MB | 18.5 MB | 21.8 MB in five parts, the largest 10.6 |
 | one light, with sky and probes | 9 to 17 MB | 17 MB | low 13.7, morning 11.9, evening 13.3 MB |
 
