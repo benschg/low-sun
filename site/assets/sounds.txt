@@ -26,8 +26,6 @@ shout_e   "Look out, Tex!" by unfa, freesound.org/people/unfa/sounds/187359 - CC
           a man, "Look out!"; seconds 0.415 to 0.885 of it
 shout_f   "Whoa! selection.aif" by bandooga, freesound.org/people/bandooga/sounds/543778 - CC0
           a man startled, "Whoa!"; seconds 6.615 to 7.25 of it
-shout_g   "20231228 - Düsseldorf metro guard hallo" by LG, freesound.org/people/LG/sounds/718048 - CC0
-          a German platform guard, "Hallo!"; seconds 0.02 to 0.6 of it; steady background noise taken down
 moo_a     "Cow mooing in south of France (Limousin)" by felix.blume, freesound.org/people/felix.blume/sounds/163727 - CC0
           a cow close by, one long moo; seconds 0.2 to 2.32 of it
 moo_b     "OWI_Cow Moo" by Cllari, freesound.org/people/Cllari/sounds/445572 - CC BY 3.0
@@ -52,7 +50,3 @@ bell_s    "Goat_Bell.wav" by UncleSigmund, freesound.org/people/UncleSigmund/sou
           a small brass goat bell, five strokes; seconds 9.555 to 13.4 of it
 bells_far "Cowbells" by ferdinand9, freesound.org/people/ferdinand9/sounds/256207 - CC0
           a herd with bells at some distance; seconds 30 to 48 of it
-hoof_a    "Hevoset ohi, kaviot / Two horses passing by walking on asphalt, hooves clattering" by YleArkisto, freesound.org/people/YleArkisto/sounds/369538 - CC BY 4.0
-          horses walking on asphalt; seconds 31.08 to 33.75 of it
-hoof_b    "Hevoset ohi, kaviot / Two horses passing by walking on asphalt, hooves clattering" by YleArkisto, freesound.org/people/YleArkisto/sounds/369538 - CC BY 4.0
-          the same horses a little further on; seconds 35.27 to 37.9 of it
