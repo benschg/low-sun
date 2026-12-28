@@ -38,7 +38,7 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 ### The rider
 
-He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, tank top, button shirt, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
+He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/wind.js` how they wave in the air of the ride, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, tank top, button shirt, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
 
 The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
@@ -210,7 +210,11 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 
 The owner's wish of 27 December 2026. Figure, clothes, three builds, high-top and movements are done (`rider/FORM.md`, `rider/MOVES.md`). **When the figure changes:** `node k2/fits.mjs <folder with its .json files>` says whether each pose of each build is still free, then `levels.mjs files` and `k2/lite.py`.
 
-Still open: shirts that move by physics. Today he wears five stored shapes, worked out in Blender and mixed by his posture, and a flutter that grows with the speed. `site/drape.js` is a try at more, not in use by itself.
+Since 28 December 2026 his clothes wave (`site/wind.js`; for some hours before that they stood still, and nobody saw it, because everybody looked at stills): five stored shapes, worked out in Blender and mixed by his posture, and on top of them the air of the ride. It fills the back of the shirt, lets hems, sleeve ends and trouser legs flap on the side it leaves, comes in gusts, and grows with the speed. Shirt and trousers of every cut, every rider, falls, finish, the plainer levels; in the wardrobe a breath of it. Measured on the card (M1 Pro) with `k2/motion.py`: rider/FORM.md, "Wind". `?wind=0` turns it off, to compare.
+
+**Judge clothes in motion**, frames in a row, never by a still.
+
+Still open: shirts that move by physics, so that cloth lags behind, swings out when he brakes, slumps in a fall. `site/drape.js` is a try at it, not in use by itself.
 
 ## 10. Publishing
 
@@ -283,6 +287,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `restcam.mjs [road] [only=four]` | the camera at the end in every layout: is he covered, are all of them beside the words |
 | `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit the movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
 | `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | the movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
+| `motion.py out=/tmp/m at=stand,tuck v=50,80 view=ride,back` | the clothes in motion: frames in a row, 30 a second, and in centimetres how far hem, back, sleeve and trouser leg move, and how often a second |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |

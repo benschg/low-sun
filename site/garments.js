@@ -11,8 +11,10 @@ const slowly=async(g,rest)=>{for(;;){const r=g.next();if(r.done)return r.value;c
 // which of its points keep their place from afar as well: those along an edge, and where two parts of the picture meet. else a hem frays there, and thin gaps open between the parts
 const borders=(T,same)=>{const n=same.length,k=new Uint8Array(n),c=new Uint16Array(n),m=new Map();for(const i of same)c[i]++;for(let t=0;t<T.length;t+=3)for(let q=0;q<3;q++){const a=same[T[t+q]],b=same[T[t+(q+1)%3]],e=a<b?a*65536+b:b*65536+a;m.set(e,(m.get(e)||0)+1)}for(const[e,x]of m)if(x===1)c[e>>>16]=c[e&65535]=2;for(let i=0;i<n;i++)k[i]=c[same[i]]>1?1:0;return k};
 const net=(x,rest)=>once(x,async()=>{const[h,b]=await Promise.all([read(x+'.json'),file(x+'.bin')]),o=lists(h,b),m=h.meta,n=o.pid.length,shirt=m.kind==='top'?m.parts[0].n:0,uv=new Uint32Array(n+shirt),hang=new Uint32Array(n*4),four=a=>new Uint32Array(a.buffer.slice(a.byteOffset,a.byteOffset+n*4)),bi=four(o.bi),bw=four(o.bw);
-  for(let i=0;i<n;i++){uv[i]=(o.uv[i*2]|Math.min(65534,o.uv[i*2+1])<<16)>>>0;hang[i*4]=bi[i];hang[i*4+1]=bw[i]}if(shirt)uv.set(knit(await slowly(weaving(o.P,o.T,o.uv,o.same,m.parts[0]),rest)),n);
-  const[off,adj]=round(o.T,n,o.same);return{...o,x,m,builds:h.builds,n,ncl:m.ncl||0,shirt,uv,hang,off,adj,whole:borders(o.T,o.same)}});
+  for(let i=0;i<n;i++){uv[i]=(o.uv[i*2]|Math.min(65534,o.uv[i*2+1])<<16)>>>0;hang[i*4]=bi[i];hang[i*4+1]=bw[i]}
+  // where it ends, for the wind (wind.js), millimetres: how far out the sleeves go, or how high up the legs begin
+  const end=m.parts[0],edge=m.kind==='top'||m.kind==='legs'?Math.round(1e3*Array.from({length:end.n},(_,i)=>i+end.off).reduce(m.kind==='top'?(a,i)=>Math.max(a,Math.abs(o.P[i*3])):(a,i)=>Math.min(a,o.P[i*3+2]),m.kind==='top'?0:9)):0;if(shirt)uv.set(knit(await slowly(weaving(o.P,o.T,o.uv,o.same,m.parts[0]),rest)),n);
+  const[off,adj]=round(o.T,n,o.same);return{...o,x,m,edge,builds:h.builds,n,ncl:m.ncl||0,shirt,uv,hang,off,adj,whole:borders(o.T,o.same)}});
 // and what each build has of its own: its places at rest and how open they lie, and the shapes
 const body=(s,b)=>once(`${s.x} ${b}`,async()=>{const h=s.builds[b],o=lists(h,await file(`${s.x}_${b}.bin`)),P=s.P.slice();o.way?.forEach((x,i)=>P[i]+=x*h.step);return{P,over:o.skin_open,...lying(s.P,o.folds||new Int16Array(0),o.open,s.n,s.shirt)}});
 // ---------- the same with fewer triangles, for somebody some way off: every point goes to the one nearest the middle of its cell. c: size of a cell in metres. of: what may not be joined with anything else. whole: points that stay as they are
@@ -38,7 +40,7 @@ export class Garments{
   constructor(o){Object.assign(this,o);this.got=new Map();this.asked=new Map();this.here=new Map();this.on=[];this.none=this.put(new Uint32Array(4))}
   // what is on the card already, or on its way there
   card(k,f){let p=this.got.get(k);if(!p)this.got.set(k,p=f().catch(e=>{this.got.delete(k);throw e}));return p}
-  shared(x,q){return this.card(x,async()=>{const s=await net(x,this.rest),{D,M}=this,U=GPUBufferUsage;const says=D.createBuffer({size:96,usage:U.UNIFORM|U.COPY_DST}),head=D.createBuffer({size:16,usage:U.UNIFORM|U.COPY_DST});D.queue.writeBuffer(says,0,cut({shirt:s.shirt,cloth:s.n,canvas:q?.canvas?1:0,marks:{...M.marks,...s.m.marks}}));D.queue.writeBuffer(head,0,new Uint32Array([s.n,s.ncl,M.NB,0]));
+  shared(x,q){return this.card(x,async()=>{const s=await net(x,this.rest),{D,M}=this,U=GPUBufferUsage;const says=D.createBuffer({size:96,usage:U.UNIFORM|U.COPY_DST}),head=D.createBuffer({size:16,usage:U.UNIFORM|U.COPY_DST});D.queue.writeBuffer(says,0,cut({shirt:s.shirt,cloth:s.n,canvas:q?.canvas?1:0,marks:{...M.marks,...s.m.marks}}));D.queue.writeBuffer(head,0,new Uint32Array([s.n,s.ncl,M.NB,s.edge]));
     return{s,says,head,isl:null,...Object.fromEntries(['uv','hang','off','adj'].map(n=>[n,this.put(s[n])])),bind:this.put(rested(s.P,s.pid))}})}
   pictures(x,m){return this.card('pictures of '+x,async()=>upload(this.D,await Promise.all([m.pictures.colour,m.pictures.relief].map(n=>this.print(x.replace(/[^/]*$/,'')+n))),m.size>>(this.half?1:0)))}
   // the two lists of triangles, near and far, one behind the other in one buffer. on: a list for each pair of pictures, isl: which piece of the picture each point belongs to, whole: 1 for a point that stays from afar

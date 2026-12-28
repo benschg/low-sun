@@ -88,6 +88,17 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - Each of the four has a fixed quarter of the level's picture, as on the second sheet, and a fixed greatest number of points and triangles for each level. An outfit is then only a list of which four are drawn: one call for each piece that somebody wears, instead of one for everybody.
 - In the game that would take: `levels.mjs` run on each piece (by its share of the points about 0.4 MB, and 0.25 for each further build; not tried); a list of pieces for each rider and level in `site/levels.js`, whose points are read from one buffer today; and in the colour bake (`BAKE` there) a quarter for each piece instead of one picture for the whole body. Needed only once more than four ride together (HANDOFF.md, section 20). Until then the levels (`?crowd=1`) show everybody in T-shirt and jeans, in the colours he chose.
 
+## Wind
+
+`site/wind.js`, since 28 December 2026. The stored shapes say how the clothes lie, the wind moves every point of shirt and trousers from there, on the card, after the bones (`SKIN` in `own.js`). Nothing is stored for it and nothing is remembered from picture to picture but how many flaps there have been.
+
+- It knows a point by its place at rest (metres, as above) and by `pid`: how far down the back, the sleeve, the leg. So **another figure** needs shoulders, elbows, knees and hems in the same places, or other numbers in `blown()` and `LIMBS`. **Another piece** needs nothing: where its sleeves or legs end is read from its points (`edge` in `garments.js`).
+- The air comes from where he rides to, turned into his own frame: in a slide the side that flaps is another one. In a fall it goes by how his body flies. In a slipstream about half of it is left.
+- Cloth is moved outward or along the air only, on the side the air leaves. Before upper arms, forearms and thighs, for shorts the calves too, it stops. Where it is tight nothing moves: shoulders, knee, seat, and the chest when he crouches.
+- How strong: nothing up to 15 km/h, .8 at 50, 1.2 at 80, 1.45 at 110, times the gusts (.66 to 1.46). Measured on the strong build, upright, as the way of a point between its two farthest places: shirt hem behind 1.8 cm at 20 km/h, 4.5 at 50, 7.5 at 80; end of the trouser leg 1.6, 5.8 and 7.0; calf 1.1, 4.0 and 5.2. It was weaker at first, and at 50 km/h the trousers hardly showed it from the riding camera.
+- The cost on an M1 Pro: 0.04 ms a picture for one rider, 0.1 ms for four.
+- Known: the cloth does not know of its own weight or of how he moves; that would be physics (HANDOFF.md, section 9). A sleeve or a hem that stands open shows a dark inside. On black shirts the waves hardly show, only the outline does. In the heel slide shorts hardly move behind, he sits on them.
+
 ## Materials
 
 Parts without `pic`: each one's colour, roughness, seams and relief are worked out in `MATERIAL` (`own.js`) from the place of the point **at rest on the strong build**, by `pid`. So another shape means: seams, collar, hem, visor, stripes sit in the wrong place until the numbers there are changed.
@@ -143,7 +154,7 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 
 - `own.js`, `dressed()`: what all builds share, once, from `rider.json` and `rider.bin`: `bind` (the strong one at rest, for the materials), `pid`, `bi`, `bw`, `tri`, `uv`, `same`. `main.js` and `fitting.js` read it alike.
 - `own.js`, `Closet`: what a build has of its own: places at rest, folds, how open each point lies, joints, measures, from `<build>_folds.bin`, and for slim and heavy `<build>.json` and `<build>.bin`. One Closet for each graphics card (ride, wardrobe), the files are fetched once for both.
-- The names of the bones stand in `site/skeleton.js` (`BONES`), the movements come from `site/moves.js`, which writes them out when a road is loaded. `told()` in `own.js` says how the list that goes to the mover on the card is laid out: shares of the shapes, bones, whether he has fallen, dust.
+- The names of the bones stand in `site/skeleton.js` (`BONES`), the movements come from `site/moves.js`, which writes them out when a road is loaded. `told()` in `own.js` says how the list that goes to the mover on the card is laid out: shares of the shapes, bones, whether he has fallen, dust, the wind.
 - **The inside of a folded hem** is told by its openness: a point of the shirt that is under 0.05 open in all five shapes stays dark, every other one is taken as at least 0.4 open. So `folds` must give 0 for the inside of a hem.
 - **Phones** (`site/lite.js`, `?lite=1`) take `body_c`, `body_n` and `print` at half size from `site/lite/assets/own/`. **After every change of these three run `k2/lite.py`** (it averages the relief as directions and makes rougher what gets too small, as `upload()` does on the card). Without it a phone fetches the big ones and halves them itself.
 - **What he costs**: fetched 6.0 MB (figure 3.6, folds 0.7, `body_n` 1.1, `body_c` 0.55, print 0.03), slim or heavy 1.1 more each. On a phone 4.7 MB (`body_n` 0.26, `body_c` 0.10). On the graphics card the two sheets take 45 MB, on a phone 11. The whole game asks for 585 MB on a simulated phone (`k2/phonemem.py`). A picture at 1920 x 1080 on an Apple M1 Pro: himself 1.7 ms, with three others near 5.3.
