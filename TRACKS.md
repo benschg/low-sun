@@ -197,7 +197,10 @@ These files must know the road:
 | `site/roads.js` | name, title and one sentence. `hidden` keeps it off the start screen until it is ready |
 | `site/lights.js` | its lights (stage 5) |
 | `k2/model.mjs` | the road, or a new mountain with its box. Then `node k2/model.mjs` and `.venv/bin/python k2/model.py` |
-| `site/main.js`, `TOTAL` | how many bytes it loads, for the loading bar. `k2/total.py <name>` says it for the shape and each light |
+| `site/run-<name>-paces.js` | Nico's plan, so that nobody waits for it: `node k2/paces.mjs <name>`, and `PACES` in the run file. Again after every change of the line or of the rules of riding |
+| `site/first/`, `site/first.js` | small copies of its pictures, with which a ride begins: `k2/first.py` |
+| `site/hard.js` | how slow it gets: `k2/hard.py <name>`, on a real card with nothing else running |
+| `site/main.js`, `TOTAL` | how many bytes a ride waits for, for the loading bar: `k2/total.py <name> write=1`, the last of these |
 | `k2/wgsl.py`, `rest.mjs`, `restcam.mjs`, `builds.mjs`, `streets/k2/j/samesides.mjs` | its name in their lists of roads |
 | `.lfsconfig` | its survey folder, so that publishing does not download it |
 | `<name>/.gitattributes`, `.gitignore` | copies of those in `heuberg/` |
@@ -205,6 +208,8 @@ These files must know the road:
 Two more things:
 - **Start picture** of a new mountain: `k2/startpic.py`; the first lines of the script explain it.
 - **Half-size pictures for phones:** `k2/lite.py`, then `k2/lite.py check=1` must find nothing missing.
+
+**Short rides.** The best pieces of a long road can be rides of their own, for hardly any work: they use its world, light and line. `HANDOFF.md`, section 22.
 
 ## 7. Check it
 

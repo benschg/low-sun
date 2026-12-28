@@ -60,8 +60,8 @@ export class Rest{
     this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
     if(this.rolls&&this.t<3){const e=min(abs(this.u)-halfAt(this.s),RUN.SIDES?over(this.path,this.s,this.u):9);if(e>.2)this.fall()}}
-  // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is
-  fall(by=null){const g=this.g,c=this.view().c;Object.assign(g,{s:this.s,u:this.u,v:this.v,vu:this.vu,slip:this.psi,jog:0,moves:this.moves,feel:this.feel,rest:null});g.cam.s=this.s-3;g.cam.at=[c.c[0],c.c[1]];g.cam.av=[0,0];g.cam.vel=[sin(this.B.h)*this.v,cos(this.B.h)*this.v];g.cam.z=this.ground(c.c[0],c.c[1]);g.cam.up=c.c[2]-g.cam.z;g.cam.fov=c.fov;g.tumble(by)}
+  // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is. c: Nico has no camera of his own
+  fall(by=null){const g=this.g,c=this.view().c;Object.assign(g,{s:this.s,u:this.u,v:this.v,vu:this.vu,slip:this.psi,jog:0,moves:this.moves,feel:this.feel,rest:null});if(c){g.cam.s=this.s-3;g.cam.at=[c.c[0],c.c[1]];g.cam.av=[0,0];g.cam.vel=[sin(this.B.h)*this.v,cos(this.B.h)*this.v];g.cam.z=this.ground(c.c[0],c.c[1]);g.cam.up=c.c[2]-g.cam.z;g.cam.fov=c.fov}g.tumble(by)}
   // the ride below has met a car, or the edge of the road: that is not where he is seen. what he meets himself is a fall
   struck(by){const g=this.g,h=halfAt(g.s)-.05;if(!by){g.u=clamp(g.u,-h,h);g.vu*=.3}}
   // how he is heard: his own speed, his own slide
@@ -78,8 +78,8 @@ export class Rest{
     if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(this.sl)a=max(a,4*this.moves.depth);if(v<SLOW)this.fast=false}
     else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
       if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=v<VON&&D>ON&&!peg?-1:mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
-    // nobody rolls into the back of another
-    for(const o of this.crew)if(o.rolls&&o.s>this.s&&o.s<this.s+2.6&&abs(o.u-this.u)<.95)a=max(a,(v-o.v+.6)*(3.4-o.s+this.s)*2.5);
+    // nobody rolls into the back of another. and on a lane nobody through one who steps off in the middle of it, nor onto the place behind him to which that one will walk
+    const lane=halfAt(this.S)<LANE;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&to>this.s?min(o_,to):o_;if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+2.6&&abs(ou-this.u)<(r?.95:.75))a=max(a,(v-(r?o.v:0)+.6)*(3.4-os+this.s)*2.5)}
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
     if(full>9||peg)a=max(a,full);this.dec+=(a-this.dec)*(1-exp(-dt*14));this.v=max(0,v-a*dt);
     // across: so that he gets there just before he stands
@@ -87,10 +87,11 @@ export class Rest{
     // and never over the edge, however hard somebody beside him pushes him that way
     {const o=sign(this.vu),m=sqrt(10*max(0,halfAt(this.s)-.25-o*this.u));if(abs(this.vu)>m)this.vu=o*max(m,abs(this.vu)-9*dt)}
     const k=P.at(this.s).k;this.u+=this.vu*dt;this.s+=this.v*dt/max(.6,1-k*this.u);this.psi+=(atan2(this.vu,max(this.v,.4))-this.psi)*(1-exp(-dt*9))*sst(0,1.2,this.v);
-    if(this.v<=.02||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
+    // held up on a lane well before his place: he waits on his board until the way is free. if he stepped off there he would have to walk through the others
+    const held=lane&&D>1.5&&!peg;if(this.v<=.02&&(!held||a>0)||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
     // the last bit of the way: the foot stands still on the road, he comes to stand on it, and the board rolls on under the other one until its tail is beside him
     if(!peg&&this.foot>.99&&D<ON){const b=this.B=this.base();this.peg=this.out(this.feet[1].x,this.feet[1].y,b);this.hung=this.t}
-    if(this.v===0||this.v<.05&&D<.02){this.phase='off';this.q=0;this.go()}}
+    if(this.v===0&&!held||this.v<.05&&D<.02){this.phase='off';this.q=0;this.go()}}
   // how far the foot is on its way down to the road, 0 to 1
   get foot(){return this.down?clamp((this.t-this.down)/(LEAD*(1+.08*this.own(4))),0,1):0}
   // stepping off: what comes when. in: the foot on the side of the road, out: the one toward the edge. who rides goofy has the braking foot on the side of the road: he puts the other one down beyond the board first and brings that one over

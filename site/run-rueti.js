@@ -4,7 +4,7 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-rueti-ground.js';
 import {X0,Y0,PANZER,LEN,HEAD,TOPZ,HW,SEGS,FORK} from './run-rueti-course.js';
 import {alpine} from './run-kueblis-look.js';
-import PAVED from './run-schiers-sides.js';import HOUSES from './run-schiers-walls.js';
+import PACES from './run-rueti-paces.js';import PAVED from './run-schiers-sides.js';import HOUSES from './run-schiers-walls.js';
 import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
@@ -31,7 +31,7 @@ EVENTS:{rocks:[],works:[],slow:[],queue:[]},
 // as far as the fork as on the road to Schiers. on the lane it stays behind him, for there is a wall or a bank close by on either side, and rises over the two needle curves in the meadow
 FLY:[[0,BEHIND],[PANZER+40,BEHIND],[FIRST+60,BEHIND],[NARROW,BEHIND],[6940,RIGHT],[7100,BEHIND],[7330,BEHIND],[7460,RIGHT],[7570,BEHIND],[7700,HIGH],[7840,BEHIND],[8170,BEHIND],[8250,HIGH],[8345,HIGH],[8420,BEHIND],[8720,BEHIND],[FINISH,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,520,1040,1500,2040,2200,2700,3300,4100,4900,5500,6200,6750,7200,7770,7900,8110,8240,8340,8570,8700,8810],SURVEY:[0,1040,3300,5500,7200,8240],STOP:FINISH+64,PAR:630,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
-NICO:{FIRST:558,FASTEST:461,SLOWEST:613,NEAR:[469,525],TIGHT:[464,515],DEMO:528,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:740},
+PACES,NICO:{FIRST:558,FASTEST:461,SLOWEST:613,NEAR:[469,525],TIGHT:[464,515],DEMO:528,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:740},
 BRAKE:[10,6.4,2,.6,.8],shaders:(name,s)=>alpine(name,s,true),   // when whoever rides by himself slides (autopilot in game.js). the fourth number is low so that he does not let go of a slide just before a needle curve: a new one would come too late there
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+52,-(HALF(FINISH+52)+2.1)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};

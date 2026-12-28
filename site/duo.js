@@ -5,7 +5,7 @@ import {autopilot,Glance,START} from './game.js';
 import {Sound} from './sound.js';
 import {RUN,FINISH} from './world.js';
 import {RoadMap} from './map.js';import {pads,one,label} from './pad.js';import {LITE} from './lite.js';import {Fork} from './fork.js';
-import {back,ROADS} from './roads.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';
+import {back,ROADS} from './roads.js';import {HARD,settled} from './hard.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // the keyboard, for whoever has no gamepad. one alone has all of it, two have a side each, a third the middle and a fourth the block of numbers
 const LEFT={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'s',ShiftLeft:'s',KeyE:'h'},RIGHT={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'s',ShiftRight:'s',Enter:'h'},ALL={...LEFT,...RIGHT,Space:'s'},MIDDLE={KeyJ:'l',KeyL:'r',KeyI:'u',KeyK:'s',KeyO:'h'},BLOCK={Numpad4:'l',Numpad6:'r',Numpad8:'u',Numpad5:'s',Numpad2:'s',Numpad9:'h',Digit4:'l',Digit6:'r',Digit8:'u',Digit5:'s',Digit9:'h'};
@@ -14,7 +14,7 @@ const kbd=t=>`<kbd>${t}</kbd>`,how=(l,r,u,s,h)=>`${l}${r?' '+r:''} steer &nbsp; 
 // each player's colour, on the small maps and over the riders' heads
 export const TINT=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0'],ORD=['1st','2nd','3rd',...Array.from({length:13},(_,i)=>i+4+'th')],WORD=['You win','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth','13th','14th','15th','16th'];
 
-export async function duo({people,party,frame,stats,D,cv,say,Q,setSize,cut,light,bright,prepare,go}){
+export async function duo({people,party,quiet,refresh,lamp,frame,stats,D,cv,say,Q,setSize,cut,light,bright,prepare,go}){
   const N=clamp(people||2,party?1:2,4),many=N>2,crowd=many||!!party;document.body.classList.add('two');document.body.classList.toggle('solo',N===1);if(party){document.body.classList.add('online','meets')}
   // trial: who rides while the page finds out how fast it is. in a race over the network that is as many as there may be
   const race=party?new Online(undefined,party.folk):new Race(undefined,N),trial=party?new Race(undefined,4):race,lobby=party?.lobby,fork=race.fork=RUN.FORK&&!party?new Fork({prepare,go}):null,P=Array.from({length:N},(_,i)=>(party?race.folk:race.all)[i]||trial.all[i]).map((q,i)=>({q,i,name:`player ${i+1}`,was:null,steer:0,x:0,slide:false,tuck:false,down:new Set(),fade:1,to:0,hurry:false,word:0,snd:new Sound(many?.62:1),eyes:new Glance(),place:''}));
@@ -38,11 +38,11 @@ export async function duo({people,party,frame,stats,D,cv,say,Q,setSize,cut,light
     const dots=[...e.querySelectorAll('circle')],rows=[...e.querySelectorAll('li')],at=way=>{const f=clamp((way-START[0])/(FINISH-START[0]),0,1)*(R.length-1),i=Math.min(R.length-2,f|0),a=X(R[i]),b=X(R[i+1]);return[a[0]+(b[0]-a[0])*(f-i),a[1]+(b[1]-a[1])*(f-i)]};
     return{set(order){const lead=order[0];order.filter(partOf).forEach((q,i)=>{const[r,t]=rows[i].children;r.textContent=`Player ${q.no+1}`;r.style.color=TINT[q.no];t.textContent=q.done?`${q.done.t.toFixed(1)} s`:q.absent?'left':i?`−${Math.round(lead.way-q.way)} m`.replace('−0','0'):`${((FINISH-q.way)/1000).toFixed(1)} km to go`});P.forEach(({q},i)=>{const[x,y]=at(q.way);dots[i].setAttribute('cx',x.toFixed(2));dots[i].setAttribute('cy',y.toFixed(2))})}}};let board=N===3?board_():null;
   const draw=(dt,t)=>{const v=trial.views();frame(v[0],dt,t,v,N)};
-  // ---------- draw some places behind the loading text, and find the size at which this graphics card keeps up
-  say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);const warm=+(Q.get('warm')??(many?2:4)),run=async n=>{for(let i=0;i<n;i++){trial.step(1/60);draw(1/60,trial.a.time)}await D.queue.onSubmittedWorkDone()},put=s=>{trial.all.forEach((q,i)=>q.reset(s+i*6,18,i%2?.6:-.6));cut()};
-  let cost=0;const measure=async()=>{let m=0;for(const s of(RUN.SURVEY||RUN.PLACES).filter((_,i)=>i%(many?3:2)===1)){put(s);await run(2);const t=performance.now();await run(many?4:5);m=Math.max(m,(performance.now()-t)/(many?4:5))}return m};
-  if(warm){for(const s of RUN.PLACES){put(s);await run(2)}cost=await measure();for(let i=0;i<4&&cost>29&&scale>.5;i++){scale=Math.max(.5,scale*clamp(Math.sqrt(27/cost),.72,.94));fit();cost=await measure()}}
-  let period=1/60;{const t=[];await Promise.race([(async()=>{while(t.length<16)t.push(await new Promise(requestAnimationFrame))})(),new Promise(f=>setTimeout(f,900))]);if(t.length>8)period=t.slice(1).map((x,i)=>x-t[i]).sort((x,y)=>x-y)[t.length>>2]/1000}
+  // ---------- how long a picture takes at the start, behind the loading text, times what the slowest place of the road takes longer (hard.js): that gives the size at which this graphics card keeps up
+  say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);const warm=+(Q.get('warm')??1),hard=HARD[RUN.name+'/'+lamp]||1.3,run=async n=>{for(let i=0;i<n;i++){trial.step(1/60);draw(1/60,trial.a.time)}await D.queue.onSubmittedWorkDone()},put=s=>{trial.all.forEach((q,i)=>q.reset(s+i*6,18,i%2?.6:-.6));cut()};
+  const time=async()=>{const n=many?3:4;put(START[0]);await run(2);const t=performance.now();await run(n);return(performance.now()-t)/n},measure=()=>quiet(async()=>await settled(time,1)*hard);
+  let cost=0;if(warm){cost=await measure();for(let i=0;i<4&&cost>29&&scale>.5;i++){scale=Math.max(.5,scale*clamp(Math.sqrt(27/cost),.72,.94));fit();cost=await measure()}}else{put(START[0]);await run(1)}
+  const period=refresh()||1/60;
   let rate=+(Q.get('fps')||0)||(cost<14?60:30);
   // ---------- who steers with what
   let count=-1,paused=false,over=0,live=false,late=0,gone=0;const wake=()=>P.forEach(p=>p.snd.wake());

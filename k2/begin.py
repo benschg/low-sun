@@ -1,4 +1,4 @@
-# from the start screen into a ride by keys. begin.py <game folder> <out> <keys on page two, e.g. ArrowDown,l> [players] [keys on page one, e.g. ArrowDown for the second mountain]. LOOKS='[[2,1,1,0,0,0,1,1,1],...]' before it: what the riders wear, the numbers of the wardrobe (looks.js)
+# from the start screen into a ride by keys. begin.py <game folder> <out> <keys on page two, e.g. 2,l: the second whole road in the next light. ArrowDown goes on to the next ride, short ones too> [players] [keys on page one, e.g. ArrowDown for the second mountain]. LOOKS='[[2,1,1,0,0,0,1,1,1],...]' before it: what the riders wear, the numbers of the wardrobe (looks.js)
 import sys,threading,time,os
 game,out,keys=sys.argv[1:4];n=sys.argv[4] if len(sys.argv)>4 else '1';first=sys.argv[5] if len(sys.argv)>5 else '';sys.argv=sys.argv[:1];sys.path.insert(0,game+'/k2');import serve
 from playwright.sync_api import sync_playwright
@@ -11,4 +11,4 @@ with sync_playwright() as p:
     g.screenshot(path=out+'a.png');g.keyboard.press('Space');t=time.time()
     try:g.wait_for_function('window.RIDE||window.GPUERR',timeout=45000)
     except Exception as e:bad.append('no ride')
-    g.wait_for_timeout(5500);g.screenshot(path=out+'b.png');print(keys or 'first road',n,'after %.0f s'%(time.time()-t-5.5),'gpu',g.evaluate('window.GPUERR'),g.evaluate('window.RIDE?(RIDE.g?[RIDE.g.path&&RIDE.g.s|0]:RIDE.race.all.map(q=>q.s|0)):null'),bad[:4]);b.close()
+    g.wait_for_timeout(5500);g.screenshot(path=out+'b.png');print(g.evaluate("async()=>(await import('./world.js')).RUN.name"),'|',keys or 'first road',n,'after %.0f s'%(time.time()-t-5.5),'gpu',g.evaluate('window.GPUERR'),g.evaluate('window.RIDE?(RIDE.g?[RIDE.g.path&&RIDE.g.s|0]:RIDE.race.all.map(q=>q.s|0)):null'),bad[:4]);b.close()

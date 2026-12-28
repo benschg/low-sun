@@ -8,6 +8,8 @@ for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin el
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
 # the nets that let shirt and trousers swing (drape.js). without them the wind alone moves his clothes
 for f in nets.json nets/shirt.bin nets/long.bin nets/tank.bin nets/button.bin nets/buttonlong.bin nets/hoodie.bin nets/legs.bin nets/shorts.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (node rider/nets.mjs)"; bad=1; }; done
+# the small pictures a ride begins with, and Nico's plan for every road
+for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address
