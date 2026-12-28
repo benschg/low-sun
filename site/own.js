@@ -1,6 +1,6 @@
 // The rider: his figure, his clothes, helmet, shoes and board are our own or free (rider/SOURCES.md), and so is what his things are made of (material, below). His movements are reckoned (moves.js).
 // His clothes lie in stored shapes, one for each posture (wear.js), worked out ahead of time by rider/cloth.mjs; a check can hand in the cloth picture by picture instead (clothe).
-import {SHAPES,wear} from './wear.js';import {MARKS,pictured,round,twins,woven} from './pictures.js';import {BONES} from './skeleton.js';import {RIDER as BODY} from './shaders.js';
+import {SHAPES,LOOSE,wear} from './wear.js';import {MARKS,pictured,round,twins,woven} from './pictures.js';import {BONES} from './skeleton.js';import {RIDER as BODY} from './shaders.js';
 const own=window.OWN||(window.OWN={}),NS=SHAPES.length;
 // how a file of his is fetched, by its name below assets/own. main.js puts its own way here, which tries again
 let get=async n=>{const r=await fetch('assets/own/'+n);if(!r.ok)throw new Error(n+' '+r.status);return r.arrayBuffer()};export const source=f=>{get=f};const read=async n=>JSON.parse(new TextDecoder().decode(await get(n)));
@@ -56,9 +56,10 @@ export const SKIN=/*wgsl*/`
 struct U{n:u32,ncl:u32,nb:u32,x:u32};
 @group(0) @binding(0) var<uniform> U_:U;@group(0) @binding(1) var<storage,read> rest:array<vec4f>;@group(0) @binding(2) var<storage,read> bind_:array<vec4u>;@group(0) @binding(3) var<storage,read> bP:array<u32>;@group(0) @binding(4) var<storage,read> mL:array<vec4f>;@group(0) @binding(5) var<storage,read> dyn:array<vec4f>;@group(0) @binding(6) var<storage,read_write> pos:array<vec4f>;@group(0) @binding(7) var<storage,read_write> prt:array<vec4f>;
 fn rq(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+${LOOSE}
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=U_.n){return;}var v=rest[i];var l=mL[i];
  if(v.w>99.){pos[i]=vec4f(v.xyz,0.);prt[i]=vec4f(l.yzw,l.x);return;}
- if(i<U_.ncl){var d=vec3f(0.);var a=0.;for(var k=0u;k<5u;k++){let g=dyn[k/4u][k%4u];if(g<.002){continue;}let x=bP[i*12u+k*2u];let y=bP[i*12u+k*2u+1u];let p=vec4f(unpack2x16snorm(x),unpack2x16snorm(y));d+=p.xyz*g;a+=p.w*g;}v=vec4f(v.xyz+d*(32767./2e4),v.w);l.x=max(a,l.x);}
+ if(i<U_.ncl){var d=vec3f(0.);var a=0.;let f=dyn[1].x*loose(v.xyz);for(var k=0u;k<5u;k++){let g=select(dyn[0][k%4u]*(1.-f),f,k==4u);if(g<.002){continue;}let x=bP[i*12u+k*2u];let y=bP[i*12u+k*2u+1u];let p=vec4f(unpack2x16snorm(x),unpack2x16snorm(y));d+=p.xyz*g;a+=p.w*g;}v=vec4f(v.xyz+d*(32767./2e4),v.w);l.x=max(a,l.x);}
  // a turn has two signs that mean the same for one bone, but not for skin that hangs between two. on the board the nearer one is right, in a fall the one they come with (main.js)
  let o=${SHARES/4}u;let fell=dyn[o+U_.nb*2u].x>0.;let bi=unpack4xU8(bind_[i].x);let bw=unpack4x8unorm(bind_[i].y);let q0=dyn[o+bi.x*2u];var r=vec4f(0.);var d=vec4f(0.);var dust=0.;for(var k=0u;k<4u;k++){if(bw[k]==0.){continue;}let b=bi[k];let q=dyn[o+b*2u];let w=select(-bw[k],bw[k],dot(q,q0)>=0.||fell);r+=q*w;d+=dyn[o+b*2u+1u]*w;if(fell){dust+=bw[k]*dyn[o+U_.nb*2u+1u+b/4u][b%4u];}}
  let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);pos[i]=vec4f(rq(r,v.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz)),dust);prt[i]=vec4f(rq(r,l.yzw),l.x);}`;
