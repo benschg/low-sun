@@ -23,7 +23,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 | Pickup, old camper van, small town car, post bus; cars both ways; the rally car calmer, overtaking and never through others | **online**, section 23: each seen on the card from all sides and in a ride, the driving measured in Node | `site/` |
-| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **goes to `main` when finished**, section 24 | `site/`, `life/` |
+| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **online** since 28 December 2026, section 24: seen on the card in stills and film strips, the rest measured in Node. Nobody has listened to the sounds yet | `site/`, `life/` |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
@@ -711,7 +711,7 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 |---|---|
 | `site/life.js` | who is where, what they do, when they get out of the way. Knows nothing of the graphics card; same numbers, same company |
 | `site/verges.js` | how much free level ground there is beside each road, how far one sees, how many trunks stand there, every 5 m. Written by `k2/verge.mjs all` from the finished worlds: **run it again when a road or its world was built anew** |
-| `site/beings.js` | drawing: bones, light, a shade map of their own round the nearest group, dark ground beneath them |
+| `site/beings.js` | drawing: bones, coats, strands of wool, light, a shade map of their own round the nearest group, dark ground beneath them |
 | `site/assets/life/` | six files with pictures, made in `life/`; the format is in `life/pack.py` |
 | `site/sound.js` (`cry`, `bells`) | shouts, moos, bleats, and a bell for each cow that wears one. Where they come from: `site/assets/sounds.txt` |
 
@@ -719,5 +719,11 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Herds:** four to six cows or eight to twelve sheep, about every 2.7 km, only where one sees them from 75 m, on a nearly straight piece, with room beside it, not in a village. On most of them a few animals stand on the road, never on all of it: there is always a way past on the other side. Sheep run off, some cows stay for riders but make way for cars. Getting past gives 150 points; whoever runs into one falls.
 - **Who has to know of them:** Nico (`way`), the autopilot, cars (`blocks` in `go()`, `drive.js`: they brake and do not overtake there), getting up after a fall, the body that falls against a cow (`postsOf` in `main.js`).
 - **In a race** they belong to everybody and are moved in `Race.step`; over the network every computer reckons them itself. Riding alone, only the player's own ride moves them (`!this.boss`): when Nico did too, everything ran at double speed and he took half of the shouts.
-- **Loading:** first of what comes while one rides. A kind whose files do not arrive is not there at all (`GONE`).
+- **Coats:** `coats` in `cow.json` and `sheep.json` lists the colour pictures. Cows take them in turn (grey-brown, dark brown, brown and white, black and white, light: `COATS`), and every flock has exactly one black sheep.
+- **Three steps of triangles** each, for speed: hikers and cow 6000, 1500, 400, sheep 3000, 1000, 300; the plainer ones from 10 and from 40 m on (sheep a quarter sooner).
+- **Wool:** the four nearest sheep within 10 m get strands, ten thin shells over the body; how long they are at a place stands in the alpha of the colour picture (`"fur":1` in the json). Not on phones, where the wool is smooth.
+- **Cost** on the owner's Mac at 1920 x 1080: 2.4 to 3.8 ms a picture for a flock that fills the picture, at 4 and at 2 m; next to nothing where nobody is near.
+- **Loading:** behind what is seen within the next few hundred metres (rank 6 in `supply.js`); no ride waits for them. A kind whose files do not arrive is not there at all (`GONE`). The ground may come later than they do, so each asks about every second how high it is.
+- **Whose they are:** `site/assets/life/LICENSE.txt` and `LICENSE-rocketbox.txt`, both of which have to stay online. Hikers: Microsoft Rocketbox, MIT. Cow: after a model by Nyilonelycompany on Sketchfab, CC BY 4.0; where that person has it from could not be proven (`life/SOURCES-cow.md`). Sheep: our own.
+- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade; the shouts are English.
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.
