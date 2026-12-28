@@ -200,6 +200,8 @@ These files must know the road:
 | `site/lights.js` | its lights (stage 5) |
 | `k2/model.mjs` | the road, or a new mountain with its box. Then `node k2/model.mjs` and `.venv/bin/python k2/model.py` |
 | `site/run-<name>-paces.js` | Nico's plan, so that nobody waits for it: `node k2/paces.mjs <name>`, and `PACES` in the run file. Again after every change of the line or of the rules of riding |
+| `site/assets/props*` | the stones all roads share, only those that are used: `node k2/props.mjs`, before `outlook.py`, if the new world wants a shape that no other has |
+| `site/index.html`, `site/scripts.js` | the list of scripts to fetch at once: `node k2/scripts.mjs`, once the run files are there |
 | `site/first/`, `site/first.js` | small copies of its pictures, with which a ride begins: `k2/first.py` |
 | `site/hard.js` | how slow it gets: `k2/hard.py <name>`, on a real card with nothing else running |
 | `site/main.js`, `TOTAL` | how many bytes a ride waits for, for the loading bar: `k2/total.py <name> write=1`, the last of these. Short rides on the road have numbers of their own: name them too |

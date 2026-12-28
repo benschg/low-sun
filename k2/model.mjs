@@ -12,7 +12,7 @@ const laPunt=(x,y,z)=>[12000+x*c1-y*s1,-39000+x*s1+y*c1,z+690],filisur=(x,y,z)=>
 const real=(x,y,z)=>[1115.86038391+x*c1-y*s1,-515.63898931+y*c1+x*s1,z+690];
 // box: what is shown of the mountain. cell: metres between two heights. photo: metres to a dot of the photograph, 2 without it. frame at a road: when its world is another one than that of the mountain. level: 1 easy, 2 needs practice, 3 hard, in the order in which roads.js sends a newcomer over them. from: the folder of the run file. beyond: how the painted road goes on before the first start and after the last finish, so that it does not end in nowhere
 const MOUNTAINS=[
-  {name:'praettigau',title:'Prättigau',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
+  {name:'praettigau',title:'Pany',say:'Meadows, villages and hairpins above the Landquart',real:true,picture:'start_kueblis.webp',frame:real,box:[-3300,-3200,3300,3200],cell:8,
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]},
   {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
     roads:[{name:'heuberg',level:3,from:'site/'}]},

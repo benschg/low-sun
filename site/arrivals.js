@@ -2,7 +2,7 @@
 // So near the rider everything is always there, unless the line is very slow: then has() says so, and the ride waits (play.js, duo.js). In a race over the network it cannot
 import {seen,HEAD} from './pieces.js';import {stored} from './twin.js';
 // SOON: what is seen within so many metres comes before the sharp pictures (their ranks: stacks.js), REST: the rest, after most of them. PAST: what is seen only from farther back, which counts again when the ride begins anew. NEVER: from nowhere on these ways. AGAIN: so many ms after it did not arrive a piece is asked for once more
-const SOON=1200,REST=62,PAST=90,BACK=1e8,NEVER=1e9,AGAIN=5000;
+export const SOON=1200;const REST=62,PAST=90,BACK=1e8,NEVER=1e9,AGAIN=5000;
 // at most so many pieces are unpacked at once, the most urgent first, and one after the other is put in its place, of whatever world
 const ATONCE=3,queue=[];let on=0,row=Promise.resolve();
 const next=()=>{while(on<ATONCE&&queue.length){let k=0;for(let i=1;i<queue.length;i++)if(queue[i].rank()<queue[k].rank())k=i;const q=queue.splice(k,1)[0];on++;q.work().then(q.ok,q.no).finally(()=>{on--;next()})}},

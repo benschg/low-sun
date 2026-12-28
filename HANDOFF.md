@@ -17,7 +17,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
-| Less waiting before a ride: things come in while one rides | **online** since 28 December 2026. A ride waits only for what is seen from its start; the rest of the world and the sharp pictures follow while one rides | section 21 |
+| Less waiting before a ride: things come in while one rides | **online** since 28 December 2026. A ride waits only for what is seen from its start; the rest of the world and the sharp pictures follow while one rides, and most of what it waits for comes while one is still choosing | section 21 |
 | "Partial routes that are more alluring than the full rides", beside the full ones | **online** since 28 December 2026. Nine short rides, not yet ridden by hand | section 22 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
@@ -282,7 +282,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
 | `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1] [q="..."]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18). `q=`: more for the address |
 | `ladder.py [phone=1] [road=]`, `laddertest.mjs` | effects that come and go with the speed: in the real page, and the reckoning alone |
-| `lite.py [check=1]` | the half-size pictures for phones; run it when pictures change |
+| `lite.py [check=1]` | the half-size pictures for phones, and the half-size photographs of the mountains; run it when pictures change |
+| `scripts.mjs [check]` | which scripts a start needs, so that the browser fetches them all at once: into the head of `site/index.html` and into `site/scripts.js`. Run it when a script was added or taken away (section 21) |
+| `props.mjs [more shapes]` | picks the stones and boulders that the worlds really use out of `schiers/props/` for `site/assets/props*`. Run it when a new world wants a shape that no other has (section 21) |
 | `phonemem.py [lite=0] [q="..."]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
@@ -327,7 +329,7 @@ No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, 
 
 ## 14. The start screen: mountains and roads
 
-Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Prättigau and Fideriser Heuberge), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
+Made after the one of Thin Air, as the owner asked. Page one shows the mountains (Pany, Fideriser Heuberge and Albulapass), page two the lit one as a model that can be turned, with its roads as ropes and the chosen road from the side.
 
 | | |
 |---|---|
@@ -335,7 +337,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
 | `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
 | `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?roads=all` shows it, to look at only. `goal()` there is the time Nico rides now, as the game keeps it |
-| `site/assets/model_<mountain>_heights.png`, `…_photo.webp` | relief and photograph, 5.9 MB for both mountains. They do not count in `TOTAL` |
+| `site/assets/model_<mountain>_relief.png`, `…_photo.webp`, `site/lite/assets/model_<mountain>_photo.webp` | relief (0.3 to 0.6 MB), sharp photograph (1.9 to 2.7 MB), the same at half its size (0.6 to 0.7 MB). They do not count in `TOTAL`. The half one is what everybody sees first; the sharp one is fetched once the model stands on page two, is broken off when somebody presses Ride, and never comes on a phone |
 | `k2/model.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
 
 **A further road** (a third way down to Rüti, for example): once its `run-<name>.js` and its entry in `roads.js` are there, add one entry to `roads` of its mountain in `MOUNTAINS` in `k2/model.mjs`: name, level, folder of the run file. Then build. If it leaves the block, widen `box` there. The page needs no change: list, numbers, view and profile follow the data.
@@ -346,11 +348,13 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 
 **What the facts mean** (all measured by `k2/model.mjs`, the same way on every road): a straight is a stretch that nowhere leaves the line between its ends by more than 1 m; steepness counts over 50 m, in the word on the profile and under the pointer alike. Nico's time is the one he really rides next: the one kept in the browser once he has been beaten, else that of his first ride. On a road that cannot be ridden yet it is left out, for there it is only a guess (679 s on Schiers).
 
-**Start picture of the Prättigau:** Taken with the real rider by `k2/startpic.py run=kueblis at=8019:-5.8:2.5:.85:52:.01:-.21 size=2560x1440 q=.97 web=site/assets/start_kueblis.webp` (WebP quality 86, 313 kB): he carves towards the camera below Luzein, at s 8019, with the bend behind him, the church and the snowy range in the evening sun, and calm asphalt at the lower right for the mountain list. He stands a little left of the middle, so he stays whole on an upright phone. The same picture, blurred, lies behind page two. The camera is 6 m away, where the game already takes a coarser body without laces: the script keeps the finest one, for the picture only (`bodies` in `main.js`; if that line changes it stops and says so). The dark notch at the neck, between skin and collar, is in the rider himself: it is there at every moment tried, with the coarser body and with the shirt held still (`cloth=0`).
+**The first mountain is called Pany** since 28 December 2026, as the owner asked; before it was "Prättigau". Its name in the files is still `praettigau`, and one of its short rides is called Pany as well.
+
+**Start picture of Pany:** Taken with the real rider by `k2/startpic.py run=kueblis at=8019:-5.8:2.5:.85:52:.01:-.21 size=2560x1440 q=.97 web=site/assets/start_kueblis.webp` (WebP quality 86, 313 kB): he carves towards the camera below Luzein, at s 8019, with the bend behind him, the church and the snowy range in the evening sun, and calm asphalt at the lower right for the mountain list. He stands a little left of the middle, so he stays whole on an upright phone. The same picture, blurred, lies behind page two. The camera is 6 m away, where the game already takes a coarser body without laces: the script keeps the finest one, for the picture only (`bodies` in `main.js`; if that line changes it stops and says so). The dark notch at the neck, between skin and collar, is in the rider himself: it is there at every moment tried, with the coarser body and with the shirt held still (`cloth=0`).
 
 **Looking at it:** `k2/st.py q=roads=all` photographs both pages with every road, on a desktop and a phone.
 
-- The Prättigau must keep the line "Maps: © swisstopo".
+- The page must keep the line "Maps: © swisstopo".
 - An address with `#pick=<name>` opens page two at once (the way back from a ride), `?run=<name>` the same page, loading. A name that cannot be ridden opens page two to look at it, an unknown one page one.
 - While the picture of a mountain is still on its way, or missing, page one is dark behind the writing: no mountain stands under the name of another.
 - `--free` at `#s_road` in `index.html` is the width that the list of mountains leaves for the sentence and the hint for more players. It was reckoned with names as long as "Above the sea"; "Fideriser Heuberge" was looked at and fits. On an upright phone the slope lines and names shrink with the width (`#s_side` in the upright block).
@@ -359,7 +363,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 - Whoever tilts the model sees another outline: `view()` keeps it in the middle and steps back if it no longer fits between the top and the profile.
 - The start pictures are cropped from the top in wide windows and from the sides in upright ones, about 42 % from the left: whatever must be seen belongs near there.
 - The model gives its graphics memory back as soon as somebody presses Ride; what is seen while loading is a still picture. If the photograph is not there yet it stays a live model until then, and the road fills on it all the same (`trace()` in `plan.js`).
-- The models are fetched before the files for the ride (`start.seen`), or 100 MB would stand in their way.
+- Only the model of the lit mountain is fetched before the files for the ride (`start.seen`), those of the others after everything a ride waits for (`start.others`), or at once if somebody goes on to them.
 
 **What still has to be sent** is what `node k2/changed.mjs` lists. Online but no longer used by this version: `lines.js`, `assets/start_canyon.webp`, `assets/start_forest.webp` (the older start screens in `fork/site/` and `schiers/site/` still ask for the two pictures, and `setup.mjs` no longer finds them in `site/`: those two roads have no picture there).
 
@@ -577,7 +581,7 @@ That the levels are there at all costs 1.2 ms (phone 0.8), about 100 MB on the c
 
 The owner's wish of 28 December 2026: things are to stream in, so that loading does not take that long.
 
-**A ride waits for** the pieces of its world that are seen from the start, with their light, the rider, the scripts, and small copies of all pictures: 15 to 16 MB on each of the six roads, 17 to 23 on the short rides (between two bends more is seen). **While one rides** the other pieces of the world come in, what is seen first comes first; after those of the next 1200 m the sharp pictures (55 to 75 MB), cars and stones last.
+**A ride waits for** the pieces of its world that are seen from the start, with their light, the rider, the scripts, and small copies of all pictures: 12 to 13 MB on each of the six roads, 12 to 20 on the short rides (between two bends more is seen). **While one rides** the other pieces of the world come in, what is seen first comes first; after those of the next 1200 m the sharp pictures (55 to 75 MB), cars and stones last.
 
 | File | What | Written by |
 |---|---|---|
@@ -588,6 +592,9 @@ The owner's wish of 28 December 2026: things are to stream in, so that loading d
 | `site/supply.js` | the one list of all files still to be fetched, the most urgent first: eight at once of those the ride waits for, three of the others | |
 | `site/stacks.js` | the pictures in stacks. Each starts with small copies; a sharp picture takes the place of its copy between two frames. While he falls, or a picture was late, they wait | |
 | `site/first/`, `site/first.js` | the small copies, a quarter of the size, one sheet a stack: about 2 MB a road | `k2/first.py` |
+| `site/programs.js` | what the graphics card is told to do: some sixty programs, up to 2 s each. They are asked for as soon as a road has been lit for a moment on the start screen, else while the files of the road are on their way. What has been asked for once is there for the ride (`Made`) | |
+| the head of `site/index.html`, `site/scripts.js` | which scripts to fetch at once, instead of finding one behind the other | `k2/scripts.mjs` |
+| `site/assets/props*` | the 21 stones that the worlds use: 0.2 MB instead of 3.5. All there are lie in `schiers/props/` | `k2/props.mjs` |
 | `site/run-<road>-paces.js` | Nico's plan: how long he needs from each metre to the line, for five ways of riding. Took 2 to 3 s before every ride | `k2/paces.mjs` |
 | `site/hard.js` | how much slower than at the start the slow places of a road are. The warm-up used to draw some forty places before every ride (3 to 4 s); now it times the start and multiplies | `k2/hard.py` |
 | `TOTAL` in `site/main.js` | how many bytes each ride waits for, for the bar | `k2/total.py write=1` |
@@ -598,7 +605,7 @@ The owner's wish of 28 December 2026: things are to stream in, so that loading d
 
 **The asphalt mirrors the surroundings of its own place** since then, from about 100 m behind the rider to 300 m and more ahead (`alongside` in `shaders.js`). Before, the whole road mirrored what was round the rider.
 
-**On the start screen** the rider, the stones and the small pictures come first. Whoever looks at a road on page two for more than a second gets what it needs at the start ahead (`early` in `main.js`); if he goes on to another road they are dropped. Not with the browser's data saver on.
+**On the start screen** (`early` in `main.js`) the lit mountain comes first, then the rider and the stones, then the small pictures of the road that is lit. If it stays lit for more than half a second, what it needs at the start follows, then its programs (`warm`), and last the other mountains and the sharp pictures that all roads share. Whoever goes on to another road has the files and programs still outstanding dropped. With the browser's data saver on only the first three come unasked.
 
 **Measured on the Mac's card** (M1 Pro, headless Chromium, line held to so many MB/s, 28 December, with the new cars and the moving clothes), seconds until one rides. First step: small pictures first, whole worlds. Now: worlds in pieces as well:
 
@@ -612,6 +619,18 @@ The owner's wish of 28 December 2026: things are to stream in, so that loading d
 | Filisur, the same on 5 MB/s | 30.9 | 12.3 | 2.9 |
 | Küblis, the same with everything on this computer | 10.0 | 3.2 | 2.6 |
 
+That table was measured with the programs already kept by the browser. **Whoever comes for the first time, or after any change to a shader, has none of them,** and then making them was the longest part. The same card, Küblis, line of 60 ms, worlds in pieces both times, seconds from pressing Ride:
+
+| | programs made after pressing Ride | now, made while one chooses |
+|---|---|---|
+| nine seconds of choosing, 5 MB/s | 8.2 | 1.7 to 1.9 |
+| the same on 2 MB/s | 9.5 | 1.7 |
+| Ride pressed two seconds after the page opened, 5 MB/s | 10.4 | 4.6 |
+| nine seconds of choosing, everything on this computer, several rides | 7.2 to 8.8 | 2.4 to 3.2 |
+| straight to the road by its address, 3 MB/s, programs kept, from opening the page | 10.2 | 6.2 |
+
+The writing on the start page stands after 0.3 s instead of 0.9, and the page goes on at 116 pictures a second while the programs are made. Of the two seconds that are left 0.4 go into making rider and scene, 0.5 into laying the next pieces, 0.2 into three falls out of sight, 0.7 to 1.1 into timing the picture. To hold back the next pieces was thought of and dropped: short rides need them 20 to 85 m after the start.
+
 **Seen on that card:** at more than 1100 places on all fifteen rides the picture with only the needed pieces is the same as with the whole world (`enough.py`; the largest difference 0.019 % of the dots). Pictures come as evenly as before while the pieces arrive; a piece takes about 0.1 s, in steps of 5.5 ms at most. **Only reckoned:** shape and light read back from the pieces are the same numbers as before, but for the evening of Küblis and Schiers, which is stored a little coarser (at most 0.39 % a number). **Not tried:** a real phone, a real slow line.
 
 **To be run again**
@@ -619,14 +638,20 @@ The owner's wish of 28 December 2026: things are to stream in, so that loading d
 - a picture in `site/assets*/` has changed, or a road or light is new: `k2/first.py` (`check=1` says what is missing);
 - the line of a road or a rule of riding has changed: `node k2/paces.mjs`. `node k2/paces.mjs check` says how far off it is. A plan that is out of date does not break the game: Nico only misses his times;
 - a road was built anew, or the drawing has changed a lot: `k2/hard.py <road>`, on a real card with nothing else running;
+- a script was added or taken away: `node k2/scripts.mjs` (`check` says whether it is needed). An old list does no harm, it only takes longer;
+- a new world wants a stone that no other has: `node k2/props.mjs`, before `outlook.py`;
+- the photograph of a mountain has changed: `k2/lite.py`;
 - anything of all this: `k2/total.py write=1`.
 
 `?slow=1` and the tests with `step=1` wait for all pieces and pictures, so what they show is the finished state. `step=1&need=1` has only what the start needs. The builder reads its own copies of the worlds in `schiers/site/assets-*`; they are no longer in git, `setup.mjs` fills them in from `site/`.
 
 **Traps**
+- Measure a start twice: with the programs kept by the browser and without. The second is what a newcomer gets, and everybody once after a shader was changed.
+- `main.js` and `programs.js` must ask for a program in the same words when one chooses and when one rides (`drawing` in `main.js`), or it is made twice and nothing is won.
+- A file whose form changes needs a new name. The browser may still hold the old script and would read the new file wrongly: that is why the reliefs of the mountains are called `_relief.png` now and no longer `_heights.png`.
 - An M1 needs half a second to wake up after loading. Whoever times a picture before that finds it much too slow (`settled()` in `hard.js`).
 - A shade map is kept as long as the rider stands still. Whoever compares pictures of one place with and without a piece has to jump away and back in between.
-- A Mac on battery goes to sleep in the middle of a long test, and the test then says that the game did not start: `caffeinate -i` before it.
+- A Mac at which nobody sits goes to sleep in the middle of a long test, and the test then says that the game did not start: `caffeinate -ims` before it. `-i` alone was not enough.
 
 ## 22. Short rides
 

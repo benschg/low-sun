@@ -77,9 +77,12 @@ def png(b,w=1536):   # bytes as a real picture, three to a pixel, as the game pa
     h=math.ceil(len(b)/(w*3));b=b.ljust(h*w*3,b'\0');raw=b''.join(b'\0'+b[i*w*3:(i+1)*w*3] for i in range(h));c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
     return b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(raw,9))+c(b'IEND',b'')
 
+def less(N):   # heights in steps, written so that they pack to a third: HEAD says how
+    P=np.pad(N.astype(np.int32),((1,0),(1,0)));D=P[1:,1:]-P[1:,:-1]-P[:-1,1:]+P[:-1,:-1];Z=(D<<1)^(D>>31);assert Z.max()<65536;return np.concatenate([(Z&255).ravel(),(Z>>8).ravel()]).astype(np.uint8).tobytes()
+
 HEAD="""// The mountains of the start screen and the roads down each of them. Written by k2/model.py: do not change it by hand, but MOUNTAINS in k2/model.mjs, and run both again. A further road is one more entry there
 // A mountain: name, title, say. real: it exists, its maps are swisstopo's. picture: what stands behind the page. All places are metres in the frame of the mountain, x east, y north, z above the sea
-// model: the cut block. box: from where to where it goes [x0,y0,x1,y1]. photo: covers just that, north up. heights: a picture whose pixels are bytes, three to a pixel, row by row (pixels() in main.js undoes such files without a canvas): w*h numbers of two bytes, the low byte first, from south to north and in each row from west to east. the first lies on the corner x0,y0, the last on x1,y1. height = low + number*step. water: how high the sea stands, null where there is none
+// model: the cut block. box: from where to where it goes [x0,y0,x1,y1]. photo: covers just that, north up. heights: a picture whose pixels are bytes, three to a pixel, row by row (pixels() in main.js undoes such files without a canvas): w*h numbers from south to north and in each row from west to east. the first lies on the corner x0,y0, the last on x1,y1. height = low + number*step. written is only by how much each differs from what its neighbours make one expect (that to the west and that to the south less that between them), doubled, and one less where it is below 0: first the low bytes of all, then the high ones. water: how high the sea stands, null where there is none
 // A road: name (its run file, and what roads.js calls it), title, say. level: 1 easy, 2 needs practice, 3 hard. All its numbers are measured on the course from START to FINISH: km, down: metres it falls. hairpins: bends of more than 100 degrees in one go. longest: the longest straight in metres, a stretch that nowhere leaves the line between its ends by more than 1 m. nico: seconds he takes on the first ride. steep: [where, percent, over how many metres]. tight: [where, radius in metres]; where: metres from the start
 // line: a point every step metres from start to finish, for points(): the first in decimetres, then the way to each next one, a signed byte each for x, y and z
 // of: a short ride (parts.js), a piece of that road. it stands behind the roads and has no line of its own. at: from where to where it goes, metres from the start of its road
@@ -103,7 +106,7 @@ if __name__=='__main__':
         if SHORT:out.append(re.sub(r',\n  \{name:"\w+",of:.*(?=\]\})','',had[n],flags=re.S)[:-2]+short(n)+']}');continue
         if ONLY and n not in ONLY:out.append(had[n]);continue
         print(m['title']);x0,y0,x1,y1,w,h=grid(m);Z=alps(m);A=fit(m,Z)
-        low=math.floor(A.min());b=png(np.round((A-low)/STEP).astype('<u2').tobytes());f=f'model_{n}_heights.png';open(SITE+'assets/'+f,'wb').write(b)
+        low=math.floor(A.min());b=png(less(np.round((A-low)/STEP).reshape(h,w)));f=f'model_{n}_relief.png';open(SITE+'assets/'+f,'wb').write(b)
         px=m.get('photo',PX);I=air(m,px/2).resize((round((x1-x0)/px),round((y1-y0)/px)),Image.LANCZOS);p=f'model_{n}_photo.webp';I.save(SITE+'assets/'+p,quality=74,method=6)
         print(f'  heights {w} x {h}, {len(b)/1e3:.0f} kB; photograph {I.size[0]} x {I.size[1]}, {os.path.getsize(SITE+"assets/"+p)/1e3:.0f} kB; land from {A.min():.0f} to {A.max():.0f} m');total+=len(b)+os.path.getsize(SITE+'assets/'+p)
         R=[{**{k:v for k,v in o.items() if k not in('points','fine','ends','line')},'line':packed(o['line'])} for o in m['roads']]
