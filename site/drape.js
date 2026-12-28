@@ -34,7 +34,7 @@ fn near(i:u32,k:u32)->u32{return (net[i*${ROW}u+k/2u]>>((k%2u)*16u))&65535u;}
  // it hangs on the shoulders or the belt and gets no longer than it is
  u+=s.hang.xyz*max(0.,-dot(u,s.hang.xyz)-select(.010,.004,q>1u)*f);
  // not into him farther than there is room, less when he is folded up and his legs come closer. nor farther out than it can reach
- let into=dot(u,n.xyz)+n.w*select(mix(.35,.8,dyn[AIR_+1u].y),.55*(1.-f32((q0>>16u)&255u)/255.),q>1u)+.0008;u-=n.xyz*min(into,0.);let reach=select(.004+.086*f,.004+.080*f,q>1u);let l=length(u);u*=min(1.,reach/max(l,1e-5));
+ let into=dot(u,n.xyz)+n.w*select(mix(.35,.8,dyn[AIR_+1u].y),.55*(1.-f32((q0>>16u)&255u)/255.),q>1u)+.0008;u-=n.xyz*min(into,0.);let reach=.004+f*select(.086,select(.080,/* shorts are of stiff canvas and short: farther out they look like a bell when he pushes */.046,q==3u),q>1u);let l=length(u);u*=min(1.,reach/max(l,1e-5));
  // nor into his arms and thighs, unless it lay there already. the sleeves are round the arm
  if(q>0u){for(var k=0u;k<16u;k+=2u){let m=k&7u;if((q==1u&&m==6u)||(q>1u&&m!=2u&&(m!=6u||q==2u))){continue;}var a0=dyn[AIR_+2u+k];var b0=dyn[AIR_+3u+k];/* the thigh in its trousers */if(q==1u&&m==4u){a0.w+=.022;b0.w+=.022;}let a=world(a0.xyz);let e=world(b0.xyz)-a;let ee=dot(e,e);let P=T.xyz+u-a;let h=clamp(dot(P,e)/ee,0.,1.);let c=P-e*h;let l=max(length(c),1e-4);let P0=T.xyz-a;let h0=clamp(dot(P0,e)/ee,0.,1.);let lay=length(P0-e*h0)-mix(a0.w,b0.w,h0);let gap=l-mix(a0.w,b0.w,h)-min(lay,0.);if(gap<0.){u-=c/l*gap;}}}
  // when he pushes off his shin leans far over his foot, and the leg of his trousers swings into the shoe
