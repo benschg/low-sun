@@ -88,7 +88,7 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
   let own=null;   // what the person's own keys ask for right now
   // the road forks (fork.js): whoever of the two gets there first chooses, the other one has to follow. each way has its own best time, and a time of its own for Nico
   let asked=0;const arms=()=>{const o=fork.ready&&fork.other,A=o&&fork.of(o);map.lay(g.path,o?{path:fork.line(o),a:A.AT,b:A.AT+260}:null);if(top.d&&top.t===undefined)map.mark(START[0]+top.d)},
-    change=(path,F)=>{const m=g.mate;g.over(path,F);m.r.over(path,F);const was=g.traffic.cars;g.plan();const cars=g.traffic.cars;g.traffic.cars=was;g.traffic.over(path,cars,F);m.r.rocks=g.rocks;m.r.cones=g.cones},
+    change=(path,F)=>{const m=g.mate;g.over(path,F);m.r.over(path,F);const was=g.traffic.cars,L=g.beings,who=L.groups;g.plan();const cars=g.traffic.cars;g.traffic.cars=was;g.traffic.over(path,cars,F);const more=L.groups;L.groups=who;L.over(path,more,F);m.r.rocks=g.rocks;m.r.cones=g.cones},
     ask=()=>{const q=fork.soon;if(!q||asked&&(!fork.first||q===asked)||fork.of(RUN).AT-q.way>190)return;if(!asked)arms();asked=q;const o=fork.of(fork.other),h=fork.of(RUN);if(mine)q===g?pop('The road forks',`${h.NAME}: ${h.SAY}\n${o.NAME}: ${o.SAY}`,4200,1):pop('The road forks','Nico is first and chooses the way',3000,1)},
     chosen=r=>{if(BEST!==keyOf(r.name)){BEST=keyOf(r.name);top=kept();top.s??=salt;road=top.r||(top.t?2:1);if(!(top.r===road&&top.g))meet();if(mine)g.goal=goalOf(top.g,top.l);showBest()}arms();asked=0;
       // whoever was past the fork on the other road is set back to it, and the picture opens out of white there
