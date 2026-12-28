@@ -21,7 +21,7 @@ const lathe=(m,c,L,k,n=22,bend=()=>0)=>skin(m,arr(n,t=>{const a=t*2*PI;return L.
 const fan=(m,P,n,k)=>{const b=m.n;for(const p of P)m.vert(p,n,[k,0,0,1]);for(let i=1;i<P.length-1;i++)m.i.push(b,b+i,b+i+1)};
 export function pickup(){const m=new Mesh();
   // ---------- cab and bonnet
-  const Y=[-.500,-.4985,-.494,-.486,-.474,-.458,-.42,-.36,-.26,-.12,.02,.16,.28,.36,.41,.445,.465,.485,.51,.56,.64,.74,.84,.92,.97,1.0,1.02,1.04,1.07,1.10,1.13,1.17,1.22,1.30,1.40,1.5,1.6,1.7,1.8,1.9,1.98,2.03,2.07,2.11,2.15,2.20,2.26,2.32,2.37,2.41,2.438,2.458,2.470,2.476];
+  const Y=[-.500,-.4985,-.494,-.486,-.474,-.458,-.42,-.34,-.18,.0,.18,.29,.36,.41,.445,.465,.485,.51,.56,.64,.74,.84,.92,.97,1.0,1.02,1.04,1.07,1.11,1.16,1.22,1.30,1.40,1.5,1.6,1.7,1.8,1.9,1.98,2.04,2.09,2.14,2.20,2.27,2.32,2.37,2.41,2.438,2.458,2.470,2.476];
   const rows=Y.map(y=>{const r=clamp((-.44-y)/.0605,0,1),e=clamp((y-2.36)/.1165,0,1),c=1-sqrt(max(0,1-r*r)),d=1-sqrt(max(0,1-e*e)),g=top(y);return both(section(y).map(([x,z])=>[x-min(x,.045)*c-min(x,.050)*d,0,z>1.0?z-.030*c*sst(1.2,g,z)-.030*d*sst(.95,1.06,z):z]).map(([x,,z])=>[x,bow(x,y,z),z]))});
   skin(m,rows,20);const H=(rows[0].length+1)/2;
   // the wall behind the seats, with the rear window in it
@@ -32,11 +32,11 @@ export function pickup(){const m=new Mesh();
     const g=[...Z,...E.filter(p=>p[2]>.998).map(p=>[p[0],p[2]])].map(([x,z],j,l)=>{const q=[],dip=sst(.7275,.737,z)*(1-sst(.983,.9925,z)),edge=min(1,(l.length-1-j)/4,j/2);for(let c=-14;c<=14;c++){const X=min(XS[abs(c)],x),t=x?X/x:0;q.push([sign(c)*X,y0+.016*(1-t*t)*edge-PAN*dip*(1-sst(.7835,.7945,X)),z])}return q});const a=m.n;skin(m,g,20,[0,1,0]);weld(m,0,a)}
   // ---------- the bed: outside, over the rail and down again. the inside goes on from there
   const B0=-.535,B1=-2.500,RAIL=[[-.014,1.060],[-.014,1.090],[-.020,1.106],[-.032,1.114],[-.060,1.116],[-.076,1.112],[-.084,1.100],[-.085,1.070]];
-  {const L=[B0,-.545,-.60,-.75,-.9,-1.0,-1.05,-1.09,-1.13,-1.18,-1.24,-1.32,-1.42,-1.52,-1.62,-1.72,-1.82,-1.92,-2.0,-2.06,-2.11,-2.15,-2.20,-2.28,-2.36,-2.44,-2.462,-2.480,-2.492,-2.4985,B1];const at=m.n;
+  {const L=[B0,-.545,-.70,-.9,-1.01,-1.07,-1.12,-1.18,-1.25,-1.35,-1.48,-1.62,-1.76,-1.89,-1.99,-2.06,-2.12,-2.17,-2.23,-2.32,-2.44,-2.462,-2.480,-2.492,-2.4985,B1];const at=m.n;
     const R=s=>L.map(y=>{const e=clamp((-2.452-y)/.0485,0,1),c=1-sqrt(max(0,1-e*e));return[...side_(y),...RAIL.map(([o,z])=>[half(y)+o,z])].map(([x,z],i)=>[s*(x-.040*c*(i<17?1:0)),y,z])});
     const ends=[];for(const s of[1,-1]){const r=R(s),v=m.n;skin(m,r,20,[s,0,.4]);ends.push(r.at(-1));}
     // the corner posts, with the lamps on them, and below the tailgate one strip right across
-    const E=ends[0].slice(0,18).map(p=>[p[0],p[2]]);for(const s of[1,-1])skin(m,E.filter(p=>p[1]>.6).map(([x,z])=>arr(6,t=>[s*mix(.742,x,t),B1-.004*sin(t*PI),z])),20,[0,-1,0]);
+    const E=ends[0].slice(0,18).map(p=>[p[0],p[2]]);for(const s of[1,-1])skin(m,E.filter(p=>p[1]>.6).map(([x,z])=>arr(4,t=>[s*mix(.742,x,t),B1-.004*sin(t*PI),z])),20,[0,-1,0]);
     skin(m,E.filter(p=>p[1]<.71).map(([x,z])=>arr(12,t=>[(t*2-1)*x,B1-.002,z])),20,[0,-1,0]);weld(m,at,m.n-1);
     for(const s of[1,-1]){sheet(m,[[s*.742,-2.44,.70],[s*.742,B1,.70],[s*.742,B1,1.115],[s*.742,-2.44,1.115]],[-s,0,0],22);sheet(m,[[s*.742,-2.44,.745],[s*.84,-2.44,.745],[s*.84,-2.44,1.112],[s*.742,-2.44,1.112]],[0,1,0],22);sheet(m,[[s*.742,-2.44,1.112],[s*.845,-2.44,1.112],[s*.845,B1+.01,1.112],[s*.742,B1+.01,1.112]],[0,0,1],20)}}
   // the tailgate: pressed, with a frame that stands proud, a field let in, and two ribs across it
@@ -54,15 +54,15 @@ export function pickup(){const m=new Mesh();
     box(m,[0,-.553,.93],[.807,.0165,.182],22);for(const x of[-.5,0,.5])box(m,[x,-.567,.92],[.03,.009,.165],22);bar(m,[[-.86,-.552,1.116],[.86,-.552,1.116]],.0175,20,10);
     box(m,[0,-.517,.78],[.835,.012,.30],23)}
   // ---------- wheels: steel rims set deep, a hub that stands out, tyres with square shoulders
-  wheels(m,K.wheels,[[.001,.088],[.036,.086],[.046,.078],[.050,.040],[.100,.044],[.140,.040],[.186,.022],[.192,.070],[.203,.084],[.213,.085],[.217,.079],[.222,.090],[.240,.104],[.280,.110],[.316,.108],[.334,.102],[.346,.092],[.354,.074],[.354,-.074],[.346,-.092],[.22,-.090]],21,34);
+  wheels(m,K.wheels,[[.001,.088],[.036,.086],[.046,.078],[.050,.040],[.100,.044],[.140,.040],[.186,.022],[.192,.070],[.203,.084],[.213,.085],[.217,.079],[.222,.090],[.240,.104],[.280,.110],[.316,.108],[.334,.102],[.346,.092],[.354,.074],[.354,-.074],[.346,-.092],[.22,-.090]],21,32);
   // lips round the openings: pressed out of the wing and rolled in
-  const lipA=.262;for(const y0 of[AF,AR])for(const s of[-1,1])skin(m,arr(34,t=>{const a=mix(lipA,PI-lipA,t);return[[.3995,-.045],[.4022,-.004],[.4044,.012],[.4110,.0175],[.4240,.0145],[.4360,.005],[.4440,-.005]].map(([r,o])=>{const y=y0+cos(a)*r,z=RW+sin(a)*r;return[s*(flank(y,z)+o),y,z]})}),20,[s,0,0]);
+  const lipA=.262;for(const y0 of[AF,AR])for(const s of[-1,1])skin(m,arr(30,t=>{const a=mix(lipA,PI-lipA,t);return[[.3995,-.045],[.4022,-.004],[.4044,.012],[.4110,.0175],[.4240,.0145],[.4360,.005],[.4440,-.005]].map(([r,o])=>{const y=y0+cos(a)*r,z=RW+sin(a)*r;return[s*(flank(y,z)+o),y,z]})}),20,[s,0,0]);
   // the wells behind them, and the floor in pieces round the wheels
   for(const y0 of[AF,AR])for(const s of[-1,1]){const P=arr(14,t=>{const a=mix(.24,PI-.24,t);return[y0+cos(a)*.435,min(RW+sin(a)*.435,y0>0?.80:.735)]});skin(m,[.56,.862].map(x=>P.map(([y,z])=>[s*x,y,z])),23,[0,0,-1]);fan(m,P.map(([y,z])=>[s*.561,y,z]),[s,0,0],23)}
   const fl=(x,a,b)=>sheet(m,[[-x,a,.470],[x,a,.470],[x,b,.470],[-x,b,.470]],[0,0,-1],23);fl(.83,2.455,AF+.42);fl(.56,AF+.43,AF-.43);fl(.84,AF-.43,AR+.43);fl(.56,AR+.43,AR-.43);fl(.83,AR-.43,-2.49);
   // ---------- underneath: frame, axles with their drive, leaf springs, tank, exhaust
-  for(const s of[-1,1]){box(m,[s*.42,-.02,.432],[.034,2.36,.044],23);for(const y0 of[AF,AR])bar(m,arr(10,t=>[s*.54,y0+mix(-.55,.55,t),.350+.10*sq(t*2-1)]),.024,23,6)}
-  for(const y0 of[AF,AR]){bar(m,[[-.71,y0,RW],[.71,y0,RW]],.046,23,10);const c=[y0>0?-.20:.05,y0,RW];skin(m,arr(6,u=>arr(10,t=>{const a=u*PI,b=t*2*PI;return[c[0]+sin(a)*cos(b)*.125,c[1]+cos(a)*.150,c[2]+sin(a)*sin(b)*.125]})),23)}
+  for(const s of[-1,1]){box(m,[s*.42,-.02,.432],[.034,2.36,.044],23);for(const y0 of[AF,AR])bar(m,arr(6,t=>[s*.54,y0+mix(-.55,.55,t),.350+.10*sq(t*2-1)]),.024,23,6)}
+  for(const y0 of[AF,AR]){bar(m,[[-.71,y0,RW],[.71,y0,RW]],.046,23,8);const c=[y0>0?-.20:.05,y0,RW];skin(m,arr(6,u=>arr(10,t=>{const a=u*PI,b=t*2*PI;return[c[0]+sin(a)*cos(b)*.125,c[1]+cos(a)*.150,c[2]+sin(a)*sin(b)*.125]})),23)}
   bar(m,[[.05,AR+.1,.385],[.03,.1,.44]],.030,23,8);box(m,[.62,-.30,.425],[.15,.36,.075],23);
   bar(m,[[-.60,.6,.42],[-.60,-.75,.40],[-.60,-1.05,.45]],.026,23,8);bar(m,[[-.62,-2.05,.43],[-.62,-2.35,.415],[-.63,-2.53,.395]],.026,24,10);
   // ---------- bumpers of thick sheet steel: in front one that is bent back round the corners, behind one to step on, with the hook for the trailer
@@ -71,7 +71,7 @@ export function pickup(){const m=new Mesh();
     band(path,[[-.05,.486],[-.012,.484],[.004,.490],[.010,.503],[.011,.525],[.010,.543],[.0015,.553],[.001,.575],[.0015,.597],[.010,.607],[.011,.628],[.010,.648],[.004,.661],[-.012,.667],[-.05,.665]],24);
     for(const s of[-1,1]){box(m,[s*.40,2.558,.572],[.026,.020,.105],23);box(m,[s*.40,2.47,.56],[.03,.05,.05],23);
       // two extra lamps in round housings stand on the bumper
-      const L=[[0,-.075],[.030,-.072],[.055,-.050],[.070,-.012],[.074,.006],[.074,.016],[.068,.019],[.064,.012],[.030,.015],[0,.016]];skin(m,arr(24,t=>{const a=t*2*PI;return L.map(([r,y])=>[s*.255+cos(a)*r,2.545+y,.752+sin(a)*r])}),23);bar(m,[[s*.255,2.53,.66],[s*.255,2.53,.69]],.012,23,6)}
+      const L=[[0,-.075],[.030,-.072],[.055,-.050],[.070,-.012],[.074,.006],[.074,.016],[.068,.019],[.064,.012],[.030,.015],[0,.016]];skin(m,arr(18,t=>{const a=t*2*PI;return L.map(([r,y])=>[s*.255+cos(a)*r,2.545+y,.752+sin(a)*r])}),23);bar(m,[[s*.255,2.53,.66],[s*.255,2.53,.69]],.012,23,6)}
     box(m,[0,2.571,.572],[.142,.004,.046],23);sheet(m,[[-.132,2.5795,.538],[.132,2.5795,.538],[.132,2.5795,.606],[-.132,2.5795,.606]],[0,1,0],24)}
   {const c=[[-.918,2.200],[-.920,2.225],[-.918,2.47],[-.908,2.525],[-.880,2.562],[-.82,2.572],[-.4,2.574],[0,2.574]],path=[...c,...c.slice(0,-1).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[-x,-y]);
     band(path,[[-.085,.490],[-.012,.488],[.002,.494],[.006,.508],[.006,.625],[.003,.640],[-.008,.648],[-.085,.649]],24);box(m,[0,-2.44,.640],[.86,.075,.0085],24);
@@ -86,12 +86,12 @@ export function pickup(){const m=new Mesh();
     const g=(x,y)=>[x,bow(x,y,top(y))+.004,top(y)+.012-.012*pow(abs(x)/.7,3)],o=s<0?-.62:-.02;bar(m,[g(o,1.012),g(o+.25,.975),g(o+.52,.935)],.0055,23,4);bar(m,[g(o+.29,1.075),g(o+.26,.975)],.0075,23,4);
     // the mirror: a tall black shell with its glass let in behind
     {const x=s*1.015,y=.70,z=1.335;bar(m,[[s*.858,.775,1.115],[s*.93,.755,1.150],[s*.985,.735,1.20],[s*1.000,.722,1.255]],.0095,23,8);bar(m,[[s*.852,.70,1.135],[s*.93,.71,1.160],[s*.985,.730,1.20]],.0075,23,8);
-      const pw=(v,e)=>sign(v)*pow(abs(v),e),S=(k,y_)=>arr(20,t=>{const a=t*2*PI;return[x+.078*k*pw(cos(a),.42),y_,z+.112*k*pw(sin(a),.42)]});skin(m,[S(0,y+.0505),S(.5,y+.050),S(.80,y+.047),S(.92,y+.036),S(.985,y+.012),S(1,y-.018),S(.985,y-.026),S(.92,y-.024),S(.90,y-.014)],23);fan(m,S(.905,y-.015).slice(0,20),[0,-1,0],28)}}
+      const pw=(v,e)=>sign(v)*pow(abs(v),e),S=(k,y_)=>arr(16,t=>{const a=t*2*PI;return[x+.078*k*pw(cos(a),.42),y_,z+.112*k*pw(sin(a),.42)]});skin(m,[S(0,y+.0505),S(.5,y+.050),S(.80,y+.047),S(.92,y+.036),S(.985,y+.012),S(1,y-.018),S(.985,y-.026),S(.92,y-.024),S(.90,y-.014)],23);fan(m,S(.905,y-.015).slice(0,16),[0,-1,0],28)}}
   bar(m,[[.80,1.20,1.165],[.806,1.17,1.50],[.812,1.12,1.90]],.0032,23,4);
   // ---------- the hoop behind the cab, of bent tube, with bars before the rear window and a work lamp on it
-  {const y=-.605,c=[[-.765,1.10],[-.765,1.40],[-.752,1.62],[-.735,1.685],[-.695,1.735],[-.63,1.757],[-.3,1.762],[0,1.763]];bar(m,[...c,...c.slice(0,-1).reverse().map(([x,z])=>[-x,z])].map(([x,z])=>[x,y,z]),.0225,28,8);bar(m,[[-.76,y,1.225],[.76,y,1.225]],.015,28,8);
+  {const y=-.605,c=[[-.765,1.10],[-.765,1.40],[-.752,1.62],[-.735,1.685],[-.695,1.735],[-.63,1.757],[-.3,1.762],[0,1.763]];bar(m,[...c,...c.slice(0,-1).reverse().map(([x,z])=>[-x,z])].map(([x,z])=>[x,y,z]),.0225,28,8);bar(m,[[-.76,y,1.225],[.76,y,1.225]],.015,28,6);
     for(const x of[-.45,-.15,.15,.45])bar(m,[[x,y,1.225],[x,y,1.755]],.0095,28,6);for(const s of[-1,1]){bar(m,[[s*.762,y,1.48],[s*.822,-.98,1.115]],.015,28,8);box(m,[s*.825,-.61,1.121],[.052,.055,.006],28);box(m,[s*.825,-.98,1.121],[.040,.045,.006],28)}
-    const L=[[0,.05],[.035,.045],[.052,.02],[.058,-.012],[.058,-.022],[.050,-.024],[.046,-.016],[0,-.018]];skin(m,arr(20,t=>{const a=t*2*PI;return L.map(([r,q])=>[.42+cos(a)*r,-.655+q,1.70+sin(a)*r])}),23);bar(m,[[.42,-.62,1.755],[.42,-.645,1.755]],.010,23,6)}
+    const L=[[0,.05],[.035,.045],[.052,.02],[.058,-.012],[.058,-.022],[.050,-.024],[.046,-.016],[0,-.018]];skin(m,arr(14,t=>{const a=t*2*PI;return L.map(([r,q])=>[.42+cos(a)*r,-.655+q,1.70+sin(a)*r])}),23);bar(m,[[.42,-.62,1.755],[.42,-.645,1.755]],.010,23,6)}
   cargo(m);return m.done()}
 // ---------- what it carries
 const BALES=[[-.02,-.86,.955,.47,.215,.195,.05],[.03,-1.335,.950,.47,.21,.19,-.07],[.19,-1.06,1.330,.47,.215,.185,.20]];   // middle, half sizes (long, wide, high), turned by
@@ -99,24 +99,27 @@ function cargo(m){let q=5;const rnd=()=>(q=q*16807%2147483647)/2147483647;
   BALES.forEach(([cx,cy,cz,a,b,c,yaw],bi)=>{const h=[a,b,c],R=.045,C=cos(yaw),S=sin(yaw),at=m.n,put=([x,y,z])=>[cx+x*C-y*S,cy+x*S+y*C,cz+z];
     const shape=p=>{const k=p.map((v,i)=>clamp(v,-h[i]+R,h[i]-R)),d=nrm(p.map((v,i)=>v-k[i]+1e-9)),s=min(1,abs(abs(p[0])-.21)/.03),n=.020*(noise(p[0]*9+bi*7+p[2]*5,p[1]*9+p[2]*7+20)-.5)+.012*(noise(p[0]*27+p[2]*13,p[1]*23+p[2]*19+9)-.5)-.013*(1-s*s)*(3-2*s)/3*3*(s<1?1:0),b_=.012*cos(p[0]/a*1.4);return put(k.map((v,i)=>v+d[i]*(R+n+(i?b_:0))))};
     for(let ax=0;ax<3;ax++)for(const s of[-1,1]){const u=(ax+1)%3,v=(ax+2)%3,N=i=>i===0?17:8,D=[0,0,0];D[ax]=s;skin(m,arr(N(u),t=>arr(N(v),w=>{const p=[0,0,0];p[ax]=s*h[ax];p[u]=(t*2-1)*h[u];p[v]=(w*2-1)*h[v];return shape(p)})),26,[D[0]*C-D[1]*S,D[0]*S+D[1]*C,D[2]]);if(ax||s>0)weld(m,at,m.n-(N(u)+1)*(N(v)+1))}
-    for(const s of[-1,1]){const L=arr(16,t=>{const w=t*2*PI,y=cos(w),z=sin(w),k=1/pow(pow(abs(y),8)+pow(abs(z),8),1/8);return put([s*.21+.004*sin(w*3),y*k*(b+.0045),z*k*(c+.0045)])});bar(m,L,.0042,29,3)}
+    for(const s of[-1,1]){const L=arr(14,t=>{const w=t*2*PI,y=cos(w),z=sin(w),k=1/pow(pow(abs(y),6)+pow(abs(z),6),1/6);return put([s*.21+.004*sin(w*3),y*k*(b+.002),z*k*(c+.002)])});bar(m,L,.0042,29,3)}
     // loose stalks along the edges, so that its outline is not cut with a knife
-    for(let i=0;i<80;i++){const p=[rnd()*2-1,rnd()*2-1,rnd()*2-1],ax=i%3,e=(ax+1+(rnd()>.5))%3;for(const j of[0,1,2])if(j!==ax)p[j]=j===e||rnd()>.45?sign(p[j]||1):p[j];if(p[2]<-.8)p[2]=.9;const o=nrm([p[0]+rnd()-.5,p[1]+rnd()-.5,p[2]*.6+rnd()-.5]),A=p.map((v,j)=>v*(h[j]-.012)),l=.018+.040*rnd(),w=.0016+.0012*rnd(),t=nrm([o[1]-o[2],o[2]-o[0],o[0]-o[1]]),P=[A,A.map((v,j)=>v+o[j]*l*.6+t[j]*w),A.map((v,j)=>v+o[j]*l-[0,0,.008][j])],Q=A.map((v,j)=>v+t[j]*w*2),n=nrm([o[0]*.4,o[1]*.4,.8]),k=m.n;for(const v of[P[0],Q,P[2],P[1]])m.vert(put(v),n,[26,0,0,1]);m.quad(k,k+1,k+2,k+3)}});
+    for(let i=0;i<56;i++){const p=[rnd()*2-1,rnd()*2-1,rnd()*2-1],ax=i%3,e=(ax+1+(rnd()>.5))%3;for(const j of[0,1,2])if(j!==ax)p[j]=j===e||rnd()>.45?sign(p[j]||1):p[j];if(p[2]<-.8)p[2]=.9;const o=nrm([p[0]+rnd()-.5,p[1]+rnd()-.5,p[2]*.6+rnd()-.5]),A=p.map((v,j)=>v*(h[j]-.012)),l=.018+.040*rnd(),w=.0016+.0012*rnd(),t=nrm([o[1]-o[2],o[2]-o[0],o[0]-o[1]]),P=[A,A.map((v,j)=>v+o[j]*l*.6+t[j]*w),A.map((v,j)=>v+o[j]*l-[0,0,.008][j])],Q=A.map((v,j)=>v+t[j]*w*2),n=nrm([o[0]*.4,o[1]*.4,.8]),k=m.n;for(const v of[P[0],Q,P[2],P[1]])m.vert(put(v),n,[26,0,0,1]);m.quad(k,k+1,k+2,k+3)}});
   // three fence posts, split and pointed, along the left wall over the wheel box. cut ends toward the back
   [[-.665,-.70,-2.36,.940,.940,.050],[-.725,-.63,-2.28,1.035,1.030,.045],[-.625,-.80,-2.41,1.030,1.022,.043]].forEach(([x,y0,y1,z0,z1,r],k)=>{const L=[[0,.002],[.05,.012],[.16,r*.78],[.20,r],[.5,r*1.03],[.8,r*.98],[.992,r],[1,r*.95]];skin(m,arr(10,t=>L.map(([u,w])=>{const a=t*2*PI,q=w*(1+.09*(noise(cos(a)*1.6+k*9+5,sin(a)*1.6+u*2)-.5)*2);return[x+cos(a)*q+.012*sin(u*4+k),mix(y0,y1,u),mix(z0,z1,u)+sin(a)*q]})),27);
     fan(m,arr(12,t=>{const a=t*2*PI;return[x+cos(a)*r*.96+.012*sin(4+k),y1-.001,z1+sin(a)*r*.96]}).slice(0,12),[0,-1,0],27)});
   // two milk cans
-  for(const[x,y,t]of[[.30,-1.88,.3],[.655,-2.235,1.9]]){const z=.761;lathe(m,[x,y,z],[[0,.004],[.136,.004],[.150,.012],[.152,.026],[.149,.036],[.151,.18],[.150,.315],[.147,.345],[.134,.378],[.108,.412],[.092,.430],[.088,.450],[.089,.468],[.104,.472],[.107,.482],[.098,.503],[.060,.509],[.050,.517],[0,.520]],28,22,(a,h)=>-.030*exp(-sq((h-.20)/.07)-sq((a-2.2-t)/.45)));
+  for(const[x,y,t]of[[.30,-1.88,.3],[.655,-2.235,1.9]]){const z=.761;lathe(m,[x,y,z],[[0,.004],[.136,.004],[.150,.012],[.152,.026],[.149,.036],[.151,.18],[.150,.315],[.147,.345],[.134,.378],[.108,.412],[.092,.430],[.088,.450],[.089,.468],[.104,.472],[.107,.482],[.098,.503],[.060,.509],[.050,.517],[0,.520]],28,20,(a,h)=>-.030*exp(-sq((h-.20)/.07)-sq((a-2.2-t)/.45)));
     for(const s of[0,PI]){const a=t+s,o=(r,h)=>[x+cos(a)*r,y+sin(a)*r,z+h];bar(m,[o(.120,.385),o(.150,.402),o(.168,.392),o(.172,.365),o(.166,.335),o(.146,.318)],.0075,28,6)}bar(m,[[x-cos(t)*.05,y-sin(t)*.05,z+.505],[x-cos(t)*.045,y-sin(t)*.045,z+.545],[x+cos(t)*.045,y+sin(t)*.045,z+.545],[x+cos(t)*.05,y+sin(t)*.05,z+.505]],.006,28,6)}}
 const b3=([x,y,z,a,b,c])=>`vec3f(${[x-a,y-b,z-c].map(v=>v.toFixed(3))}),vec3f(${[x+a,y+b,z+c].map(v=>v.toFixed(3))})`;
 export const PICKUP=/*wgsl*/`
+// a truck that stands in the shade of a mountain has no shadows in its bed: does the sun reach it at all
+fn pickupL(ci:i32)->f32{return shadowW(F.carA[ci].xyz+vec3f(0.,0.,2.4),vec3f(0.,0.,1.),.5,4,1.);}
 // how much sun reaches a place in the bed past its walls, the cab and the hay: the shared shade knows the car only as two boxes, and the bed is hollow
 fn pickupS(ci:i32,r:vec3f,rn:vec3f,up:f32)->f32{let l=carP(ci,F.sun.xyz);let p=r+rn*up+l*.004;var s=slab(p,l,vec3f(-.72,-.50,1.0),vec3f(.72,.55,1.75));
  s=max(s,slab(p,l,vec3f(-.88,-2.50,.5),vec3f(-.825,-.54,1.112)));s=max(s,slab(p,l,vec3f(.825,-2.50,.5),vec3f(.88,-.54,1.112)));s=max(s,slab(p,l,vec3f(-.74,-2.52,.5),vec3f(.74,-2.462,1.112)));s=max(s,slab(p,l,vec3f(-.86,-.55,.5),vec3f(.86,-.51,1.115)));
- if(rn.z>.5||r.z<1.1||abs(r.x)>.5){s=max(s,slab(p,l,${b3([-.02,-.86,.955,.44,.19,.17])}));s=max(s,slab(p,l,${b3([.03,-1.335,.95,.44,.19,.17])}));s=max(s,slab(p,l,${b3([.19,-1.06,1.33,.43,.24,.16])}));}
- return 1.-s;}
+ // hay does not shade itself here: its boxes are only roughly where its stalks are
+ let hay=up>.04;let top_=r.z>1.15;if(!hay||r.y<-1.09||top_){s=max(s,slab(p,l,${b3([-.02,-.86,.955,.44,.19,.17])}));}if(!hay||r.y>-1.09||top_){s=max(s,slab(p,l,${b3([.03,-1.335,.95,.44,.19,.17])}));}if(!hay||!top_){s=max(s,slab(p,l,${b3([.19,-1.06,1.33,.42,.22,.16])}));}
+ return 1.-s*pickupL(ci)*smoothstep(-.05,.15,dot(rn,l));}
 // and past the body itself, for what hangs below it or lies in a gap
-fn pickupU(ci:i32,r:vec3f)->f32{return 1.-slab(r,carP(ci,F.sun.xyz),vec3f(-.86,-2.46,.475),vec3f(.86,2.42,1.05));}
+fn pickupU(ci:i32,r:vec3f)->f32{return 1.-pickupL(ci)*slab(r,carP(ci,F.sun.xyz),vec3f(-.86,-2.46,.475),vec3f(.86,2.42,1.05));}
 fn pickupC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:f32)->Look{let ax=abs(r.x);let sx=sign(r.x);let yw=select(-1.62,1.62,r.y>0.);let side=smoothstep(.45,.65,abs(rn.x));
  var k=plain_(paint,.40,1.);
  if(kd==20){
@@ -178,9 +181,10 @@ fn pickupC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
  else if(kd==22){// the bed: the same paint, scraped to primer and steel where things are dragged, dust and chaff on its floor
   let fl=smoothstep(.6,.9,rn.z);let q=select(r.yz,r.xy,fl>.5);let wr=smoothstep(.42,.70,fb2(vec2f(q.x*7.,q.y*1.6)+3.)*.8+.25*vn2(vec2f(q.x*90.,q.y*3.))*fl+.12*fl);let ch=smoothstep(.48,.70,fb2(r.xy*5.)*.7+.35*vn2(r.xy*vec2f(130.,60.)))*fl;
   k=plain_(mix(paint*.75,vec3f(.115,.100,.085),wr*.8),.6,.25);k.f0=mix(vec3f(.04),vec3f(.16),wr);k.alb=mix(k.alb,DIRT*.85,.35+.25*fl);k.alb=mix(k.alb,vec3f(.40,.29,.11),ch*.65*step(r.z,.80));k.coat*=1.-wr;
-  let s=pickupS(ci,r,rn,.012);k.alb*=mix(.10,1.,s);k.f0*=mix(.3,1.,s);k.occ=mix(1.,.45,smoothstep(1.10,.75,r.z));if(s<.5){k.alb*=2.2;k.occ*=.8;}}
+  let s=pickupS(ci,r,rn,.012);k.alb*=mix(.10,1.,s);k.f0*=mix(.3,1.,s);k.occ=mix(1.,.45,smoothstep(1.10,.75,r.z));if(s<.5){k.alb*=2.2;k.occ*=.8;}if(ax<.746&&r.y<-2.44&&abs(rn.x)>.6){k.alb*=.06;k.f0*=.1;k.coat=0.;}}
  else if(kd==23){k=black_();
   if(r.y<-.50&&r.y>-.54&&ax<.85&&r.z<1.1){k.alb=vec3f(.002);k.f0=vec3f(.004);k.occ=.2;return k;}
+  if(r.y<-2.47&&ax<.1&&r.z>.8){k.alb=vec3f(.004);}
   if((r.z<.48&&ax<.70)||(rn.z<-.9&&r.z<.48)){k=plain_(vec3f(.030,.026,.021)*mix(.2,1.,pickupU(ci,r)),.9,0.);k.f0=vec3f(.01);k.occ=.45;}
   else if(r.z<.55&&abs(rn.y)>.6&&ax>.65){let d=fb2(r.xz*vec2f(9.,6.)+r.y);k.alb=mix(vec3f(.012),DIRT*.6,.30*d);k.rg=.8;let w=bx(vec2f(ax,r.z),vec2f(.795,.245),vec2f(.075,.016),.004);if(r.y<0.){k.alb=mix(k.alb,vec3f(.36,.35,.32)*(1.-.5*d),1.-smoothstep(-e,e,w));}k.alb*=mix(.25,1.,pickupU(ci,r));}
   else if(wd<.45&&ax<.87&&r.z<.82){k=plain_(vec3f(.028,.024,.020)*mix(.15,1.,pickupU(ci,r)),.9,0.);k.f0=vec3f(.01);k.occ=.40;}
@@ -194,7 +198,7 @@ fn pickupC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
    if(ax>.60&&ax<.70&&rn.y<-.7){let q=bx(vec2f(ax,r.z),vec2f(.65,.57),vec2f(.034,.020),.006);if(q<0.){k=plain_(vec3f(.42,.012,.010),.15,.8);}}}
   else{k=chrome_(.20+.22*du);k.n=vec3f(vn2(vec2f(r.x*2.1+r.y+.2,r.z*8.))-w,0.,0.)*.35;let gv=1.-smoothstep(.022-e,.022+e,abs(r.z-.575));k.f0=mix(k.f0,vec3f(.05),gv*.9);k.alb=mix(k.alb,vec3f(.020),gv);k.rg=mix(k.rg,.6,gv);}
   k.alb=mix(k.alb,vec3f(.12,.050,.022),rs*.75);k.f0*=1.-.85*rs;k.rg=mix(k.rg,.85,rs);let mu=sat(.20+du*.6)*smoothstep(.70,.50,r.z);k.alb=mix(k.alb,DIRT,mu*.45);k.f0*=1.-.5*mu;
-  if(ax<.133&&abs(r.y)>2.577&&abs(rn.y)>.9){k=plain_(plateC(ci,vec2f(.128+select(-r.x,r.x,rear),.603-r.z),e)*.82,.45,.6);k.alb*=1.-.75*step(.128,ax);k.alb*=1.-.35*du;k.f0=vec3f(.02);}
+  if(ax<.133&&abs(r.y)>select(2.579,2.584,rear)&&abs(rn.y)>.9){k=plain_(plateC(ci,vec2f(.128+select(-r.x,r.x,rear),.603-r.z),e)*.82,.45,.6);k.alb*=1.-.75*step(.128,ax);k.alb*=1.-.35*du;k.f0=vec3f(.02);}
   if(r.y<-2.1&&r.z<.46&&ax>.5){k=plain_(vec3f(.060,.042,.030),.7,0.);k.f0=vec3f(.12);k.occ=select(1.,.1,rn.y<-.8);}}
  else if(kd==25){// lamps behind, one over the other: turn light, brake, and white for reversing
   let q=vec2f(ax-.809,r.z);let sl=D0.xz/max(D0.y,.2);let am=step(.955,r.z);let wh=step(r.z,.810);let zc=select(select(.8825,.7735,wh>.5),.9965,am>.5);let q2=vec2f(q.x,r.z-zc)+vec2f(sl.x*sx,sl.y)*.034;let near=1.-smoothstep(.002,.007,e);let g=abs(fract(vec2f(q.x,r.z)/vec2f(.0145,.0125))-.5)*2.;let rb=1.-near*.5*max(sq(g.x*g.x),sq(g.y*g.y));let bowl=mix(.35,1.,smoothstep(.09,.02,length(q2)));let l2=dot(q2,q2);
@@ -203,10 +207,10 @@ fn pickupC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
  else if(kd==26){// hay: pressed stalks lying across each other, each with its own light and shade
   let a=abs(rn);var p=r.xy;if(a.x>a.y&&a.x>a.z){p=r.yz;}else if(a.y>a.z){p=r.xz;}let nr=1.-smoothstep(.0015,.008,e);
   var h=0.;var h2=0.;for(var i=0;i<3;i++){let t=f32(i)*.95-.80;let d=vec2f(cos(t),sin(t));let u=vec2f(dot(p,d),dot(p,vec2f(-d.y,d.x)));let w=u+vec2f(0.,.010*vn2(u*vec2f(7.,30.)+f32(i)*5.));let s=vn2(w*vec2f(17.,330.)+f32(i)*31.);h=max(h,s*(.62+.38*vn2(u*vec2f(6.,38.)+f32(i))));h2+=s;}
-  let big=fb2(p*vec2f(7.,9.));let s=mix(.62,h,nr);k=plain_(mix(vec3f(.27,.180,.068),vec3f(.64,.465,.20),smoothstep(.30,.80,s))*(.72+.55*big),.85,0.);k.alb=mix(k.alb,vec3f(.33,.285,.115),.30*smoothstep(.45,.65,fb2(p*4.+7.)));k.f0=vec3f(.03);k.n=vec3f(vn2(p*170.)-.5,vn2(p*170.+5.)-.5,vn2(p*170.+9.)-.5)*.42*nr+vec3f(vn2(p*30.)-.5,vn2(p*30.+5.)-.5,0.)*.3;
-  let sn=pickupS(ci,r,rn,.045);k.occ=mix(.45,1.,smoothstep(.75,1.05,r.z))*mix(.55,1.,smoothstep(.25,.6,s));k.alb*=mix(.35,1.,sn);}
+  let big=fb2(p*vec2f(7.,9.));let s=mix(.62,h,nr);k=plain_(mix(vec3f(.27,.180,.068),vec3f(.66,.455,.185),smoothstep(.30,.80,s))*(.72+.55*big),.85,0.);k.alb=mix(k.alb,vec3f(.33,.285,.115),.30*smoothstep(.45,.65,fb2(p*4.+7.)));k.f0=vec3f(.03);k.n=vec3f(vn2(p*170.)-.5,vn2(p*170.+5.)-.5,vn2(p*170.+9.)-.5)*.32*nr+vec3f(vn2(p*30.)-.5,vn2(p*30.+5.)-.5,0.)*.16;
+  let sn=pickupS(ci,r,rn,.045);k.occ=mix(.45,1.,smoothstep(.75,1.05,r.z))*mix(.55,1.,smoothstep(.25,.6,s));k.alb*=mix(.50,1.,sn);}
  else if(kd==27){// larch, split and grey from the weather, fresh where it was sawn
-  let end=step(.8,-rn.y);let g=vn2(vec2f(r.x*160.+r.z*120.,r.y*3.));let g2=fb2(vec2f(r.x*50.-r.z*60.,r.y*2.));k=plain_(mix(vec3f(.085,.062,.043),vec3f(.265,.205,.145),g*.55+g2*.5),.85,0.);let fresh=smoothstep(-.98,-.90,r.y);k.alb=mix(k.alb,vec3f(.42,.27,.13)*(.7+.5*g),fresh);k.alb*=1.-.6*smoothstep(.60,.75,vn2(vec2f(r.x*70.+r.z*50.,r.y*1.4)+8.));
+  let end=step(.8,-rn.y);let g=vn2(vec2f(r.x*160.+r.z*120.,r.y*3.));let g2=fb2(vec2f(r.x*50.-r.z*60.,r.y*2.));k=plain_(mix(vec3f(.14,.108,.078),vec3f(.40,.32,.23),g*.55+g2*.5),.85,0.);let fresh=smoothstep(-.98,-.90,r.y);k.alb=mix(k.alb,vec3f(.42,.27,.13)*(.7+.5*g),fresh);k.alb*=1.-.6*smoothstep(.60,.75,vn2(vec2f(r.x*70.+r.z*50.,r.y*1.4)+8.));
   if(end>.5){let c=vn2(r.xz*24.);k.alb=vec3f(.38,.26,.14)*(.75+.35*sin((length(fract(r.xz*9.)-.5)+c*.08)*170.)*(1.-smoothstep(.0015,.005,e)))*(.8+.3*c);}let sn=pickupS(ci,r,rn,.012);k.alb*=mix(.35,1.,sn);k.occ=.85;}
  else if(kd==28){// bare metal: mirrors, the zinc of the hoop, handles, and milk cans of dull aluminium
   k=chrome_(.22);if(ax>.93&&r.y<.72){k=chrome_(.05);k.f0=vec3f(.72,.74,.74);k.alb=vec3f(.01);}
