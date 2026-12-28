@@ -65,9 +65,9 @@ if kind=='long':
     # the same sleeve as on the T-shirt at the top: plain below the armhole, with our seam along it
     top=m0&~np.roll(m0,1,0)&(yy<1230);py,px=np.where(top);iy,ix=np.where(m&(yy<1260));arm=np.full(m.shape,99.,np.float32)
     for i in range(0,len(iy),20000):b=slice(i,i+20000);arm[iy[b],ix[b]]=np.sqrt((iy[b,None].astype(np.float32)-py[None])**2+(ix[b,None].astype(np.float32)-px[None])**2).min(1)
-    k=np.clip((arm-14)/60,0,1);nx*=k;ny*=k;hol*=k;sm=np.exp(-((arm-13)/1.6)**2);ay,ax=np.gradient(np.minimum(arm,40));gv=(arm-13)/1.6*sm*.30;nx+=gv*ax;ny-=gv*ay
+    k=np.clip((arm-14)/60,0,1);nx*=k;ny*=k;hol*=k;sm=np.exp(-((arm-13)/1.6)**2)*grow(m0,1);ay,ax=np.gradient(np.minimum(arm,40));gv=(arm-13)/1.6*sm*.30;nx+=gv*ax;ny-=gv*ay
     gr*=min(1.,.115/max(gr[m0].std(),1e-6));v=np.exp(gr*.62-hol*.13)*(1-.10*sm)*(1-.05*np.exp(-((yy-1602)/3.)**2));a=np.dstack([np.clip(v*G,0,1)]*3+[np.ones_like(v)]).astype(np.float32);r=np.dstack([nx,ny,np.full_like(nx,.88),np.clip(1-np.maximum(hol,0)*.75,0,1)]).astype(np.float32)
-    a,r,ms=scaled(a,s),scaled(r,s),scaled(m[...,None].astype(np.float32),s)[...,0]>.5;h_,w_=ms.shape;X=4+round((1333-715)*s)+8;put(a,r,ms,X,4);lay.append(dict(box=[2048-x1,y0],to=[X,4+h_+3],s=s,mirror=False));R=r[:,::-1].copy();R[...,0]*=-1;put(a[:,::-1],R,ms[:,::-1],X,4+h_+3);lay.append(dict(box=[x0,y0],to=[X,4],s=s,mirror=False));print('grain: trunk',round(float(gs),3),'sleeve',round(float(np.log(np.maximum(a[...,0][ms],1e-3)).std()),3),'ends at',X+w_,4+2*h_+3)
+    a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;h_,w_=ms.shape;X=4+round((1333-715)*s)+8;put(a,r,ms,X,4);lay.append(dict(box=[2048-x1,y0],to=[X,4+h_+3],s=s,mirror=False));R=r[:,::-1].copy();R[...,0]*=-1;put(a[:,::-1],R,ms[:,::-1],X,4+h_+3);lay.append(dict(box=[x0,y0],to=[X,4],s=s,mirror=False));print('grain: trunk',round(float(gs),3),'sleeve',round(float(np.log(np.maximum(a[...,0][ms],1e-3)).std()),3),'ends at',X+w_,4+2*h_+3)
 if kind=='shorts':
     src,pre=sys.argv[4:6];C=tga(src,pre,'body_color');N=tga(src,pre,'body_normal')*2-1;N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6);s=.9;x=4
     for p,x0 in((0,6),(1,1484)):
@@ -76,7 +76,7 @@ if kind=='shorts':
         L=np.log(np.maximum(lum,.01));Lp=np.where(but,L[m0].mean(),L);w=mblur(Lp,m,16);v=Lp-w+(w-Lp[m0].mean())*.30;nx,ny=n[...,0].copy(),n[...,1].copy()   # the wide light and dark of the photograph are folds of the man who was photographed
         for q in(nx,ny):w=mblur(q,m,5);q-=.45*w
         h=height(nx,ny,n[...,2],m);hol=np.clip((mblur(h,m,7)-h)/2.2,-1,1);g=np.clip(np.exp(v*.62)*G,0,.95);a=np.dstack([g]*3+[np.ones_like(g)]).astype(np.float32);a[but,:3]=lin(c)[but];a[but,3]=0;r=np.dstack([nx,ny,np.full_like(nx,.84),np.clip(1-np.maximum(hol,0)*.7,0,1)]).astype(np.float32);r[but,2]=.4
-        a,r,ms=scaled(a,s),scaled(r,s),scaled(m[...,None].astype(np.float32),s)[...,0]>.5;put(a,r,ms,x,4);lay.append(dict(box=[x0,y0],to=[x,4],s=s,mirror=False));x+=ms.shape[1]+4
+        a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;put(a,r,ms,x,4);lay.append(dict(box=[x0,y0],to=[x,4],s=s,mirror=False));x+=ms.shape[1]+4
     # one sock for both feet: ribs all round, a wider band at the top. its own colour, nobody dyes it
     x0,y0,x1,y1=8,430,1016,1016;yy,xx=np.mgrid[y0:y1,x0:x1].astype(np.float32);u=(xx-x0)/(x1-x0);t=(yy-y0)/(y1-y0);n=96;ph=u*2*np.pi*n;w=np.sin(ph);k=np.where(t<.13,1.,.62)*np.clip(t/.012,0,1);seam=np.exp(-((t-.13)/.006)**2);g=noise(1.2)[y0:y1,x0:x1];v=.74*(1+.030*w*k+.018*g-.10*seam);a=np.dstack([v,v*.985,v*.945,np.zeros_like(v)]).astype(np.float32)
     r=np.dstack([.40*np.cos(ph)*k,.25*(t-.13)/.006*seam+.05*g,np.full_like(v,.92),1-.20*np.clip(-w,0,1)*k]).astype(np.float32);put(a,r,np.ones(v.shape,bool),x0,y0);lay.append(dict(sock=[x0,y0,x1,y1]))

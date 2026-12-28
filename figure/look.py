@@ -3,7 +3,14 @@
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,bpy,math,json
 from mathutils import Vector
-A=f.args();out,pics,jobs=A[0],A[1],A[2:];D=f.load('figure');parts=json.load(open(f.WORK+'parts.json'));pid=D['pid'];T=D['T'].astype(int);uv=D['uv']/65535.;NCL=int(D['ncl']);bi,bw=D['bi'].astype(int),D['bw'].astype(int);R=int(os.environ.get('R','900'));RX=int(os.environ.get('RX',R))
+A=f.args();out,pics,jobs=A[0],A[1],A[2:]
+if os.path.exists(pics+'/skin_at.npy'):                              # an outfit put together by outfit.py: everything out of its folder, only the postures from WORK
+    H=json.load(open(pics+'/rider.json'));b_=open(pics+'/rider.bin','rb').read();ty=dict(f32=np.float32,u32=np.uint32,u16=np.uint16,u8=np.uint8);wd=dict(P=3,T=3,bi=4,bw=4,uv=2);D={k:np.frombuffer(b_,ty[v['type']],v['len']//np.dtype(ty[v['type']]).itemsize,v['off']).reshape(*((-1,wd[k]) if k in wd else (-1,))) for k,v in H.items() if k!='meta'};parts=H['meta']['parts'];D['ncl']=H['meta']['ncl'];D['P_strong']=D['P'];FO={}
+    for b in('strong','slim','heavy'):
+        if b!='strong':D['P_'+b]=D['P']+np.fromfile(f'{pics}/{b}.bin',np.int16).reshape(-1,3)*json.load(open(f'{pics}/{b}.json'))['step']
+        x=np.fromfile(f'{pics}/{b}_folds.bin',np.int16,D['ncl']*20).reshape(-1,5,4)[...,:3]*5e-5;FO[b]=dict(zip(('tuck','stand','toe','heel','loose'),x.transpose(1,0,2)));FO[b]['ward']=FO[b]['stand']
+else:D=f.load('figure');parts=json.load(open(f.WORK+'parts.json'));FO=None
+pid=D['pid'];T=D['T'].astype(int);uv=D['uv']/65535.;NCL=int(D['ncl']);bi,bw=D['bi'].astype(int),D['bw'].astype(int);R=int(os.environ.get('R','900'));RX=int(os.environ.get('RX',R))
 lin=lambda c:np.where(np.array(c)<.04045,np.array(c)/12.92,((np.array(c)+.055)/1.055)**2.4);hexc=lambda h:lin([int(h[i:i+2],16)/255 for i in(0,2,4)])
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene
 P0=D['P_strong'].astype(float);same=D['same'].astype(int)
@@ -15,7 +22,7 @@ def flat(P0,pid):
     p=np.stack([ax,y,z],1);sl=np.minimum(np.minimum(cap(p,(.030,-.198,1.560),(.060,-.182,1.563)),cap(P0,(-.013,-.203,1.560),(.013,-.203,1.560)))-.0068,np.minimum(cap(p,(.038,-.115,1.758),(.044,-.055,1.775)),cap(p,(.030,.118,1.70),(.034,.128,1.650)))-.0072)
     k=m&(z-1.576-.14*(y+.02)-.02*np.sin(y*17)<0);c[k]=(.026,.075,.082);k=m&(sl<0);c[k]=(.003,.003,.003);r[k]=.9;k=m&(np.abs(vis-.003)<.0034);c[k]=(.013,.013,.013);r[k]=.74;k=m&(z<1.5375+.10*np.maximum(y+.02,0));c[k]=(.013,.013,.013);r[k]=.74;k=m&(vis<-.0004);c[k]=(.02,.013,.008);r[k]=.08
     c[pid==11]=(.2,.2,.2);c[pid==10]=(.55,.45,.12);c[pid==6]=(.03,.03,.032);r[pid==6]=.9;c[pid==7]=(.35,.35,.36);r[pid==7]=.35;c[pid==8]=(.75,.35,.06);r[pid==8]=.4;return c,r
-FC,FR=flat(P0,pid)
+FC,FR=flat(P0,pid);SOCK=any(p['pid']==11 and p.get('pic') for p in parts)
 def img(n,cs):i=bpy.data.images.load(f'{pics}/{n}.webp');i.colorspace_settings.name=cs;i.alpha_mode='CHANNEL_PACKED';return i
 ic,il=img('body_c','sRGB'),img('body_n','Non-Color')
 def material(kind,tint):
@@ -40,16 +47,18 @@ def body(build,pose,shirtc,pantc,skinc):
     P=D['P_'+build].astype(float);p2=f'{f.WORK}/folds_{build}.npz'
     if pose!='rest':
         q=pose.split('+')[0];Q=json.load(open(f'{f.WORK}/pose_{q}_{build}.json'))
-        if os.path.exists(p2) and 'plain' not in pose:
-            z=np.load(p2);k=pose.split('+')[1] if '+' in pose else q
-            if k in z.files:P=P.copy();P[:NCL]+=z[k]
+        if (FO or os.path.exists(p2)) and 'plain' not in pose:
+            z=FO[build] if FO else np.load(p2);k=pose.split('+')[1] if '+' in pose else q
+            if k in z:P=P.copy();P[:NCL]+=z[k]
         P=f.skin(P,bi,bw,Q)
     N=f.normals(P,T)                                                # one normal for points doubled along a seam
     c=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);V=np.zeros_like(P)
     for k in range(3):np.add.at(V,same[T[:,k]],c)
-    V=f.unit(V)[same];mats={'shirt':material('shirt',shirtc),'pants':material('pants',pantc),'skin':material('skin',skinc),'shoes':material('shoes',None),'flat':material('flat',None)};obs=[]
-    for kind,ids in(('shirt',(0,)),('pants',(1,)),('skin',(5,)),('shoes',(2,14)),('flat',(3,4,10,11,6,7,8))):
-        t=T[np.isin(pid[T[:,0]],ids)];u,ix=np.unique(t,return_inverse=True);t=ix.reshape(-1,3);Pu=P[u];fc,fr=FC[u],FR[u]
+    V=f.unit(V)[same];mats={'shirt':material('shirt',shirtc),'pants':material('pants',pantc),'skin':material('skin',skinc),'shoes':material('shoes',None),'socks':material('socks',None),'flat':material('flat',None)};obs=[]
+    for kind,ids in(('shirt',(0,)),('pants',(1,)),('skin',(5,)),('shoes',(2,14)),('socks',(11,) if SOCK else ()),('flat',(3,4,10,6,7,8) if SOCK else (3,4,10,11,6,7,8))):
+        t=T[np.isin(pid[T[:,0]],ids)]
+        if not len(t):continue
+        u,ix=np.unique(t,return_inverse=True);t=ix.reshape(-1,3);Pu=P[u];fc,fr=FC[u],FR[u]
         me=bpy.data.meshes.new(kind);me.from_pydata(Pu.tolist(),[],t.tolist());me.shade_smooth()
         if kind!='flat':me.uv_layers.new().data.foreach_set('uv',np.stack([uv[u][t.ravel(),0],1-uv[u][t.ravel(),1]],1).ravel())
         if kind!='flat' and kind!='shoes':me.normals_split_custom_set_from_vertices(V[u].tolist())
