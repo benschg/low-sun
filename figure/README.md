@@ -2,7 +2,7 @@
 
 How a shirt or trousers from Microsoft Rocketbox (MIT, `LICENSE-rocketbox.txt`) become clothes of all three builds. The files that come out are described in `rider/FORM.md`; each script says in its first lines what it reads and writes.
 
-Done all the way: t-shirt and jeans of `Male_Adult_09` (A09), and as pieces that go with everything the long sleeve (A06's sleeve on A09's trunk), the tank top (A09's trunk, cut anew), the button shirt (the cloth of A11 on the net of the T-shirt, with a collar of our own), the shorts (A01) and plain trousers (the cloth of A14 on the net of the jeans). Not done: the hoodie. What is said of it below is a plan, not experience.
+Done all the way: t-shirt and jeans of `Male_Adult_09` (A09), and as pieces that go with everything the long sleeve (A06's sleeve on A09's trunk), the tank top (A09's trunk, cut anew), the button shirt with short and with long sleeves (the cloth of A11 on the nets of T-shirt and long sleeve, with a collar of our own), the hoodie (the cloth of A17 on the net of the long sleeve, with a hood and a pocket of our own), the shorts (A01) and plain trousers (the cloth of A14 on the net of the jeans).
 
 **New garments are made as pieces** (`rider/FORM.md`, "Clothes as pieces"): see "A piece" below. The steps in the table are those of the first outfit; `get`, `cut`, `pose`, `settle`, `drape` serve both.
 
@@ -42,8 +42,8 @@ A `WORK` of its own for each piece, with links to `body_*`, `scan`, `rest_body`,
 | 1 | `b get`, for a shirt whose trunk is the T-shirt's: `python -I sew.py <WORK> A09 A06 L LONG` | 3 s | all men of the library have the same points round the armholes, so sleeves can change shirts |
 | 2 | `b cut`, `b pose` with an entry in `sets.py` | 5 s | |
 | 3 | `b suit <build> top` or `legs`, strong first; the shorts with `up=.05` | 5 s each | cut and fitted by the measure of T-shirt and jeans: waist, hem and weights are theirs. `up`: that much shorter. With the hem on the knee, as A01 has it, the kneecap came out of a round hole in every crouch and the cloth hung below it like a cuff; 5 cm higher (2 to 4 cm above the joint) it is a pair of shorts |
-| 4 | `python -I paint.py long ...`, `tank ...`, `button ...`, `shorts ...` or `chino ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
-| 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | `ward` 4 to 6 min, `loose` 2 to 4, crouches 7 to 14. **All 15, three at a time: 39 min**, on a very busy machine; tank top 11 min on a free one, button shirt (`bend=.4 shear=16`) 24 min on a busy one | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
+| 4 | `python -I paint.py long ...`, `tank ...`, `button ...`, `buttonlong ...`, `hoodie ...`, `shorts ...` or `chino ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
+| 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | `ward` 4 to 6 min, `loose` 2 to 4, crouches 7 to 14. **All 15, three at a time: 39 min**, on a very busy machine; tank top 11 min on a free one; button shirt, short and long (`bend=.4 shear=16`), and hoodie (`mass=.30 bend=.9 shear=16 tension=45`) 24 to 30 min on a busy one | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
 | | trousers: `b drape <build> <posture> legs=1 mass=.22 bend=.7 friction=3` (`tuck`, `toe`, `heel` with `hold=.02 move=45`, `loose` with `gravity=0`); `b legs <build>` | `ward` 1 min, crouches 1.5 to 4. **All 15, one after the other: 33 min**, busy as well; three at a time on a free machine 3.5 min. `legs.py` 16 s for all builds | only below 0.655 m; above, trousers are the jeans. `legs.py` keeps the cloth clear of the leg over a range of knee angles (`OPEN`) and lets no thread stretch by more than 15 %: the game opens the knees up to 10 degrees farther in a long heel slide than the stored posture does. A hem above the knee goes round the thigh alone (the calf is left out in `drape.py` and `legs.py`), and what the calf would cut through is pushed up the thigh into the crease (`crease()`) |
 | 6 | `b piece top <name> <out>` or `b piece legs <name> <out>` | 6 s | socks are made here |
 | 7 | `python -I outfit.py <own> <out> <top> <legs> <outfit>`; `POSES=$STD OUT=<outfit>/w/ node folds.mjs <outfit> <outfit>/w`; `python -I outfit.py light <outfit> <out> top=<name>` or `legs=<name>` | 1 min | the light on it, worked out in one outfit |
@@ -62,7 +62,7 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 - `drape.py`: `mass=.15` kg/m2, `tension=40 shear=8 bend=.12` is cotton jersey.
 - `make.py`: `MARKS`; `tuck()` draws the arm in under the edge of a **short** sleeve.
 
-## The five garments
+## The garments, one by one
 
 **Button shirt A11**: done, but not with its net. All men are laid out alike to within 2 cm at chest and sleeves, so the net is that of the T-shirt, cut out in a V along `NECK` (`sets.py BUTTON`), and only the cloth is A11's.
 - Its own collar is torn and folded over itself. Ours is made last, in `piece.py` (`collar()`): a cross-section led from the neckline to an outer line, every point fixed to a place on the shirt and a height above it. So it takes weights and folds from the cloth under it and needs no simulation. In the crouches it is pressed down to half its height behind, where the helmet lies on it.
@@ -73,10 +73,16 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 
 **Long sleeve A06**: done (`sew.py`, `suit.py`, `settle.py` with `LONG`). What took the rounds was not the elbow in the tuck but the elbow at rest (a hard crease until the middle line of the sleeve was made soft) and the cuff in the simulation.
 
-**Hoodie A18**. All of A06, and:
-- Its hood is on the head. Under a full-face helmet that is impossible. A17 and A04 seem to wear theirs down: look there first and take the hood from them.
-- The hood needs an inside of its own, and must stay clear of the back of the helmet when he looks up in the tuck: helmet into `under` in `settle.py` and into `drape.py`.
-- Ribbed cuffs and waistband: the ribs of the collar in `atlas.py`, used again. Fleece is about twice as heavy as jersey and much stiffer. Values not tried.
+**Long button-up**: done (`sets.py BUTTONLONG`), the V of the button shirt cut into the long sleeve. Links in its `WORK`: `LONG.npz` as for the long sleeve.
+- `suit.py`: neck nearer to the skin than on the T-shirt; the cuff is drawn in to 6 mm from the wrist and the sleeve hangs a little over it. The cuff is held in the simulation, as on the long sleeve.
+- `paint.py buttonlong`: buttons of the photograph out; button band, cuffs, slit with its small band, two pleats and all seams are drawn. The relief of a seam alone cannot be seen from 3 m: the edge of the band needs a shadow in the colour picture as well.
+- `piece.py` (`buttons()`): buttons are bodies, in the relief alone they were flat dots. Their places stand in `lay.json`.
+- `parts[0].meet` in the file: checks and stripes of the sleeve bend until they meet those of the trunk (`rider/FORM.md`).
+
+**Hoodie**: done (`sets.py HOODIE`). The hood of A17 is down, but it is a coarse shell that stands up round the back of the head, where our helmet sits; A18 wears his on the head. So from A17 comes only the grain of the cloth (his sweatshirt carries a name on the chest: nothing of that place is used); hood, pocket, ribs and seams are ours.
+- The body goes the way of any top; `drape.py` holds the ribbed band at the hem as it holds the cuffs. Twice as heavy and much stiffer than jersey: fewer and softer folds.
+- `hood.py`, after `settle.py`, for each build: `cut` (laid out along the cloth from the seam at the neck), `hang` (one second as cloth), `press`. For `press` the helmet's ways are needed: `python rides.py` records on the graphics card what the bones do in whole rides (1 to 2 min, once, again when the movements change). Then the hood lies flatter in the crouches, and wherever the helmet comes to in any of those pictures it is pressed down in front of it. Falls are not in that reckoning; none was seen to cut through.
+- `piece.py` lays the hood with an inside of its own (`hood()`) and the pocket as a second layer (`pocket()`) on the trunk.
 
 **Tank top**: done, from the T-shirt's trunk (`sets.py TANK`). S04 itself is a tight running vest; only the line of its armholes was followed.
 - The edges lie on the skin (3 mm) and go with the weights of the skin under them (`suit.py`, `BARE`), are held softly in the simulation and smoothed afterwards (`EDGE` in `settle.py`). With borrowed folds the skin came through there, with its own it does not.
@@ -88,7 +94,15 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 
 **Shorts A01**: done (`suit.py`, `legs.py`, socks in `piece.py`). The hem is simulated, or the legs are stiff tubes with a hole behind the thigh. The socks keep inside both pairs of shoes and move with the shoe below the ankle.
 
-Left: the hoodie. It starts from the T-shirt's waist (`suit.py`) and the long sleeve's arms.
+**A button-up worn open over a T-shirt**: not built, tried once in Blender (28 December 2026, strong, a steady wind from ahead). Standing it works at once; the tuck does not yet.
+- The long button-up was cut open along its button band and simulated over T-shirt and jeans as they are, both as things it collides with: 69 s for 91 pictures; 7 of 5,300 points ended up inside the T-shirt, by 8 mm at most; the fronts hang open and are blown aside, the one behind him to the back, the one ahead against his side.
+- What it takes: a neckline and two free front edges in `cut.py`, with an inside of their own (as the hood has); the T-shirt stays on him and is drawn in where the shirt covers it (a `cover` list for the part `shirt`, as the skin has one); all 15 simulations with the wind of the ride in them, or the fronts hang through the knees in the crouches; a colour for the T-shirt (white for all, or one more number in the look).
+- The flapping: `wind.js` moves hems by one number for each point. That would do for a slight wave along the front edges. For fronts that really fly they need to be cloth worked out in the game, colliding with trunk and thighs.
+- The tuck, tried the same way (351 s), is no use as it is: the shirt creeps up to the ribs, the sleeve tangles where the arm lies on the back, and T-shirt and skin cut through each other under it. The closed shirt does not creep, for its hem goes round him. So the back of an open one has to be held at the waist, and the T-shirt under it has to be the folded one of this posture, not the bare net. The slides and falls were not tried.
+
+## Pads
+
+Knee pads and elbow pads come from no garment and need no Blender: `python -I figure/pads.py site/assets/own [<folder for charts to look at>]` reckons shape, weights, pictures and how the cloth lies under them from the skin of the three builds, 65 s. All measures stand in `KNEE` and `ELBOW` at its top: outline of shell and padding, bands, foam, rivets, how far the joint bends. Then `k2/pads.mjs`, `k2/lite.py`, and look at them in the game (`k2/movepic.py`, last number of `look` 3). More in `rider/FORM.md`, "Pads".
 
 ## Into the game
 

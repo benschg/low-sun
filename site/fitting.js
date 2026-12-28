@@ -66,7 +66,7 @@ export function fitting(cv,get,who,failed){
     const{NV,ncl,NB}=M,{rest:bnd,pid,bi,bw:bww,tri}=lists,bA=new Float32Array(NV*4),bw=new Uint32Array(NV*4);
     for(let i=0;i<NV;i++){bA.set([bnd[i*3],bnd[i*3+1],bnd[i*3+2],pid[i]],i*4);const k=i*4;bw[k]=bi[k]|bi[k+1]<<8|bi[k+2]<<16|bi[k+3]<<24;bw[k+1]=(bww[k]|bww[k+1]<<8|bww[k+2]<<16|bww[k+3]<<24)>>>0}
     const PICS=M.pictures||null,[cnt,adj]=ring(tri,NV,M.same),B={bind:buf(bA,ST),bw:buf(bw,ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX),uv:PICS&&buf(lists.uv,ST)};
-    const{O,WIND_,dyn,head}=told(NV,ncl,NB),store=n=>D.createBuffer({size:n*16,usage:ST}),pos=store(NV),nor=store(NV),prt=store(NV),dynB=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST}),skU=buf(head,BU.UNIFORM);
+    const{O,PADS,WIND_,dyn,head}=told(NV,ncl,NB),store=n=>D.createBuffer({size:n*16,usage:ST}),pos=store(NV),nor=store(NV),prt=store(NV),dynB=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST}),skU=buf(head,BU.UNIFORM);
     const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5])}}),L=lightOf(),soft=new Soft(L.probes,M,bnd,spots,{at:()=>({x:0,y:0,z:0,h:0,k:0,g:0}),len:1000});
     // a body for each build (own.js), and his movements for each (moves.js), reckoned once. body: whose he wears now
     const closet=new Closet(M,a=>buf(a,ST),D),wanted=i=>MOVES.build[i]||figure(i);ahead(suit(who()),wanted(who())).catch(()=>{});await closet.need(wanted(who()));if(gone)return;let body;
@@ -95,12 +95,12 @@ export function fitting(cv,get,who,failed){
     // the high-top (own.js): it comes when somebody chooses it. tall: the triangles with it
     let bN=edges(),tall=null,asked=null;const low={ib:B.tri,n:tri.length,points:M.low||NV,runs:runs(tri,M.parts)},net=i=>{if(M.low===NV||!high(i))return low;asked??=closet.shoes(B,adj).then(h=>{if(gone)return;tall={ib:buf(h.tri,BU.INDEX),n:h.tri.length,points:NV,runs:runs(h.tri,M.parts)};bN=edges()}).catch(e=>{console.warn(e.message);setTimeout(()=>asked=null,5000)});return tall||low};
     // what he wears in the place of T-shirt and jeans (garments.js). until it is there he goes on in what he has on.
-    const clothes=PICS&&new Garments({D,M,put:a=>buf(a,ST),index:a=>buf(a,BU.INDEX),move:kS,ring:kN,layout:rbgl,own:his,print:n=>file('assets/own/'+n),half:LITE,still:true});if(clothes)await clothes.need(suit(who()),wanted(who())).catch(()=>{});if(gone)return;
+    const clothes=PICS&&new Garments({D,M,put:a=>buf(a,ST),index:a=>buf(a,BU.INDEX),move:kS,ring:kN,layout:rbgl,own:his,closet,print:n=>file('assets/own/'+n),half:LITE,still:true});if(clothes)await clothes.need(suit(who()),wanted(who())).catch(()=>{});if(gone)return;
     waits=()=>!!clothes?.waits(suit(who()),wanted(who()));const donned=(k,him)=>{k.setBindGroup(1,rbg);if(clothes)clothes.draw(k,0,him,0);else{k.setIndexBuffer(him.ib,'uint32');k.drawIndexed(him.n)}};
     // ---------- how he stands: upright on his board as he rides (clip 2), a little to and fro. t: which moment of it, now: the clock, for the breath of evening air in his clothes (wind.js), from the left past whoever looks
     const HEM=(p=>{let m=9;for(let i=p.off;i<p.off+p.n;i++)m=min(m,bnd[i*3+2]);return m})(M.parts[0]);
     const pose=(t,m,now)=>{const{fig,boneQ:bq,boneT:bt}=rigOf(who());dyn.fill(0);const kf=2*NC+clamp(t*60,0,NC-1.001),i=Math.floor(kf),g=kf-i;
-      fig.mix([{i,f:g,w:1}],bq,bt);const Q=fig.pose({lean:0},null);folds(dyn,Q,M.bones,{},body.name);blow(dyn,WIND_,0,{t:now,v:3,air:[...[0,1,2].map(i=>.94*m[i*4]+.34*m[i*4+1]),calm?0:.15]},Q,M.bones);for(let b=0;b<NB;b++){const[w,x,y,z,a,c,d]=Q[b];dyn.set([x,y,z,w,.5*(a*w+c*z-d*y),.5*(c*w+d*x-a*z),.5*(d*w+a*y-c*x),-.5*(a*x+c*y+d*z)],O+b*8)}D.queue.writeBuffer(dynB,0,dyn);
+      fig.mix([{i,f:g,w:1}],bq,bt);const Q=fig.pose({lean:0},null);folds(dyn,Q,M.bones,{},body.name);if(clothes)dyn.set(clothes.pads(0),PADS);blow(dyn,WIND_,0,{t:now,v:3,air:[...[0,1,2].map(i=>.94*m[i*4]+.34*m[i*4+1]),calm?0:.15]},Q,M.bones);for(let b=0;b<NB;b++){const[w,x,y,z,a,c,d]=Q[b];dyn.set([x,y,z,w,.5*(a*w+c*z-d*y),.5*(c*w+d*x-a*z),.5*(d*w+a*y-c*x),-.5*(a*x+c*y+d*z)],O+b*8)}D.queue.writeBuffer(dynB,0,dyn);
       const v={r:{m,P:[0,0,0],s:0}};soft.body(0,v,Q);soft.body(1,v,Q);D.queue.writeBuffer(fB,FL*4+4096,soft.pack([v,v],[]))};
     // ---------- the picture. it turns slowly, until somebody takes hold of it
     let a=2.1,va=.42,held=null,still=0,n=0,SS=2,W=0,Hh=0,col,vel,dep,fin,slow=0,last=performance.now(),first=true;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(calm)va=0;

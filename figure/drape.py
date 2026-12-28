@@ -63,6 +63,7 @@ else:
     if pose not in('ward','stand'):g=np.maximum(g,O['hem']*f.sst(.12,.0,far(rm('hem'))));g=np.maximum(g,O['sleeve']*f.sst(.07,.0,far(rm('sleeve'))))   # in a crouch it would ride up and bare his back: the hem is held where it belongs, softly
     g=np.maximum(g,.55*f.sst(.030,.0,far(rm('arm'))))                 # the armholes of a tank top lie on the skin: they go with it
     cu=rm('sleeve');g=np.maximum(g,(.85*f.sst(.11,.01,far(cu))+.10*f.sst(.30,.12,far(cu))) if len(cu) and np.abs(S[cu,0]).mean()>.40 else 0)          # a long sleeve: its cuff sits at the glove, else it is pushed up over the elbow and bunches there
+    if 'neck_hood' in [str(x) for x in R['rims']]:g=np.maximum(g,.62*f.sst(.085,.055,far(rm('hem'))))   # the ribbed band of a hoodie sits on the hips
 vg=sh.vertex_groups.new(name='pin')
 for i in np.where(g>.02)[0]:vg.add([int(i)],float(g[i]),'REPLACE')
 m=sh.modifiers.new('cloth','CLOTH');s=m.settings;s.quality=int(O['quality']);s.mass=O['mass'];s.air_damping=O['air'];s.bending_model='ANGULAR';s.tension_stiffness=s.compression_stiffness=O['tension'];s.shear_stiffness=O['shear'];s.bending_stiffness=O['bend'];s.tension_damping=s.compression_damping=5;s.shear_damping=5;s.bending_damping=.3;s.vertex_group_mass='pin';s.pin_stiffness=1.;s.use_dynamic_mesh=False
