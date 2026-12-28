@@ -1,31 +1,42 @@
 import {BUILDS,STRONG} from './builds.js';
 // What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the four. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
-// skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. number 0 is drawn as its picture is, so its colours stand here only for the wardrobe, taken from there (MARKS.shoes in pictures.js). helmet: shell, stripe, line
+// skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1): what is of canvas is no pair of jeans in another colour but chinos, a piece of its own (CHINO). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. number 0 is drawn as its picture is, so its colours stand here only for the wardrobe, taken from there (MARKS.shoes in pictures.js). helmet: shell, stripe, line
+// top, legs: how shirt and trousers are cut. the first are his own (rider.bin), the others are pieces (garments.js) and fetched when somebody first wears one. of: the row whose colours they come in. file: below assets/own. gone: the parts of his own that are left out for it. bare: it shows skin that he has none of himself, so all of it comes from the file for that. canvas: of canvas in every colour. words: what a colour is called there, if not as on the first
+const CHINO={file:'legs/chino',gone:['pants'],canvas:1};
 export const WARDROBE=[
+  // these stay six, and Stance below stays two: the cut of the trousers and of the shirt is sent on top of them (sent)
   {key:'skin',name:'Skin',list:[
     {n:'Fair',c:[[1.42,1.52,1.62],[.200,.110,.045]]},{n:'Light',c:[[1.20,1.22,1.24],[.085,.050,.026]]},{n:'Tanned',c:[[1,1,1],[.050,.031,.019]]},{n:'Olive',c:[[.80,.78,.66],[.016,.012,.010]]},{n:'Brown',c:[[.56,.50,.47],[.014,.011,.010]]},{n:'Deep',c:[[.29,.245,.23],[.010,.009,.009]]}]},
   {key:'shirt',name:'Shirt',list:[
     {n:'Sunset print',c:[[.495,.476,.434],[.62,.16,.05]]},{n:'Rust',c:[[.170,.046,.038],[.170,.046,.038]]},{n:'Black',c:[[.028,.028,.031],[.028,.028,.031]]},{n:'Sailor stripes',c:[[.52,.50,.45],[.022,.034,.090]]},{n:'Swiss cross',c:[[.40,.018,.020],[.60,.59,.57]]},
     {n:'Raglan',c:[[.52,.51,.48],[.016,.105,.060]]},{n:'Tie-dye',c:[[.60,.20,.05],[.030,.17,.34]]},{n:'Lumberjack',c:[[.34,.022,.018],[.020,.016,.018]]},{n:'Edelweiss',c:[[.060,.125,.34],[.62,.61,.58]]},{n:'Road crew',c:[[.72,.17,.012],[.50,.51,.50]]}]},
   {key:'pants',name:'Trousers',list:[
-    {n:'Blue jeans',c:[[.075,.093,.127]],k:0},{n:'Tan canvas',c:[[.230,.174,.106]],k:1},{n:'Black jeans',c:[[.024,.024,.027]],k:0},{n:'Ecru jeans',c:[[.45,.41,.33]],k:0},{n:'Olive cargos',c:[[.070,.080,.034]],k:1},{n:'Camouflage',c:[[.082,.090,.040],[.030,.034,.018]],k:1},{n:'Track pants',c:[[.016,.028,.075],[.58,.57,.54]],k:1},{n:'Brick',c:[[.26,.055,.034]],k:1}]},
+    {n:'Blue jeans',c:[[.075,.093,.127]],k:0},{n:'Tan canvas',c:[[.230,.174,.106]],k:1},{n:'Black jeans',c:[[.024,.024,.027]],k:0},{n:'Ecru jeans',c:[[.45,.41,.33]],k:0},{n:'Olive chinos',c:[[.070,.080,.034]],k:1},{n:'Camouflage',c:[[.082,.090,.040],[.030,.034,.018]],k:1},{n:'Track pants',c:[[.016,.028,.075],[.58,.57,.54]],k:1},{n:'Brick',c:[[.26,.055,.034]],k:1}]},
   {key:'shoes',name:'Shoes',list:[
     {n:'Teal suede',c:[[.014,.069,.100],[.080,.246,.279],[.080,.246,.279],[.479,.089,.024],[.55,.515,.445],[.55,.515,.445]]},{n:'Brown suede',c:[[.170,.112,.064],[.170,.112,.064],[.085,.058,.036],[.30,.062,.024],[.55,.515,.445],[.40,.35,.27]]},{n:'Black',c:[[.032,.032,.035],[.032,.032,.035],[.060,.060,.064],[.45,.44,.42],[.58,.56,.52],[.030,.030,.033]]},{n:'White',c:[[.60,.59,.56],[.60,.59,.56],[.54,.53,.50],[.05,.24,.12],[.60,.58,.54],[.60,.59,.56]]},{n:'Glacier',c:[[.30,.47,.58],[.045,.15,.33],[.58,.60,.61],[.62,.20,.06],[.58,.57,.55],[.60,.60,.58]]},{n:'Lime',c:[[.36,.56,.035],[.045,.050,.052],[.055,.058,.060],[.36,.56,.035],[.040,.041,.043],[.36,.56,.035]]},{n:'Cherry',c:[[.46,.018,.026],[.24,.010,.020],[.58,.55,.49],[.46,.018,.026],[.57,.54,.48],[.58,.55,.49]]}]},
   {key:'helmet',name:'Helmet',list:[
     {n:'Black',c:[[.0135,.0145,.017],[.44,.41,.35],[.42,.045,.018]]},{n:'Cream',c:[[.50,.475,.42],[.030,.095,.105],[.030,.095,.105]]},{n:'Red',c:[[.40,.016,.016],[.52,.50,.46],[.52,.50,.46]]},{n:'Glacier',c:[[.22,.40,.52],[.55,.55,.53],[.020,.055,.16]]},{n:'Neon',c:[[.50,.62,.030],[.016,.017,.019],[.016,.017,.019]]},{n:'Orange',c:[[.66,.155,.012],[.020,.022,.026],[.52,.50,.46]]}]},
-  {key:'stance',name:'Stance',list:[{n:'Regular'},{n:'Goofy'}]},   // regular: the left foot in front
-  {key:'build',name:'Build',list:BUILDS.map(b=>({n:b.name}))}];   // how he is built, and so how he rides (builds.js)
+  {key:'stance',name:'Stance',list:[{n:'Regular'},{n:'Goofy'}]},   // regular: the left foot in front. never more than these two, see Skin
+  {key:'build',name:'Build',list:BUILDS.map(b=>({n:b.name}))},   // how he is built, and so how he rides (builds.js)
+  {key:'top',name:'Cut of the shirt',of:1,list:[{n:'T-shirt'},{n:'Long sleeve',file:'tops/long',gone:['shirt','arms']}]},
+  {key:'legs',name:'Cut of the trousers',of:2,list:[{n:'Long'},{n:'Shorts',file:'legs/shorts',gone:['pants','socks'],bare:1,canvas:1,words:['Blue','Tan','Black','Ecru','Olive','Camouflage','Side stripes','Brick']}]}];
 // the high-top (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs, but for the first, which is dyed like a sunset. LOW: how many there are without it
 const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-top',high:true,c:[[.80,.44,.006],[.010,.010,.011],[.72,.70,.67],[.80,.44,.006],[.70,.68,.61],[.008,.007,.009]]},...[{n:'Sunset',c:[[.78,.150,.085],[.170,.030,.150],[.62,.55,.43],[.020,.30,.29],[.55,.515,.445],[.030,.40,.37]]},...WARDROBE[SHOE].list.slice(1)].map(q=>({n:'High-top, '+q.n.toLowerCase(),high:true,c:q.c})));
-const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]],KEY='low-sun-looks';
-// looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears
+const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0]),KEY='low-sun-looks',SKIN=0,STANCE=5,TOP=7,LEGS=8,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
+// looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears. what is not there, or no number of anything, is as at first: looks kept before there were cuts have none of them
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch(e){}};
-export const plain=i=>{looks[i].splice(0,7,...FIRST[i])};
+export const plain=i=>{looks[i].splice(0,FIRST[i].length,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
 // mirror: 1 while he is drawn the other way round, which is how somebody goofy rides
 // guests: riders of others in a race over the network, each in what he chose himself. they are never kept here
-const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{guests[i]=l?WARDROBE.slice(0,6).map((w,k)=>Math.abs(l[k]|0)%w.list.length):null};
+// sent: what the others are told of him, six numbers from 0 to 31, or the room refuses him (room/room.js). the cut of the shirt rides on top of the stance, that of the trousers on top of the skin: a game that knows no cuts takes each number modulo how much there is to choose from, so it draws him in T-shirt and jeans and the rest as it is. for that these two rows must never grow. a cut that is not known here is a T-shirt or jeans
+export const sent=i=>{const l=looks[i],o=l.slice(0,6);o[STANCE]+=2*l[TOP];o[SKIN]+=6*l[LEGS];return o};
+const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{if(!l){guests[i]=null;return}const v=k=>Math.abs(l[k]|0);guests[i]=[...WARDROBE.slice(0,6).map((w,k)=>v(k)%w.list.length),0,cut(TOP,v(STANCE)>>1),cut(LEGS,v(SKIN)/6|0)]};
+// what he wears in the place of T-shirt and jeans: a piece for each (garments.js), or nothing for his own
+export const suit=i=>{const l=worn(i),[t,p]=[TOP,LEGS].map(k=>{const q=WARDROBE[k].list[l[k]|0];return q?.file?q:null});return[t,p||(WARDROBE[2].list[l[2]].k?CHINO:null)]};
+// the row that says how what stands in row k is cut, if there is one, and what number i of row k is called on whoever wears l
+export const cutOf=k=>WARDROBE.findIndex(w=>w.of===k),called=(k,i,l)=>WARDROBE[cutOf(k)]?.list[l[cutOf(k)]].words?.[i]||WARDROBE[k].list[i].n;
 export const packed=(i,mirror)=>[...worn(i).slice(0,5),mirror?1:0,0,0],goofy=i=>worn(i)[5]===1,high=i=>worn(i)[SHOE]>=LOW;
 // which build player i at this page has chosen, and which body stands in front of the mirror: slim, strong or heavy. what is no number of a build is strong. it is asked once, when his ride is made (Ride, Race). after that the ride knows it (ride.build, view().build), and so does that of somebody at another computer
 export const build=i=>{const k=looks[i]?.[6];return Number.isInteger(k)&&BUILDS[k]||STRONG},figure=i=>build(i).key;
@@ -42,7 +53,7 @@ const MK_COLLAR=vec2f(1.470,.095);const MK_CROSS=vec2f(0.,1.250);const MK_BAND=v
 fn shirtAt(r:vec3f,w:vec2f,sleeve:f32,px:f32)->vec3f{let a=shirtC(0);let b=shirtC(1);let ax=abs(r.x);let e=px+.0004;let id=worn(1);
  if(id==3){let t=abs(fract(w.y/.030)-.5)*.030;return mix(b,a,smoothstep(.0052-e,.0052+e,t)*step(-1.,w.y));}
  if(id==4){let q=abs(r.xz-MK_CROSS);let c=min(max(q.x-.026,q.y-.091),max(q.x-.091,q.y-.026));return mix(a,b,smoothstep(e,-e,c)*step(-.01,r.y));}
- if(id==5){let s=ax-MK_RAGLAN.x-(MK_COLLAR.x-r.z)*MK_RAGLAN.y;let k=max(smoothstep(-e,e,s)*step(1.10,r.z),smoothstep(-e,e,.030-length(vec2f(0.,max(MK_COLLAR.x-r.z,0.)+max(ax-MK_COLLAR.y,0.)*2.))));return mix(a,b,k);}
+ if(id==5){let s=ax-MK_RAGLAN.x-(MK_COLLAR.x-r.z)*MK_RAGLAN.y;let k=max(smoothstep(-e,e,s)*max(step(1.10,r.z),sleeve),smoothstep(-e,e,.030-length(vec2f(0.,max(MK_COLLAR.x-r.z,0.)+max(ax-MK_COLLAR.y,0.)*2.))));return mix(a,b,k);}
  if(id==6){let q=vec2f(r.x+.03,r.z-1.27);let l=length(q);let an=atan2(q.y,q.x);let n=fb2(q*17.+3.);let s=.5+.5*sin(an*2.+l*46.+n*3.6+sign(r.y)*1.3);let k=.5+.5*sin(an+l*23.-1.+n*2.);let c=mix(a,b,smoothstep(.22,.78,s));return mix(c,mix(vec3f(.62,.50,.10),vec3f(.40,.045,.20),k),smoothstep(.55,.95,abs(s*2.-1.)*n*1.7)*.85)+vec3f(.35,.34,.32)*smoothstep(.62,.80,fb2(q*31.+n*4.));}
  if(id==7){let g=abs(fract(w/.056)-.5)*.056;let s=smoothstep(vec2f(.014-e),vec2f(.014+e),g);let tw=mix(.5,step(.5,fract((w.x+w.y)*330.)),smoothstep(.0020,.0009,px));let k=(s.x+s.y)*.5;return mix(a,b,select(select(0.,tw,k>.25),1.,k>.75));}
  if(id==8){let c=.024;let row=floor(w.y/c);let q=vec2f(fract(w.x/c+.5*fract(row*.5)*2.)-.5,fract(w.y/c)-.5)*c;let l=length(q);let an=atan2(q.y,q.x);let pe=.0040+.0040*pow(abs(cos(an*3.5+row)),1.5);let f=smoothstep(e,-e,l-pe);let y=smoothstep(e,-e,l-.0017);let st=smoothstep(.0011+e,.0011-e,abs(fract(w.x/c+.25)-.5)*c);var o=mix(a,a*2.1,st*.55);o=mix(o,b,f);return mix(mix(o,vec3f(.60,.40,.05),y),a*1.35,smoothstep(.0035,.0080,px)*.0);}

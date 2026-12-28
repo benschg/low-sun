@@ -46,7 +46,7 @@ One net for all builds: same points, same order, same triangles, same weights. A
 
 ## Clothes as pieces
 
-Every top goes with every pair of trousers, on all three builds. The T-shirt and the jeans stay in `rider.bin` and are what he wears without any piece; then nothing of this is fetched. **Not read by the game yet.**
+Every top goes with every pair of trousers, on all three builds. The T-shirt and the jeans stay in `rider.bin` and are what he wears without any piece; then nothing of this is fetched.
 
 In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 
@@ -70,22 +70,22 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - A top reaches at least as far down as the T-shirt all round, at rest and in every shape.
 - Trousers never stand out beyond the jeans above z = 0.66 m at rest, and lie 9 mm further in from 5 cm above the hem up. There they have the jeans' weights and no folds. So a top that is clear of the jeans is clear of all of them.
 
-**There now:** `tops/long`; `tops/tank`, the T-shirt's trunk without sleeves and collar; `tops/button`, a short-sleeved shirt with an open collar, closed in front: the row of buttons is in the picture, the front is one piece of cloth, so nothing can open over a belly; `legs/shorts`; `legs/chino`, plain trousers for the entries of the wardrobe that are not jeans (Tan canvas, Olive cargos, Camouflage, Track pants, Brick). The chino has the net, folds and light of the jeans, so everything that goes by the place at rest (the stripe of the track pants, the camouflage) sits as before; blue, black and ecru stay the jeans of `rider.bin`.
+**There now:** `tops/long`; `tops/tank`, the T-shirt's trunk without sleeves and collar; `tops/button`, a short-sleeved shirt with an open collar, closed in front: the row of buttons is in the picture, the front is one piece of cloth, so nothing can open over a belly; `legs/shorts`; `legs/chino`, plain trousers for the entries of the wardrobe that are not jeans (Tan canvas, Olive chinos, Camouflage, Track pants, Brick). The chino has the net, folds and light of the jeans, so everything that goes by the place at rest (the stripe of the track pants, the camouflage) sits as before; blue, black and ecru stay the jeans of `rider.bin`.
 
-**To do when the game reads them:**
-- `tops/tank` and `tops/button` need the skin from its file (`bare`) and `skin_open`, above.
-- `tops/button` is woven, not jersey, as the canvas of the trousers. Check, edelweiss, stripes and plain colours suit it; raglan runs across its collar. The collar is a piece of cloth of its own in the net (part `shirt`, `pid` 0). In `same` its hidden inner edge is tied to the edge of the neck, or `cloth()` would not know how high in the cloth it lies and it would have no pattern.
-- Marks: `collar` [1.470, -9] on both means no coloured collar; the height stays, for the seam of the raglan begins there.
-- Socks: part 11 must not be pushed back in depth any more once it comes from a piece (`select(0.,.055,o.id==11u)` in the vertex shader of `RIDER`, `site/shaders.js`), or the skin shows through the upper edge of the socks.
-- Shorts: colour and weave of their own. As it is they take both from the number of the trousers, so with a jeans' number they become denim. They are canvas (`canvas` in `case 1u` of `site/pictures.js`), and the wardrobe needs entries for them.
-
-**Pictures on the card**, a proposal: a second sheet of 2048 x 2048 of four quarters, top, trousers, skin, one free. Then a shader needs one more pair of pictures whatever he wears, and `uv` only a half and an offset. The pictures have 8 dots of margin round every piece of cloth for the smaller steps.
+**In the game** (`site/garments.js`, since 28 December 2026): each piece is a small figure of its own, with its own points, shapes and pictures on the card, moved and drawn by the shaders of the full rider; what it takes the place of is left out of his own triangles. Nothing is made for a pairing, and whoever wears T-shirt and jeans fetches and pays nothing.
+- A new piece: its files, and one entry in `site/looks.js` (`top` or `legs`): `file`, `gone` (the parts of his own it replaces), `bare` if it shows skin that he has none of himself (then `skin.bin` comes along), `canvas`, `words` for colours that are called otherwise. Then `k2/lite.py`, and its name in the list of `vercel.sh`. The wardrobe shows it by itself. `skin.bin` is not fetched for the long sleeve and the chinos: there his own neck and arms do.
+- The collar of `tops/button` is a piece of cloth of its own in the net (part `shirt`, `pid` 0). In `same` its hidden inner edge is tied to the edge of the neck, or `cloth()` would not know how high in the cloth it lies and it would have no pattern. `collar` [1.470, -9] in the marks of tank top and button shirt means no coloured collar; the height stays, for the seam of the raglan begins there.
+- What a garment says of itself (`meta.marks`, canvas, how far its socks are pushed back) goes to the shader as `CUT` (`site/pictures.js`). Socks of a piece are not pushed back.
+- `shoes_bare.bin`: how open the shoes lie without a trouser leg over them, or the shaft of the high-top is black under shorts. Made by `node rider/ankles.mjs` (7 s) from the files here; again when shoes, socks or legs have changed.
+- Fetched when somebody first wears it, at this page or as a guest in a race. Until then, and if it does not come, he goes on in T-shirt or jeans.
+- Races: six numbers a rider as before. The cut of the shirt is sent on top of the stance, that of the trousers on top of the skin (`sent` in `looks.js`); games without cuts show T-shirt and jeans in the right colours.
 
 `figure/outfit.py <this folder> <this folder> <top or -> <legs or -> <out>` puts pieces together, from these files alone, into a folder in the form of `rider.bin` (one sheet of 4096 instead of two): to look at an outfit in the game as it is, and as a pattern for reading them. The light (`folds`, fourth number, and `open`) was worked out in one outfit for each piece: tops over the jeans, trousers and the skin under the T-shirt.
 
 **The plainer levels, later** (not built). Same split, so nothing is made for a pairing: `<x>_levels.bin` for each piece, one for the skin, one for the rest (shoes, helmet, gloves, board).
 - `levels.mjs` thins each of them alone for L1, L2, L3 and keeps the points along waist, neck, cuffs and ankles, where they meet. It only takes points out and never moves one, so `cover` holds for the skin's levels as it stands.
 - Each of the four has a fixed quarter of the level's picture, as on the second sheet, and a fixed greatest number of points and triangles for each level. An outfit is then only a list of which four are drawn: one call for each piece that somebody wears, instead of one for everybody.
+- In the game that would take: `levels.mjs` run on each piece (by its share of the points about 0.4 MB, and 0.25 for each further build; not tried); a list of pieces for each rider and level in `site/levels.js`, whose points are read from one buffer today; and in the colour bake (`BAKE` there) a quarter for each piece instead of one picture for the whole body. Needed only once more than four ride together (HANDOFF.md, section 20). Until then the levels (`?crowd=1`) show everybody in T-shirt and jeans, in the colours he chose.
 
 ## Materials
 

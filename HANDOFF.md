@@ -18,7 +18,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
-| A rider of our own in three builds, with the high-top, in place of the original author's | **prepared on branch `own-live`, not online.** Goes to `main` once the owner has said yes | "The rider" below, sections 9, 19, 20, `rider/` |
+| A rider of our own in three builds, in place of the original author's, with 15 shoes, long sleeve, shorts and plain trousers | **goes to `main` on 28 December 2026 with the owner's yes.** Tank top, button shirt and hoodie are being made on branch `own-clothes` | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -38,7 +38,7 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 ### The rider
 
-He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold. Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
+He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
 
 The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. Next: more shirts and trousers as pieces of their own (`figure/README.md`).
+2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top, button shirt and hoodie are to follow (`figure/README.md`).
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
@@ -495,7 +495,7 @@ Two who touch share the push by their weights; how hard it was for each goes by 
 - `view().build` says which body each rider in the picture has, as a word, next to `goofy`. `figure(i)` in `looks.js` is for the wardrobe, where nobody rides yet: `fitting.js` changes the body when it changes.
 - Each rider wears the body of his build and moves as he is built, in the ride, on a split screen, for guests and in the wardrobe (`Closet` in `site/own.js`, `rig` in `site/moves.js`). A page loads the builds of those who sit at it, others when they are first drawn; until then such a rider wears one that is there.
 
-**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It shows no kilos. It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong.
+**The row "Build"** in the wardrobe is the last one, with three bars for speed, handling and strength (`says` in the table, 1 to 5). It shows no kilos. It goes along with "Surprise me" and "Reset" and is kept with the other choices in `low-sun-looks`, as the seventh number of each rider; choices from before have six and mean strong. The eighth and ninth are how shirt and trousers are cut; without them he wears T-shirt and jeans.
 
 ## 20. Races over the network
 
