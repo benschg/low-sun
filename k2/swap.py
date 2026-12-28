@@ -1,5 +1,5 @@
 # from one road to the other between two pictures: made in pieces, then nothing may be seen of the change. other=copy|schiers at=2150
-from man2 import *
+from man import *
 other=args.get('other','copy');at=float(args.get('at','2150'))
 _g=Hd.do_GET
 def g2(s):
@@ -11,7 +11,7 @@ Hd.do_GET=g2
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     g=b.new_page(viewport={'width':900,'height':600});g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text and '404' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}&cloth=0&players={args.get("n","2")}')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}&players={args.get("n","2")}')
     try:g.wait_for_function('window.GAME||window.GPUERR',timeout=400000)
     except Exception as e:print('timeout',g.inner_text('#msg'))
     print('err',(g.evaluate('window.GPUERR')or'')[:900])

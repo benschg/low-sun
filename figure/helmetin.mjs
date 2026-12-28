@@ -1,0 +1,11 @@
+// Puts another helmet net into the finished files, when only the helmet has changed: node helmetin.mjs <WORK with helmet.f32, helmet.u32> <folder with rider.bin ...>. rider/levels.mjs files has to run after it. make.py does the same on its way, for whoever makes the whole figure anew
+import fs from 'fs';import * as L from '../rider/lib.mjs';
+const [,,W,D]=process.argv,S=L.load(D+'/rider'),n=S.P.length/3,F=(f,T)=>new T(fs.readFileSync(`${W}/${f}`).buffer.slice(0)),P=F('helmet.f32',Float32Array),T=F('helmet.u32',Uint32Array),m=P.length/3,p=S.meta.parts.find(q=>q.name==='helmet'),a=p.off,b=a+p.n,more=m-p.n;
+// near[i]: the old point next to each new one, for how open it is to the light
+const near=Uint32Array.from({length:m},(_,i)=>{let d=9,o=a;for(let j=a;j<b;j++){const e=(S.P[j*3]-P[i*3])**2+(S.P[j*3+1]-P[i*3+1])**2+(S.P[j*3+2]-P[i*3+2])**2;if(e<d){d=e;o=j}}return o});
+const put=(l,k,f)=>{const o=new l.constructor(l.length+more*k);o.set(l.subarray(0,a*k));for(let i=0;i<m;i++)for(let j=0;j<k;j++)o[(a+i)*k+j]=f(i,j);o.set(l.subarray(b*k),(a+m)*k);return o},to=i=>i<a?i:i+more;
+const out={};for(const n_ of Object.keys(S))if(n_!=='meta')out[n_]=n_==='P'?put(S.P,3,(i,j)=>P[i*3+j]):n_==='T'?(()=>{const o=[];let done=false;for(let t=0;t<S.T.length;t+=3){const h=S.T[t]>=a&&S.T[t]<b;if(h){if(!done){done=true;for(const i of T)o.push(a+i)}continue}for(let k=0;k<3;k++)o.push(to(S.T[t+k]))}return Uint32Array.from(o)})():n_==='same'?put(S.same.map(to),1,i=>a+i):put(S[n_],S[n_].length/n,(i,j)=>S[n_][a*S[n_].length/n+j]);
+const meta={...S.meta,parts:S.meta.parts.map(q=>q===p?{...q,n:m}:q.off>a?{...q,off:q.off+more}:q)};L.save(D+'/rider',out,meta);
+for(const k of['slim','heavy']){const f=`${D}/${k}.bin`,q=new Int16Array(fs.readFileSync(f).buffer.slice(0)),h=JSON.parse(fs.readFileSync(`${D}/${k}.json`));h.points=n+more;fs.writeFileSync(f,Buffer.from(put(q,3,(i,j)=>q[near[i]*3+j]).buffer));fs.writeFileSync(`${D}/${k}.json`,JSON.stringify(h))}
+for(const k of['strong','slim','heavy']){const f=`${D}/${k}_folds.bin`,q=new Uint8Array(fs.readFileSync(f)),c=q.length-n,l=q.subarray(c);fs.writeFileSync(f,Buffer.concat([Buffer.from(q.subarray(0,c)),Buffer.from(put(l,1,i=>l[near[i]]))]))}
+console.log('helmet',p.n,'->',m,'points, all',n+more);

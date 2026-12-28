@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     g=b.new_page(viewport={'width':VW,'height':VH});g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
     g.add_init_script('''window.PADS=Array.from({length:%d},(_,i)=>({id:"Xbox",index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.PADS;'''%PD)
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={run}&players={N}&warm=0&slow=1&scale={args.get("scale",".5")}&off=1&cloth=0')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={run}&players={N}&warm=0&slow=1&scale={args.get("scale",".5")}&off=1')
     g.wait_for_function('window.RIDE||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
     st=lambda l:print(l,g.evaluate('''()=>RIDE.race.all.map(q=>[q.s.toFixed(1),q.u.toFixed(2),q.v.toFixed(1),q.crash.toFixed(2),q.place].join(" ")).join(" | ")+" t "+RIDE.race.a.time.toFixed(2)+" over "+RIDE.over.toFixed(1)+" "+[...document.querySelectorAll(".d_end:not(.off)")].map(e=>e.innerText.replace(/\\n/g,' / ')).join(' || ')'''))
     def until(js,l,t=200):

@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';
-import {Feel,STYLES,MOVES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';
+import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -19,16 +19,14 @@ const outOf=t=>t<1.62?mix(4.75,4.12,(t-T0)/.47):t<1.98?mix(4.12,3.72,(t-1.62)/.3
 const backIn=t=>t<3.72?mix(HOLD0,1.98,clamp((t-OFF)/.34,0,1)):t<4.12?mix(1.98,1.62,(t-3.72)/.40):mix(1.62,T0,clamp((t-4.12)/.63,0,1));
 // clip 2 is the way up on the board: out of the tuck from UP0 to UP1, upright with the arms to the wind until UP2, then the arms go wide, which is for the end of a ride
 const UP0=.20,UP1=1.10,UP2=3.05,WIDE=4.02,END=5.1;
-// how much of that clip has gone by after each sixteenth of the way up. half of the way lies between .2 and .4 of it: played evenly, his head would shoot up in the middle. measured on head, back, hips, arms and knees together, with both ends a little softer
-const PACE=[0,.097,.142,.183,.221,.26,.302,.344,.392,.451,.526,.598,.663,.724,.783,.85,1],even=x=>{if(MOVES.own)return clamp(x,0,1);const q=clamp(x,0,1)*(PACE.length-1),i=min(PACE.length-2,Math.floor(q));return mix(PACE[i],PACE[i+1],q-i)};
 export class Moves{
   constructor(){this.idle=.2;this.uv=0;this.key=0;this.t=T0;this.clip=0;this.w=0;this.state='tuck';this.old=[];this.show=0;this.sv=0;this.up=0;this.look=0;this.lv=0;this.from=0;this.hold=1.4;this.sway=1;this.struck=false}
   jump(t,fade=.13){this.old.unshift({t:this.t,clip:this.clip,w:1,fade});this.t=t} // what he was doing fades out in an eighth of a second, also when the next change comes sooner than that. straight into another slide it takes longer
   // the way up and down follows what the hands want with some weight: whoever eases off and tucks again ten times a second stays half folded and doesn't shake. on the way into a slide he comes from where he was, without getting up first
   // the wish itself takes an eighth of a second to go over: that makes the start soft, and lets him be quick after it. half way comes .16 s after the key
-  // look: what is seen of it. the reckoned movements (MOVES.own) come a little later and softer, with the weight of the arms. how he rides goes by up
+  // look: what is seen of it. it comes a little later and softer, with the weight of the arms. how he rides goes by up
   // who is thrown up out of the tuck by a shoulder comes up at the pace of his legs, not of a key: struck
-  rise(up,dt){const w=this.struck?8:16,k=this.struck?.2:.12;this.key+=clamp(up-this.key,-dt/k,dt/k);this.uv+=(w*w*(this.key-this.up)-2*w*this.uv)*dt;this.up=clamp(this.up+this.uv*dt,0,1);if(this.up===0||this.up===1)this.uv=0;if(MOVES.own){const w=13;this.lv+=(w*w*(this.up-this.look)-2*w*this.lv)*dt;this.look=clamp(this.look+this.lv*dt,0,1)}else this.look=this.up;return this.up}
+  rise(up,dt){const w=this.struck?8:16,k=this.struck?.2:.12;this.key+=clamp(up-this.key,-dt/k,dt/k);this.uv+=(w*w*(this.key-this.up)-2*w*this.uv)*dt;this.up=clamp(this.up+this.uv*dt,0,1);if(this.up===0||this.up===1)this.uv=0;{const w=13;this.lv+=(w*w*(this.up-this.look)-2*w*this.lv)*dt;this.look=clamp(this.look+this.lv*dt,0,1)}return this.up}
   // slide: 0 none, 1 right (toes, right hand down), -1 left (heels, left hand down). up: 0 folded up in the tuck, 1 standing. wide: the ride is over
   step(dt,slide,want_=0,wide=false){const up=this.rise(this.state==='in'||this.state==='hold'?this.from:want_,dt);
     this.idle+=dt;this.hold+=wide&&this.hold<WIDE?dt*(this.hold<UP2?6:2.4):dt*this.sway;if(this.hold>(wide?END:UP2-.05))this.sway=-1;else if(this.hold<(wide?WIDE:UP1+.05))this.sway=1;for(const o of this.old)o.w-=dt/o.fade;this.old=this.old.filter(o=>o.w>0);
@@ -46,7 +44,7 @@ export class Moves{
     const on=this.state==='in'||this.state==='hold'||this.state==='out'&&this.t<=mix(HOME-.12,3.9,up),f=on?mix(17,14,up):mix(11,9.5,up),A=mix(66,46,up);this.sv+=clamp(f*f*((on?1:0)-this.show)-1.9*f*this.sv,-A,A)*dt;this.show=clamp(this.show+this.sv*dt,0,1);if(this.show===0&&this.sv<0||this.show===1&&this.sv>0)this.sv=0}
   get depth(){return this.state==='tuck'?0:this.w*(this.t<HOLD0?sst(1.35,2.25,this.t):this.t<=OFF?1:1-sst(OFF,4.1,this.t))} // 0 rolling, 1 fully sideways
   // goofy: he rides the other way round, and what is played is the mirror image: a slide to the right is the one to the left, turned over
-  cursors(goofy){const a=[],q=this.idle*.92%2,i=.06+.98*(q<1?q:2-q),w=this.show,u=even(this.look),b=(1-w)*min(1,u/.10),h=b*clamp((u-.86)/.14,0,1),put=(clip,t,w)=>{if(w>1e-4)a.push({clip,t,w})};
+  cursors(goofy){const a=[],q=this.idle*.92%2,i=.06+.98*(q<1?q:2-q),w=this.show,u=this.look,b=(1-w)*min(1,u/.10),h=b*clamp((u-.86)/.14,0,1),put=(clip,t,w)=>{if(w>1e-4)a.push({clip,t,w})};
     put(0,i,1-w-b);put(2,mix(UP0,UP1,u),b-h);put(2,this.hold,h);const side=c=>goofy?1-c.clip:c.clip;let l=w,c=this;for(const o of this.old){put(side(c),c.t,l*(1-o.w*o.w*(3-2*o.w)));l*=o.w*o.w*(3-2*o.w);c=o}put(side(c),c.t,l);return a}
 }
 
@@ -513,7 +511,7 @@ export class Ride{
   // which way round he stands: chosen on the start screen, for each of the two. his movements are worked out as if he stood regular, on a road seen in a mirror, and the picture is turned over (root)
   get goofy(){return goofy(this.no??(this.alone?1:0))}
   get mirrored(){if(!this.goofy)return this;const s=this.sway,m=this.moves;return Object.create(this,{acc:{value:-this.acc},gaze:{value:-this.gaze},moves:{value:Object.create(m,{clip:{value:1-m.clip}})},sway:{value:s&&{...s,o:-s.o}}})}
-  life(){let l=this.feel.life(this.mirrored);const K=this.kick.now;if(K)l={...l,rest:l.rest*(1-shares(K).arms),hang:l.hang*(1-shares(K).arms),kick:K};return this.punch?{...l,jab:{t:this.punch.t/JAB.len,o:this.punch.o*(this.goofy?-1:1),q:this.punch}}:l}
+  life(){let l=this.feel.life(this.mirrored);const K=this.kick.now;if(K)l={...l,rest:l.rest*(1-shares(K).arms),kick:K};return this.punch?{...l,jab:{t:this.punch.t/JAB.len,o:this.punch.o*(this.goofy?-1:1),q:this.punch}}:l}
   // where the rider's own frame sits in the world
   // the three directions stand exactly at right angles. a fall keeps this frame while the body slides on, and half a degree off had put him 30 cm into the bank after 40 m
   // flat: not turned over, for a body that falls

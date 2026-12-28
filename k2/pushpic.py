@@ -1,10 +1,10 @@
-# the push in the real game: a mannequin with bones, pictures from the camera of the game and from the side. pushpic.py s=3000 v=5 n=12 step=.08 cam=game|side|rear size=480x400 out=/tmp/pp
-from man2 import *
+# the push in the real game: pictures from the camera of the game and from the side. pushpic.py s=3000 v=5 n=12 step=.08 cam=game|side|rear size=480x400 out=/tmp/pp
+from man import *
 N_=int(args.get('n','10'));st=float(args.get('step','.09'));cam=args.get('cam','game');s0=float(args.get('at','3000'));v0=float(args.get('v','4'));t0=float(args.get('t0','.5'));gf=args.get('goofy','0')
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     g=b.new_page();g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}&cloth=0&{args.get("q","")}')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}&{args.get("q","")}')
     try:g.wait_for_function('window.GAME||window.GPUERR',timeout=400000)
     except Exception as e:print('timeout',g.inner_text('#msg'))
     print('err',(g.evaluate('window.GPUERR')or'')[:900])

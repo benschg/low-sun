@@ -16,7 +16,7 @@ GO="""async([s,build,times,Ds,levels,h,wide,rec,side])=>{const w=await import('.
   return{urls,info,log:rec?log:null}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();g.add_init_script('window.OWN=window.OWN||{}');g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:900]) if m.type in('error','warning') and '404' not in m.text and 'instance count' not in m.text else None);B=A.get('build','strong')
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","kueblis")}&light={A.get("light","evening")}&w={W}&h={H}&rider=own&crowd=1&build={B}&{A.get("more","blur=0")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);print((g.evaluate('window.GPUERR')or'')[:2500])
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","kueblis")}&light={A.get("light","evening")}&w={W}&h={H}&crowd=1&build={B}&{A.get("more","blur=0")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);print((g.evaluate('window.GPUERR')or'')[:2500])
     T=[float(x) for x in A.get('t','.4,1.2,3.5').split(',')];Ds=[float(x) for x in A.get('D','5').split(',')];Ls=[int(x) for x in A.get('levels','0,1,2').split(',')]
     r=g.evaluate(GO,[float(A.get('s','2150')),B,T,Ds,Ls,float(A.get('h','1.2')),float(A.get('wide','1.15')),bool(A.get('rec')),float(A.get('side','120'))]);print(*r['info'],sep='\n')
     if A.get('rec'):json.dump(r['log'],open(A['rec'],'w'))

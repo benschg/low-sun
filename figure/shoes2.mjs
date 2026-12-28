@@ -1,0 +1,8 @@
+// A second pair of shoes: cuts shoes and laces out of a figure that make.py made with them, into <out>/shoes_<name>.bin/.json. The game puts them in the place of the parts with pid 2 and 14.
+// node shoes2.mjs <folder with that figure: rider.bin, strong_folds.bin> <out folder> <name>
+import fs from 'fs';const [,,D,O,name]=process.argv,H=JSON.parse(fs.readFileSync(`${D}/rider.json`)),B=fs.readFileSync(`${D}/rider.bin`),A={f32:Float32Array,u32:Uint32Array,u16:Uint16Array,u8:Uint8Array},g=k=>new A[H[k].type](B.buffer.slice(B.byteOffset+H[k].off,B.byteOffset+H[k].off+H[k].len));
+const n=H.P.len/12,F=fs.readFileSync(`${D}/strong_folds.bin`),open=F.subarray(F.length-n),at=new Int32Array(n).fill(-1),pick=[],parts=[];for(const p of H.meta.parts)if(p.pid===2||p.pid===14){parts.push({...p,off:pick.length});for(let i=p.off;i<p.off+p.n;i++){at[i]=pick.length;pick.push(i)}}
+const cut=(a,k)=>{const o=new a.constructor(pick.length*k);pick.forEach((i,j)=>{for(let c=0;c<k;c++)o[j*k+c]=a[i*k+c]});return o},T0=g('T'),T=[];for(let t=0;t<T0.length;t+=3)if(at[T0[t]]>=0)T.push(at[T0[t]],at[T0[t+1]],at[T0[t+2]]);
+const L={P:cut(g('P'),3),T:Uint32Array.from(T),bi:cut(g('bi'),4),bw:cut(g('bw'),4),pid:cut(g('pid'),1),uv:cut(g('uv'),2),open:Uint8Array.from(pick,i=>open[i])},J={meta:{name,parts}},out=[];let off=0;
+for(const k in L){const b=Buffer.from(L[k].buffer),pad=Buffer.alloc((4-b.length%4)%4);J[k]={off,len:b.length,type:H[k]?.type||'u8'};out.push(b,pad);off+=b.length+pad.length}
+fs.writeFileSync(`${O}/shoes_${name}.bin`,Buffer.concat(out));fs.writeFileSync(`${O}/shoes_${name}.json`,JSON.stringify(J));console.log(name,pick.length,'points',T.length/3,'triangles',off>>10,'KB');
