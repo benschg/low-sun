@@ -36,7 +36,7 @@ for k in('ward','tuck','toe','heel','loose'):
     elif k in('ward','loose'):D=r.smooth(np.load(dr)['D'],SOFT[k],.5)
     else:                                                           # crouching: his shape is the one that was pushed clear, of the simulation only the folds: what is left of it without its wide part. nothing where cloth was caught between two parts of him and stretched
         X=np.load(dr)['X'];g=np.load(dr)['D'];e,_,_=f.edges(T);q=np.abs(np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1)/np.linalg.norm(S[e[:,0]]-S[e[:,1]],axis=1)-1);m=np.zeros(len(S));np.maximum.at(m,e[:,0],q);np.maximum.at(m,e[:,1],q);w=np.exp(-(r2.smooth(m,6)/.28)**2);w=r2.smooth(np.minimum(w,r2.smooth(w,10)),8)
-        fo=r2.smooth(g,SOFT[k])-r2.smooth(g,110);l=np.linalg.norm(fo,axis=1,keepdims=True);fo=fo*np.tanh(l/.022)*.022/np.maximum(l,1e-6);print('   folds kept on',round(float(w.mean()*100)),'% of the cloth, mean height mm',round(float((np.linalg.norm(fo,axis=1)*w).mean()*1e3),1));D=old[k]+fo*w[:,None]
+        fo=r2.smooth(g,SOFT[k])-r2.smooth(g,110);l=np.linalg.norm(fo,axis=1,keepdims=True);fo=r2.smooth(fo*np.tanh(l/.014)*.014/np.maximum(l,1e-6),4);print('   folds kept on',round(float(w.mean()*100)),'% of the cloth, mean height mm',round(float((np.linalg.norm(fo,axis=1)*w).mean()*1e3),1));much=min(1,.085/np.linalg.norm(g,axis=1).mean());D=old[k]+fo*w[:,None]*much   # the farther the whole shirt has slipped in the simulation, the less of it
     V=f.fit(p(S+D,ws),T,under,np.where(up>.4,.003,.004),14,2);D=f.unskin(V,*ws,J)-S;print('   farthest from its place at rest, mm',round(float(np.linalg.norm(D,axis=1).max()*1e3)));o[k]=(np.concatenate([shirt.full(S+D),pants.full(Q)])-rest).astype(np.float32)
 if BASE:f.save('base_'+b,**o)
 else:
