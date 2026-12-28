@@ -1,7 +1,7 @@
 # Writes a piece of clothing, or the skin, in the form of rider/FORM.md ("Clothes as pieces"). The light on it is still missing then: outfit.py and folds.mjs work it out, outfit.py puts it in.
 # blender ... -P piece.py -- skin <out folder>                 in the WORK of T-shirt and jeans: bare.npz -> skin.json, skin.bin, skin_<build>.bin
 # blender ... -P piece.py -- top <name> <out folder>           fit_*, folds_* (settle.py), lay.json (paint.py) -> tops/<name>.json, .bin, _<build>.bin
-# blender ... -P piece.py -- legs <name> <out folder>          fit_*, legs_* (legs.py), lay.json -> legs/<name>. ..., with socks.      STD: the WORK of T-shirt and jeans, always
+# blender ... -P piece.py -- legs <name> <out folder>          fit_*, legs_* (legs.py), lay.json -> legs/<name>. ..., with socks. if lay.json knows no sock: long trousers on the net of the jeans, with their folds and light as they stand in rider.bin (WORK: links to the files of STD).      STD: the WORK of T-shirt and jeans, always
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,json
 A=f.args();kind=A[0];out=A[-1]+'/';STD=os.environ['STD'];BU=('strong','slim','heavy');SH=('tuck','stand','toe','heel','loose');sst=f.sst;n=f.BONES;G=f.JOINT;std=lambda x:dict(np.load(f'{STD}/{x}.npz'))
@@ -61,6 +61,9 @@ def placed(uv):                                                     # from the p
     for i,x in enumerate(boxes):wd=618 if kind=='top' and i==0 else(572 if kind=='top' else 558);m=(q[:,0]>=x['box'][0]-1)&(q[:,0]<=x['box'][0]+wd+1);left[m]=i;o[m]=(q[m]-x['box'])*x['s']+x['to']
     assert (left>=0).all(),('no box for',int((left<0).sum()));return o/1024
 uv=placed(C.uvf);T=C.Tf;bi,bw=f.four(C.Wf);pid=np.full(N0,0 if kind=='top' else 1,np.uint8);parts=[dict(name=g,pid=int(pid[0]),off=0,n=N0,pic=True)]
+SOCK=any('sock' in x for x in L);LONG=kind=='legs' and not SOCK
+def jeans(b):                                                       # folds and light of the jeans, from the game's file
+    d=f.ROOT+'site/assets/own/';h=json.load(open(d+'rider.json'))['meta'];q=next(x for x in h['parts'] if x['name']=='pants');r=open(f'{d}{b}_folds.bin','rb').read();c=h['ncl'];assert q['n']==N0;i=slice(q['off'],q['off']+N0);return np.frombuffer(r,np.int16,c*20).reshape(-1,5,4)[i],np.frombuffer(r,np.uint8,-1,c*40)[i]
 def folds(b):
     if kind=='top':D=f.load('folds_'+b);return {k:D[k][:N0] for k in SH}
     D=f.load('legs_'+b);return {k:pants.full(fits[b]['pants']+D['D_'+k])-P[b][:N0] for k in SH}
@@ -98,17 +101,19 @@ def socks():                                                        # a tube of 
             for a in range(NA):i=zi*(NA+1)+a;j=i+NA+1;tt+=[(i,i+1,j),(i+1,j+1,j)]
         tt=np.array(tt);q=PS['strong'][-1];cN=np.cross(q[tt[:,1]]-q[tt[:,0]],q[tt[:,2]]-q[tt[:,0]]);m=q[tt].mean(1);m-=m.mean(0);sg=(cN[:len(tt)*2//3,:2]*m[:len(tt)*2//3,:2]).sum();tt=tt if sg>0 else tt[:,[0,2,1]];TS.append(tt+o);o+=len(q)
     return {b:np.concatenate(PS[b]) for b in BU},np.concatenate(TS),np.concatenate(WS),np.concatenate(UVS)
-if kind=='legs':
+if SOCK:
     Q,t,w,u=socks();T=np.concatenate([T,t+N0]);k=f.four(w);bi,bw=np.concatenate([bi,k[0]]),np.concatenate([bw,k[1]]);uv=np.concatenate([uv,u]);pid=np.concatenate([pid,np.full(len(w),11,np.uint8)]);parts.append(dict(name='socks',pid=11,off=N0,n=len(w),pic=True));P={b:np.concatenate([P[b],Q[b]]) for b in BU}
 K,PS_,_,_=skin()
 if kind=='top':
     c=cover(K,PS_,'long');e=[]
     for s in('_l','_r'):S_=G['upperarm'+s];d=f.unit(G['lowerarm'+s]-S_);R=fits['strong']['shirt'][shirt.rim==shirt.rims.index('sleeve'+s)];e.append(float(((R-S_)@d).mean()))
     marks=dict(end=round(float(np.mean(e)),3))
+elif LONG:c=cover(K,PS_,'pants');marks=None
 else:
     hem={b:float(fits[b]['pants'][np.isin(pants.rim,[i for i,x in enumerate(pants.rims) if x.startswith('cuff')])][:,2].mean()) for b in BU};print('hem at',{b:round(v,3) for b,v in hem.items()});c=cover(K,PS_,'shorts',hem);marks=None
 w=ways(P);bl={}
 for b in BU:
+    if LONG:o,op=jeans(b);bl[b]=({**({'way':w[b][0]} if b in w else {}),'folds':o,'open':op},w[b][1] if b in w else {});continue
     D=folds(b);o=np.zeros((N0,5,4),np.int16)
     for k,s in enumerate(SH):
         d=np.asarray(D[s],float)

@@ -58,7 +58,7 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 | `<x>_c.webp`, `<x>_n.webp` | colour and relief, 1024 x 1024, channels as in `body_c` and `body_n` |
 
 - `meta`: `name`, `kind` (`top` or `legs`), `parts` (counted from 0, pid 0 shirt, 1 trousers, 11 socks; all with `pic`), `ncl`, `pictures`, `size`, and `marks` for tops (same names as below; what is missing stays as on the T-shirt). Points of a piece are fewer than 65,535.
-- A top takes the place of part `shirt` in `rider.bin`, trousers that of `pants`. Socks come with whatever leaves the ankle bare and replace part `socks`. The game must then not push part 11 back in depth (`select(0.,.055,o.id==11u)` in `site/shaders.js`), or the skin shows through their upper edge. The shapes are those of `keys.json`, the same for all pieces.
+- A top takes the place of part `shirt` in `rider.bin`, trousers that of `pants`. Socks come with whatever leaves the ankle bare and replace part `socks`. The shapes are those of `keys.json`, the same for all pieces.
 
 **Skin** (`skin.json`, `skin.bin`, `skin_<build>.bin`: the same lists, no folds, no `cover`). All that a piece may leave bare: arms and shoulders, neck and upper chest, legs from the middle of the thigh into the shoe. As soon as he wears any piece it takes the place of the parts with pid 5 in `rider.bin`.
 - Each part says in `picture` where its `uv` belong: `body` (`body_c`, `body_n`: arms and neck, dot for dot as today, so the arms look the same whatever he wears) or `skin` (`skin_c.webp`, `skin_n.webp`, 1024 x 1024: shoulders, chest, legs). Those two files are only needed when a part with `skin` is not wholly covered.
@@ -67,6 +67,12 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 **The waist all agree on.** The T-shirt's hem on the jeans is the measure, for each build:
 - A top reaches at least as far down as the T-shirt all round, at rest and in every shape.
 - Trousers never stand out beyond the jeans above z = 0.66 m at rest, and lie 9 mm further in from 5 cm above the hem up. There they have the jeans' weights and no folds. So a top that is clear of the jeans is clear of all of them.
+
+**There now:** `tops/long`; `legs/shorts`; `legs/chino`, plain trousers for the entries of the wardrobe that are not jeans (Tan canvas, Olive cargos, Camouflage, Track pants, Brick). The chino has the net, folds and light of the jeans, so everything that goes by the place at rest (the stripe of the track pants, the camouflage) sits as before; blue, black and ecru stay the jeans of `rider.bin`.
+
+**To do when the game reads them:**
+- Socks: part 11 must not be pushed back in depth any more once it comes from a piece (`select(0.,.055,o.id==11u)` in the vertex shader of `RIDER`, `site/shaders.js`), or the skin shows through the upper edge of the socks.
+- Shorts: colour and weave of their own. As it is they take both from the number of the trousers, so with a jeans' number they become denim. They are canvas (`canvas` in `case 1u` of `site/pictures.js`), and the wardrobe needs entries for them.
 
 **Pictures on the card**, a proposal: a second sheet of 2048 x 2048 of four quarters, top, trousers, skin, one free. Then a shader needs one more pair of pictures whatever he wears, and `uv` only a half and an offset. The pictures have 8 dots of margin round every piece of cloth for the smaller steps.
 

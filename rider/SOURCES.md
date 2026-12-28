@@ -7,6 +7,7 @@ Fetched on 27 December 2026. Nothing else from outside is in him.
 | T-shirt and jeans: net, weights, relief, the grain of the cloth | Microsoft Rocketbox, `Male_Adult_09`, https://github.com/microsoft/Microsoft-Rocketbox, commit `0943055db6ec570bcef9f2c8b41c9e5467c808f9` | MIT, "Copyright (c) 2020 Microsoft". The whole text: `figure/LICENSE-rocketbox.txt` and `site/assets/own/LICENSE-rocketbox.txt`. It has to stay beside the files made from it |
 | Long sleeve (`tops/long`): both sleeves, net and relief. The trunk is that of the T-shirt | Microsoft Rocketbox, `Male_Adult_06`, same commit | MIT, as above |
 | Shorts (`legs/shorts`): net, relief, the grain of the cloth | Microsoft Rocketbox, `Male_Adult_01`, same commit | MIT, as above |
+| Plain trousers (`legs/chino`): relief, the grain of the cloth, on the net of the jeans. Belt, buckle, belt loops, buttons, rivets and the leather patch with lettering are not in it | Microsoft Rocketbox, `Male_Adult_14`, same commit | MIT, as above |
 | Arms, neck, legs, shoulders, and the body under the clothes | Human Base Meshes v1.4.1, Blender Studio, "Body Male - Realistic" by Dan Ulrich, https://www.blender.org/download/demo-files/ | CC0, said in the file itself (asset data of the body: licence CC0, "Realistic scan data model with multiresolution details") and on the download page |
 | How a lean and a fat man differ from a trained one, and the hands in the gloves | MakeHuman, see below | CC0 1.0 |
 | Shoes | the owner's own, `shoe/` | ours |
