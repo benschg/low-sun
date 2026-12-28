@@ -82,7 +82,7 @@ export const woven=(...a)=>{const o=cloth(...a),w=new Uint32Array(o.length/3),q=
 // the text of the rider's shader (own.js) with all of this in it
 // meta: that of the figure's file. NV: how many points he has
 // low: how many of them he has without the high-top, whose points come behind
-export const pictured=(t,{marks,parts,low=NV},NV,shirt)=>{const put=(a,b)=>{if(!t.includes(a))throw new Error('pictures.js: not in the shader: '+a);t=t.replace(a,()=>b)};let more;[t,more]=marked(t,marks);
+export const pictured=(t,{marks,parts,low},NV,shirt)=>{const put=(a,b)=>{if(!t.includes(a))throw new Error('pictures.js: not in the shader: '+a);t=t.replace(a,()=>b)};let more;[t,more]=marked(t,marks);
   /* what is dyed in a whirl runs with the cloth too. the band of a sleeve has its place on the arm */put('vec2f(r.x+.03,r.z-1.27)','vec2f(w.x+.03,w.y-1.27)');put('smoothstep(.0020,.0009,px)','fine(.0021,px)');put('abs(w.y-MK_CUFF)','abs(dot(vec3f(ax,r.yz)-SL_S,SL_V)-MK_CUFF)');
   put('struct VO{','@group(1) @binding(5) var<storage,read> uvs:array<u32>;@group(1) @binding(6) var tPC:texture_2d<f32>;@group(1) @binding(7) var tPN:texture_2d<f32>;\nstruct VO{');put('@location(10) oc:vec2f};','@location(10) oc:vec2f,@location(11) uv:vec4f,@location(12) @interpolate(flat) pic:u32};');
   put('o.rn=vec3f(nor[i].w,pos[i].w,0.);',`o.rn=vec3f(nor[i].w,pos[i].w,0.);o.uv=vec4f(unpack2x16unorm(uvs[i]),0.,0.);o.pic=select(1u,0u,uvs[i]==0xffffffffu);if(i<${parts[0].n}u){let w=uvs[${NV}u+i];o.uv=vec4f(o.uv.xy,unpack2x16snorm(w)+vec2f(0.,1.));o.pic=1u+(w&1u);}${low<NV?`if(i>=${low}u){o.pic=3u;}`:''}`);
