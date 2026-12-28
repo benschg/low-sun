@@ -32,7 +32,7 @@ const r=riders.add({build:'heavy',looks:packed(1,false),shade:1});   // once for
 r.m=v.r.m;                 // where he stands: 16 numbers, as v.r.m of a Ride
 r.bones=Q;                 // for each of the 64 bones [w,x,y,z, x,y,z]: how it is turned and where it has gone, as Qb in main.js
 r.s=v.r.s;                 // metres along the road, for the soft light there
-r.speed=v.v;               // metres a second, for the flutter of the shirt
+r.speed=v.v;               // metres a second, for the wind in his clothes. where it comes from is told by how he moves from picture to picture. r.lee: 0 to 1, how deep he rides in a slipstream
 r.fallen=v.fall?Math.min(1,secondsSinceHeLetGo/.3):0;   // 1: thrown off his board, his clothes hang loose
 r.level=Riders.fit(distance,r.level);   // 0 to 3. one number for each rider and picture, from outside
 riders.drop(r);            // when he leaves
@@ -55,7 +55,7 @@ What `main.js` calls, in this order: `riders.pack(soft,sun,dt)` once a picture, 
 ## What is plainer
 
 - **Surface**: colour and roughness come from the picture. The light is that of L0 (sun, shade of trees, soft light of the place, helmet gloss), without weave, seams in relief, creases and glowing fuzz.
-- **Cloth**: five stored shapes for each build: tuck, standing, toe slide, heel slide, and loose for falls, mixed by posture (`site/wear.js`), and a small flutter that grows with speed and towards the hems. Nothing is worked out while riding.
+- **Cloth**: five stored shapes for each build: tuck, standing, toe slide, heel slide, and loose for falls, mixed by posture (`site/wear.js`), and the same wind as on the full rider, from the same lines (`site/wind.js`; T-shirt and jeans, all there is here).
 - **Shade**: all of them stand in one map of 2048 dots along the sun, laid as tightly round them as it goes, and it falls on road, meadow, themselves and the full riders. With more than four L1 their shade is drawn from L2. Under each board lies a soft dark patch, so nobody floats.
 - **Movement blur**: L1 knows where each bone was in the picture before, L2 and L3 only where the whole rider was.
 

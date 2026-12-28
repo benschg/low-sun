@@ -10,8 +10,8 @@ const LIMBS=[['upperarm',[.290,-.017,1.281],.068],['lowerarm',[.383,-.016,1.175]
 // how many numbers one rider needs: the way the air goes in his own frame and how strong it is. how many flaps there have been, how upright he stands, chance, 1 for somebody thrown off his board. then the limbs
 export const AIR=8+LIMBS.length*2*4;
 const hash=n=>{const x=sin(n*12.9898+4.1)*43758.5453;return x-floor(x)},chance=x=>{const i=floor(x),f=x-i;return mix(hash(i),hash(i+1),f*f*(3-2*f))};
-// how strong it is at so many metres a second: nothing up to 15 km/h, half at 50, 1 at 80, and it grows more slowly from there
-export const strength=v=>{const x=max(0,v-4.2)/18,y=x**1.25;return 1.25*y/(1+.25*y)};
+// how strong it is at so many metres a second: nothing up to 15 km/h, 0.6 at 50, 1 at 80, and it grows more slowly from there
+export const strength=v=>{const x=max(0,v-4.2)/18,y=x**.9;return 1.25*y/(1+.25*y)};
 // flaps of the hem in a second
 export const beat=v=>1+7*(1-exp(-v/17));
 const had=[];let ids=null,of=null;
@@ -45,10 +45,10 @@ fn blown(r:vec3f,id:u32,edge:f32,q:vec4f,p:vec3f)->vec3f{
   if(sl>.5){let fore=f>0.&&edge>.4;o=normalize(select(u-vec3f(.65656,.0064,-.75421)*al,w-vec3f(.50356,-.71770,-.48098)*f,fore)+vec3f(0.,1e-5,0.));}else{o=normalize(vec3f(ax*.5,r.y+.03,0.)+vec3f(0.,1e-5,0.));}o.x*=select(-1.,1.,r.x>=0.);
   let e=dot(w_turn(q,o),A.xyz);let lee=smoothstep(-.5,.3,e)*(1.-.9*(1.-B.y)*smoothstep(-.03,-.11,r.y)*(1.-sl));let dn=1.36-r.z;let ways=r.x*1.5+r.y*1.1;
   if(sl>.5){let g=select(smoothstep(.05,.18,al),max(.6*smoothstep(.05,.14,al)*smoothstep(.27,.20,al),smoothstep(.03,.11,f)*(.25+.75*smoothstep(.25,.19,f))),edge>.4)*(sl*2.-1.)*mix(.25,1.,smoothstep(-.9,-.1,o.x*select(-1.,1.,r.x>=0.)*.754+o.z*.656));
-   let y=w_flap(select(al,.28+f,f>0.&&edge>.4)/.30+r.y*2.-n*1.27,sd);out=g*lee*(.007+.013*y);along=g*lee*.012*y;}
+   let y=w_flap(select(al,.28+f,f>0.&&edge>.4)/.30+r.y*2.-n*1.27,sd);out=g*lee*(.006+.021*y);along=g*lee*.018*y;}
   else{let back=smoothstep(1.34,1.10,r.z);let h=smoothstep(1.15,.87,r.z);let side=dot(w_turn(q,o),L);
    // the bag of air: it breathes, and leans to one side and then to the other. the flapping hem. the small waves
-   let bag=.040*back*(1.-.45*h)*(.28+1.05*w_c(n*.30+s))*(1.+.8*(2.*w_c(n*.19+s+31.)-1.)*side);let y=h*h*w_flap(dn/.38+ways-n,s);
+   let bag=.040*back*(1.-.45*h)*(.28+1.05*w_c(n*.30+s))*(1.+.8*(2.*w_c(n*.19+s+31.)-1.)*side);let y=h*sqrt(h)*w_flap(dn/.50+ways-n,s);
    out=lee*(1.-2.*sl)*(bag+.026*y+.0075*back*w_flap(dn/.14+ways*.6-n*1.45,s+5.));along=lee*(1.-2.*sl)*.022*y;over=lee*(1.-2.*sl)*.030*(.25*back+.75*h)*w_swing(dn/.75-n*.52,s,side);
    for(var k=0u;k<16u;k+=2u){if((k&7u)==6u){continue;}let a=${get('2u+k')};let b=${get('3u+k')};room=min(room,w_gap(p,a,b));}}
  }else{
