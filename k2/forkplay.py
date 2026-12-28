@@ -1,5 +1,6 @@
 # the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp.
 # fork=2: the second one, below Buchen, where right is Schiers and left (straight on) is Rüti. run: the road chosen on the start screen, kueblis if nothing is said, for the second fork schiers or rueti
+# bots=2: so many bots with them. lead=bot: they are in front, and the first of them goes where nico= says
 # way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself, for whoever plays holds back. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
 from man import *
 N=int(args.get('n','2'));way=args.get('way','right');nico=args.get('nico');gap=float(args.get('gap','12'));VW,VH=map(int,args.get('view','1280x720').split('x'));out=args.get('out','/tmp/fp');TWO=args.get('fork')=='2';ROAD=args.get('run','schiers' if TWO else 'kueblis');AT=7790 if TWO else 2204
@@ -19,9 +20,10 @@ SET='''async([at,gap,way,nico,slow])=>{const W=await import('./world.js'),G=awai
   const CARE=[8,5.5,2.2,.6,.8];
   // every fall is said, with its place and its reason
   if(!window.FELL)window.FELL=setInterval(()=>ALL().forEach((q,i)=>{if(q.crash&&!q.said)console.warn(`rider ${i+1} falls at ${q.s.toFixed(1)} ${q.u.toFixed(2)} v${q.v.toFixed(1)}: ${q.why}, after ${q.time.toFixed(1)} s`);q.said=!!q.crash}),30);
-  if(race)A.forEach((q,i)=>{q.reset(at-i*gap,14,i%2?.6:-.6);q.mine=true;q.brake=CARE});else{RIDE.mine=true;const g=RIDE.g;g.reset(at,nico?12:16,-.6);g.mine=true;g.brake=CARE;if(nico){fork.toss=(nico==='right')===(W.RUN.name==='kueblis'||W.RUN.name==='rueti'&&fork.at===1)}else{g.mate.r.reset(at-gap,12,.6)}}
+  if(race&&LEAD)fork.toss=(nico==='right')===(W.RUN.name==='kueblis'||W.RUN.name==='rueti'&&fork.at===1);if(race)A.forEach((q,i)=>{if(LEAD)i=A.length-1-i;q.reset(at-i*gap,14,i%2?.6:-.6);q.mine=true;q.brake=CARE});else{RIDE.mine=true;const g=RIDE.g;g.reset(at,nico?12:16,-.6);g.mine=true;g.brake=CARE;if(nico){fork.toss=(nico==='right')===(W.RUN.name==='kueblis'||W.RUN.name==='rueti'&&fork.at===1)}else{g.mate.r.reset(at-gap,12,.6)}}
   const o=fork.ways.find(r=>(way==='right')===(r.name!=='kueblis'&&!(fork.at&&r.name==='rueti'))),pilot=q=>{const L=fork.line(o),p=W.place(q.path,q.s,q.u,0),x=project(L,p[0],p[1],q.s),t=q.path.at(q.s).h+q.slip-L.at(x[0]).h,slip=t-2*Math.PI*Math.round(t/2/Math.PI),was=W.RUN;W.use(o);const a=G.autopilot(Object.create(q,{path:{value:L},s:{value:x[0]},u:{value:x[1]},slip:{value:slip},vu:{value:q.v*Math.sin(slip)}}));W.use(was);return a};
-  window.PILOT=q=>{if(nico&&!fork.way)return{...G.autopilot(q),slide:q.v>8,tuck:false};const near=!fork.way&&!nico&&q.way>fork.of(W.RUN).AT-60&&fork.ready;if(near&&slow&&q===A[0])return{...G.autopilot(q),slide:q.v>5.6,tuck:false};return near&&q===A[slow?1:0]&&W.RUN!==o?pilot(q):G.autopilot(q)}}'''
+  window.PILOT=q=>{if(nico&&!race&&!fork.way)return{...G.autopilot(q),slide:q.v>8,tuck:false};const near=!fork.way&&!nico&&q.way>fork.of(W.RUN).AT-60&&fork.ready;if(near&&slow&&q===A[0])return{...G.autopilot(q),slide:q.v>5.6,tuck:false};return near&&q===A[slow?1:0]&&W.RUN!==o?pilot(q):G.autopilot(q)}}'''
+SET=SET.replace('LEAD',"true" if args.get('lead')=='bot' else 'false')
 STATE='''()=>ALL().map(q=>[q.s.toFixed(1),q.u.toFixed(2),"v"+q.v.toFixed(1),q.crash?"FALLEN "+q.why:"",q.falls?q.falls+" falls":""].join(" ")).join(" | ")+"  "+RUN_()+(FK.first?" first "+(FK.first.no??"")+(FK.first===ALL()[0]?"(his)":""):"")+(FK.way?" chosen "+FK.way.name+" sent "+FK.sent.length:"")'''
 TIME='''async()=>{const G=await import('./game.js');window.PILOT=q=>G.autopilot(q);const F=(RIDE.race||RIDE).fork,T=()=>RIDE.race?RIDE.race.a.time:RIDE.g.time,wait=f=>new Promise(r=>{const l=()=>f()?r():requestAnimationFrame(l);l()});
   // the times between the pictures that are really drawn: with each of them his clock goes on
@@ -33,7 +35,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     c=b.new_context(viewport={'width':VW,'height':VH},**({'has_touch':True,'is_mobile':True,'user_agent':'Mozilla/5.0 (Linux; Android 14) Mobile'} if args.get('phone') else {}));g=c.new_page()
     g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={ROAD}&players={N}{"" if args.get("ride") else "&warm=0&slow=1"}{"" if args.get("ride") and "scale" not in args else "&scale="+args.get("scale",".6")}&off=1')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={ROAD}&players={N}&bots={args.get("bots","0")}{"" if args.get("ride") else "&warm=0&slow=1"}{"" if args.get("ride") and "scale" not in args else "&scale="+args.get("scale",".6")}&off=1')
     g.wait_for_function('window.RIDE||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
     if args.get('ride'):
         r=g.evaluate(TIME);print(f"the second world took {r['took']/1000:.1f} s, size of the picture {r['scale']}, aiming for {r['rate']} a second")

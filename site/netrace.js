@@ -4,6 +4,7 @@ import {Race,Cars,paint} from './race.js';
 import {Ride,Mate,autopilot} from './game.js';
 import {RUN,FINISH,PARK,halfAt,clamp} from './world.js';
 import {KINDS} from './kinds.js';import {laneOf} from './lane.js';import {place_} from './drive.js';import {dress,build} from './looks.js';
+import {mood,ways} from './bots.js';
 import {Net,busy,people,taken,pack,packCar,SLIDE,TUCK,DOWN,HOME_,SELF,ASIDE} from './net.js';
 const {abs,max,min,exp,sign}=Math;
 const EVERY=.05,BLEND=13,KEEP=1.5,FAR=[9,3.5];   // seconds between two states, how fast a difference goes (1/s), how long is remembered where somebody was, and what is too far off to blend: metres along and across
@@ -25,7 +26,7 @@ export class Online extends Race{
   own(q,i){q.seat=i;q.traffic=this.traffic;q.tumble=(by,hit)=>{q.blow=hit||null;tumble.call(q,by,hit)};return q}
   // ---------- the start. grid: the numbers of all riders from the front to the back. mine, others: {no,look,build,bot} of those at this computer and of all the rest. bot: he rides by himself, here if he is mine. without people here this page only watches
   begin({salt,grid,ends={}},mine,others){const folk=mine.filter(o=>!o.bot).length;this.watching=!folk;while(this.folk.length<folk)this.folk.push(Object.assign(new Ride(this.path,true),{build:build(this.folk.length)}));
-    this.here=mine.map((o,i)=>{const q=this.own(o.bot?new Ride(this.path,true):this.folk[i],i);if(o.bot){q.build=o.build;q.bot={a:.1+.2*Math.random(),b:.5+Math.random(),c:9*Math.random(),lazy:.1+.2*(i-folk),lies:2.2+Math.random()}}q.wears=o.bot?o.look:null;return q});
+    this.here=mine.map((o,i)=>{const q=this.own(o.bot?new Ride(this.path,true):this.folk[i],i);if(o.bot){q.build=o.build;q.bot=mood(i-folk)}q.wears=o.bot?o.look:null;return q});
     this.here.forEach((q,i)=>{q.nr=mine[i].no;q.sent=null;q.told=false;q.end=null;q.absent=false});this.grid=grid;this.T=0;this.next=0;this.turn=0;this.pile.length=0;
     const far=others.filter(o=>grid.includes(o.no)).map(o=>{const q=new Ride(this.path,true);q.nr=o.no;q.build=o.build;q.traffic=this.traffic;q.wears=o.look||[0,0,0,0,0,0];q.person=!o.bot;if(!this.watching)q.camera=()=>{};q.far={x:0,b:0,steer:0,hit:0,late:0,heard:0,keyed:-1,at:-1,E:[0,0,0,0],C:[0,0,0,0],H:[],gone:0};
       // here he never falls by himself. whatever would throw him down holds him on the road until his own computer has spoken
@@ -34,8 +35,6 @@ export class Online extends Race{
   meet(all){super.meet(all);if(all.some(q=>q.far))this.pairs=this.pairs.filter(p=>!p.g.far||!p.r.far)}
   // whoever only watches sees the first of them all, with his camera (main.js draws it round the first one)
   watch(q){const l=this.all;l.splice(l.indexOf(q),1);l.unshift(q);l.forEach((q,i)=>{q.no=i;dress(i,q.wears)})}
-  // what one does who rides by himself: no two alike, and some fold up less than others
-  ways(q){const w=q.bot,a=autopilot(q);return{steer:clamp(a.steer+w.a*Math.sin(this.T*w.b+w.c),-1,1),slide:a.slide,tuck:a.tuck&&Math.sin(this.T*.21+w.c)>-.8+w.lazy}}
   // who is there for whom: those who are away neither, to be hit, nor to hide behind from the wind
   friends(){for(const q of this.all){q.mates=this.all.filter(o=>o!==q&&!o.absent);if(!q.mates.length)q.mate=null;else if(!q.mate)q.mate={pal:1,get r(){return q.mates.reduce((a,b)=>abs(b.way-q.way)<abs(a.way-q.way)?b:a)},seen:false,get gap(){return this.r.way-q.way},step(){},reset(){},view(){return null}}}}
   stands(i){return this.grid?max(0,this.grid.indexOf(this.all[i].nr)):super.stands(i)}
@@ -43,8 +42,7 @@ export class Online extends Race{
   by(no){return this.all.find(q=>q.nr===no)}
   get there(){return this.all.filter(q=>!q.absent)}
   // ---------- one step
-  step(dt,...inp){this.T+=dt;super.step(dt,...inp);
-    for(const q of this.all)if(q.bot&&q.crash>q.bot.lies)this.up(q);
+  step(dt,...inp){super.step(dt,...inp);
     for(const[i,q]of this.all.entries()){if((q.far||q.bot)&&!(this.watching&&!i))q.events.length=0;if(!q.far&&q.fall&&!q.told){q.told=true;const f=q.fall,h=q.blow;this.send('f',q.seat,this.ms,pack(q,0,0),[f.from?.nr??-1,f.by?.id??-1,f.jab?1:0,h?sign(h.o)||0:0,clamp(h?.push[0]||0,-40,40),clamp(h?.push[1]||0,-40,40)])}}
     if(this.T>=this.next){this.next=max(this.next+EVERY,this.T);if(!this.over)this.report()}}   // once all are down nobody needs to know where they stand, and the room can sleep
   get ms(){return Math.round(this.T*1000)}
@@ -52,7 +50,7 @@ export class Online extends Race{
   drive(dt){if(this.driving)this.traffic.move(dt,this.there);else this.traffic.follow(dt)}
   // from now on, or no longer, the cars are driven here
   wheel(on){if(on&&!this.driving)this.traffic.n=max(this.traffic.n,...this.traffic.list.map(q=>q.id-999));this.driving=on}
-  go(q,dt,a){if(q.far)return this.follow(q,dt);if(q.bot)a=this.ways(q);
+  go(q,dt,a){if(q.far)return this.follow(q,dt);if(q.bot)a=ways(q,this.T);
     // the keys as they are, before anything is smoothed: that is done over there in the same way
     if(a&&!q.end){const x=a.x??a.steer,b=(a.slide?SLIDE:0)|(a.tuck?TUCK:0),w=q.sent||(q.sent={x:0,b:0,t:-1}),d=abs(x-w.x),[few,seldom]=q.bot?[.12,.1]:[.08,.05];if(a.hit||b!==w.b||d>.45||d>0&&!x||d>few&&this.T-w.t>seldom){this.send('k',q.seat,this.ms,+x.toFixed(2),b|(a.hit?4:0));Object.assign(w,{x,b,t:this.T})}}
     const n=q.events.length;super.go(q,dt,a);
