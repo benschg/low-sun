@@ -2,7 +2,9 @@
 
 How a shirt or trousers from Microsoft Rocketbox (MIT, `LICENSE-rocketbox.txt`) become clothes of all three builds. The files that come out are described in `rider/FORM.md`; each script says in its first lines what it reads and writes.
 
-Done all the way: t-shirt and jeans of `Male_Adult_09` (A09). Tried up to `wear.py`: the button shirt A11. A06, A18, S04 and A01 were only seen on a small picture of the whole figure; their files have not been opened. What is said of them below is a plan, not experience.
+Done all the way: t-shirt and jeans of `Male_Adult_09` (A09), and as pieces that go with everything the long sleeve (A06's sleeve on A09's trunk) and the shorts (A01). Tried up to `wear.py`: the button shirt A11. A18 and S04 were only seen on a small picture of the whole figure; their files have not been opened. What is said of them below is a plan, not experience.
+
+**New garments are made as pieces** (`rider/FORM.md`, "Clothes as pieces"): see "A piece" below. The steps in the table are those of the first outfit; `get`, `cut`, `pose`, `settle`, `drape` serve both.
 
 ## The steps
 
@@ -30,6 +32,24 @@ Times measured on the M1 Pro with other work going on beside it. `b x` stands fo
 One way through is about 25 minutes of computing, 21 of them simulation. After a change in 8, 11 or 13 no new simulation is needed: 1 to 2 minutes until the next picture. After a change in 3 or 6 the net or the cut is another and all 15 have to run again. So **get steps 3 to 9 right first**, on pictures without folds, then simulate `ward` for all builds (4 min), and only then the rest. How many rounds a garment takes is what decides; that has not been measured for a second one.
 
 Never more than three simulations at once, with `nice`. `xargs -P 3` counts them properly.
+
+## A piece
+
+A `WORK` of its own for each piece, with links to `body_*`, `scan`, `rest_body`, `skin` and `pose_*` of the first outfit and to `rest_pants` (for a top) or `rest_shirt` (for trousers). `STD` is the `WORK` of T-shirt and jeans, with `bare.npz` in it. Set both for every step.
+
+| | step | time | |
+|---|---|---|---|
+| 1 | `b get`, for a shirt whose trunk is the T-shirt's: `python -I sew.py <WORK> A09 A06 L LONG` | 3 s | all men of the library have the same points round the armholes, so sleeves can change shirts |
+| 2 | `b cut`, `b pose` with an entry in `sets.py` | 5 s | |
+| 3 | `b suit <build> top` or `legs`, strong first | 5 s each | cut and fitted by the measure of T-shirt and jeans: waist, hem and weights are theirs |
+| 4 | `python -I paint.py long ...` or `shorts ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
+| 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | SIMTOP | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
+| | trousers: `b drape <build> <posture> legs=1 mass=.22 bend=.7 friction=3` (`tuck`, `toe`, `heel` with `hold=.02 move=45`, `loose` with `gravity=0`); `b legs <build>` | SIMLEG | only below 0.655 m; above, trousers are the jeans |
+| 6 | `b piece top <name> <out>` or `b piece legs <name> <out>` | 6 s | socks are made here |
+| 7 | `python -I outfit.py <own> <out> <top> <legs> <outfit>`; `POSES=$STD OUT=<outfit>/w/ node folds.mjs <outfit> <outfit>/w`; `python -I outfit.py light <outfit> <out> top=<name>` or `legs=<name>` | 1 min | the light on it, worked out in one outfit |
+| 8 | look: `b look <jpg> <outfit> ...` in Blender, or the files of an outfit in the place of `site/assets/own/` in a **copy** of the game | | |
+
+Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py skin`, `b piece skin`, and after a change of what shows `outfit.py light ... skin`.
 
 ## What is made for A09 and has to be looked at each time
 
@@ -60,12 +80,7 @@ Trunk and sleeves sit well at once. To do:
 - Buttons keep their own colour (alpha 0, as the rivets of the jeans). No ribs on the collar, leave the real seams.
 - Woven cotton is stiffer than jersey: more `shear` and `bend`. Values not tried.
 
-**Long sleeve A06** (three-button neck; one sleeve reaches the wrist, the other is pushed up).
-- Take the long sleeve and mirror it.
-- The sleeves will need the place in the picture where our arms lie now. Of the arms only the wrists are left to be seen: small boxes in `skin.py`, start of the arm below the cuff.
-- `settle.py` leaves the forearm out of what the cloth is pushed clear of (`lowerarm` in `ok`): take it in. `make.py`, `tuck()`: measure the edge along the forearm.
-- Cuff over the glove or into it: the glove begins at about three quarters of the forearm. Over it is simpler, the glove is drawn in there.
-- New: cloth caught in the bend of the elbow in the tuck. Expect this to take the most rounds.
+**Long sleeve A06**: done (`sew.py`, `suit.py`, `settle.py` with `LONG`). What took the rounds was not the elbow in the tuck but the elbow at rest (a hard crease until the middle line of the sleeve was made soft) and the cuff in the simulation.
 
 **Hoodie A18**. All of A06, and:
 - Its hood is on the head. Under a full-face helmet that is impossible. A17 and A04 seem to wear theirs down: look there first and take the hood from them.
@@ -77,20 +92,12 @@ Trunk and sleeves sit well at once. To do:
 - `skin.py` begins 16 % down the upper arm. Shoulders, armpits and the sides of the chest have to come in, in one piece with the neck. The place of the sleeves in the picture is free for them.
 - Bare shoulders are the hardest place to bend: look at them in tuck and toe slide before anything else is done.
 
-**Shorts A01**.
-- Legs: two new pieces in `skin.py`, from hem to sock. The scanned body has them, and the lower half of the trousers' place in the picture should be free.
-- Socks: `kit.npz` has them whole, `make.py` keeps only what shows above the shoe (`z > .075`): check that they end properly. The shoe needs a clean opening, nobody has seen it so far.
-- `wear.py`: leave out the 26 mm above the shoe and heavy's folds below the knee.
-- `settle.py` gives trousers no folds. Wide shorts hang away from the thigh when he crouches; if they look stiff, `drape.py` has to be run for them too.
-- Veins and hair: `meta.relief` lowers the skin's relief for slim and heavy.
+**Shorts A01**: done (`suit.py`, `legs.py`, socks in `piece.py`). The hem is simulated, or the legs are stiff tubes with a hole behind the thigh. The socks keep inside both pairs of shoes and move with the shoe below the ankle.
 
-Order, easiest first: A11 (most of it works), A06, A01, then S04 and A18.
+Order, easiest first: A11 (most of it works), then S04 and A18. As pieces they start from the T-shirt's waist (`suit.py`), and the skin they need is there (`bare.py`: shoulders, chest, arms, legs).
 
 ## Into the game
 
-The game knows one outfit today, the folder `site/assets/own/`. Two ways:
+Each garment is a list of its own that takes the place of shirt or trousers. How that is read stands in `rider/FORM.md`, "Clothes as pieces"; `outfit.py` does it, from the files alone.
 
-- **A folder for each outfit.** Nothing new in the scripts here; the game has the folder written out in `own.js`, `levels.js` and `main.js`. 17 MB for each outfit with all builds and the plainer levels. One full rider needs 6.3 MB of it (net 3.6, build .4, folds .7, pictures 1.6), the plainer levels 3.9 to 6.4 more.
-- **A garment as a list of its own**, as `shoes_high.bin` is made (`shoes2.mjs`): points, triangles, weights, picture places, folds; shoes, helmet, gloves, board stay. Far smaller, but the trousers have to be drawn in under the hem of whichever shirt he wears, and the levels have to be made for each pair. Better once there are more than two or three outfits.
-
-Colours need no files: shirt and trousers are grey in the picture and dyed by the wardrobe.
+Colours need no files: shirt and trousers are grey in the picture and dyed by the wardrobe. Socks and buttons keep their own.

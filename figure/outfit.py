@@ -77,6 +77,9 @@ for k,a in L.items():a=np.ascontiguousarray(a);H[k]=dict(off=len(B),len=a.nbytes
 open(out+'/rider.bin','wb').write(B);json.dump(H,open(out+'/rider.json','w'))
 for b in('slim','heavy'):d=P[b]-P['strong'];st=float(np.abs(d).max())/32000;np.round(d/st).astype(np.int16).tofile(f'{out}/{b}.bin');json.dump({**S.J[b],'points':n0,'step':st},open(f'{out}/{b}.json','w'))
 for b in BU:open(f'{out}/{b}_folds.bin','wb').write(np.concatenate(FO[b]).tobytes()+np.concatenate(OP[b]).tobytes())
+os.makedirs(out+'/w',exist_ok=True)
+for b in BU:
+    for k,s in enumerate(('tuck','stand','toe','heel','loose')):(np.concatenate(FO[b])[:,k,:3]*np.float32(5e-5)).astype(np.float32).tofile(f'{out}/w/folds_{b}_{s}.f32')   # for folds.mjs: OUT/w
 shutil.copy(own+'/keys.json',out);np.save(out+'/skin_at.npy',np.concatenate(where) if where else np.zeros((0,2),int))
 for x in('c','n'):                                                  # one large sheet, only for looking: the game itself would keep a second one of 2048 beside the first
     I=Image.new('RGBA',(Z,Z),(128,128,220,255) if x=='n' else (128,128,128,255))

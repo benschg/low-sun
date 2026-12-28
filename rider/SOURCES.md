@@ -5,12 +5,16 @@ Fetched on 27 December 2026. Nothing else from outside is in him.
 | What | From | Licence |
 |---|---|---|
 | T-shirt and jeans: net, weights, relief, the grain of the cloth | Microsoft Rocketbox, `Male_Adult_09`, https://github.com/microsoft/Microsoft-Rocketbox, commit `0943055db6ec570bcef9f2c8b41c9e5467c808f9` | MIT, "Copyright (c) 2020 Microsoft". The whole text: `figure/LICENSE-rocketbox.txt` and `site/assets/own/LICENSE-rocketbox.txt`. It has to stay beside the files made from it |
-| Arms, neck, and the body under the clothes | Human Base Meshes v1.4.1, Blender Studio, "Body Male - Realistic" by Dan Ulrich, https://www.blender.org/download/demo-files/ | CC0, said in the file itself (asset data of the body: licence CC0, "Realistic scan data model with multiresolution details") and on the download page |
+| Long sleeve (`tops/long`): both sleeves, net and relief. The trunk is that of the T-shirt | Microsoft Rocketbox, `Male_Adult_06`, same commit | MIT, as above |
+| Shorts (`legs/shorts`): net, relief, the grain of the cloth | Microsoft Rocketbox, `Male_Adult_01`, same commit | MIT, as above |
+| Arms, neck, legs, shoulders, and the body under the clothes | Human Base Meshes v1.4.1, Blender Studio, "Body Male - Realistic" by Dan Ulrich, https://www.blender.org/download/demo-files/ | CC0, said in the file itself (asset data of the body: licence CC0, "Realistic scan data model with multiresolution details") and on the download page |
 | How a lean and a fat man differ from a trained one, and the hands in the gloves | MakeHuman, see below | CC0 1.0 |
 | Shoes | the owner's own, `shoe/` | ours |
 
 - Rocketbox has been under MIT since November 2020 (its `README.md`, "November 2020 License Update"; before that for research only).
 - **Taken out of the shirt**: the printed face and all words. The colour picture of the shirt is worked out anew from its relief (`figure/atlas.py`), only the grain comes from the photograph, and from an unprinted place where something was printed. The relief never had the print in it.
+- **Not taken over** from the long sleeve: its wristwatch and wristband, the button neck, the pushed-up sleeve. There were no words or marks on either piece; the shorts keep two plain buttons on the back pockets. Light and shade that were painted into the photographs are taken out or down to a third (`figure/paint.py`).
+- The socks are made here (`figure/piece.py`), over the CC0 body.
 - Heads, faces, hair, hands, tattoo and shoes of the sources are not used and not in this repository.
 - The body is a scan of a real man, given free by its maker. His face is not in the game.
 
