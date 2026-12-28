@@ -35,11 +35,11 @@ def places(P,pid):
     x,y,z=P.T;x=abs(x);s=pid==0;t=pid==1;far=x[s].max() if s.any() else 0;low=z[t].min() if t.any() else 0
     return{'back':s&(y>.03)&(x<.13)&(z>1.05)&(z<1.2),'shirt hem, behind':s&(y>.03)&(x<.13)&(z<.91),'shirt hem, sides':s&(z<.91)&(x>.13),'sleeve end':s&(x>far-.06),'shoulders':s&(z>1.36)&(x<.2),'leg end, behind':t&(z<low+.045)&(y>.02),'calf':t&(y>.02)&(z>.15)&(z<.33),'knee':t&(z>.48)&(z<.54)&(low<.3),'thigh':t&(z>.62)&(z<.75)}
 with sync_playwright() as p:on,off=ride(p,1),ride(p,0)
-R=[rest(x) for x in('rider','tops/long','legs/chino','legs/shorts')];worn={k[2] for k in on}
+R=[rest(x) for x in['rider',*sorted(f'{d}/{n[:-5]}' for d in('tops','legs') for n in os.listdir(f'{ROOT}/assets/own/{d}') if n.endswith('.json'))]];worn={k[2] for k in on};top,legs=[any(q[0].startswith(d) and len(q[1]) in worn for q in R) for d in('tops','legs')]
 for k in on:
     r=R[0] if k[2]>6e4 else next((q for q in R[1:] if len(q[1])==k[2]),None)
-    if not r or r is R[0] and len(R[1][1]) in worn and worn&{len(R[2][1]),len(R[3][1])}:continue
+    if not r or r is R[0] and top and legs:continue
     name,P,pid=r;m=len(P);D=np.stack(on[k])[:,:m]-np.stack(off[k])[:,:m];d=np.linalg.norm(D,axis=2);print(f'{k[0]} {k[1]} km/h, {name}')
     for w,q in places(P,pid).items():
-        if not q.any() or name=='rider' and(w[0] in'bs' and len(R[1][1]) in worn or w[0] in'lckt' and worn&{len(R[2][1]),len(R[3][1])}):continue
+        if not q.any() or name=='rider' and(w[0] in'bs' and top or w[0] in'lckt' and legs):continue
         E=D[:,q];s=np.linalg.norm(E.max(0)-E.min(0),axis=1);e=d[:,q][:,np.argsort(-s)[:200]];e=e-e.mean(0);print(f'   {w:18s} off {d[:,q].mean()*100:4.1f}   way {np.median(s)*100:4.1f}, {np.percentile(s,95)*100:4.1f} cm   {((e[1:]>0)&(e[:-1]<=0)).sum(0).mean()/(n-1)*30:3.1f} a second')

@@ -26,7 +26,7 @@ export const blow=(o,at,nr,{v=0,t=0,way,m,lee=0,fallen=0,upright=1,air},Q,names)
   const c=nr*17.3,gust=.66+.56*chance(t*.6+c)+.24*chance(t*2.1+c+50),w=(air?air[3]:strength(s.v)*(1-.55*lee)*(1-.25*fallen))*gust*ON;
   o.set([s.a[0]/l,s.a[1]/l,s.a[2]/l,w, s.n,upright,c,fallen],at);let p=at+8;
   SIDES.forEach(([,x],e)=>LIMBS.forEach(([,[a,b,c],r],i)=>{const[W,X,Y,Z,A,B,C]=Q[ids[i][e]],v=[a*x,b,c],t=[2*(Y*v[2]-Z*v[1]),2*(Z*v[0]-X*v[2]),2*(X*v[1]-Y*v[0])];o[p++]=v[0]+W*t[0]+Y*t[2]-Z*t[1]+A;o[p++]=v[1]+W*t[1]+Z*t[0]-X*t[2]+B;o[p++]=v[2]+W*t[2]+X*t[1]-Y*t[0]+C;o[p++]=r}))};
-// for the shaders. get(n): how a shader reads the n-th four of these numbers, of whoever air_at says. blown(): how far a point is moved, in his frame. r: the point at rest, id: what it belongs to (0 shirt, 1 trousers), edge: where that ends, 0 for T-shirt and long trousers, otherwise how far out the sleeves go or how high up the legs begin, q: how it is turned, p: where it is
+// for the shaders. get(n): how a shader reads the n-th four of these numbers, of whoever air_at says. blown(): how far a point is moved, in his frame. r: the point at rest, id: what it belongs to (0 shirt, 1 trousers), edge: where that ends, 0 for T-shirt and long trousers, otherwise how far out the sleeves go or how high up the legs begin, give: 1, or less for thicker cloth, and then the ribs at its hem hold still. q: how it is turned, p: where it is
 export const WIND=get=>/*wgsl*/`
 var<private> air_at:u32;
 fn w_h(n:f32)->f32{return fract(sin((n-1024.*floor(n/1024.))*12.9898+4.1)*43758.5453);}
@@ -37,7 +37,7 @@ fn w_flap(x:f32,s:f32)->f32{let a=6.2832*x+2.6*w_c(x*.57+s);return (.5+.5*sin(a+
 fn w_swing(x:f32,s:f32,side:f32)->f32{let a=6.2832*x+2.6*w_c(x*.61+s+3.);let y=sin(a+.35*sin(a))*(.35+.90*w_c(x*.43+s+21.));return y*smoothstep(-.45,.45,side*sign(y));}
 fn w_turn(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 fn w_gap(p:vec3f,a:vec4f,b:vec4f)->f32{let e=b.xyz-a.xyz;let h=clamp(dot(p-a.xyz,e)/dot(e,e),0.,1.);return length(p-a.xyz-e*h)-mix(a.w,b.w,h);}
-fn blown(r:vec3f,id:u32,edge:f32,q:vec4f,p:vec3f)->vec3f{
+fn blown(r:vec3f,id:u32,edge:f32,give:f32,q:vec4f,p:vec3f)->vec3f{
  let A=${get(0)};if(A.w<.003||id>1u){return vec3f(0.);}let B=${get(1)};let n=B.x;let s=B.z;let ax=abs(r.x);let sd=s+3.*step(0.,r.x);var o:vec3f;var out=0.;var along=0.;var over=0.;var room=1.;let L=normalize(cross(A.xyz,vec3f(0.,0.,1.))+vec3f(1e-5,0.,0.));
  if(id==0u){
   // when he crouches his chest lies on his thighs, there it stays. the sleeve, and how far down it. it ends in the middle of the upper arm, or at the wrist: then it is tight at the elbow and hangs under the forearm
@@ -59,5 +59,5 @@ fn blown(r:vec3f,id:u32,edge:f32,q:vec4f,p:vec3f)->vec3f{
   if(edge>.2){let h=smoothstep(edge+.19,edge+.01,z);let y=h*w_flap(up/.30+ways-n*.95,sd);out=lee*(.008*h+.014*y)+.012*thigh*ripple;along=lee*(.006*h+.018*y);over=lee*h*.022*w_swing(up/.6-n*.55,sd,side);}
   else{let calf=smoothstep(.45,.33,z);let h=smoothstep(.26,.05,z);let y=h*w_flap(up/.42+ways-n*.87,sd);out=(.018*thigh+.023*calf*(1.-.4*h))*ripple+.008*lee*y;along=lee*(calf*.026*(.30+1.05*w_c(n*.31+sd))+.030*y);over=lee*(.6*calf+.4*h)*.056*w_swing(up/.9-n*.5,sd,side);}
   for(var k=2u;k<16u;k+=4u){if((k&7u)==6u&&edge<.2){continue;}let a=${get('2u+k')};let b=${get('3u+k')};room=min(room,w_gap(p,a,b));}}
- let d=(w_turn(q,o)*out+A.xyz*along+L*over)*A.w;let l=length(d);if(l<1e-5||room<=0.){return vec3f(0.);}let x=l/(room*.8);return d/sqrt(sqrt(1.+x*x*x*x));}
+ let d=(w_turn(q,o)*out+A.xyz*along+L*over)*A.w*give*select(1.,smoothstep(.86,.95,r.z),give<1.);let l=length(d);if(l<1e-5||room<=0.){return vec3f(0.);}let x=l/(room*.8);return d/sqrt(sqrt(1.+x*x*x*x));}
 `;

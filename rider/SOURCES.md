@@ -8,6 +8,8 @@ Fetched on 27 December 2026. Nothing else from outside is in him.
 | Long sleeve (`tops/long`): both sleeves, net and relief. The trunk is that of the T-shirt | Microsoft Rocketbox, `Male_Adult_06`, same commit | MIT, as above |
 | Tank top (`tops/tank`): the trunk of the T-shirt, cut anew. The line of its armholes was drawn after `Sports_Male_04` of the same library; nothing of that figure's files is in it | Microsoft Rocketbox, `Male_Adult_09`, same commit | MIT, as above |
 | Button shirt (`tops/button`): relief, the grain of the cloth, buttons, pocket and seams, on the net of the T-shirt | Microsoft Rocketbox, `Male_Adult_11`, same commit | MIT, as above |
+| Long button-up (`tops/buttonlong`): trunk as the button shirt, sleeves of the long sleeve (net) | Microsoft Rocketbox, `Male_Adult_11`, `Male_Adult_09`, `Male_Adult_06`, same commit | MIT, as above |
+| Hoodie (`tops/hoodie`): the grain of the cloth. Net of T-shirt and long sleeve; hood, pocket, ribs and seams are made here | Microsoft Rocketbox, `Male_Adult_17`, `Male_Adult_09`, `Male_Adult_06`, same commit | MIT, as above |
 | Shorts (`legs/shorts`): net, relief, the grain of the cloth | Microsoft Rocketbox, `Male_Adult_01`, same commit | MIT, as above |
 | Plain trousers (`legs/chino`): relief, the grain of the cloth, on the net of the jeans. Belt, buckle, belt loops, buttons, rivets and the leather patch with lettering are not in it | Microsoft Rocketbox, `Male_Adult_14`, same commit | MIT, as above |
 | Arms, neck, legs, shoulders, and the body under the clothes | Human Base Meshes v1.4.1, Blender Studio, "Body Male - Realistic" by Dan Ulrich, https://www.blender.org/download/demo-files/ | CC0, said in the file itself (asset data of the body: licence CC0, "Realistic scan data model with multiresolution details") and on the download page |
@@ -17,7 +19,7 @@ Fetched on 27 December 2026. Nothing else from outside is in him.
 - Rocketbox has been under MIT since November 2020 (its `README.md`, "November 2020 License Update"; before that for research only).
 - **Taken out of the shirt**: the printed face and all words. The colour picture of the shirt is worked out anew from its relief (`figure/atlas.py`), only the grain comes from the photograph, and from an unprinted place where something was printed. The relief never had the print in it.
 - **Not taken over** from the long sleeve: its wristwatch and wristband, the button neck, the pushed-up sleeve. There were no words or marks on either piece; the shorts keep two plain buttons on the back pockets. Light and shade that were painted into the photographs are taken out or down to a third (`figure/paint.py`).
-- The button shirt had no words or marks. Its own collar is not used, the one it has is made here (`collar()` in `figure/piece.py`). The creases of the photograph are taken out of its back.
+- The button shirt had no words or marks. Its own collar is not used, the one it has is made here (`collar()` in `figure/piece.py`). The creases of the photograph are taken out of its back. The buttons of the photograph are painted out as well; those on both shirts, the button band, the cuffs and their slits are made here.
 - The socks are made here (`figure/piece.py`), over the CC0 body.
 - Heads, faces, hair, hands, tattoo and shoes of the sources are not used and not in this repository.
 - The body is a scan of a real man, given free by its maker. His face is not in the game.

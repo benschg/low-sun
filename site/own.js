@@ -61,7 +61,7 @@ export const clothe=(D,rest,light)=>{const n=own.ncl,q=own.now?.();if(!q)return;
 // dyn, in numbers: SHARES for the share of each shape, 8 a bone from there, then whether he has fallen, 3 empty ones, how much dust each bone has picked up, and the wind (wind.js), from WIND_ on. told(): those lists for one rider, their head for the card, and where what stands
 const SHARES=8;export const told=(NV,ncl,NB)=>{const O=SHARES,FELL=O+NB*8,WIND_=FELL+4+Math.ceil(NB/4)*4;return{O,FELL,DUST:FELL+4,WIND_,dyn:new Float32Array(WIND_+AIR),head:new Uint32Array([NV,ncl,NB,0])}};
 export const SKIN=/*wgsl*/`
-struct U{n:u32,ncl:u32,nb:u32,x:u32}; // x: where a piece ends, millimetres (edge in garments.js), 0 for his own
+struct U{n:u32,ncl:u32,nb:u32,x:u32}; // x: where a piece ends, millimetres, and above bit 16 how much less it gives way (edge, still in garments.js), 0 for his own
 @group(0) @binding(0) var<uniform> U_:U;@group(0) @binding(1) var<storage,read> rest:array<vec4f>;@group(0) @binding(2) var<storage,read> bind_:array<vec4u>;@group(0) @binding(3) var<storage,read> bP:array<u32>;@group(0) @binding(4) var<storage,read> mL:array<vec4f>;@group(0) @binding(5) var<storage,read> dyn:array<vec4f>;@group(0) @binding(6) var<storage,read_write> pos:array<vec4f>;@group(0) @binding(7) var<storage,read_write> prt:array<vec4f>;
 fn rq(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 ${LOOSE}${WIND(n=>`dyn[air_at+${n}]`)}
@@ -70,7 +70,7 @@ ${LOOSE}${WIND(n=>`dyn[air_at+${n}]`)}
  if(i<U_.ncl){var d=vec3f(0.);var a=0.;let f=dyn[1].x*loose(v.xyz);for(var k=0u;k<5u;k++){let g=select(dyn[0][k%4u]*(1.-f),f,k==4u);if(g<.002){continue;}let x=bP[i*12u+k*2u];let y=bP[i*12u+k*2u+1u];let p=vec4f(unpack2x16snorm(x),unpack2x16snorm(y));d+=p.xyz*g;a+=p.w*g;}v=vec4f(v.xyz+d*(32767./2e4),v.w);l.x=max(a,l.x);}
  // a turn has two signs that mean the same for one bone, but not for skin that hangs between two. on the board the nearer one is right, in a fall the one they come with (main.js)
  let o=${SHARES/4}u;let fell=dyn[o+U_.nb*2u].x>0.;let bi=unpack4xU8(bind_[i].x);let bw=unpack4x8unorm(bind_[i].y);let q0=dyn[o+bi.x*2u];var r=vec4f(0.);var d=vec4f(0.);var dust=0.;for(var k=0u;k<4u;k++){if(bw[k]==0.){continue;}let b=bi[k];let q=dyn[o+b*2u];let w=select(-bw[k],bw[k],dot(q,q0)>=0.||fell);r+=q*w;d+=dyn[o+b*2u+1u]*w;if(fell){dust+=bw[k]*dyn[o+U_.nb*2u+1u+b/4u][b%4u];}}
- let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);var p=rq(r,v.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));air_at=o+U_.nb*2u+1u+(U_.nb+3u)/4u;p+=blown(rest[i].xyz,u32(v.w+.5),f32(U_.x)*.001,r,p);pos[i]=vec4f(p,dust);prt[i]=vec4f(rq(r,l.yzw),l.x);}`;
+ let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);var p=rq(r,v.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));air_at=o+U_.nb*2u+1u+(U_.nb+3u)/4u;p+=blown(rest[i].xyz,u32(v.w+.5),f32(U_.x&65535u)*.001,1.-f32(U_.x>>16u)*.001,r,p);pos[i]=vec4f(p,dust);prt[i]=vec4f(rq(r,l.yzw),l.x);}`;
 // what everything is made of. r: the place on him at rest, in metres
 const MATERIAL=/*wgsl*/`
 const SL_S=vec3f(.19839,-.01765,1.38684);const SL_V=vec3f(.65656,.0064,-.75421);const NK=vec3f(0.,-.026,1.478);const NT=vec3f(0.,-.5,.866);
