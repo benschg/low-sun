@@ -1,10 +1,10 @@
 // How the land of the two roads over the Albula pass is coloured: the shaders of the road to Küblis with pictures from the air of its own, and an alp of pale grass, dark heath and scrub in place of one green, as on the road from the Heuberge. No lane of concrete and no gravel
-// look: PICS: the squares from the air beside the road, [layer, how far its left and its lower edge lie from the middle of the world to the east and north, side], metres. those of 1900 m are twice as fine and lie over the others. 20 to 23 are the land round the middle, 9.6 km wide, 24 to 27 the mountains, 29 the boards beside the road
+// look: PICS: the squares from the air beside the road, [layer, how far its left and its lower edge lie from the middle of the world to the east and north, side], metres. those under 3000 m are finer and lie over the others. 20 to 23 are the land round the middle, 9.6 km wide, 24 to 27 the mountains, 29 the boards beside the road
 // SNOW: how much higher the snow begins than on the road to Küblis, metres
 import {alpine as base} from './run-kueblis-look.js';
 const f1=v=>v.toFixed(1),T_=119*Math.PI/180,n6=v=>v.toFixed(6);
 export const look=({name,PICS,SNOW=520})=>{
-const wide=PICS.filter(p=>p[3]>2000),fine=PICS.filter(p=>p[3]<=2000),mid=([,x,y,s])=>`vec2f(${f1(x+s/2)},${f1(y+s/2)})`,at=([l,x,y,s])=>`aeAt(${l},q,vec2f(${f1(x)},${f1(y)}),${f1(s)},ga,gb)`;
+const wide=PICS.filter(p=>p[3]>3000),fine=PICS.filter(p=>p[3]<=3000),mid=([,x,y,s])=>`vec2f(${f1(x+s/2)},${f1(y+s/2)})`,at=([l,x,y,s])=>`aeAt(${l},q,vec2f(${f1(x)},${f1(y)}),${f1(s)},ga,gb)`;
 const AER=`fn aer(P:vec3f,gx:vec2f,gy:vec2f)->Ae{let q=swiss(P.xy);let ga=turnE(gx);let gb=turnE(gy);let i=select(vec2i(0),vec2i(1),q>vec2f(0.));let k=i.x+2*i.y;let d=distance(F.cam.xyz,P);let nr=smoothstep(1500.,700.,d);let nf=smoothstep(2700.,1800.,d);let wB=smoothstep(4780.,4400.,max(abs(q.x),abs(q.y)));var o:Ae;
  if(wB<1.){o=aeAt(24+k,q,vec2f(i)*14400.-14688.,14976.,ga,gb);}if(wB>0.){let b=aeAt(20+k,q,vec2f(i)*4800.-4896.,4992.,ga,gb);if(wB<1.){o=mixA(o,b,wB);}else{o=b;}}
  if(nr>0.){${wide.map(p=>`{let e=abs(q-${mid(p)});let w=smoothstep(${f1(p[3]/2-5)},${f1(p[3]/2-160)},max(e.x,e.y))*nr;if(w>0.){o=mixA(o,${at(p)},w);}}`).join('')}}
@@ -33,6 +33,8 @@ return(name_,src)=>{let s=base(name_,src);if(name_!=='world')return s;const no=a
   between('fn conc_(','fn concAt(','fn conc_(p:vec2f)->f32{return -1.;}\n');swap('stripe((z-round(z))*5.,.012,w)*.7)','0.)');swap('select(9,30,own)','select(9,29,own)');
   swap('var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){','let cc=step(2.,o.a.w);let gk=smoothstep(.36,.64,1.-abs(o.a.w-2.)+(vn2(P.xy*1.3)-.5)*.45+(vn2(P.xy*5.1)-.5)*.2);grey=.5-.5*cc*(1.-gk);if(gk>=1.){');
   swap('alb=s.a;tn=s.n;gls=-s.k;rough=.8;','if(gk>0.&&gk<1.){let g2=gravel(P.xy,o.a.x,px_,py_);s.a=mix(s.a,g2.a,gk);s.n=mix(s.n,g2.n,gk);s.k=mix(s.k,g2.k,gk);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;');
+  // rock that hangs over the road (schiers/k2/rail.mjs, kind 13): the same stone as in the slopes, laid along the face
+  swap('else if(kind==12){let f=front_','else if(kind==13){let r1=gd(4,uv/7.3,gx/7.3,gy/7.3);let r2=gd(2,uv/vec2f(61.,43.),gx/52.,gy/52.);alb=lum3(r1)/.17*mix(.55,1.25,sat(lum3(r2)/.30))*mix(vec3f(.215,.212,.205),vec3f(.165,.170,.178),n1);tn=vec3f(gn(4,uv/7.3,gx/7.3,gy/7.3).xy*1.2,.7);rough=.95;}\n else if(kind==12){let f=front_');
   between('if(su.x<PLE){m=slabs(','let E=F.sunE.rgb;let lh=','');
   // lacquer on parked cars: even, and it shines
   swap('alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;}','alb=col*col*mix(1.,.72+.5*st,select(.45,1.,r>.55))*(.90+.2*n1);rough=.8;if(r>.96){alb=col*col;rough=.24;}}');swap('select(select(.8,.22,kind>8),select(3.2,1.6,kind==12),gls>.5)','select(select(select(.8,.22,kind>8),1.5,kind==11&&r>.96),select(3.2,1.6,kind==12),gls>.5)');
