@@ -1,5 +1,5 @@
 # The two pictures of the clothed body, 2048 x 2048: colour (grey for what is dyed; alpha: how far the wardrobe's colour goes in) and relief (R G normal, B roughness, A small hollows). The clothes keep the places they have in the source, dot for dot; arms, neck and the colours of the shoes stand where the source has its own arms and shoes.
-# ../.venv/bin/python -I atlas.py <folder with the source's _color _normal _specular .tga> <prefix> <WORK> <shoe .glb> <out folder>
+# ../.venv/bin/python -I atlas.py <folder with the source's _color _normal _specular .tga> <prefix> <WORK> <shoe .glb>[,<second shoe .glb>] <out folder>
 import sys,json,os,numpy as np
 from PIL import Image
 src,pre,work,shoe,out=sys.argv[1:6];S=2048
@@ -98,10 +98,12 @@ vn*=sk;low=np.clip(blur(rng.randn(S,S).astype(np.float32),30)*60*.5+.75,.35,1);v
 # pores and fine lines on top of the sculpted relief
 ph=noise(1.1)*.35+noise(2.6)*.5;gx,gy=np.gradient(ph,axis=1),-np.gradient(ph,axis=0);kn=sk&(R[...,2]>.3);rx,ry=np.where(m,R[...,0],0),np.where(m,R[...,1],0);rel[m,0]=(rx-gx*.06-vx*.95)[m];rel[m,1]=(ry-gy*.06-vy*.95)[m];rel[m,2]=(.58+.05*np.clip(b,-2,2)+.045*np.clip(c,-2,2)-.03*np.clip(d,-2,2)*.5)[m];rel[m,3]=1
 # ---------- the owner's shoes: one tile for each flat colour
-B=open(shoe,'rb').read();n=int.from_bytes(B[12:16],'little');J=json.loads(B[20:20+n]);tiles={};Z=48
-for i,mt in enumerate(J['materials']):
-    p=mt['pbrMetallicRoughness'];x=1336+(i%3)*Z;y=1190+(i//3)*Z;assert y+Z<S;c=enc(np.array(p['baseColorFactor'][:3],np.float32));col[y:y+Z,x:x+Z,:3]=c;own=not any(q in mt['name'].lower() for q in('sole','rubber','lace','stitch','foxing','line','eyelet'));col[y:y+Z,x:x+Z,3]=1 if own else 0;rel[y:y+Z,x:x+Z]=(0,0,p['roughnessFactor'],1);tiles[mt['name']]=[(x+Z/2)/S,(y+Z/2)/S];print(mt['name'],[round(float(q*255)) for q in c],'dyed' if own else 'own colour')
-json.dump(tiles,open(f'{work}/tiles.json','w'))
+Z=48
+for h,sh in enumerate(shoe.split(',')):                             # the first pair is in rider.bin, the second (shoes2.mjs) has its tiles below: tiles.json, tiles_1.json
+    B=open(sh,'rb').read();n=int.from_bytes(B[12:16],'little');J=json.loads(B[20:20+n]);tiles={}
+    for i,mt in enumerate(J['materials']):
+        p=mt['pbrMetallicRoughness'];x=1336+(i%3)*Z;y=1190+(i//3+4*h)*Z;assert y+Z<S and i<12;c=enc(np.array(p['baseColorFactor'][:3],np.float32));col[y:y+Z,x:x+Z,:3]=c;own=not any(q in mt['name'].lower() for q in('sole','rubber','lace','stitch','foxing','line','eyelet'));col[y:y+Z,x:x+Z,3]=1 if own else 0;rel[y:y+Z,x:x+Z]=(0,0,p['roughnessFactor'],1);tiles[mt['name']]=[(x+Z/2)/S,(y+Z/2)/S];print(mt['name'],[round(float(q*255)) for q in c],'dyed' if own else 'own colour')
+    json.dump(tiles,open(f"{work}/tiles{'_1' if h else ''}.json",'w'))
 q=lambda a:np.clip(np.round(a*255),0,255).astype(np.uint8);l=np.sqrt(np.maximum(1,(rel[...,0]**2+rel[...,1]**2)/.98));rel[...,0]/=l;rel[...,1]/=l;rel[...,:2]=rel[...,:2]*.5+.5
 Image.fromarray(q(col),'RGBA').save(out+'/body_c.webp',quality=88,exact=True,method=6);A=q(rel);A[...,:2]=np.clip(np.round(rel[...,:2]*255+.0),0,255);Image.fromarray(A,'RGBA').save(out+'/body_n.webp',quality=90,exact=True,method=6)
 for n in('body_c','body_n'):print(n,os.path.getsize(f'{out}/{n}.webp')//1024,'KB')

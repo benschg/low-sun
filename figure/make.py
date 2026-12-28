@@ -60,7 +60,7 @@ def cuffs(P,T):                                                     # the edge o
             for _ in range(24):D=r2.smooth(D,1);D[l]=Y-X
             P[k]=Q+D
     print('cuffs',[len(l) for l in loops]);return P
-P,T,bi,bw=kit('gloves',3,.5);P=cuffs(P,T);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};P=np.fromfile(f.WORK+'helmet.f32',np.float32).reshape(-1,3).astype(float);put('helmet',4,{'strong':P},np.fromfile(f.WORK+'helmet.u32',np.uint32).reshape(-1,3).astype(int),one(len(P),'head'))
+P,T,bi,bw=kit('gloves',3,.5);P=cuffs(P,T);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};gW=np.zeros((len(bi),len(f.BONES)));[np.add.at(gW,(np.arange(len(bi)),bi[:,j]),bw[:,j]/255.) for j in range(4)];P=np.fromfile(f.WORK+'helmet.f32',np.float32).reshape(-1,3).astype(float);put('helmet',4,{'strong':P},np.fromfile(f.WORK+'helmet.u32',np.uint32).reshape(-1,3).astype(int),one(len(P),'head'))
 # ---------- skin: under the cloth it is drawn in, and it goes into the glove
 k=f.load('skin');G=f.JOINT
 def tuck(b,part):
@@ -70,7 +70,9 @@ def tuck(b,part):
     for s,x in(('_l',1),('_r',-1)):
         S_,E_,H_=(G[q+s] for q in('upperarm','lowerarm','hand'));m=Q[:,0]*x>0;rim=[i for i,r in enumerate(shirt.rims) if r=='sleeve'+s][0];R=F_[b]['shirt'][shirt.rim==rim];d=f.unit(E_-S_);edge=((R-S_)@d);t=(Q-S_)@d;up=(k['W'][:,f.bone('upperarm'+s)]>.5)&m;Q[up]-=N[up]*(.010*sst(edge.min()-.012,edge.min()-.045,t[up]))[:,None]
     fo=np.where(Q[:,0]>0,((Q-G['lowerarm_l'])@(G['hand_l']-G['lowerarm_l']))/((G['hand_l']-G['lowerarm_l'])@(G['hand_l']-G['lowerarm_l'])),((Q-G['lowerarm_r'])@(G['hand_r']-G['lowerarm_r']))/((G['hand_r']-G['lowerarm_r'])@(G['hand_r']-G['lowerarm_r'])));i=np.where(fo>.74)[0]
-    for _ in range(4):d,Ng,_q=glove[b].front(Q[i]);Q[i]-=N[i]*(np.clip(d+.0028,0,.03)*sst(.76,.82,fo[i]))[:,None]
+    for _ in range(4):d,Ng,_q=glove[b].front(Q[i]);Q[i]-=N[i]*(np.clip(d+.0045,0,.03)*sst(.76,.82,fo[i]))[:,None]
+    if b=='strong':                                                 # and in the glove it moves with the glove, or it comes through where the wrist bends
+        _,F,B_,_,_=glove[b].near(Q[i]);w=sst(.75,.80,fo[i])[:,None];k['W'][i]=k['W'][i]*(1-w)+glove[b].take(gW,F,B_)*w
     return Q
 for name,part in(('skin',1),('arms',0)):
     m=k['part']==part;to=np.cumsum(m)-1;T=to[k['T'][m[k['T']].all(1)]];put(name,5,{b:tuck(b,part)[m] for b in BU},T,k['W'][m],k['uv'][m])
