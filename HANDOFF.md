@@ -18,7 +18,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
-| A rider of our own in three builds, in place of the original author's, with 15 shoes, long sleeve, shorts and plain trousers | **goes to `main` on 28 December 2026 with the owner's yes.** Six tops: T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie; the last two on branch `own-clothes` | "The rider" below, sections 9, 19, 20, `rider/` |
+| A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers | **on `main` since 28 December 2026 with the owner's yes.** Hoodie, long button-up and the new buttons of the short one are on branch `own-clothes`, not merged yet | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top, button-ups and hoodie on branch `own-clothes` (`figure/README.md`).
+2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt are on `main`, hoodie and long button-up on branch `own-clothes` (`figure/README.md`). A button-up worn open over a T-shirt can be done, it is not begun (`figure/README.md`, "The garments, one by one").
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.

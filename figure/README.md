@@ -62,7 +62,7 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 - `drape.py`: `mass=.15` kg/m2, `tension=40 shear=8 bend=.12` is cotton jersey.
 - `make.py`: `MARKS`; `tuck()` draws the arm in under the edge of a **short** sleeve.
 
-## The five garments
+## The garments, one by one
 
 **Button shirt A11**: done, but not with its net. All men are laid out alike to within 2 cm at chest and sleeves, so the net is that of the T-shirt, cut out in a V along `NECK` (`sets.py BUTTON`), and only the cloth is A11's.
 - Its own collar is torn and folded over itself. Ours is made last, in `piece.py` (`collar()`): a cross-section led from the neckline to an outer line, every point fixed to a place on the shirt and a height above it. So it takes weights and folds from the cloth under it and needs no simulation. In the crouches it is pressed down to half its height behind, where the helmet lies on it.
@@ -94,11 +94,11 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 
 **Shorts A01**: done (`suit.py`, `legs.py`, socks in `piece.py`). The hem is simulated, or the legs are stiff tubes with a hole behind the thigh. The socks keep inside both pairs of shoes and move with the shoe below the ankle.
 
-**A button-up worn open over a T-shirt**: not built, tried once in Blender (28 December 2026, strong, standing, a steady wind from ahead). It can be done.
+**A button-up worn open over a T-shirt**: not built, tried once in Blender (28 December 2026, strong, a steady wind from ahead). Standing it works at once; the tuck does not yet.
 - The long button-up was cut open along its button band and simulated over T-shirt and jeans as they are, both as things it collides with: 69 s for 91 pictures; 7 of 5,300 points ended up inside the T-shirt, by 8 mm at most; the fronts hang open and are blown aside, the one behind him to the back, the one ahead against his side.
 - What it takes: a neckline and two free front edges in `cut.py`, with an inside of their own (as the hood has); the T-shirt stays on him and is drawn in where the shirt covers it (a `cover` list for the part `shirt`, as the skin has one); all 15 simulations with the wind of the ride in them, or the fronts hang through the knees in the crouches; a colour for the T-shirt (white for all, or one more number in the look).
 - The flapping: `wind.js` moves hems by one number for each point. That would do for a slight wave along the front edges. For fronts that really fly they need to be cloth worked out in the game, colliding with trunk and thighs.
-- Where it will be hard: tuck and heel slide, where the fronts lie between trunk and thighs, and falls.
+- The tuck, tried the same way (351 s), is no use as it is: the shirt creeps up to the ribs, the sleeve tangles where the arm lies on the back, and T-shirt and skin cut through each other under it. The closed shirt does not creep, for its hem goes round him. So the back of an open one has to be held at the waist, and the T-shirt under it has to be the folded one of this posture, not the bare net. The slides and falls were not tried.
 
 ## Into the game
 
