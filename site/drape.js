@@ -26,7 +26,7 @@ fn near(i:u32,k:u32)->u32{return (net[i*${ROW}u+k/2u]>>((k%2u)*16u))&65535u;}
  st[N+i]=vec4f(u1,0.);st[8u*N+i]=vec4f(u1,0.);st[9u*N+i]=vec4f(across.w+along.w,0.);}
 @compute @workgroup_size(64) fn hold(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=N){return;}let q0=net[i*${ROW}u+4u];let q=(q0>>8u)&255u;var u=st[A*N+i].xyz;let T=st[6u*N+i];let f=T.w;let n=st[7u*N+i];var d=vec3f(0.);var mean=vec3f(0.);
  for(var k=0u;k<${K}u;k++){let j=near(i,k);let uj=st[A*N+j].xyz;let e=T.xyz-st[6u*N+j].xyz;let L=length(e);let q=e+u-uj;let l=max(length(q),1e-5);d-=q/l*(l-clamp(l,L*.93,L*1.03))*.5;mean+=uj;}
- u+=d*(1.6/${K}.);u=mix(u,mean/${K}.,.06);
+ u+=d*(1.6/${K}.);u=mix(u,mean/${K}.,1.-exp(-3.7*s.k.x));
  // it hangs on the shoulders or the belt and gets no longer than it is
  u+=s.hang.xyz*max(0.,-dot(u,s.hang.xyz)-select(.010,.004,q>1u)*f);
  // not into him farther than there is room, less when he is folded up and his legs come closer. nor farther out than it can reach
