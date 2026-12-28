@@ -60,7 +60,7 @@ def cuffs(P,T):                                                     # the edge o
             for _ in range(24):D=r2.smooth(D,1);D[l]=Y-X
             P[k]=Q+D
     print('cuffs',[len(l) for l in loops]);return P
-P,T,bi,bw=kit('gloves',3,.5);P=cuffs(P,T);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};P=np.fromfile(f.WORK+'helmet.f32',np.float32).reshape(-1,3).astype(float);put('helmet',4,{'strong':P},np.fromfile(f.WORK+'helmet.u32',np.uint32).reshape(-1,3).astype(int),one(len(P),'head'))
+P,T,bi,bw=kit('gloves',3,.5);P=cuffs(P,T);put('gloves',3,P,T,bi=bi,bw=bw);glove={b:f.Surface(P.get(b,P['strong']),T) for b in BU};gW=np.zeros((len(bi),len(f.BONES)));[np.add.at(gW,(np.arange(len(bi)),bi[:,j]),bw[:,j]/255.) for j in range(4)];P=np.fromfile(f.WORK+'helmet.f32',np.float32).reshape(-1,3).astype(float);put('helmet',4,{'strong':P},np.fromfile(f.WORK+'helmet.u32',np.uint32).reshape(-1,3).astype(int),one(len(P),'head'))
 # ---------- skin: under the cloth it is drawn in, and it goes into the glove
 k=f.load('skin');G=f.JOINT
 def tuck(b,part):
@@ -70,7 +70,9 @@ def tuck(b,part):
     for s,x in(('_l',1),('_r',-1)):
         S_,E_,H_=(G[q+s] for q in('upperarm','lowerarm','hand'));m=Q[:,0]*x>0;rim=[i for i,r in enumerate(shirt.rims) if r=='sleeve'+s][0];R=F_[b]['shirt'][shirt.rim==rim];d=f.unit(E_-S_);edge=((R-S_)@d);t=(Q-S_)@d;up=(k['W'][:,f.bone('upperarm'+s)]>.5)&m;Q[up]-=N[up]*(.010*sst(edge.min()-.012,edge.min()-.045,t[up]))[:,None]
     fo=np.where(Q[:,0]>0,((Q-G['lowerarm_l'])@(G['hand_l']-G['lowerarm_l']))/((G['hand_l']-G['lowerarm_l'])@(G['hand_l']-G['lowerarm_l'])),((Q-G['lowerarm_r'])@(G['hand_r']-G['lowerarm_r']))/((G['hand_r']-G['lowerarm_r'])@(G['hand_r']-G['lowerarm_r'])));i=np.where(fo>.74)[0]
-    for _ in range(4):d,Ng,_q=glove[b].front(Q[i]);Q[i]-=N[i]*(np.clip(d+.0028,0,.03)*sst(.76,.82,fo[i]))[:,None]
+    for _ in range(4):d,Ng,_q=glove[b].front(Q[i]);Q[i]-=N[i]*(np.clip(d+.0045,0,.03)*sst(.76,.82,fo[i]))[:,None]
+    if b=='strong':                                                 # and in the glove it moves with the glove, or it comes through where the wrist bends
+        _,F,B_,_,_=glove[b].near(Q[i]);w=sst(.75,.80,fo[i])[:,None];k['W'][i]=k['W'][i]*(1-w)+glove[b].take(gW,F,B_)*w
     return Q
 for name,part in(('skin',1),('arms',0)):
     m=k['part']==part;to=np.cumsum(m)-1;T=to[k['T'][m[k['T']].all(1)]];put(name,5,{b:tuck(b,part)[m] for b in BU},T,k['W'][m],k['uv'][m])
@@ -83,6 +85,8 @@ P={b:np.concatenate(PP[b]) for b in BU};T=np.concatenate(TT).astype(np.uint32);b
 # points doubled along the picture's seams: the first one that stands in the same place
 q,first,ix=np.unique(np.c_[P['strong'].round(5),pid],axis=0,return_index=True,return_inverse=True);same=first[ix.ravel()].astype(np.uint32);same[NCL:]=np.arange(NCL,len(same))
 sk=np.where(pid==5)[0];same[sk]=first[ix.ravel()][sk]
+# where seams and prints sit on this cut (site/pictures.js, MARKS). relief.skin: how strong the relief of the skin is on each build: fat lies over veins
+MARKS=dict(collar=[1.466,.095],band=[1.165,.088],cuff=.092,sleeve=[.21,1.15,-.02],hem=.85,end=.137)
 # ---------- how big he is, for those who move him
 def measures(b):
     B=f.load('body_'+b);X=B['P'];W=B['Wg'];n=f.BONES;tr=W[:,[i for i,x in enumerate(n) if x in('pelvis','spine_01','spine_02','spine_03')]].sum(1)>.5;ta=W[:,[i for i,x in enumerate(n) if x in('pelvis','spine_01','spine_02','spine_03','clavicle_l','clavicle_r','thigh_l','thigh_r')]].sum(1)>.6
@@ -93,7 +97,7 @@ def measures(b):
     return dict(build=b,litres=round(vol*1e3,1),kg=round(vol*1010,1),belly=pick(.96,1.14,lambda l:max(l,key=lambda q:q[1][0]*q[1][1])),waist=pick(1.02,1.18,lambda l:min(l,key=lambda q:q[1][0])),chest=pick(1.20,1.34,lambda l:max(l,key=lambda q:q[1][0]*q[1][1])),thigh=limb('thigh','calf',.55),calf=limb('calf','foot',.35),upperarm=limb('upperarm','lowerarm',.6),how='belly, waist and chest: height, half width, half depth, where the middle lies front to back; thigh, calf, upperarm: radius. metres')
 M={b:measures(b) for b in BU}
 for b in BU:print(json.dumps(M[b])[:330])
-lists=dict(P=P['strong'],T=T,bi=bi,bw=bw,pid=pid,uv=uv,same=same);ty={'float32':'f32','uint32':'u32','uint8':'u8','uint16':'u16'};H={'meta':dict(parts=parts,ncl=NCL,build='strong',joints=f.RJ['joints'],measures=M['strong'],pictures=dict(colour='body_c.webp',relief='body_n.webp',size=2048))};blob=b''
+lists=dict(P=P['strong'],T=T,bi=bi,bw=bw,pid=pid,uv=uv,same=same);ty={'float32':'f32','uint32':'u32','uint8':'u8','uint16':'u16'};H={'meta':dict(parts=parts,ncl=NCL,build='strong',joints=f.RJ['joints'],measures=M['strong'],pictures=dict(colour='body_c.webp',relief='body_n.webp',size=2048),marks=MARKS,relief=dict(skin=dict(strong=1,slim=.8,heavy=.3)))};blob=b''
 for n_,a in lists.items():a=np.ascontiguousarray(a);H[n_]=dict(off=len(blob),len=a.nbytes,type=ty[a.dtype.name]);blob+=a.tobytes();blob+=b'\0'*(-len(blob)%4)
 os.makedirs(out,exist_ok=True);open(out+'rider.bin','wb').write(blob);json.dump(H,open(out+'rider.json','w'))
 for b in('slim','heavy'):
