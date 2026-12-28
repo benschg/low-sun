@@ -8,6 +8,8 @@ for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin el
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
 # the small pictures a ride begins with, and Nico's plan for every road
 for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
+# the worlds: every piece that the list of a world or of one of its lights names (node schiers/k2/split.mjs)
+for j in site/assets-*/world.json site/assets-*/*/light.json; do k=$(basename "$j" .json); l=$(grep -o '"f":"[0-9a-f]*"' "$j" | cut -d'"' -f4); [ -n "$l" ] || { echo "names no pieces: $j"; bad=1; }; for f in $l; do [ -s "$(dirname "$j")/$k-$f.png" ] || { echo "missing: $(dirname "$j")/$k-$f.png"; bad=1; }; done; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address

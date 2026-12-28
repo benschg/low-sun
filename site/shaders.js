@@ -37,8 +37,11 @@ fn ign(p:vec2f)->f32{return fract(52.9829189*fract(dot(p,vec2f(.06711056,.005837
 fn noiseT(p:vec2f)->f32{let q=vec2u(p)&vec2u(63u);let i=q.y*64u+q.x;let w=F.bn[i>>4u][(i>>2u)&3u];return fract((f32((w>>((i&3u)*8u))&255u)+.5)/256.+.61803399*f32(u32(F.t.w)%64u));} // each pixel walks evenly through its range, so a few frames together leave no pattern
 fn sph(d:vec3f)->vec2f{return vec2f(fract(atan2(d.x,d.y)/(2.*PI)),0);}
 fn sky(d:vec3f)->vec3f{let el=asin(clamp(d.z,-1.,1.));return textureSampleLevel(skyT,sW,vec2f(sph(d).x,.5+.5*sign(el)*sqrt(abs(el)/(PI*.5))),0.).rgb;}
+const ENV=20.; // so many metres of road from one picture of the surroundings to the next. main.js puts in what the road says (RUN.ENV)
 var<private> stn:i32=0;
 fn near_(x:f32,j:f32){stn=clamp(i32(floor(x+j)),0,i32(F.brd.y)-1);}
+// the asphalt at metre m mirrors what stands round it, but what stands round the rider where it is far from him along the road: so only the pictures near him have to be there (split.mjs)
+fn alongside(m:f32,p:vec2f){let d=m-F.brd.x*ENV;let q=noiseT(p+43.);near_(select(F.brd.x,m/ENV,d<300.+130.*q&&d>-90.-60.*q),noiseT(p+17.));}
 fn env(d:vec3f,l:i32)->vec3f{return textureSampleLevel(envT,sW,vec2f(sph(d).x,(f32(l)+clamp(.5+asin(clamp(d.z,-1.,1.))/PI,.02,.98))/6.),stn,0.).rgb;}
 fn envR(d:vec3f,r:f32)->vec3f{let x=1.+clamp(r,0.,1.)*4.;let i=i32(floor(min(x,4.999)));return mix(env(d,i),env(d,min(i+1,5)),fract(min(x,4.999)));}
 fn fog(c:vec3f,P:vec3f)->vec3f{let v=P-F.cam.xyz;let d=length(v);let dir=v/max(d,1e-3);let low=mix(1.,1.9,smoothstep(40.,-150.,P.z)*smoothstep(300.,1500.,d));let to=sat(dot(dir.xy,F.sun.xy)/max(length(dir.xy)*length(F.sun.xy),1e-4));let g=to*to*to;let hi=smoothstep(-149.,-125.,P.z);let e=mix(vec3f(5.2e-5,6.6e-5,9.5e-5),vec3f(5.6e-5,6.5e-5,8.0e-5),hi)*1.5*low*d*mix(1.,mix(.40,.78,g),hi*(1.-smoothstep(900.,5500.,d)))*(1.-.62*smoothstep(.30,.95,dot(dir.xy,F.sun.xy)/max(length(dir.xy)*length(F.sun.xy),1e-4)));let k=1.-exp(-e);var hz=sky(normalize(vec3f(dir.xy,max(dir.z,.015))));let land=hi*smoothstep(150.,900.,d);hz=mix(hz,dot(hz,vec3f(.2126,.7152,.0722))*vec3f(.90,1.,1.17)*mix(1.,1.25,sat(dot(dir.xy,F.sun.xy)*1.5)),land*(.66-.34*g));return mix(c,mix(hz,dot(hz,vec3f(.2126,.7152,.0722))*vec3f(1.02,1.,.94),.80*g)*(1.-.32*g),k);}
@@ -399,7 +402,7 @@ fn roadAt(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f,h:f32,j:f32)->Rd{
    var gr=mix(t5*min(1.,.42/l5)*vec3f(.80,.70,.58),vec3f(.250,.226,.190)*(.72+1.7*l5),.80*(1.-rim)); // what lies on the asphalt is dry dust and grit, paler than the earth it comes from
    let gt=t5*min(1.,.20/l5);gr=mix(gr,mix(vec3f(lum3(gt)),gt,.56)*vec3f(1.55,1.36,1.10),rim*.9);a=mix(a,gr,g);o.k*=1.-.8*g;o.p*=1.-g;}}
  o.a=a;return o;}
-@fragment fn fsRoad(o:VO)->FO{let V=normalize(F.cam.xyz-o.w);let N0=normalize(o.n);let hd=normalize(o.a.zw);let fw=vec3f(hd,-dot(N0.xy,hd)/N0.z);let rt=vec3f(hd.y,-hd.x,0.);near_(o.a.x*.05,noiseT(o.p.xy+17.));let L=F.sun.xyz;
+@fragment fn fsRoad(o:VO)->FO{let V=normalize(F.cam.xyz-o.w);let N0=normalize(o.n);let hd=normalize(o.a.zw);let fw=vec3f(hd,-dot(N0.xy,hd)/N0.z);let rt=vec3f(hd.y,-hd.x,0.);alongside(o.a.x,o.p.xy);let L=F.sun.xyz;
  let M=drift(o.w,N0,o.c)*mix(.34,.92,smoothstep(1.6,6.5,length(o.w.xy-F.rm[3].xy)));let ms=vec2f(dot(M,fw),dot(M,rt));let su=o.a.xy;let gx=dpdx(su)*F.cF.w;let gy=dpdy(su)*F.cF.w;let j=noiseT(o.p.xy);
  let ml=length(ms);let px=max(abs(gx),abs(gy));let e=px*.55+abs(ms)*.5+1e-4;let foot=max(px.x,px.y);
  // the stones. at speed they come from a picture that already is drawn out along the road, as long as the shutter stays open: one look at it gives lines without gaps or grain. standing still they lie there sharp. in between one gives way to the other
@@ -421,7 +424,7 @@ fn roadAt(q:vec2f,e:vec2f,ms:vec2f,gx:vec2f,gy:vec2f,det:vec3f,h:f32,j:f32)->Rd{
  let dark=1.-min(sh,1.);let wm=smoothstep(2.9,4.0,abs(su.y))*dark*smoothstep(110.,40.,distance(F.cam.xyz,o.w));let dk=smoothstep(.55,1.,dark);let big=dk*(1.-o.l.w);let ye=m.p*smoothstep(.3,.7,1.-m.a.b/max(m.a.r,1e-3))*dk;let sk=mix(o.l.rgb,lum3(o.l.rgb)*mix(vec3f(1.05,.99,.95),mix(vec3f(1.12,.965,.93),vec3f(1.17,.945,.90),ye),max(big,ye)),mix(.45+.17*big,.85,ye))*(1.+.50*big);let am=clamp(1.+1.5*rl*dark,.55,1.6)*mix(vec3f(1.),vec3f(1.34,1.06,.70),wm)*m.a*mix(vec3f(1.),det,.35*dark)*sk*ao;c+=am;
  let ev=envR(normalize(reflect(-V,N0)+vec3f(0.,0.,.10)),.62)*envB(vec3f(.04),.62,max(dot(N0,V),.02))*ao*.45*m.k;c+=ev;
  var fo:FO;fo.v=vel(o,0.,shr(am+ev,c)*sat(distance(o.w,F.rm[3].xyz)*.7-.6));fo.c=vec4f(fog(c,o.w),1.);return fo;}
-@fragment fn fsTerr(o:VO)->FO{let V=normalize(F.cam.xyz-o.w);near_(o.a.x*.05,.5);let L=F.sun.xyz;let G=normalize(o.n);var N=G;let ru=vec2f(o.a.x,o.a.z);let P1=o.w;let vv=vel(o,1.,0.);
+@fragment fn fsTerr(o:VO)->FO{let V=normalize(F.cam.xyz-o.w);near_(o.a.x/ENV,.5);let L=F.sun.xyz;let G=normalize(o.n);var N=G;let ru=vec2f(o.a.x,o.a.z);let P1=o.w;let vv=vel(o,1.,0.);
  // smear the texture along the direction of travel as well, so the speed blur stays smooth
  let mvs=length(F.cam.xyz-F.camP.xyz)*F.t.z;let bl=mvs*sat(length(vv.xy)*F.res.x*F.t.z/40.);
  // the ground is laid out along the road and up the slope. round a tight bend that draws it out on the outside and squeezes it on the inside: where it does, it lies by the map instead
@@ -580,7 +583,7 @@ fn arrow(p:vec2f,e:f32)->vec3f{let x=p.x+abs(p.y)*.66;let ink=smoothstep(-.045-e
 fn sail(q:vec2f,e:f32)->vec3f{let p=vec2f(q.x*.78,q.y*3.6);var c=mix(vec3f(.62,.060,.018),vec3f(.80,.235,.020),smoothstep(.55,2.9,p.y));let d=p-vec2f(.40,1.42);let sun_=1.-smoothstep(.285-e,.285+e,length(d));let y=d.y/.285;let sl=smoothstep(-.16-e*5.,-.16+e*5.,sin(y*17.+.9)*.5+.30+y*.55);c=mix(c,vec3f(.86,.73,.47),sun_*step(0.,d.y)*sl);
  let b=p/.13;let ck=step(.5,fract(floor(b.x)*.5+floor(b.y)*.5));let cs=1.-smoothstep(.78-e,.78+e,p.y);c=mix(c,mix(vec3f(.80,.78,.72),vec3f(.018),ck),cs);c*=1.-.7*smoothstep(.028,.012,q.x*.78)*(1.-cs);return c;}
 @fragment fn fsMisc(o:VO,@builtin(front_facing) ff:bool)->FO{if(inTheWay(o.w,o.p.xy)){discard;}let V=normalize(F.cam.xyz-o.w);let L=F.sun.xyz;var N=normalize(o.n);let E=F.sunE.rgb;var fo:FO;
- if(!ff){N=-N;}near_(select(F.brd.x,o.a.x*.05,o.a.z==2.),.5);let sh=shadowW(o.w,N,noiseT(o.p.xy),6,1.)*shadowR(o.w,N,o.p.xy).x;var m:Mat;m.f0=vec3f(.04);m.rough=.7;let q=vec2f(o.a.x,o.a.y);var glow=1.;var wd=0.;
+ if(!ff){N=-N;}near_(F.brd.x,.5);let sh=shadowW(o.w,N,noiseT(o.p.xy),6,1.)*shadowR(o.w,N,o.p.xy).x;var m:Mat;m.f0=vec3f(.04);m.rough=.7;let q=vec2f(o.a.x,o.a.y);var glow=1.;var wd=0.;
  if(o.a.z==2.){let ru=fb2(vec2f(q.x*1.2,q.y*14.));m.alb=mix(vec3f(.05),vec3f(.13,.06,.025),smoothstep(.55,.75,ru));m.f0=mix(vec3f(.46,.47,.47),vec3f(.05),smoothstep(.55,.75,ru)*.8);m.rough=.42+.2*ru;}
  else if(abs(o.a.z-9.)<.1){m.alb=vec3f(o.a.x,o.a.y,o.a.w);m.rough=.45;} // painted
  else if(abs(o.a.z-9.5)<.1){m.alb=plate(q,distance(F.cam.xyz,o.w)*F.cR.w*.8);m.rough=.42;glow=2.5;}   // the yellow sheet of a real sign is bright even in the shade

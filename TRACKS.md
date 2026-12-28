@@ -188,6 +188,8 @@ Work with `quick` until everything stands where it should. **After every change 
 
 **A long road takes long to build:** 16 minutes for each light at 20 km. The lights can be built at the same time, each needs 3 GB. With `OUT=<folder>/` the finished world goes elsewhere; a light alone then needs the shape's `world.json` in that folder.
 
+**Then cut it into pieces,** or every ride waits for the whole world: when the shape and all its lights are in `site/assets-<name>/`, `k2/outlook.py <name> <folder>` looks from the road and from the suns at what is seen where (about a minute, on the graphics card), and `node --max-old-space-size=8000 schiers/k2/split.mjs <name> <folder>` cuts (1 to 3 minutes). Again after every build of the shape or of a light. A road can be tried out uncut.
+
 ## 6. Put it in the game
 
 These files must know the road:
@@ -200,7 +202,7 @@ These files must know the road:
 | `site/run-<name>-paces.js` | Nico's plan, so that nobody waits for it: `node k2/paces.mjs <name>`, and `PACES` in the run file. Again after every change of the line or of the rules of riding |
 | `site/first/`, `site/first.js` | small copies of its pictures, with which a ride begins: `k2/first.py` |
 | `site/hard.js` | how slow it gets: `k2/hard.py <name>`, on a real card with nothing else running |
-| `site/main.js`, `TOTAL` | how many bytes a ride waits for, for the loading bar: `k2/total.py <name> write=1`, the last of these |
+| `site/main.js`, `TOTAL` | how many bytes a ride waits for, for the loading bar: `k2/total.py <name> write=1`, the last of these. Short rides on the road have numbers of their own: name them too |
 | `k2/wgsl.py`, `rest.mjs`, `restcam.mjs`, `builds.mjs`, `streets/k2/j/samesides.mjs` | its name in their lists of roads |
 | `.lfsconfig` | its survey folder, so that publishing does not download it |
 | `<name>/.gitattributes`, `.gitignore` | copies of those in `heuberg/` |

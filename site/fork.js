@@ -27,7 +27,7 @@ export class Fork{
   async load(again){if(again)this.asked=this.ready=false;const q=this.of(RUN);if(!q||this.asked||phone()&&RUN.TWIN?.TO!==q.TO)return;this.asked=true;const job=this.job={};   // whoever begins again while the other road is still being made waits for that one no longer
     try{const here=RUN,other=(await import(`./run-${q.TO}.js`)).default,on=(r,f)=>{const was=RUN;use(r);const x=f?.();use(was);return x},line=()=>new Path();
       await next();on(other);await next();const there=on(other,line);await next();
-      if(job!==this.job)return;const mine=this.line(here)||on(here,line);this.ways=[here,other];this.paths=[mine,there];this.mouth=new Mouth(this.ways,this.paths,MOUTHS[this.at]);for(const p of this.paths)p.mouth=this.mouth;await this.prepare(other,()=>paces());if(job===this.job)this.ready=true}
+      if(job!==this.job)return;const mine=this.line(here)||on(here,line);this.ways=[here,other];this.paths=[mine,there];this.mouth=new Mouth(this.ways,this.paths,MOUTHS[this.at]);for(const p of this.paths)p.mouth=this.mouth;await this.prepare(other,this.of(other).AT,()=>paces());if(job===this.job)this.ready=true}
     catch(e){console.warn('the other way of the fork stays closed',e)}}
   // the other way, seen from the one that is ridden
   get other(){return this.ways.find(r=>r!==RUN)}
