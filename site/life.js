@@ -67,7 +67,7 @@ export class Life{
   walk(g,q,t,by,dt){const h=halfAt(q.s),line=q.side*(h-q.edge),out=q.side*(h+.74),behind=by&&by.dir===q.dir,soon=t<(behind?1.35:1.75)+q.wait*.6;
     if(q.do==='walk'||q.do==='stand'){const ahead=q.s+q.dir*6,on=roomAt(ahead,q.side)>=1&&ahead>RUN.START[0]+60&&ahead<FINISH-40;q.v+=((on?q.pace:0)-q.v)*min(1,dt*4);if(!on&&q.v<.25)this.play(q,'stand');else if(on)this.play(q,'walk');
       q.u+=(line-q.u)*min(1,dt*1.6);this.turn(q,q.dir>0?0:PI,dt,3);if(soon){q.from=q.u;q.twice=0;q.by=by;q.calm=0;q.shy=!by.car;this.play(q,'aside')}}
-    else if(q.do==='aside'){q.v=0;const f=clamp(q.t/(HOP*.8),0,1);q.u=mix(q.from,out,f*f*(3-2*f));if(q.t>=HOP){if(q.shy){this.play(q,'shout');this.said.push(['shout',q,q.by?.r])}else this.play(q,'stand2')}}
+    else if(q.do==='aside'){q.v=0;const f=clamp((q.t-.24)/.30,0,1);q.u=mix(q.from,out,mix(f,f*f*(3-2*f),.5));if(q.t>=HOP){if(q.shy){this.play(q,'shout');this.said.push(['shout',q,q.by?.r])}else this.play(q,'stand2')}}
     else{// he looks after the one who has frightened him, and shouts after him
       const c=q.by,s=c?.r?(c.r.way??c.r.s):c?.car?c.car.s:q.s,u=c?.r?.u??c?.car?.u??0;q.u+=(out-q.u)*min(1,dt*3);if(c&&abs(s-q.s)<60)this.turn(q,Math.atan2(u-q.u,s-q.s),dt,q.do==='shout'?5:2.2);
       if(q.do==='shout'&&q.mood>.35&&!q.twice&&q.t>1.7+q.mood*.9){q.twice=1;this.said.push(['shout',q,c?.r])}   // and once more, after him
