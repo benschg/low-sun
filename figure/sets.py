@@ -12,6 +12,9 @@ SETS={
  # the trunk of the T-shirt with the long sleeve of A06 on both sides (sew.py)
  'LONG':{'garments':{
    'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.35),(.87,.35)],'low':[.1685,.1725,.1725],'high':[.9095,1,1],'peel':[2,0,0],'rims':{(0,'low'):'hem',(0,'high'):'hem',(0,'hole'):'neck',(1,'low'):'sleeve_r',(2,'low'):'sleeve_l'}}}},
+ # hoodie: the same net as the long sleeve, the neck is where the hood is sewn on (hood.py). band, cuff: from which row down it is ribbed, dots of the picture, front, back and sleeve (suit.py, paint.py)
+ 'HOODIE':{'band':(1646,241),'cuff':1636,'garments':{
+   'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.35),(.87,.35)],'low':[.1685,.1725,.1725],'high':[.9095,1,1],'peel':[2,0,0],'rims':{(0,'low'):'hem',(0,'high'):'hem',(0,'hole'):'neck_hood',(1,'low'):'sleeve_r',(2,'low'):'sleeve_l'}}}},
  # button shirt: the net of the T-shirt with an open V, the cloth is that of A11 (paint.py button). all men of the library are laid out alike, to within 2 cm at chest and sleeves
  'BUTTON':{'folder':'A09','tex':'m017_body','garments':{
    'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.49),(.87,.49)],'low':[.1685,.4445,.4445],'high':[.9095,1,1],'peel':[2,0,0],

@@ -66,6 +66,16 @@ if kind=='top':
         P=f.fit(P,T,under,np.full(len(P),.0042),12,3);Ws/=Ws.sum(1,keepdims=True);f.save('fit_'+b,shirt=P,pants=FT['pants'],Ws=Ws);f.save('show_'+b,SP=P,ST=T,PP=FT['pants'],PT=RJ['T'],GP=gP,GT=tg);sys.exit()
     r2=f.Around(len(P),T,False);k=np.where(tr,0,1.)[:,None];k=r2.smooth(k,4)*k;P=P+k*(r2.smooth(P,10)-P);P=even(P,R,rim(R,'sleeve'),10,40)
     X=f.fit(P,T,under,np.where(tr,.0,room),14,4);P=np.where(tr[:,None],P,X);Ws/=Ws.sum(1,keepdims=True)
+    if 'neck_hood' in [str(q) for q in R['rims']]:                  # a hoodie: thick cloth that stands off everywhere, a band round the hips and cuffs that sit close, and the cloth hangs over both
+        from sets import SETS
+        y=np.zeros(len(P));y[T.ravel()]=(1-R['uv'][R['tuv'].ravel(),1])*2048;fr=y>1000;bf,bb=SETS['HOODIE']['band'];up_=np.where(tr,np.where(fr,bf-y,y-bb),SETS['HOODIE']['cuff']-y)*1.05e-3   # metres over the seam of band or cuff, below it less than 0
+        nk=rim(R,'neck');dn=np.sqrt(((P[:,None]-P[nk][None])**2).sum(2).min(1));N=f.normals(P,T);r2=f.Around(len(P),T,False)
+        add=np.where(tr,.0035,.0042)*sst(.0,.05,dn)+np.where(tr,.011,.0065)*np.where(up_>0,np.exp(-((up_-.040)/.034)**2),0)*np.where(tr,1,.8);P=P+r2.smooth(N*add[:,None],3)
+        J_=f.Surface(FT['pants'],RJ['T']);arms=f.Surface(*f.join((B['P'],B['T'][(su(W,'arm','hand')>.5)[B['T']].all(1)]),(gP,tg)));inw=sst(.012,-.010,up_)
+        for _ in range(5):                                          # drawn in to the trousers and to the wrist
+            d,N_,_=J_.front(P);e,M_,_=arms.front(P);w=np.where(tr,inw,0);v=np.where(tr,0,inw);P=P-r2.smooth(N_*(np.clip(d-.0085,-.02,.06)*w)[:,None]+M_*(np.clip(e-.0055,-.02,.04)*v)[:,None],2)*.7
+        P=even(P,R,rim(R,'hem'),24,12);P=even(P,R,rim(R,'sleeve'),12,12);both=f.Surface(*f.join((under.P,under.T),(FT['pants'],RJ['T'][(FT['pants'][RJ['T']][:,:,2]>.70).all(1)])));P=f.fit(P,T,both,np.where(up_<.01,.0055,.0070),10,3)
+        print(b,'band: gap to the trousers, mm',(np.percentile(J_.front(P[tr&(up_<-.01)])[0],[5,50,95])*1e3).round(1),'cuff to the wrist',(np.percentile(arms.front(P[~tr&(up_<-.01)])[0],[5,50,95])*1e3).round(1))
     f.save('fit_'+b,shirt=P,pants=FT['pants'],Ws=Ws);f.save('show_'+b,SP=P,ST=T,PP=FT['pants'],PT=RJ['T'],GP=gP,GT=tg)
 else:
     R=f.load('rest_pants');T=R['T'];JT=RJ['T'];P=R['P'].copy();P[:,2]+=(.018+float(dict(q.split('=') for q in f.args()[2:]).get('up',0)))*sst(.75,.50,P[:,2])

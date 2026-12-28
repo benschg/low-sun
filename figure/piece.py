@@ -90,19 +90,53 @@ def collar():                                                       # lies flat 
     T_=np.array(T_);x0,y0,x1,y1=[x['collar'] for x in L if 'collar' in x][0];l=np.r_[0,np.cumsum(np.hypot(np.diff(S_[:,0])*.05,np.diff(S_[:,1])))];v=l/l[12];v=np.where(v>1,2-v,v);uv_=np.stack([np.repeat(np.linspace(x0,x1,NC),NR),np.tile(y0+(y1-y0)*np.clip(v,0,1),NC)],1)/1024;Z={}
     for b in BU:Q=P[b][:len(shirt.v)];Z[b]=lay(Q);D_=f.load('folds_'+b);Z[b,'folds']={k:(lay(Q+D_[k][:len(Q)],.5 if k in('tuck','toe','heel') else 0)-Z[b]).astype(np.float32) for k in SH}
     c=np.cross(Z['strong'][T_[:,1]]-Z['strong'][T_[:,0]],Z['strong'][T_[:,2]]-Z['strong'][T_[:,0]]);g=f.normals(P['strong'][first],shirt.TV)[shirt.v];m=(g[t2[Fa[:n]]]*Ba[:n][...,None]).sum(1);mid=NC//2*(NR-1)*2+12;T_=T_ if (c[mid]@m[T_[mid,0]])>0 else T_[:,::-1];r_=shirt.r[np.isin(shirt.rim[shirt.rv],[shirt.rims.index('neck_open')])];q=P['strong'][r_];seam=[(c*NR,int(r_[np.linalg.norm(q-Z['strong'][c*NR],axis=1).argmin()])) for c in range(NC)];return Z,T_,We,uv_,seam   # seam: where it is sewn on, point of the collar, point of the shirt: so the game knows how high in the cloth it sits (patterns)
+HOODED='neck_hood' in shirt.rims                                    # a hoodie: hood and pocket are made here
+def hood():                                                         # two layers of cloth from the one that hood.py gives, and a hemmed edge all round
+    H={b:f.load('hood_'+b) for b in BU};t=H['strong']['T'];nh=len(H['strong']['P']);bd=[x['hood'] for x in L if 'hood' in x][0];q=H['strong']['uv'];row=H['strong']['row'];e_=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);_,ix,ct=np.unique(np.sort(e_,1),axis=0,return_inverse=True,return_counts=True);eb=e_[ct[ix.ravel()]==1];rb=np.unique(eb);at={int(v):i for i,v in enumerate(rb)};nb=len(rb);al=np.zeros((nb,2),int)
+    for a_,b_ in eb:al[at[int(a_)],1]=b_;al[at[int(b_)],0]=a_
+    th=.0019+.0009*sst(.030,.024,q[:,1])                              # half as thick, the hem round the face a little more
+    def shell(X):
+        N=f.normals(X,t);d=f.unit(np.cross(f.unit(X[al[:,1]]-X[al[:,0]]),N[rb]));mid=X-N*0;o=X+N*th[:,None];i=X-N*th[:,None];return np.concatenate([o,o[rb]+(d*.62-N[rb]*.38)*th[rb][:,None],i[rb]+(d*.62+N[rb]*.38)*th[rb][:,None],i[rb],i])
+    T2=[t]
+    for k in range(3):
+        for a_,b_ in eb:i,j=at[int(a_)],at[int(b_)];p0,p1=(int(a_),int(b_)) if k==0 else (nh+nb*(k-1)+i,nh+nb*(k-1)+j);q0,q1=nh+nb*k+i,nh+nb*k+j;T2.append(np.array([(p1,p0,q0),(p1,q0,q1)]))
+    T2.append(t[:,[0,2,1]]+nh+3*nb);T_=np.concatenate(T2);place=lambda q,s=1:np.stack([bd[0]+q[:,0]*bd[2]*s,bd[1]+q[:,1]*bd[2]],1)/1024;u=np.concatenate([place(q),*[place(q[rb])]*3,place(q,-1)]);W_=H['strong']['W'];We=np.concatenate([W_,W_[rb],W_[rb],W_[rb],W_]);Z={}
+    for b in BU:X=H[b]['P'];Z[b]=shell(X);Z[b,'folds']={k:(shell(X+H[b]['D_'+k])-Z[b]).astype(np.float32) for k in SH}
+    en=H['strong']['ends'];ne_=H['strong']['near'];w0={int(v):i for i,v in reversed(list(enumerate(shirt.v)))};seam=[(int(i)+z,w0[int(v)]) for z in(0,nh+3*nb) for i,v in zip(en,ne_)];return Z,T_,We,u,seam
+def stick(Q,X,H_,shape,first,t2,sf,soft=6):                           # places of the picture (dots), so many metres above the cloth, stiffer than it. shape: rows and columns
+    _,Fa,Ba,_,_=sf.near(np.c_[X,np.zeros(len(X))]);g=f.normals(Q[first],shirt.TV)[shirt.v];p=(Q[t2[Fa]]*Ba[...,None]).sum(1).reshape(*shape,3);m=(g[t2[Fa]]*Ba[...,None]).sum(1).reshape(*shape,3)
+    for _ in range(soft):
+        for z in(p,m):q=z.copy();q[1:-1]=.5*z[1:-1]+.25*(z[:-2]+z[2:]);z[:]=q;q=z.copy();q[:,1:-1]=.5*z[:,1:-1]+.25*(z[:,:-2]+z[:,2:]);z[:]=q
+    x=(p+f.unit(m)*H_.reshape(*shape,1)).reshape(-1,3);u=f.Surface(Q[first],shirt.TV)
+    for _ in range(3):d,N_,_=u.front(x);x=x+N_*np.clip(np.minimum(H_.ravel(),.0034)*.85-d,0,.02)[:,None]
+    return x,Fa,Ba
+def pocket():                                                       # the pouch in front: sewn on above, below and at the lower ends of its sides, open where they slant
+    o=[x for x in L if 'pocket' in x][0];first=np.zeros(shirt.TV.max()+1,int);first[shirt.v[::-1]]=np.arange(len(shirt.v))[::-1];piece=f.load('rest_shirt')['piece']==0;t2=shirt.T[piece];sf=f.Surface(np.c_[shirt.uv*2048,np.zeros(len(shirt.uv))],t2);R_=21;r=np.r_[-.004,np.linspace(0,1,R_),1.004];am=np.linspace(-.965,.965,33);y=o['top']+(o['low']-o['top'])*r;wd=np.interp(y,[o['top'],o['turn'],o['low']],[o['wide'][0],o['wide'][1],o['wide'][1]]);op=sst(o['turn']+6,o['turn']-14,y)*sst(-.01,.10,r)
+    e=[(.90,'in'),(.985,'in'),(1.003,'mid'),(.994,'top')];co=[(-a,k) for a,k in e]+[(a,'top') for a in am]+[(a,k) for a,k in e[::-1]];a=np.array([c[0] for c in co]);kd=np.array([dict(top=0,mid=1,**{'in':2})[c[1]] for c in co]);X=np.stack([1024+a[None]*wd[:,None],np.repeat(y[:,None],len(a),1)],2)
+    full=.0036+.0062*np.clip(1-a[None]**4,0,1)*np.sin(np.pi*np.clip(.06+.90*r,0,1))[:,None]**.8+.0040*op[:,None]*sst(.55,.98,np.abs(a))[None];full=full*(1-.50*(1-op[:,None])*sst(.93,1.,np.abs(a))[None]);H_=np.where(kd==0,full,np.where(kd==1,full-.0016,np.maximum(full-.0034,.0006)));H_[0]=H_[-1]=.0004
+    shp=X.shape[:2];X=X.reshape(-1,2);Z={}
+    for b in BU:
+        Q=P[b][:len(shirt.v)];Z[b],Fa,Ba=stick(Q,X,H_,shp,first,t2,sf);D_=f.load('folds_'+b);Z[b,'folds']={k:(stick(Q+D_[k][:len(Q)],X,H_*(.8 if k in('tuck','toe','heel') else 1),shp,first,t2,sf)[0]-Z[b]).astype(np.float32) for k in SH}
+    We=(shirt.W[shirt.v][t2[Fa]]*Ba[...,None]).sum(1);n1=shp[1];T_=[]
+    for i in range(shp[0]-1):
+        for j in range(n1-1):q=i*n1+j;T_+=[(q,q+n1,q+1),(q+1,q+n1,q+n1+1)]
+    T_=np.array(T_);p=Z['strong'];c=np.cross(p[T_[:,1]]-p[T_[:,0]],p[T_[:,2]]-p[T_[:,0]]);T_=T_ if c[len(T_)//2-20:len(T_)//2+20][:,1].sum()<0 else T_[:,[0,2,1]];bd=o['pocket'];u=np.stack([bd[0]+(X[:,0]-1024)*bd[2],bd[1]+(X[:,1]-o['top'])*bd[2]],1)/1024;m0=t2[Fa,Ba.argmax(1)];seam=[(i*n1+j,int(m0[i*n1+j])) for i in(1,shp[0]-2) for j in range(6,n1-6)];return Z,T_,We,u,seam
 C=shirt if kind=='top' else pants;name=A[1];g='shirt' if kind=='top' else 'pants';P={b:C.full(fits[b][g]) for b in BU};N0=len(P['strong']);L=json.load(open(f.WORK+'lay.json'));boxes=[x for x in L if 'box' in x]
 def placed(uv):                                                     # from the picture it was taken from into its own
     q=uv*2048;c=np.array([x['box'] for x in boxes],float);o=np.zeros_like(q);w={0:618} if kind=='top' else {};left=np.full(len(q),-1)
-    for i,x in enumerate(boxes):wd=618 if kind=='top' and i==0 else(572 if kind=='top' else 558);m=(q[:,0]>=x['box'][0]-1)&(q[:,0]<=x['box'][0]+wd+1);left[m]=i;o[m]=(q[m]-x['box'])*x['s']+x['to']
+    for i,x in enumerate(boxes):wd=618 if kind=='top' and i==0 else(572 if kind=='top' else 558);m=(q[:,0]>=x['box'][0]-1)&(q[:,0]<=x['box'][0]+wd+1);left[m]=i;o[m]=((q[m]-x['box']) if not x.get('mirror') else np.stack([x['box'][0]+wd-q[m,0],q[m,1]-x['box'][1]],1))*x['s']+x['to']
     assert (left>=0).all(),('no box for',int((left<0).sum()));return o/1024
 uv=placed(C.uvf);T=C.Tf;Wn=C.Wf
-if OPEN and kind=='top':COL,t,w,u,SEAM=collar();SEAM=[(a+N0,b) for a,b in SEAM];T=np.concatenate([T,t+N0]);uv=np.concatenate([uv,u]);Wn=np.concatenate([Wn,w]);P={b:np.concatenate([P[b],COL[b]]) for b in BU};N0=len(uv);print('collar',len(u),'points')
+MORE=([collar()] if OPEN else [hood(),pocket()] if HOODED else []) if kind=='top' else [];SEAM=[];HOOD_=None
+for i,(Z,t,w,u,se) in enumerate(MORE):                              # what is sewn on, behind the points of the shirt
+    if HOODED and i==0:HOOD_=[N0,len(u)]
+    SEAM+=[(a+N0,b) for a,b in se];T=np.concatenate([T,t+N0]);uv=np.concatenate([uv,u]);Wn=np.concatenate([Wn,w]);P={b:np.concatenate([P[b],Z[b]]) for b in BU};N0=len(uv);print(('collar',) [0] if OPEN else ('hood','pocket')[i],len(u),'points')
 bi,bw=f.four(Wn);pid=np.full(N0,0 if kind=='top' else 1,np.uint8);parts=[dict(name=g,pid=int(pid[0]),off=0,n=N0,pic=True)]
 SOCK=any('sock' in x for x in L);LONG=kind=='legs' and not SOCK
 def jeans(b):                                                       # folds and light of the jeans, from the game's file
     d=f.ROOT+'site/assets/own/';h=json.load(open(d+'rider.json'))['meta'];q=next(x for x in h['parts'] if x['name']=='pants');r=open(f'{d}{b}_folds.bin','rb').read();c=h['ncl'];assert q['n']==N0;i=slice(q['off'],q['off']+N0);return np.frombuffer(r,np.int16,c*20).reshape(-1,5,4)[i],np.frombuffer(r,np.uint8,-1,c*40)[i]
 def folds(b):
-    if kind=='top':D=f.load('folds_'+b);return {k:np.concatenate([D[k][:len(C.uvf)],COL[b,'folds'][k]]) if OPEN else D[k][:N0] for k in SH}
+    if kind=='top':D=f.load('folds_'+b);return {k:np.concatenate([D[k][:len(C.uvf)],*[Z[b,'folds'][k] for Z,*_ in MORE]]) for k in SH}
     D=f.load('legs_'+b);return {k:pants.full(fits[b]['pants']+D['D_'+k])-P[b][:N0] for k in SH}
 def socks():                                                        # a tube of cloth round foot and shin, from the shoe up; its edge turned in
     NA,ZS=48,np.concatenate([np.linspace(.047,.226,27),[.2285,.2305,.2305,.2255]]);OFF=np.r_[np.full(27,.0026),.0030,.0022,.0004,-.0015];B={b:std('body_'+b) for b in BU};Bs=B['strong'];ok=(Bs['P'][:,2]<.30)&(Bs['P'][:,2]>.0);QS=[];FS=[];TS=[];UVS=[];o=0;WS=[];x0,y0,x1,y1=[x['sock'] for x in L if 'sock' in x][0];PS={b:[] for b in BU};SHT=FG['T'][(FG['pid']==2)[FG['T']].all(1)].astype(int);SHB=[f.Surface(FG['P_strong'].astype(float),SHT).t];h=json.load(open(f.ROOT+'site/assets/own/shoes_high.json'));r=open(f.ROOT+'site/assets/own/shoes_high.bin','rb').read();SHB.append(f.Surface(np.frombuffer(r,np.float32,h['P']['len']//4,h['P']['off']).reshape(-1,3),np.frombuffer(r,np.uint32,h['T']['len']//4,h['T']['off']).reshape(-1,3).astype(int)).t)
@@ -144,13 +178,12 @@ K,PS_,_,_=skin()
 if kind=='top':
     TANK='arm_l' in shirt.rims;what_='tank' if TANK else 'open' if OPEN else 'long';c=cover(K,PS_,what_);e=[]
     for s in('_l','_r') if not TANK else():S_=G['upperarm'+s];d=f.unit(G['lowerarm'+s]-S_);R=fits['strong']['shirt'][shirt.rim==shirt.rims.index('sleeve'+s)];e.append(float(((R-S_)@d).mean()))
-    marks=dict(end=round(float(np.mean(e)),3),**(dict(collar=[1.470,-9]) if OPEN else {})) if e else dict(end=9.,band=[1.150,.106],collar=[1.470,-9])   # no sleeve. no coloured collar, but the height is needed for the raglan seam. the straps of the road crew in the middle of ours
+    marks=dict(end=round(float(np.mean(e)),3),**(dict(collar=[1.470,-9]) if OPEN else dict(collar=[1.470,-9],print=[-.022,1.258,.290],cross=[0,1.158]) if HOODED else {})) if e else dict(end=9.,band=[1.150,.106],collar=[1.470,-9])   # no sleeve. no coloured collar, but the height is needed for the raglan seam. the straps of the road crew in the middle of ours
 elif LONG:c=cover(K,PS_,'pants');marks=None
 else:
     hem={b:float(fits[b]['pants'][np.isin(pants.rim,[i for i,x in enumerate(pants.rims) if x.startswith('cuff')])][:,2].mean()) for b in BU};print('hem at',{b:round(v,3) for b,v in hem.items()});c=cover(K,PS_,'shorts',hem);marks=None
 w=ways(P);bl={};sm=twins(P['strong'],pid)
-if OPEN and kind=='top':
-    for i,j in SEAM:sm[i]=sm[j]
+for i,j in SEAM:sm[i]=sm[j]
 for b in BU:
     if LONG:o,op=jeans(b);bl[b]=({**({'way':w[b][0]} if b in w else {}),'folds':o,'open':op},w[b][1] if b in w else {});continue
     D=folds(b);o=np.zeros((N0,5,4),np.int16)
@@ -159,4 +192,4 @@ for b in BU:
         if kind=='legs':d=d*(1-sst(.655,.66,P[b][:N0,2]))[:,None]   # no folds above: there every top lies close
         o[:,k,:3]=np.clip(np.round(d*2e4),-32767,32767)
     print(b,'folds up to mm',round(float(np.abs(o[...,:3]).max()/20)));bl[b]=({**({'way':w[b][0]} if b in w else {}),'folds':o,'open':np.zeros(len(pid),np.uint8),**({'skin_open':np.zeros(len(c),np.uint8)} if kind=='top' and what_!='long' else {})},w[b][1] if b in w else {})
-write(f'{"tops" if kind=="top" else "legs"}/{name}',dict(P=P['strong'].astype(np.float32),T=T.astype(np.uint16),bi=bi,bw=bw,pid=pid,uv=u16(uv),same=sm,cover=c),dict(name=name,kind=kind,parts=parts,ncl=N0,pictures=dict(colour=f'{name}_c.webp',relief=f'{name}_n.webp'),size=1024,**({'marks':marks} if marks else {})),bl);print('points',len(pid),'triangles',len(T),'skin left bare',int((c==0).sum()),'drawn in',int(((c>0)&(c<255)).sum()),'covered',int((c==255).sum()))
+write(f'{"tops" if kind=="top" else "legs"}/{name}',dict(P=P['strong'].astype(np.float32),T=T.astype(np.uint16),bi=bi,bw=bw,pid=pid,uv=u16(uv),same=sm,cover=c),dict(name=name,kind=kind,parts=parts,ncl=N0,pictures=dict(colour=f'{name}_c.webp',relief=f'{name}_n.webp'),size=1024,**({'marks':marks} if marks else {}),**({'hood':HOOD_,'give':.45} if HOOD_ else {})),bl);print('points',len(pid),'triangles',len(T),'skin left bare',int((c==0).sum()),'drawn in',int(((c>0)&(c<255)).sum()),'covered',int((c==255).sum()))
