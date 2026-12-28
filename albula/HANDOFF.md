@@ -77,6 +77,8 @@ New in `frame.json`: `ROOFS` rock over the road, `OVER` where the railway crosse
 
 **Only simulated,** `albula/k2/`: alone 1156 s (19 min), no fall, mean 62, top 106 km/h at 16,019. All three climbs can be ridden. 100 rides with cars and Nico: no fall. Races of two to four: all get down, the last after 1219 s. Cars come up at 99 places. Taken out because they caused falls: cars at 960, 11,940 and 12,060, deer at 840, 2500 and 8920. The three builds lie 0.85 % apart.
 
+The race ends for everybody 300 s after the first one is down (`LATE` in the run file; elsewhere 120).
+
 **Nobody has ridden it by hand yet.** Two questions only a rider can answer: whether 19 minutes are too long, and whether the climb after Bergün (14,225 to 14,374, up to 3.8 %) is a bore.
 
 ## 8. North: the world
@@ -84,6 +86,22 @@ New in `frame.json`: `ROOFS` rock over the road, `OVER` where the railway crosse
 In `schiers/k2/`: `node --max-old-space-size=9000 build.mjs filisur`, then `light=evening` and `light=low`: 16 minutes and 3 GB each. All three can run at the same time. **With `OUT=<folder>/` a light needs the `world.json` of the shape in that folder,** or the build stops at the very end, when all is worked out. Try things with `quick`.
 
 Lights: morning first (sun 112°, 25° high), evening (280°, 18°), low (304°, 12°).
+
+**Seen on the graphics card** (Mac, Chrome): pictures every 150 to 270 m in the morning, every 350 m in each of the other two lights, all viaducts, the gallery, Bergün and the needle curves; the start from the start screen by keys, for all six roads, for this one in every light and with two players; a race over the network opened at one computer and joined at another. 20 to 31 ms a picture at 1920 x 1080 where it is heaviest, as on the Heuberge. **Not seen:** a whole ride by hand.
+
+**Closed on phones and tablets** (`heavy` in `site/roads.js`): it would take 901 MB of graphics memory and 855 MB for the script there, the Heuberge 690 and 534 (`k2/phonemem.py 'road=filisur&slow'`, a simulated phone). The start screen shows it with "Only on a computer". The way to open it: fewer plants and a coarser far ground for phones, or the road in two halves, loaded one after the other.
+
+| Check | Result |
+|---|---|
+| holes | 7 single points, 1.8 m2 |
+| gaps | 11, together 0.29 m2 |
+| slits | 196 over 331 m by calculation, most in steep rock 40 m from the road. At the six worst no sky can be seen in the picture |
+| ground over the paving | 40 points, none within 30 m of the middle |
+| end of the ride (`rest.mjs`) | a foot jumps 4.3 cm at the line, limit 4 (La Punt 4.3, Heuberge 4.0) |
+| falls against houses | none in a house |
+| the other roads | simulated times the same to the last digit; La Punt and Heuberge built again byte for byte the same |
+
+**Known flaws:** trees on rock faces stand on it as if stuck on; at La Punt (not here) one of four players can stand before another in the picture after the finish (`restcam.mjs`).
 
 What the builder learned for it, all switched on in the entry `filisur` of `place.mjs`, so that the other roads stay as they were:
 
