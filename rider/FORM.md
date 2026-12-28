@@ -70,7 +70,7 @@ Parts without `pic`: each one's colour, roughness, seams and relief are worked o
 | stripe | [-.004, .0135] | track pants: middle of the side stripe from the middle of the leg, half its width |
 | shoes | [[31,74,89,0], [80,136,144,1], [184,84,43,3], [28,28,30,-1]] | the colours the shoes are made of in `body_c` (0 to 255), and which of the wardrobe's takes the place of each: 0 toe, 1 heel, 2 saddle, 3 band, -1 none |
 
-- `meta.relief`, if there: how strongly the relief of a kind of thing shows, for each build. Today only the skin: `{"skin":{"strong":1,"slim":0.8,"heavy":0.3}}`. All builds share one picture, but a fat man's veins do not show. Multiply x and y of the relief by it. **Not drawn yet** (`site/pictures.js`).
+- `meta.relief`, if there: how strongly the relief of a kind of thing shows, for each build. Today only the skin: `{"skin":{"strong":1,"slim":0.8,"heavy":0.3}}`. All builds share one picture, but a fat man's veins do not show. x and y of the relief are multiplied by it, for the full rider (`F.free[1].w`), in the wardrobe and on L1 and L2 (`VEINS` in `levels.js`).
 
 **What the shaders make of it** (`site/pictures.js`, for the full rider, the wardrobe and, drawn into the levels' own pictures, for the plainer ones):
 - Colour: the wardrobe's colour times (grey / 128), both as light. Brighter than plain goes only as far as cloth can, so white does not glow and orange stays orange. On trousers that are not blue or black the light and dark of the picture is taken back (power .55), or it looks like dirt.

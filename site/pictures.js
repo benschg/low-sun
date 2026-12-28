@@ -25,7 +25,7 @@ fn fine(l:f32,g:f32)->f32{return smoothstep(l*.27,l*.10,g);}
 // the colour c on cloth that is k times as bright here as plain. darker: as it is. brighter: only as far as cloth goes, so that white does not glow and orange stays orange
 fn dye(c:vec3f,k:vec3f)->vec3f{let h=max(.86/max(max(c.r,max(c.g,c.b)),.001)-1.,.06);return c*select(k,1.+h*(1.-exp(-(k-1.)/h)),k>vec3f(1.));}
 fn pictured(o:VO,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.sheen=vec3f(0.);m.sr=.5;m.coat=0.;m.tr=vec3f(0.);let r=o.r;let ax=abs(r.x);let g=max(px,max(length(dX),length(dY)));
- let c=textureSampleGrad(tPC,sW,o.uv.xy,uX,uY);let q=textureSampleGrad(tPN,sW,o.uv.xy,uX,uY);let k=c.rgb/GREY;let lu=lumW(c.rgb);/* thread or metal that keeps its colour on grey cloth: seen small it has run together with the grey round it. how much of it there is says a, so the colour comes back whole */let keeps=max(vec3f(lu)+(c.rgb-lu)/max(1.-c.a,.12),vec3f(0.));nT=relief(q);m.rough=clamp(q.b,.05,1.);m.occ=q.a;
+ let c=textureSampleGrad(tPC,sW,o.uv.xy,uX,uY);let q=textureSampleGrad(tPN,sW,o.uv.xy,uX,uY);let k=c.rgb/GREY;let lu=lumW(c.rgb);/* thread or metal that keeps its colour on grey cloth: seen small it has run together with the grey round it. how much of it there is says a, so the colour comes back whole */let keeps=max(vec3f(lu)+(c.rgb-lu)/max(1.-c.a,.12),vec3f(0.));nT=relief(q);if(o.id==5u){/* how much the veins stand out goes by the build */nT=normalize(vec3f(nT.xy*(1.-F.free[1].w),nT.z));}m.rough=clamp(q.b,.05,1.);m.occ=q.a;
  switch(o.id){
  case 0u:{ // the shirt: number 0 is our own with the print
   let d=vec3f(ax,r.yz)-SL_S;let al=dot(d,SL_V);/* a place in the cloth, not on him: cloth() below */let sl=f32(o.pic)-1.;let w=o.uv.zw;
