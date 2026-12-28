@@ -6,6 +6,8 @@ for p in skin tops/long tops/tank tops/button tops/buttonlong tops/hoodie legs/s
 # the pads: the same pictures for knees and elbows
 for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin elbows.json elbows.bin elbows_slim.bin elbows_strong.bin elbows_heavy.bin pads_c.webp pads_n.webp; do [ -s "site/assets/own/gear/$f" ] || { echo "missing: site/assets/own/gear/$f (figure/pads.py)"; bad=1; }; done
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
+# the nets that let shirt and trousers swing (drape.js). without them the wind alone moves his clothes
+for f in nets.json nets/shirt.bin nets/long.bin nets/tank.bin nets/button.bin nets/buttonlong.bin nets/hoodie.bin nets/legs.bin nets/shorts.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (node rider/nets.mjs)"; bad=1; }; done
 # the small pictures a ride begins with, and Nico's plan for every road
 for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)

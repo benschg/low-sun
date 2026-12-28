@@ -169,7 +169,8 @@ fn legC(z:f32)->vec2f{if(z<.511){return mix(vec2f(.198,-.014),vec2f(.149,-.027),
 fn mirror(d:vec3f,px:f32)->vec3f{let e=env(d,1);if(d.z<.004){return e;}let s=sky(d);let k=vec3f(.2126,.7152,.0722);let q=vec2f(textureDimensions(tSkyD));let y=clamp(1.-sqrt(asin(min(d.z,1.))/(PI*.5)),.5/q.y,1.-.5/q.y);let t=textureSampleLevel(tSkyD,sW,vec2f(sph(d).x,y),clamp(log2(px*2.7*q.x),0.,6.)).rgb;return mix(e,s*exp2((t-.5)*3.),smoothstep(.40,.80,dot(e,k)/max(dot(s,k),1e-4)));}
 @fragment fn fs(o:VO,@builtin(front_facing) ff_:bool)->FO{let V=normalize(F.cam.xyz-o.w);var N=normalize(o.n);let turned=F.free[1].y>.5;var ff=ff_!=turned;if(o.id<2u&&!ff){ff=o.id==0u&&dot(o.l.xyz,V)>.1*length(o.l.xyz); // a fold of the shirt lying upside down, but on the outside of him, is as light as the cloth around it
  N=-N;}/*GONE*/
- {let a=dpdx(o.r);let b=dpdy(o.r);let c=dpdx(o.w);let d=dpdy(o.w);if(o.id==4u){N=onShell(o.r,N,a,b,c,d);}}let ds=length(F.cam.xyz-o.w);let px=ds*F.cR.w;var N1=N;dX=dpdx(o.r)*F.cF.w*.8;dY=dpdy(o.r)*F.cF.w*.8;inside_=select(0.,1.,o.id==0u&&!ff);var m=material(o,&N1,px*F.cF.w*.7);let gn=N;
+ {let a=dpdx(o.r);let b=dpdy(o.r);let c=dpdx(o.w);let d=dpdy(o.w);if(o.id==4u){N=onShell(o.r,N,a,b,c,d);}}let ds=length(F.cam.xyz-o.w);let px=ds*F.cR.w;var N1=N;dX=dpdx(o.r)*F.cF.w*.8;dY=dpdy(o.r)*F.cF.w*.8;inside_=select(0.,1.,o.id==0u&&(!ff||o.l.w<.06)); // what is shut in whatever he does is the lining of a folded hem: one sees it when the wind or a slide lifts the cloth
+ var m=material(o,&N1,px*F.cF.w*.7);let gn=N;
  // the other rider: rust red shirt, tan canvas trousers, natural leather gloves, pale helmet, green wheels. dark clothes made one black shape of him wherever the sun stood in front
  if(F.who.y>.5){switch(o.id){case 8u:{if(m.alb.r>m.alb.g*2.){m.alb=vec3f(.050,.33,.20);m.tr=vec3f(.01,.06,.03);}}default:{}}}
  // what a fall leaves on him: dust of the road in patches, dark rub marks on the shirt, pale ones on denim and helmet
@@ -211,7 +212,7 @@ let up=soft(sk,o.w,vec3f(0.,0.,1.));
  let oc_=o.oc;
  // the soft light comes mostly from one side: what faces it is bright, what turns away or lies in the shade of an arm or the head is dark. that gives him his round shape where no sun reaches him
  // deep in a gorge the walls all round give him light as well, and his far side does not go black
- let dp_=deep(sk)*(1.-sw);let kd=dot(mix(gn,N,.55),F.key[sk].xyz);var oc=mix(select(mix(.18,.45,sw),.78,o.id==1u||o.id==2u),mix(1.6,1.42,sw),sat(kd*.62+.38)*mix(.30,1.,oc_.y));oc=mix(oc,max(oc,1.15),.6*dp_);let a0_=max(o.l.w,select(select(select(.05,.16,o.id==5u),.10,o.id<2u),select(.12,.05,ff),o.id==0u)); // only the inside of a folded hem is shut in that far. it looks up at the sky under the arm and must not shine
+ let dp_=deep(sk)*(1.-sw);let kd=dot(mix(gn,N,.55),F.key[sk].xyz);var oc=mix(select(mix(.18,.45,sw),.78,o.id==1u||o.id==2u),mix(1.6,1.42,sw),sat(kd*.62+.38)*mix(.30,1.,oc_.y));oc=mix(oc,max(oc,1.15),.6*dp_);let a0_=max(o.l.w,select(select(select(.05,.16,o.id==5u),select(.55,mix(.10,.30,smoothstep(.78,.86,o.r.z)),ff),o.id==1u),mix(.05,.34,inside_),o.id==0u)); // under the shirt and inside of it he is shut in as the shapes are stored. whoever sees it all the same looks through an opening, and the light comes in there as well: in shade, but not black
  // the traced shade of the pose and that of the bars tell mostly of the same limbs: the darker one counts, and a little of both
  var am_=mix(a0_*oc_.x,min(a0_,oc_.x),.7)*m.occ*(1.-select(.46,.26,o.id==0u)*max(hollow,0.)+.10*max(-hollow,0.))*oc;
  // light that misses the eye strikes the cloth opposite, so a hollow in something pale is never as deep as it is dark, and it takes on the colour (Jimenez 2016)
@@ -233,14 +234,14 @@ let up=soft(sk,o.w,vec3f(0.,0.,1.));
  // in a shaded bend the road ahead still lies in the sun: it lights what is turned that way, his sides and the far edge of every fold
  if(sw<.99&&o.id<6u){let fw=normalize(vec3f(-V.xy,-.10*length(V.xy)));let q=sat(dot(N,fw)*.60+.42);amb+=env(fw,2)*vec3f(1.12,1.,.80)*1.8*q*q*(1.-sw)*mix(.3,1.,am_)*(1.-inside_);}
  // inside a sleeve or under the hem hardly any sky comes in, and what comes through the cotton is warm. as bright as the outside it would look like glass
- amb*=mix(vec3f(1.),vec3f(.54,.48,.41),inside_);
+ amb*=mix(vec3f(1.),vec3f(.54,.48,.41),max(inside_,select(0.,1.,o.id==1u&&!ff)));
  c+=m.alb*amb;
  let R=reflect(-V,N);let so=sat(open*1.15+.05)*smoothstep(-.35,.45,dot(R,o.l.xyz/max(bl,1e-4))-(1.-open)*.5);c+=envR(R,m.rough)*envB(m.f0,m.rough,nv)*so*ks*select(select(1.,.4,o.id<2u),.80,o.id==5u);c+=e0*m.sheen*3.*pow(1.-nv,3.)*open;
  if(m.coat>0.){let f=.10+.90*pow(1.-nv,5.);c=c*(1.-f)+mirror(R,px)*f*so+sunSpec(N,V,L,.13,vec3f(.04))*E*vis;}
  // no bright rim inside a sleeve or under the hem: his own body shades it
  if(o.id==0u){rim*=1.-.8*inside_;}
  c+=rim;
- var fo:FO;fo.c=vec4f(fog(c,o.w),1.);let a=o.c.xy/o.c.w;let b=o.q.xy/o.q.w;fo.v=vec4f((a-b)*vec2f(.5,-.5),.985,0.);if(F.dbg.x==1.){fo.c=vec4f(vec3f(open),1.);}if(F.dbg.x==2.){fo.c=vec4f(N*.5+.5,1.);}if(F.dbg.x==6.){fo.c=vec4f(fract(f32(o.id)*vec3f(.37,.61,.83)+.1),1.);}return fo;}`;
+ var fo:FO;fo.c=vec4f(fog(c,o.w),1.);let a=o.c.xy/o.c.w;let b=o.q.xy/o.q.w;fo.v=vec4f((a-b)*vec2f(.5,-.5),.985,0.);if(F.dbg.x==1.){fo.c=vec4f(vec3f(open),1.);}if(F.dbg.x==2.){fo.c=vec4f(N*.5+.5,1.);}if(F.dbg.x==7.){/* cloth seen from its inside: shirt red, but pink above the belt, where he is hollow, trousers blue. skin green */fo.c=vec4f(mix(vec3f(lumW(fo.c.rgb)),select(select(vec3f(0.,3.,0.),vec3f(0.,0.,4.),o.id==1u),select(vec3f(4.,0.,0.),vec3f(4.,0.,4.),o.r.z>.985&&o.r.z<1.3&&abs(o.r.x)<.17),o.id==0u),select(0.,.9,inside_>.5||(o.id==1u&&!ff)||o.id==5u)),1.);}if(F.dbg.x==6.){fo.c=vec4f(fract(f32(o.id)*vec3f(.37,.61,.83)+.1),1.);}return fo;}`;
 export const WORLD=/*wgsl*/`
 const DEEP=false; // whether land far toward the sun, on other legs of the road or on the hills behind it, throws its shade as well. main.js puts in what the run says (RUN.SHADE)
 // F.free[2].x: the metre of the road the finish is painted on
