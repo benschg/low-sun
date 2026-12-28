@@ -26,6 +26,7 @@ A road is one file, `site/run-<name>.js`. It hands the game everything that belo
                                  OWN: where he stops waiting on the first road. RISE: where he builds up his head start. TIRE: where he loses it again. MOST: a time in which even the slowest is down, 75 if left out
   LEE, HIDDEN                    LEE false: no plants or earth are added on the bank below the road for somebody who falls down it. HIDDEN: the file with the land that nobody on the road sees (build/lee.mjs), drawn only in such a fall. left out: none
   SHADE                          true: land and rocks on other legs of the road, the road itself and the far hills throw shade on riders, cars and ground as well. left out: only what stands along the stretch being ridden. for roads that wind back and forth or run between hills
+  BUS                            where the post bus of this road goes: [the place below, the place above], capitals, nine letters at most (letters: FONT in site/postbus.js). left out: Küblis and Pany
   GLOOM                          how dark the traced light round a rider must be (probes.json, mean of twelve, .08 to .15) before he counts as deep in a gorge and is given more of it. left out: .084, darker than any place on the coast
   shaders(name, source)          may change parts of a shader and gives it back. a mark that is no longer there has to stop with an error
 ```

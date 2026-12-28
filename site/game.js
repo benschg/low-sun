@@ -2,7 +2,7 @@
 import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
-import {Rocks,Cones,dice} from './rocks.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more} from './drive.js';
+import {Rocks,Cones,dice} from './rocks.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
 import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
@@ -127,7 +127,7 @@ export class Traffic{
   over(path,cars,F){this.path=path;this.cars=this.cars.map(c=>c.at>F?{...c,at:-1e5,stand:0}:c).concat(cars.filter(c=>c.at>F+60));for(let i=this.list.length;i--;)if(this.list[i].s>F)this.list.splice(i,1)}
   // where each one stands in the world
   // rests: riders who stand behind the line. a car is drawn going round them
-  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.yaw||0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.col,stop:q.stop||q.lit>0?1:0,v:q.v}})}
+  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.yaw||0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.kind===5?colour(5,q.dir<0?1:0):q.col,stop:q.stop||q.lit>0?1:0,v:q.v}})}
 }
 // where the camera flies while the rider is tucked, by place on the road: metres to the rider's right, height, metres behind. it glides from one to the next.
 // from the right the whole tuck shows against the sun and the sea; from behind the road rushes at you, which is best with traffic

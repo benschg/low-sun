@@ -81,12 +81,15 @@ export function postbus(){const m=new Mesh();
   return m.done()}
 // letters of five by seven dots for the box over the windscreen
 const FONT={K:'10001 10010 10100 11000 10100 10010 10001',U:'01010 00000 10001 10001 10001 10001 01110',B:'11110 10001 10001 11110 10001 10001 11110',L:'10000 10000 10000 10000 10000 10000 11111',I:'01110 00100 00100 00100 00100 00100 01110',S:'01111 10000 10000 01110 00001 00001 11110',P:'11110 10001 10001 11110 10000 10000 10000',A:'01110 10001 10001 11111 10001 10001 10001',N:'10001 11001 10101 10011 10001 10001 10001',Y:'10001 10001 01010 00100 00100 00100 00100'};
-const GL='KUBLISPANY',dots=GL.split('').map(c=>{const b=FONT[c].replaceAll(' ','').split('');const w=o=>b.slice(o,o+32).reduce((s,q,i)=>s+(q==='1'?2**i:0),0);return`vec2u(${w(0)}u,${w(32)}u)`});
+Object.assign(FONT,{C:'01110 10001 10000 10000 10000 10001 01110',H:'10001 10001 10001 11111 10001 10001 10001',E:'11111 10000 10000 11110 10000 10000 11111',R:'11110 10001 10001 11110 10100 10010 10001',G:'01110 10001 10000 10111 10001 10001 01110',F:'11111 10000 10000 11110 10000 10000 10000',D:'11110 10001 10001 10001 10001 10001 11110',T:'11111 00100 00100 00100 00100 00100 00100',Ü:FONT.U,Ö:'01010 00000 01110 10001 10001 10001 01110',O:'01110 10001 10001 10001 10001 10001 01110',U:'10001 10001 10001 10001 10001 10001 01110',' ':'00000 00000 00000 00000 00000 00000 00000'});
+// where the buses of a road go: down to the first place, up to the second (BUS in its run file). nine letters at most
+const word=w=>[...w].map(c=>{const b=FONT[c].replaceAll(' ','').split(''),n=o=>b.slice(o,o+32).reduce((s,q,i)=>s+(q==='1'?2**i:0),0);return`vec2u(${n(0)}u,${n(32)}u)`});
+export const sign=([a,b]=['KÜBLIS','PANY'])=>`const PBN=vec2i(${a.length},${b.length});const PBG=array<vec2u,${a.length+b.length}>(${[...word(a),...word(b)]});`;
 export const POSTBUS=/*wgsl*/`
-const PBG=array<vec2u,10>(${dots});
+${sign()}
 // the name of the place in amber dots. p: columns and rows from the upper left. ed: how large a dot of the picture is, in the same measure
-fn postbusT(two:bool,p:vec2f,ed:f32)->f32{let n=select(6,4,two);let c=floor(p.x/6.);if(c<0.||c>=f32(n)||p.y<0.||p.y>=7.){return 0.;}let q=floor(vec2f(p.x-c*6.,p.y));if(q.x>4.){return 0.;}
- let g=PBG[i32(c)+select(0,6,two)];let k=u32(q.y)*5u+u32(q.x);let on_=select((g.x>>(k&31u))&1u,(g.y>>(k&31u))&1u,k>31u);return f32(on_)*mix(1.-smoothstep(.40-ed,.40+ed,length(fract(p)-.5)),.55,smoothstep(.3,.9,ed));}
+fn postbusT(two:bool,p:vec2f,ed:f32)->f32{let n=select(PBN.x,PBN.y,two);let c=floor(p.x/6.);if(c<0.||c>=f32(n)||p.y<0.||p.y>=7.){return 0.;}let q=floor(vec2f(p.x-c*6.,p.y));if(q.x>4.){return 0.;}
+ let g=PBG[i32(c)+select(0,PBN.x,two)];let k=u32(q.y)*5u+u32(q.x);let on_=select((g.x>>(k&31u))&1u,(g.y>>(k&31u))&1u,k>31u);return f32(on_)*mix(1.-smoothstep(.40-ed,.40+ed,length(fract(p)-.5)),.55,smoothstep(.3,.9,ed));}
 // an emblem of its own: a small post horn, coiled once, with its bell to the front
 fn postbusH(p:vec2f,e:f32)->f32{let r=abs(length(p-vec2f(0.,.012))-.056)-.0095;let t=bx(p,vec2f(.0,-.044),vec2f(.125,.0085),.004);let b=max(max(abs(p.y+.044)-.010-sq(sat((p.x-.085)/.080))*.046,p.x-.165),.085-p.x);let m=bx(p,vec2f(-.130,-.044),vec2f(.007,.017),.004);return 1.-smoothstep(-e,e,min(min(r,t),min(b,m)));}
 // a head lamp: clear, ribbed glass over a hollow mirror with the bulb in its middle. q: from its middle, a: how large
@@ -160,7 +163,7 @@ fn postbusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd
   // the windscreen: two flat panes with a post between them
   g=bx(vec2f(ax+(r.z-1.9)*.045,r.z),vec2f(.497,1.895),vec2f(.470,.525),.07);
   // the box over it, where the name of the place stands in dots of light
-  let bxs=bx(p,vec2f(0.,2.640),vec2f(.66,.098),.02);if(bxs<.02){let dp_=vec2f(r.x,r.z)+D0.xz/max(-D0.y,.2)*.03;let two=who==1;let pt=.0232;let n=select(35.,23.,two);let T=postbusT(two,vec2f((n*.5*pt-dp_.x)/pt,(2.640+3.5*pt-dp_.y)/pt),e/pt);let in_=1.-smoothstep(-e,e,bxs);k.alb=mix(k.alb,vec3f(.010)+.012*T,in_);k.f0=vec3f(.04);k.rg=mix(k.rg,.08,in_);k.coat=mix(k.coat,.55,in_);k.emi=vec3f(1.,.21,.003)*T*.085*in_;blk=ln(bxs-.006,.010,e);}
+  let bxs=bx(p,vec2f(0.,2.640),vec2f(.66,.098),.02);if(bxs<.02){let dp_=vec2f(r.x,r.z)+D0.xz/max(-D0.y,.2)*.03;let two=who==1;let pt=.0232;let n=f32(select(PBN.x,PBN.y,two))*6.-1.;let T=postbusT(two,vec2f((n*.5*pt-dp_.x)/pt,(2.640+3.5*pt-dp_.y)/pt),e/pt);let in_=1.-smoothstep(-e,e,bxs);k.alb=mix(k.alb,vec3f(.010)+.012*T,in_);k.f0=vec3f(.04);k.rg=mix(k.rg,.08,in_);k.coat=mix(k.coat,.55,in_);k.emi=vec3f(1.,.21,.003)*T*.085*in_;blk=ln(bxs-.006,.010,e);}
   // under it a black board with the wipers, then yellow metal with the horn, then the band with the lamps
   let co=bx(p,vec2f(0.,1.295),vec2f(.985,.055),.02);let cp=1.-smoothstep(-e,e,co);k.alb=mix(k.alb,vec3f(.016),cp);k.rg=mix(k.rg,.6,cp);k.coat*=1.-.9*cp;
   k.n=vec3f(.010*sin(r.x*5.+1.),0.,.012*sin(r.x*4.+r.z*6.)+(r.z-1.08)*.45*smoothstep(.94,1.02,r.z)*smoothstep(1.28,1.18,r.z));
