@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetches figures and motions of Microsoft Rocketbox and reads them: WORK=<folder outside the repository>/w sh fetch.sh     (about 500 MB; check=1: only asks whether every file is there)
+# Fetches figures and motions of Microsoft Rocketbox and reads them: WORK=<folder outside the repository>/w sh fetch.sh     (about 300 MB; check=1: only asks whether every file is there)
 : "${WORK:?folder for the work files}"; H=$(cd "$(dirname "$0")" && pwd); BLENDER=${BLENDER:-$HOME/git/low-sun/.tools/blender/Blender.app/Contents/MacOS/Blender}
 U=https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets; S=$WORK/../src; A=$WORK/../anim
 get(){ if [ -n "$check" ]; then curl -sSf -o /dev/null -I "$U/$1" && echo "there: $1" || echo "MISSING $1"; elif [ ! -s "$2" ]; then mkdir -p "$(dirname "$2")"; curl -sSf "$U/$1" -o "$2.part" && mv "$2.part" "$2"; fi; }
