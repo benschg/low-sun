@@ -8,6 +8,9 @@ for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin el
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
 # the nets that let shirt and trousers swing (drape.js). without them the wind alone moves his clothes
 for f in nets.json nets/shirt.bin nets/long.bin nets/tank.bin nets/button.bin nets/buttonlong.bin nets/hoodie.bin nets/legs.bin nets/shorts.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (node rider/nets.mjs)"; bad=1; }; done
+# people on foot, cows and sheep, and their voices (life/). without them the road is empty
+for p in hiker_a hiker_b hiker_c hiker_d cow sheep; do for f in .json .bin _c.webp _n.webp; do [ -s "site/assets/life/$p$f" ] || { echo "missing: site/assets/life/$p$f (life/)"; bad=1; }; done; done
+for f in shout_a shout_b shout_c shout_d shout_e shout_f moo_a moo_b moo_c baa_a baa_b baa_c baa_d bell_a bell_b bell_c bell_s bells_far; do [ -s "site/assets/$f.mp3" ] || { echo "missing: site/assets/$f.mp3 (life/sound/make.py)"; bad=1; }; done
 # the small pictures a ride begins with, and Nico's plan for every road
 for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
