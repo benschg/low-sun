@@ -104,9 +104,9 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - **Another piece** needs a line in `NETS` and `FREE` there and one in `NAMES` in `drape.js`. A net belongs to the points of its garment: when the garment is made anew, the net is too. If the number of points differs it is left out, with a warning.
 - **The inside of a folded hem** follows the very place on the outside it lies under (2.6 mm). With the nearest point instead the lining came through as a black strip.
 - **A picture:** the bones move the net points (`SKIN`, without wind), then each is a spring that dies away, 1.6 swings a second at the shirt hem, 1.9 at the trouser hem, 14 at the shoulders, reckoned exactly and not in steps; then four rounds of limits: distance to the neighbours, room inward, arms and thighs, his feet for long trousers (`FOOT`, or the toe comes through when he pushes), the ground in a fall. Along the way it hangs the cloth gives little, or the shirt jumps up like a skirt.
-- **What it feels:** how each place on him moves (bones), how his ride speeds up and slows down (from his place on the road, smoothed over .05 s; for riders at other computers from their speed and the road, `v.far`, because every message moves their place forward or back by metres a second), his lean, and in a fall how his chest lies. After a gap of .25 s or a jump of place it starts anew from rest.
+- **What it feels:** how each place on him moves (bones), how his ride speeds up and slows down (from his place on the road, smoothed over .05 s; for riders at other computers from their speed and the road, `v.far`, because every message moves their place forward or back by metres a second), his lean, and in a fall how his chest lies. After a gap of .25 s, a jump of place or when he is back on his board after a fall it starts anew from rest.
 - **Measured** on the strong build: shirt hem up to 9 cm behind when he folds up or gets up, still again after a second; trouser hem up to 8 cm when he pushes, 2 to 5 cm in slides. The waving of the wind is the same with it and without. 30 and 120 pictures a second: 2 to 3 mm apart on average, the swing 12 % smaller at 120.
-- **The cost** on an M1 Pro: 0.14 ms a picture for each rider.
+- **The cost** on an M1 Pro: about 0.15 ms a picture for each rider.
 
 ## Materials
 
