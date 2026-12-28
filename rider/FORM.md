@@ -70,7 +70,11 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 
 **Pictures on the card**, a proposal: a second sheet of 2048 x 2048 of four quarters, top, trousers, skin, one free. Then a shader needs one more pair of pictures whatever he wears, and `uv` only a half and an offset. The pictures have 8 dots of margin round every piece of cloth for the smaller steps.
 
-`figure/outfit.mjs <top> <legs> <out>` puts pieces together, from these files alone, into a folder in the form of `rider.bin`: to look at an outfit in the game as it is, and as a pattern for reading them. The plainer levels for others and phones are not made from pieces yet.
+`figure/outfit.mjs <top> <legs> <out>` puts pieces together, from these files alone, into a folder in the form of `rider.bin`: to look at an outfit in the game as it is, and as a pattern for reading them.
+
+**The plainer levels, later** (not built). Same split, so nothing is made for a pairing: `<x>_levels.bin` for each piece, one for the skin, one for the rest (shoes, helmet, gloves, board).
+- `levels.mjs` thins each of them alone for L1, L2, L3 and keeps the points along waist, neck, cuffs and ankles, where they meet. It only takes points out and never moves one, so `cover` holds for the skin's levels as it stands.
+- Each of the four has a fixed quarter of the level's picture, as on the second sheet, and a fixed greatest number of points and triangles for each level. An outfit is then only a list of which four are drawn: one call for each piece that somebody wears, instead of one for everybody.
 
 ## Materials
 
