@@ -107,7 +107,7 @@ export class Online extends Race{
     if(r[8]>.25&&!q.sway)q.struck(min(1,r[8]),r[9]||1,0)}
   // somebody has gone or comes back. out: the room has said so, and only the room says that he is there again
   away(no,on,out=false){const q=this.by(no);if(!q?.far)return;q.far.out=on&&out;if(!!q.absent===on)return;q.absent=on;q.far.gone=on?ROLL:0;if(!on){q.time=this.T;this.clean(q);q.far.heard=this.T}this.friends()}
-  views(){const v=this.all.map((q,i)=>!q.far||this.watching&&!i?q.view():q.absent&&!q.far.gone?null:Mate.prototype.view.call({r:q}));if(v[0])v[0].mate=v[1];return v}
+  views(){const v=this.all.map((q,i)=>!q.far||this.watching&&!i?q.view():q.absent&&!q.far.gone?null:Mate.prototype.view.call({r:q}));v.forEach((w,i)=>{if(w&&this.all[i].far)w.far=true});if(v[0])v[0].mate=v[1];return v}
 }
 // ---------- what a page has of a room: the line, the room as it was last told, and the race, once the road is there
 export class Party{

@@ -290,7 +290,7 @@ async function boot(){
     window.OWN.seen?.(nr,v,Qb);OWN.folds(dyn,Qb,M.bones,v,wears[nr].name);{const V=v.fall?.sim?.V,h=of_(v);OWN.blow(dyn,WIND_,nr,{t:v.t,v:V?Math.hypot(...V):v.v,way:V&&Math.hypot(...V)>.5?V:[Math.sin(h.h),Math.cos(h.h),-h.g],m:v.r.m,lee:v.lee,fallen:dyn[4],upright:dyn[1]},Qb,M.bones)}if(!nr)OWN.clothe(D,wears[0].rest,wears[0].light);
     for(let b=0;b<NB;b++){const[w,x,y,z,t0,t1,t2]=Qb[b];
       dyn.set([x,y,z,w,.5*(t0*w+t1*z-t2*y),.5*(t1*w+t2*x-t0*z),.5*(t2*w+t0*y-t1*x),-.5*(t0*x+t1*y+t2*z)],O+b*8)}
-    if(v.fall){dyn[FELL]=1;v.fall.sim?.soils(DUST,dyn)}drape?.feel(nr,v,rotv(Qb[bone('spine_02')],[0,0,1]));D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
+    if(v.fall){dyn[FELL]=1;v.fall.sim?.soils(DUST,dyn)}drape?.feel(nr,v,Qb,bone,v.far&&of_(v));D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
   // ---------- one frame
   const HEM=Math.min(...Array.from({length:M.parts[0].n},(_,i)=>bnd[(M.parts[0].off+i)*3+2])),EXPO=+(Q.get('exp')||1)*1.15/(WJ.sunE[1]*sun[2]+WJ.Es[1]);
   const ZERO=new Float32Array(16),fO=new Float32Array(FL),views4=new Float32Array(64),stood=skin.map(()=>({was:null,now:null,last:null}));   // views4: the light's view of each rider, when there are many. stood: where each of the others stands, and stood in the picture before, if he was drawn in it

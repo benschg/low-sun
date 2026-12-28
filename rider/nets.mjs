@@ -12,7 +12,7 @@ const cutOut=n=>{const{off,n:m}=part(n),T=[];for(let i=0;i<him.T.length;i+=3)if(
 const OWN=Object.fromEntries(BUILDS.map(b=>[b,own(b)])),SKIN=Object.fromEntries(BUILDS.map(b=>[b,piece(skin,b).P]));
 // how freely the cloth hangs at a place at rest: 0 where it lies on him, 1 at the hem
 const shirt=(ax,y,z)=>{const al=(ax-.198)*.6566-(z-1.387)*.7542;return{al,f:max(ax<.24?sst(1.30,.88,z)**.85:0,ax>.2&&z>1.1?.62*sst(.04,.17,al):0)}};
-const FREE={shirt:(ax,y,z)=>shirt(ax,y,z).f,long:(ax,y,z)=>{const q=shirt(ax,y,z),f=((ax-.38314)*.50356+(y+.01585)*-.71770+(z-1.17461)*-.48098);return max(ax<.24?q.f:0,ax>.2?max(.45*sst(.04,.12,q.al)*sst(.27,.20,q.al),.5*sst(.02,.09,f)*sst(.25,.20,f)):0)},
+const FREE={shirt:(ax,y,z)=>shirt(ax,y,z).f,long:(ax,y,z)=>{const q=shirt(ax,y,z),f=((ax-.38314)*.50356+(y+.01585)*-.71770+(z-1.17461)*-.48098);return max(ax<.24?q.f:0,ax>.2?max(.45*sst(.04,.12,q.al)*sst(.27,.20,q.al),.5*sst(.02,.09,f)*/* held where the glove begins */sst(.205,.13,f)):0)},
   legs:(ax,y,z)=>max(sst(.50,.09,z)**.8,.32*sst(.56,.64,z)*sst(.83,.74,z)),shorts:(ax,y,z)=>max(.75*sst(.74,.55,z),.2*sst(.84,.76,z))};
 // which way is out of him: round the trunk, the arm or the leg. only its side counts, for the inside of a folded hem looks the wrong way
 const OUT={top:(x,y,z)=>{const ax=abs(x),al=(ax-.198)*.6566-(z-1.387)*.7542;let o=[ax*.5,y+.03,0];if(ax>.205&&al>.03){const u=[ax-.198,y+.018,z-1.387],e=(u[0]-.185)*.50356+(y+.01585)*-.71770+(z-1.17461)*-.48098;o=e>0?[ax-.38314-.50356*e,y+.01585+.71770*e,z-1.17461+.48098*e]:[u[0]-.65656*al,u[1],u[2]+.75421*al]}return[o[0]*(x<0?-1:1),o[1],o[2]]},leg:(x,y,z)=>{const ax=abs(x),l=L.clamp((z-.1)/.72),cx=L.mix(.198,.108,l*l*(3-2*l)),h=sst(.70,.86,z);return[L.mix(ax-cx,ax*.5,h)*(x<0?-1:1),y+L.mix(.02,.03,h),0]}};
