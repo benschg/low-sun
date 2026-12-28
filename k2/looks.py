@@ -1,5 +1,5 @@
 # the clothes of the wardrobe on whoever stands in it, on the graphics card: one sheet with a picture for each. it is the real page, opened with T
-# looks.py out=/tmp/looks.png q="rider=own&moves=own" row=1 size=300x460 cols=5 turn=0,180 [scale=2] [zoom=x,y,w,h] [run=...]     row: 0 skin, 1 shirt, 2 trousers, 3 shoes, 4 helmet: every one of that row. or looks="[[2,0,0,0,0],[...]]"
+# looks.py out=/tmp/looks.png [q="build=heavy"] row=1 size=300x460 cols=5 turn=0,180 [scale=2] [zoom=x,y,w,h] [run=...]     row: 0 skin, 1 shirt, 2 trousers, 3 shoes, 4 helmet: every one of that row. or looks="[[2,0,0,0,0],[...]]"
 # turn: from which sides, degrees. 0: as the page shows him first. base=[...]: what he wears besides. zoom: only this part of his picture, in hundredths
 import sys,os,io,json,threading,http.server,functools
 from playwright.sync_api import sync_playwright

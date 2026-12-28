@@ -1,5 +1,5 @@
 # how much memory of the graphics card and of the script the game takes on a phone, and what takes it: phonemem.py [size=844x390] [road=kueblis] [lite=0] [out=/tmp/mem.png]
-# q="rider=own&moves=own": what else stands in the address. lite=0: as on a big screen, to compare. A simulated phone on this computer: it tells how much is asked for, not what a real phone allows
+# q="build=heavy": what else stands in the address. lite=0: as on a big screen, to compare. A simulated phone on this computer: it tells how much is asked for, not what a real phone allows
 import sys,os,threading,tempfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve

@@ -1,7 +1,7 @@
 # the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|tilt|none] [start=1]
 # presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
 # start=1: from the start screen by taps, with the whole warm-up
-# q="rider=own&moves=own": what else stands in the address
+# q="build=heavy": what else stands in the address
 import sys,os,threading,tempfile,time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve

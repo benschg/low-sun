@@ -28,7 +28,7 @@ WORN="""async([s,n])=>{const G=await import('./game.js'),R=GAME.riders,D=GAME.D,
   const calm=await ride(40);for(let i=0;i<n;i++)R.look(set(i+1,3));const left=R.todo.length,busy=await ride(left+2);return{all:one.map(x=>x.map(y=>+y.toFixed(1))),calm:+mid(calm).toFixed(1),calmMost:+Math.max(...calm).toFixed(1),busy:+mid(busy).toFixed(1),most:+Math.max(...busy).toFixed(1),pictures:left,bytes:R.bytes}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal','--enable-webgpu-developer-features']);g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:1500]));g.on('console',lambda m:print('>',m.text[:1500]) if m.type in('error','warning') and '404' not in m.text and 'instance count' not in m.text else None)
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","kueblis")}&light={A.get("light","evening")}&w={W}&h={H}&rider={A.get("who","own")}&players={A.get("people","1")}{"&crowd=1" if A.get("crowd","1")=="1" else ""}&{A.get("more","cloth=0")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=80000);print((g.evaluate('window.GPUERR')or'')[:3000])
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","kueblis")}&light={A.get("light","evening")}&w={W}&h={H}&players={A.get("people","1")}{"&crowd=1" if A.get("crowd","1")=="1" else ""}&{A.get("more","")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=80000);print((g.evaluate('window.GPUERR')or'')[:3000])
     if A.get('goofy')=='1':g.evaluate('window.GOOFY=true')
     if A.get('wear')=='1':g.evaluate('window.DRESSED=true')
     if A.get('looks'):print('looks',g.evaluate(WORN,[float(A.get('s','2150')),int(A['looks'])]))

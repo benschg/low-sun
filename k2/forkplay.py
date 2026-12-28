@@ -33,7 +33,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     c=b.new_context(viewport={'width':VW,'height':VH},**({'has_touch':True,'is_mobile':True,'user_agent':'Mozilla/5.0 (Linux; Android 14) Mobile'} if args.get('phone') else {}));g=c.new_page()
     g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={ROAD}&players={N}{"" if args.get("ride") else "&warm=0&slow=1"}{"" if args.get("ride") and "scale" not in args else "&scale="+args.get("scale",".6")}&off=1&cloth={args.get("cloth","0" if MAN else "1")}')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?run={ROAD}&players={N}{"" if args.get("ride") else "&warm=0&slow=1"}{"" if args.get("ride") and "scale" not in args else "&scale="+args.get("scale",".6")}&off=1')
     g.wait_for_function('window.RIDE||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
     if args.get('ride'):
         r=g.evaluate(TIME);print(f"the second world took {r['took']/1000:.1f} s, size of the picture {r['scale']}, aiming for {r['rate']} a second")
