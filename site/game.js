@@ -256,7 +256,7 @@ export class Mate{
     if(d<-30||d<-14&&r.crash>3){const s=r.s,u=clamp(r.u,-2,2);r.reset(s,4,u);r.pose=null;this.since=9;this.by=0}}
   // he is worked out only where he can be seen or throws a shadow into the picture
   get seen(){const d=this.gap,G=this.g.rest,R=this.r.rest;if(G||R){const x=(R||this.r).s-(G?G.s:this.g.way);return x>(G?-120:-6)&&x<140}return d>(this.r.crash?-14:-6)&&d<140}
-  view(){const r=this.r,f=r.fall;if(r.rest)return r.rest.view();return{t:r.time+60,...(f?{fall:f,r:r.root(),cur:f.cur,life:f.life,lean:f.lean,goofy:r.goofy,build:r.build.key,v:r.v,s:r.s,grit:0,depth:0,side:r.moves.clip?-1:1}:{r:r.root(),cur:r.moves.cursors(r.goofy),life:r.life(),lean:r.feel.bank.x,goofy:r.goofy,build:r.build.key,v:r.v,s:r.s,grit:r.mouth||r.tied===false&&reach(r.path,r.s,sign(r.u))>halfAt(r.s)?0:sst(3.68,3.95,tail(r))*r.slideW,depth:r.slideW,side:r.moves.clip?-1:1})}}
+  view(){const r=this.r,f=r.fall;if(r.rest)return r.rest.view();return{t:r.time+60,lee:r.draft||0,...(f?{fall:f,r:r.root(),cur:f.cur,life:f.life,lean:f.lean,goofy:r.goofy,build:r.build.key,v:r.v,s:r.s,grit:0,depth:0,side:r.moves.clip?-1:1}:{r:r.root(),cur:r.moves.cursors(r.goofy),life:r.life(),lean:r.feel.bank.x,goofy:r.goofy,build:r.build.key,v:r.v,s:r.s,grit:r.mouth||r.tied===false&&reach(r.path,r.s,sign(r.u))>halfAt(r.s)?0:sst(3.68,3.95,tail(r))*r.slideW,depth:r.slideW,side:r.moves.clip?-1:1})}}
 }
 // ---------- the ride itself
 export class Ride{
@@ -546,7 +546,7 @@ export class Ride{
     if(e){if(!fall)h.fit=this.fit(near(r),at,R,U,f,Math.tan(zoom*PI/360));const[x,y]=h.fit||[0,0],turn=(a,b,q)=>[add(mul(a,cos(q)),mul(b,sin(q))),sub(mul(b,cos(q)),mul(a,sin(q)))];[f,R]=turn(f,R,x*e);[U,f]=turn(U,f,y*e)}
     if(w0){const t=spun([0,0,1],-w0.a),o=t(sub(at,mid));for(let i=0;i<3;i++)at[i]=mid[i]+o[i];[R,U,f]=[R,U,f].map(t);if(fall?.sim)for(const k of['f','R','U'])c.seen[k]=t(c.seen[k])}
     if(c.turned&&!fall){const q=c.turned,k=1-sst(0,TURNS,q.t),turn=spun([0,0,1],q.z*k),rest=spun(q.w,q.a*k),o=turn(sub(at,r.P));[R,U,f]=[R,U,f].map(v=>turn(rest(v)));for(let i=0;i<3;i++)at[i]=r.P[i]+o[i]+q.p[i]*k}
-    const o={t,r,c:{c:at,R,U,F:f,fov:zoom},cur:fall?fall.cur:this.moves.cursors(this.goofy),life:fall?fall.life:this.life(),lean:fall?fall.lean:this.feel.bank.x,goofy:this.goofy,build:this.build.key,fall,depth:this.slideW,side:this.moves.clip?-1:1,v:this.v,rush:e*(GRASP[HAND.k]||0)*sst(12,27,this.v)*(1+.35*(this.draft||0)),cars:this.traffic.view(this.others.flatMap(r=>r.rest||[])),mate:this.mate?.seen?this.mate.view():null,loose:this.alone?null:[...this.rocks.view(),...this.cones.view()],knocks:this.alone?null:this.rocks.hits,birds:this.birds,wx:this.wx?.view()};return RUN.shot?RUN.shot(this,o):o}
+    const o={t,r,c:{c:at,R,U,F:f,fov:zoom},cur:fall?fall.cur:this.moves.cursors(this.goofy),life:fall?fall.life:this.life(),lean:fall?fall.lean:this.feel.bank.x,goofy:this.goofy,build:this.build.key,fall,depth:this.slideW,side:this.moves.clip?-1:1,v:this.v,lee:this.draft||0,rush:e*(GRASP[HAND.k]||0)*sst(12,27,this.v)*(1+.35*(this.draft||0)),cars:this.traffic.view(this.others.flatMap(r=>r.rest||[])),mate:this.mate?.seen?this.mate.view():null,loose:this.alone?null:[...this.rocks.view(),...this.cones.view()],knocks:this.alone?null:this.rocks.hits,birds:this.birds,wx:this.wx?.view()};return RUN.shot?RUN.shot(this,o):o}
 }
 // ---------- looking round with the right stick: the head turns where the stick points, all the way back over the shoulder, and comes round again when it is let go
 export class Glance{
