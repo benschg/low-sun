@@ -32,13 +32,18 @@ let pair=null;const highs=()=>pair??=(async()=>{const{NL,high:h,T,parts}=fig,b=a
   const rest=new Float32Array(n*4),light=new Float32Array(n*4),hang=new Uint32Array(n*4),place=new Uint32Array(n);for(let i=0;i<n;i++){rest.set([P[i*3],P[i*3+1],P[i*3+2],pid[i]],i*4);light.set([open[i]/255,0,0,.3],i*4);hang[i*4]=B[i];hang[i*4+1]=W[i];place[i]=(uv[i*2]|Math.min(65534,uv[i*2+1])<<16)>>>0}
   const[off,adj]=round(t,n,twins(P,bi,bw,h.meta.parts)),low=parts.filter(p=>p.pid===2||p.pid===14),tri=[];for(let i=0;i<T.length;i+=3)if(!low.some(p=>T[i]>=p.off&&T[i]<p.off+p.n))tri.push(T[i],T[i+1],T[i+2]);for(const i of t)tri.push(i+NL);
   return{rest,light,hang,place,off,adj,tri:Uint32Array.from(tri)}})().catch(e=>{pair=null;throw e});
+// how open the shoes lie where no trouser leg hangs over them, one byte a point: those of the low shoe, then those of the high-top (rider/ankles.mjs). it comes with the first piece that leaves his ankles bare (garments.js). without it they stay as dark above as under trousers
+let bared=null,asks=null;export const ankles=()=>asks??=get('shoes_bare.bin').then(b=>{const a=new Uint8Array(b),n=fig.parts.reduce((s,p)=>s+(p.pid===2||p.pid===14?p.n:0),0);if(a.length===n+fig.NV-fig.NL)bared=a;else console.warn('shoes_bare.bin is not of these shoes: node rider/ankles.mjs')}).catch(e=>{asks=null;throw e});
 // the builds on one graphics card: the ride has one, the wardrobe another. M: the header from above, put: makes a buffer of a list, D: the card
 export class Closet{
   constructor(M,put,D){this.M=M;this.put=put;this.D=D;this.got={};this.asked={}}
-  need(b){return this.asked[b]??=body(b).then(q=>{const{joints,measures,smooth}=q;this.M.builds[b]={joints,measures};const g=this.got[b]={name:b,joints,smooth,...Object.fromEntries(['rest','folds','light'].map(n=>[n,this.put(q[n])]))};if(this.high)this.shod(g);return g}).catch(e=>{setTimeout(()=>delete this.asked[b],5000);throw e})}
+  need(b){return this.asked[b]??=body(b).then(q=>{const{joints,measures,smooth}=q;this.M.builds[b]={joints,measures};const g=this.got[b]={name:b,joints,smooth,lit:q.light,...Object.fromEntries(['rest','folds','light'].map(n=>[n,this.put(q[n])]))};if(this.high)this.shod(g);return g}).catch(e=>{setTimeout(()=>delete this.asked[b],5000);throw e})}
   // the high-top comes when somebody first wears it. B: the buffers all builds share, adj: the edges as they are without it. B.adj is another one after that. hands back what highs() made
   add(b,k,a){this.D.queue.writeBuffer(b,fig.NL*k,a)}
-  shod(g){this.add(g.rest,16,this.high.rest);this.add(g.light,16,this.high.light)}
+  shod(g){this.add(g.rest,16,this.high.rest);this.add(g.light,16,this.high.light);if(g.bare)this.add(g.bare.light,16,this.tall())}
+  // the same body for somebody whose ankles are bare. tall: the light on the high-top there
+  tall(){const a=this.high.light.slice(),k=bared.length-a.length/4;for(let i=0;i<a.length;i+=4)a[i]=bared[k+i/4]/255;return a}
+  bare(g){if(!bared||g.bare)return g.bare||g;const a=g.lit.slice();let k=0;for(const p of fig.parts)if(p.pid===2||p.pid===14)for(let i=p.off;i<p.off+p.n;i++)a[i*4]=bared[k++]/255;g.bare={...g,light:this.put(a),on:null};if(this.high)this.add(g.bare.light,16,this.tall());return g.bare}
   shoes(B,adj){return this.pair??=highs().then(h=>{const{NL}=fig,a=new Uint32Array(adj.length+h.adj.length);a.set(adj);a.set(h.adj.map(i=>i+NL),adj.length);this.add(B.bind,16,h.rest);this.add(B.bw,16,h.hang);this.add(B.uv,4,h.place);this.add(B.off,4,h.off.map(i=>i+adj.length/2));B.adj=this.put(a);this.high=h;Object.values(this.got).forEach(g=>this.shod(g));return h}).catch(e=>{setTimeout(()=>this.pair=null,5000);throw e})}
   // what somebody wears who is built like b. as long as that is not here he wears what is, and nobody changes in the middle of his fall
   wear(b,fall){if(!BUILDS.includes(b))b='strong';let g=this.got[b];if(!g){this.need(b).catch(e=>console.warn(b,e.message));g=Object.values(this.got)[0]}return fall?fall.wears??=g:g}}

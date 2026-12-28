@@ -1,7 +1,7 @@
 // Clothes as pieces: what a rider wears in the place of his T-shirt or his jeans, and the skin that shows under them. How the files are laid out stands in rider/FORM.md ("Clothes as pieces"), which pieces there are in looks.js (top, legs).
 // Each piece is a small figure of its own: its points, shapes and pictures lie apart from his, the same shaders move and draw it, and what is his own in its place is left out of his triangles. So nothing is made for a pairing, a piece lies on the card once however many wear it, and whoever wears T-shirt and jeans costs nothing of all this.
 // The game (main.js) and the wardrobe (fitting.js) both have one of these for their graphics card. A piece is fetched when somebody first wears it, and until then he goes on in what he has on.
-import {file,read,rested,lying} from './own.js';import {round,weaving,knit,cut,upload,laid,pieces as islands} from './pictures.js';
+import {file,read,rested,lying,ankles} from './own.js';import {round,weaving,knit,cut,upload,laid,pieces as islands} from './pictures.js';
 const TYPE={f32:Float32Array,u32:Uint32Array,u16:Uint16Array,i16:Int16Array,u8:Uint8Array},lists=(h,b)=>{const o={};for(const k in h)if(TYPE[h[k]?.type]){const T=TYPE[h[k].type];o[k]=new T(b,h[k].off,h[k].len/T.BYTES_PER_ELEMENT)}return o};
 // what has been fetched once is kept, for the wardrobe and the ride alike. what failed is asked for again
 const had=new Map(),once=(k,f)=>{let p=had.get(k);if(!p)had.set(k,p=f().catch(e=>{had.delete(k);throw e}));return p};
@@ -26,8 +26,10 @@ const under=(s,P,a,b)=>{const{n,T,same}=s,N=new Float32Array(n*3),o=P.slice(),c=
   // his own pictures hold arms and neck, those of the skin the rest. whatever lies under cloth with all three corners is left out
   const own=s.m.parts.filter(p=>p.picture==='body'),his=i=>own.some(p=>i>=p.off&&i<p.off+p.n);for(let t=0;t<T.length;t+=3)if(c[T[t]]<255||c[T[t+1]]<255||c[T[t+2]]<255)on[his(T[t])?0:1].push(T[t],T[t+1],T[t+2]);return{P:o,on}};
 const bare=l=>l.some(q=>q?.bare),name=(l,b)=>[...l.map(q=>q?.file||'-'),b].join(' ');
+// how open his shoes lie with bare ankles. he goes out without it as well
+const shoes=()=>ankles().catch(e=>console.warn(e.message));
 // the files alone, before there is anything to put them on. l: [top, legs], entries of looks.js or nothing, b: the build
-export const ahead=(l,b,rest)=>Promise.all([...l.filter(Boolean).map(q=>q.file),...bare(l)?['skin']:[]].map(x=>net(x,rest).then(s=>body(s,b))));
+export const ahead=(l,b,rest)=>Promise.all([...[...l.filter(Boolean).map(q=>q.file),...bare(l)?['skin']:[]].map(x=>net(x,rest).then(s=>body(s,b))),...bare(l)?[shoes()]:[]]);
 // ---------- for one graphics card
 export class Garments{
   // D: the card. put(list), index(list): make a buffer of it. move, ring: what moves the points and what finds which way they face, both as they come (SKIN in own.js, NORM in shaders.js). layout: group 1 of the rider's shader. M: his header, own: his own pictures on the card, or a promise of them, print(name): a picture below assets/own as a blob, half: 1 where pictures come at half their size (lite.js). rest: see slowly(). still: one picture at a time and none before it, so nothing has to know where it was (the wardrobe)
@@ -45,7 +47,7 @@ export class Garments{
   async skin(top,legs,b){const g=await this.shared('skin'),{s}=g,y=await body(s,b),of=async(x,own)=>x?(await net(x.file)).cover:own,[c,d]=await Promise.all([of(top,s.cover_shirt),of(legs,s.cover_pants)]),light=await this.card('light on the skin '+b,async()=>this.put(y.light));
     return this.card(`skin ${top?.file} ${legs?.file} ${b}`,async()=>{const u=under(s,y.P,c,d),pics=[await this.own,u.on[1].length?await this.pictures('skin',s.m):null];return{g,...this.drawn(u.P,u.on,g.isl??=islands(s.T,s.n)),pics,rest:this.put(rested(u.P,s.pid)),folds:this.none,light}})}
   // all that somebody wears who is built like b. l: [top, legs], entries of looks.js or nothing. gone: the parts of his own it takes the place of
-  outfit(l,b){return this.card(name(l,b),async()=>{const p=await Promise.all([...l.filter(Boolean).map(q=>this.piece(q.file,b,q)),...bare(l)?[this.skin(...l,b)]:[]]),gone=new Set(l.flatMap(q=>q?.gone||[]));if(bare(l))for(const w of this.M.parts)if(w.pid===5)gone.add(w.name);return{p,gone}})}
+  outfit(l,b){return this.card(name(l,b),async()=>{const p=(await Promise.all([...l.filter(Boolean).map(q=>this.piece(q.file,b,q)),...bare(l)?[this.skin(...l,b),shoes()]:[]])).filter(Boolean),gone=new Set(l.flatMap(q=>q?.gone||[]));if(bare(l))for(const w of this.M.parts)if(w.pid===5)gone.add(w.name);return{p,gone,bare:bare(l)}})}
   // asks for it, and again after five seconds if it did not come, then after ten, up to three minutes. best: the best there is of it now, all or one of the two or nothing
   need(l,b){if(!l[0]&&!l[1])return Promise.resolve();const k=name(l,b);let a=this.asked.get(k);if(!a){this.asked.set(k,a=this.outfit(l,b).then(o=>{this.here.set(k,o);this.pause=0}));a.catch(e=>{console.warn(e.message);setTimeout(()=>this.asked.delete(k),this.pause=Math.min(18e4,2*this.pause||5000))})}return a}
   best(l,b){if(!l[0]&&!l[1])return null;const at=q=>this.here.get(name(q,b)),o=at(l);if(o)return o;this.need(l,b).catch(()=>{});return at([l[0],null])||at([null,l[1]])||null}
@@ -57,6 +59,8 @@ export class Garments{
       look:q.pics.map(P=>P&&pos.map((x,k)=>D.createBindGroup({layout:L,entries:[...[x,pos[1-k],nor,prt,g.bind,g.uv].map((b,binding)=>({binding,resource:res(b)})),...laid(P),{binding:8,resource:res(g.says)}]})))}});return{o,p,ran:!!this.still,free(){for(const b of mine)b.destroy()}}}
   // once a picture for each rider, before anything is moved: what is to be drawn of him besides his own, or nothing. something new is moved once before it is shown, so that it knows where it was
   dress(i,l,b,dyn){const s=this.on[i]??={now:null,next:null},w=this.best(l,b);if(!w){s.now?.free();s.next?.free();s.now=s.next=null;return null}if(s.next&&s.next.o!==w){s.next.free();s.next=null}if(!s.next&&s.now?.o!==w)s.next=this.given(w,dyn);if(s.next?.ran){s.now?.free();s.now=s.next;s.next=null}return s.now}
+  // whether his ankles are bare in this picture: then his shoes lie open (Closet.bare in own.js)
+  low(i){return!!this.on[i]?.now?.o.bare}
   // j: 0 moves the points of rider i, 1 finds which way they face. flip: which of the two places is the new one
   run(k,i,flip,j){const s=this.on[i];for(const w of s?[s.now,s.next]:[]){if(!w)continue;for(const p of w.p){k.setBindGroup(0,(j?p.ring:p.move)[flip]);k.dispatchWorkgroups(Math.ceil(p.n/64))}if(j)w.ran=true}}
   // draws rider i in the pipeline that is set: his own without what is gone, then the pieces. b: his own triangles (ib, n, runs), far: whether they are the coarse ones. group 1 is that of his own already

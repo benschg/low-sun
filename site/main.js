@@ -249,7 +249,7 @@ async function boot(){
   // what somebody wears in the place of T-shirt and jeans (garments.js). those who sit here have theirs from the start, unless it cannot be had
   const clothes=PICS&&new Garments({D,M,put:a=>buf(a,ST),index:a=>buf(a,BU.INDEX),move:kS,ring:kN,layout:rbgl,own:pics,print:n=>load('assets/own/'+n,'blob'),half:LITE,rest:easy});if(clothes)await Promise.all(Array.from({length:PEOPLE},(_,i)=>clothes.need(suit(i),wears[i].name).catch(()=>{})));
   const donned=(k,i,b,flip)=>{k.setBindGroup(1,rbgs[i][flip]);if(clothes)clothes.draw(k,i,b,flip);else{k.setIndexBuffer(b.ib,'uint32');k.drawIndexed(b.n)}};
-  const dressed=(nr,j,k)=>(j?bent[nr]:(wears[nr].on??=[])[nr]??=bones_(skin[nr],wears[nr]))[k];   // dressed: what moves the points of rider nr, in the body he wears
+  const dressed=(nr,j,k)=>{if(j)return bent[nr][k];const w=clothes?.low(nr)?closet.bare(wears[nr]):wears[nr];return((w.on??=[])[nr]??=bones_(skin[nr],w))[k]};   // dressed: what moves the points of rider nr, in the body he wears
   // everything that depends on the picture size: drawn at RW x RH, shown at CW x CH. for falls there is a second set, a little smaller: the camera is low and close there, two riders and their dust fill the picture, and most of it streaks.
   // only where the picture is brought up to a larger one anyway. what has been gathered over the pictures before (his) is as large as the one shown and belongs to both sets, so the change is not seen. made beforehand: making it takes longer than a picture
   let soon=.6;const ease=x=>{soon=EASE=x};   // on a phone everything beside the road gets plainer sooner, and where it is too slow for that sooner still (play.js, LEVELS)
