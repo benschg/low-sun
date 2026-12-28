@@ -11,7 +11,7 @@ const files=fs.readdirSync(from).filter(f=>f.endsWith('.json')),builds=['strong'
 for(const b of builds){const his=await closet.own(b);for(const on of list)for(const pads of on==='skin'?['knees','elbows']:[on.startsWith('tops')?'elbows':'knees']){
   const s=await net('gear/'+pads),y=await body(s,b),c=on==='jeans'?null:await net(on),z=c?await body(c,b):null,arm=pads==='elbows';let P,T,hang,folds=null,n;
   if(c){n=c.n;P=own.rested(z.P,c.pid);T=c.T;hang=c.hang;folds=on==='skin'?null:z.folds}else{n=R.meta.ncl;P=his.rest;folds=his.folds;T=R.lists.tri;hang=new Uint32Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){hang[i*4]|=R.lists.bi[i*4+k]<<8*k;hang[i*4+1]|=R.lists.bw[i*4+k]<<8*k}}
-  if(folds)hang=held(s,y,P,folds,hang)||hang;
+  if(folds)hang=held(s,y,P,folds,c)||hang;
   const mid=(s.m.along-1)*6,J=[0,1,2].map(k=>s.tube[mid+k]),near=i=>{const d=Math.hypot(Math.abs(P[i*4])-J[0],P[i*4+1]-J[1],P[i*4+2]-J[2]);return i<n&&d<.2&&(on==='skin'?(arm?Math.abs(P[i*4])>.2:P[i*4+2]<.8):P[i*4+3]===(arm?0:1))&&(!arm||Math.abs(P[i*4])>.235+.3*Math.max(0,1.25-P[i*4+2]))},tri=[];for(let t=0;t<T.length;t+=3)if(near(T[t])&&near(T[t+1])&&near(T[t+2]))tri.push(T[t],T[t+1],T[t+2]);
   // what each place of the pad belongs to: the pieces of its picture lie one behind the other in the file
   const half=s.n/2,kind=new Uint8Array(s.n),grp=s.m.groups,rim=i=>y.light[i*4]<.31,back=i=>[0,1,2].reduce((v,k)=>v+((k?y.P[i*3+k]:Math.abs(y.P[i*3]))-J[k])*s.tube[mid+3+k],0)<0;for(const[name,at,k]of grp)for(let i=at;i<at+k;i++)kind[i]=kind[i+half]=name.startsWith('strap')?2:name==='body'?1:0;

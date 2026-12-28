@@ -271,8 +271,8 @@ def write(p,L):
     H['meta']=dict(name=K['name'],kind='gear',parts=[dict(name='pads',pid=15,off=0,n=n,pic=True)],ncl=0,pictures=dict(colour='pads_c.webp',relief='pads_n.webp'),size=SIZE,band=round((K['straps'][0][0]+S0)/(2*S0)*(NS_-1),2),round=NT,along=NS_,reach=S0);at_=np.cumsum([0]+[len(q[1]) for q in p.net]);H['meta']['groups']=[[q[0],int(at_[i]),len(q[1])] for i,q in enumerate(p.net)];H['builds']={};total=[size]
     ends_=(K['straps'][0][0]-K['straps'][0][1],K['straps'][1][0]+K['straps'][1][1])
     for b in BUILDS:
-        U=L.b[b]['U'];between=(ss>ends_[0])&(ss<ends_[1]);fl=np.maximum(0,d-.013);gather=1+.42*np.sin(tt*7+1.7*np.sin(tt*2+1)+ss*9)*sst(.008,.022,fl)*(1-sst(.05,.08,fl));fl=np.where(between,.017*(1-np.exp(-fl/.017)),fl*1.05*gather)
-        room=U+.0010+fl-.0030*sst(.002,.008,-d);hold_=1-sst(.022,.085,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
+        U=L.b[b]['U'];between=(ss>ends_[0])&(ss<ends_[1]);fl=np.maximum(0,d-.013);gather=1+.42*np.sin(tt*7+1.7*np.sin(tt*2+1)+ss*9)*sst(.008,.022,fl)*(1-sst(.05,.08,fl));fl=np.where(between,.017*(1-np.exp(-fl/.017)),fl*.80*gather)
+        room=U+.0010+fl-.0030*sst(.002,.008,-d);hold_=1-sst(.028,.115,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
         if b!='strong':w=P[b]-P['strong'];step=float(abs(w).max()/32767);q=dict(way=np.round(w/step).astype(np.int16),**q)
         H['builds'][b],size=pack(OUT+f"{K['name']}_{b}.bin",q);total.append(size)
         if b!='strong':H['builds'][b]['step']=step
