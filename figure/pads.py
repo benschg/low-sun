@@ -268,11 +268,11 @@ def write(p,L):
     tt,ss=np.meshgrid(TH,SS,indexing='ij');x=(np.mod(tt+np.pi,2*np.pi)-np.pi)*K['R0'];d=p.body_(x,ss)
     for y0,w in K['straps']:d=np.minimum(d,abs(ss-y0)-w)
     lists=dict(P=P['strong'].astype(np.float32),T=T.astype(np.uint16),bi=bi,bw=bw,pid=np.full(n,15,np.uint8),uv=np.clip(np.round(uv/SIZE*65535),0,65534).astype(np.uint16),same=np.arange(n,dtype=np.uint16),tube=np.concatenate([L.C,L.F,L.H,L.T],1).astype(np.float32));H,size=pack(OUT+K['name']+'.bin',lists)
-    H['meta']=dict(name=K['name'],kind='gear',parts=[dict(name='pads',pid=15,off=0,n=n,pic=True)],ncl=0,pictures=dict(colour='pads_c.webp',relief='pads_n.webp'),size=SIZE,band=round((K['straps'][0][0]+S0)/(2*S0)*(NS_-1),2),round=NT,along=NS_,reach=S0);H['builds']={};total=[size]
+    H['meta']=dict(name=K['name'],kind='gear',parts=[dict(name='pads',pid=15,off=0,n=n,pic=True)],ncl=0,pictures=dict(colour='pads_c.webp',relief='pads_n.webp'),size=SIZE,band=round((K['straps'][0][0]+S0)/(2*S0)*(NS_-1),2),round=NT,along=NS_,reach=S0);at_=np.cumsum([0]+[len(q[1]) for q in p.net]);H['meta']['groups']=[[q[0],int(at_[i]),len(q[1])] for i,q in enumerate(p.net)];H['builds']={};total=[size]
     ends_=(K['straps'][0][0]-K['straps'][0][1],K['straps'][1][0]+K['straps'][1][1])
     for b in BUILDS:
         U=L.b[b]['U'];between=(ss>ends_[0])&(ss<ends_[1]);fl=np.maximum(0,d-.013);gather=1+.42*np.sin(tt*7+1.7*np.sin(tt*2+1)+ss*9)*sst(.008,.022,fl)*(1-sst(.05,.08,fl));fl=np.where(between,.017*(1-np.exp(-fl/.017)),fl*1.05*gather)
-        room=U+.0010+fl;hold_=1-sst(.022,.085,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
+        room=U+.0010+fl-.0030*sst(.002,.008,-d);hold_=1-sst(.022,.085,d);q=dict(open=np.round(open_*255).astype(np.uint8),room=np.clip(np.round(room*2000),0,255).astype(np.uint8),hold=np.clip(np.round(hold_*255),0,255).astype(np.uint8))
         if b!='strong':w=P[b]-P['strong'];step=float(abs(w).max()/32767);q=dict(way=np.round(w/step).astype(np.int16),**q)
         H['builds'][b],size=pack(OUT+f"{K['name']}_{b}.bin",q);total.append(size)
         if b!='strong':H['builds'][b]['step']=step
