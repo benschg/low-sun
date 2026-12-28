@@ -3,7 +3,7 @@
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';import {options} from './options.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';import {options} from './options.js';import './voice.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;

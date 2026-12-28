@@ -239,7 +239,7 @@ Gamepads · shoes of the rider as the Air Jordan 1 "Pollen" · the Küblis road,
 
 He wants short answers.
 
-**Voices and options (28 December 2026, branch `voice`).** `site/voice.js` says who calls what and when (`Talk`, one for each `Sound`); a line without a recording is left out. Nico only calls where one rides alone. `site/options.js` is the panel that opens from the start screen and the pause (O, a button, or on a pad start and left shoulder); it holds one switch so far, Voices, kept as `low-sun-voices`. A further one is a line in `ROWS`. The owner's recordings are the owner's own voice and the repository is public: they are committed only when the owner says so.
+**Voices and options (28 December 2026, branch `voice`).** `site/voice.js` says who calls what and when (`Talk`, one for each `Sound`); a line without a recording is left out. Nico only calls where one rides alone. `site/options.js` is the panel that opens from the start screen and the pause (O, a button, or on a pad start and left shoulder); it holds the switch Voices (`low-sun-voices`) and their volume, 50 to 400 %, 200 at first (`low-sun-voice-level`), with a button that plays the lines over wind and wheels at 60 km/h. A further one is a line in `ROWS`. The owner's recordings are the owner's own voice and the repository is public: they are committed only when the owner says so.
 
 ## 12. Tools
 
