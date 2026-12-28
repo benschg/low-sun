@@ -5,7 +5,7 @@ import fig as f,numpy as np,json,bpy,time
 A=f.args();b,pose=A[:2];O=dict(mass=.15,tension=40,shear=8,bend=.12,air=1.,quality=12,move=36,settle=54,friction=8,pressure=0,hold=0,hem=.35,sleeve=.15,gravity=1.,self=1);O.update({k:float(v) for k,v in(a.split('=') for a in A[2:])})
 F=f.load('fit_'+b);S,Q=F['shirt'],F['pants'];R=f.load('rest_shirt');RP=f.load('rest_pants');B=f.load('body_'+b);n=f.BONES;W=B['Wg'];T=R['T']
 su=lambda W,*q:W[:,[i for i,x in enumerate(n) if any(k in x for k in q)]].sum(1)
-ws,wp,wb=f.four(F['Ws']),f.four(RP['Wg']),f.four(W)
+ws,wp,wb=f.four(F['Ws']),f.four(F.get('Wp',RP['Wg'])),f.four(W)
 # ---------- the bones on their way from rest into the posture, each joint staying where it belongs
 side=lambda k:{**{f'clavicle_{k}':'spine_03',f'upperarm_{k}':f'clavicle_{k}',f'upperarm_twist_{k}':f'upperarm_{k}',f'lowerarm_{k}':f'upperarm_{k}',f'lowerarm_twist1_{k}':f'lowerarm_{k}',f'lowerarm_twist2_{k}':f'lowerarm_{k}',f'hand_{k}':f'lowerarm_{k}',f'thigh_{k}':'pelvis',f'calf_{k}':f'thigh_{k}',f'foot_{k}':f'calf_{k}'}}
 UP={'spine_01':'pelvis','spine_02':'spine_01','spine_03':'spine_02','neck_01':'spine_03','head':'neck_01',**side('l'),**side('r')}

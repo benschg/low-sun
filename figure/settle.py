@@ -3,11 +3,11 @@
 # blender ... -P settle.py -- <build>          after it: takes what the simulation left (drape.py), keeps the low, wide part, sees to it that nothing comes through -> WORK/folds_<build>.npz and .f32: one list for each shape, metres at rest, for all points of shirt and trousers
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,json
-from cloth import shirt,pants,fits
+from cloth import shirt,pants,fits,glove,LONG
 A=f.args();b=A[0];BASE='base' in A;F=fits[b];S,Q=F['shirt'],F['pants'];B=f.load('body_'+b);R=f.load('rest_shirt');T=R['T'];PT=f.load('rest_pants');n=f.BONES;W=B['Wg'];z=B['P'][:,2]
 su=lambda W,*q:W[:,[i for i,x in enumerate(n) if any(k in x for k in q)]].sum(1)
-ok=(su(W,'head')<.4)&(su(W,'hand','index','middle','ring','pinky','thumb','lowerarm')<.05)&(su(W,'thigh','calf')<.75)&(z>.80);BT=B['T'][ok[B['T']].all(1)];wb=f.four(W);wp=f.four(PT['Wg']);ws=f.four(shirt.W);o={};rest=np.concatenate([shirt.full(S),pants.full(Q)])
-up=su(shirt.W,'upperarm','lowerarm');DEEP=dict(strong=.58,slim=.60,heavy=.42)[b];SOFT=dict(ward=4,tuck=10,toe=10,heel=10,loose=8)   # how often it is smoothed: what belongs to one posture stays shallow and wide
+ok=(su(W,'head')<.4)&(su(W,'hand','index','middle','ring','pinky','thumb',*(() if LONG else ('lowerarm',)))<.05)&(su(W,'thigh','calf')<.75)&(z>.80);BT=B['T'][ok[B['T']].all(1)];wb=f.four(W);wp=f.four(pants.W);ws=f.four(shirt.W);o={};rest=np.concatenate([shirt.full(S),pants.full(Q)])
+HP,HT,hw=glove(b) if LONG else (None,)*3;up=su(shirt.W,'upperarm','lowerarm');DEEP=dict(strong=.58,slim=.60,heavy=.42)[b];SOFT=dict(ward=4,tuck=10,toe=10,heel=10,loose=8)   # how often it is smoothed: what belongs to one posture stays shallow and wide
 hem=np.where(R['rim']==[str(x) for x in R['rims']].index('hem'))[0];r=f.Around(len(S),T);r2=f.Around(len(S),T,False);at={int(v):i for i,v in enumerate(hem)};nb=[[] for _ in hem]
 for i,j in r.b:
     if int(i) in at and int(j) in at:nb[at[int(i)]].append(at[int(j)]);nb[at[int(j)]].append(at[int(i)])
@@ -23,7 +23,7 @@ def slid(lift,mid):                                                     # the sh
     front=f.sst(.03,-.07,S[:,1]);h0=S[hem][:,2].mean();t=np.clip((S[:,2]-h0)/max(.34,3.2*(lift+mid)),0,1);dz=(lift+mid*f.sst(.19,.07,np.abs(S[:,0])))*front*(1-t)**2*(1-up).clip(0,1);X=S+np.c_[dz*0,dz*0,dz];sf=f.Surface(S,T);Y=sf.near(X)[0];return S+r2.smooth(Y-S,6)
 old=dict(np.load(f'{f.WORK}base_{b}.npz')) if not BASE and os.path.exists(f'{f.WORK}base_{b}.npz') else {}
 for k in('ward','tuck','toe','heel','loose'):
-    J=json.load(open(f'{f.WORK}pose_{k}_{b}.json')) if k!='loose' else [[1,0,0,0,0,0,0]]*len(n);p=lambda X,w:f.skin(X,*w,J);Y,Z=p(Q,wp),p(B['P'],wb);keep=(Q[PT['T']][:,:,2]>.55).all(1);under=f.Surface(*f.join((Z,BT),(Y,PT['T'][keep])));dr=f'{f.WORK}drape_{b}_{k}.npz';print(b,k)
+    J=json.load(open(f'{f.WORK}pose_{k}_{b}.json')) if k!='loose' else [[1,0,0,0,0,0,0]]*len(n);p=lambda X,w:f.skin(X,*w,J);Y,Z=p(Q,wp),p(B['P'],wb);keep=(Q[PT['T']][:,:,2]>.55).all(1);under=f.Surface(*f.join((Z,BT),(Y,PT['T'][keep]),*([(f.skin(HP,*hw,J),HT)] if LONG else [])));dr=f'{f.WORK}drape_{b}_{k}.npz';print(b,k)
     if BASE:
         V=p(S,ws)
         if k in('tuck','toe','heel'):                               # (heavy, toe slide: only the middle, at the side his belly hangs over the hem.) in a crouch the front of the hem slides up over the thighs instead of being pinched between them; and at the hip it stays near the trousers
