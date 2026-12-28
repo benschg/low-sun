@@ -12,7 +12,7 @@ RUN="""async([from,T,keys,u,v0,s])=>{const W=await import('./world.js'),G=await 
  while(t<T-1e-6){const k={steer:G.autopilot(r).steer,slide:false,tuck:false};for(const[a,b,q]of keys)if(t>=a&&t<b)Object.assign(k,q);k.slide=!!k.slide;k.tuck=!!k.tuck;r.v=v0;for(let i=0;i<2;i++){r.step(1/120,{...k,hit:!!k.hit&&!i});r.u=u}t+=1/60;const v=r.view();v.cars=[];v.mate=null;GAME.frame(v,1/60,100+t);if(Math.round(t*60)%20===0)await GAME.D.queue.onSubmittedWorkDone()}window.OWN.seen=null;return log}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w=320&h=320&moves=own&rider=own&build={B}');g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w=320&h=320&build={B}');g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
     for n in A.get('at','tuck,stand,toe,heel').split(','):
         f,T,k,*u=MOMENTS[n];l=g.evaluate(RUN,[f,T,k,u[0] if u else 0,float(A.get('v','18')),float(A.get('s','6484'))]);json.dump(l,open(os.path.join(A['out'],f'own_{n}_{B}.json'),'w'));print(n,B,len(l),'pictures',flush=True)
     b.close()

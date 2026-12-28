@@ -17,7 +17,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     for c in kinds:
         g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' and '404' not in m.text else None)
-        g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}&rider=own&moves=own&cloth={c}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000)
+        g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}&cloth={c}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000)
         for n in views:
             r=g.evaluate(TAKE,[KEYS[A.get('keys','tuck')],n,float(A.get('from','2.5')),float(A.get('to','3.3')),float(A.get('every','.1')),A.get('keys')=='crash',dict(s=float(A.get('s','6484')),v=float(A.get('v','20')),zoom=float(A.get('zoom','22')),D=float(A.get('D','3.4')),look=float(A.get('look','.75')))]);print('cloth',c,n,'points on the card, ms',r['ms'],'crash',r['crash'],flush=True);rows.append([Image.open(io.BytesIO(base64.b64decode(x.split(',')[1]))).convert('RGB') for x in r['out']])
         e=g.evaluate('window.GPUERR');print(e[:900]) if e else None;g.close()
