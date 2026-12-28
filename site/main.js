@@ -1,6 +1,6 @@
 // Draws the ride: rider, road, hillside, sea and sky, then a camera's worth of blur, glow and grain. WebGPU, no libraries.
 import {unpacking,laying} from './unpack.js';
-import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';
+import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {COMMON,NORM,WORLD,POST,FX} from './shaders.js';
@@ -230,7 +230,7 @@ async function boot(){
           else{mkP(p=>q.ps=p,pl(sbgl),wM,i?'vsIS':'vsS',null,i?ib:vb,sh);mkP(p=>q.pn=p,pl(sbgl),wM,i?'vsIN':'vsN',null,i?ib:vb,sh)}})]}},outfit=world=>{for(const w of world)Object.assign(w,...w.K)};equip(world);
   if(water)mkP(p=>P.lake=p,pl(wgl,dgl),mod(COMMON+LAKE,'lake'),'vsLake','fsLake',vb,ds('greater',false));
   mkP(p=>P.cliff=p,pl(bgl),wM,'vsI','fsCliff',cb,ds());mkP(p=>P.cliffS=p,pl(sbgl),wM,'vsIS',null,ib,sh);
-  const fleet=[wagon,RUN.WILD?saloon:wagon,pickup,camper,mini].map(f=>{const s=f();return{vb:buf(s.v,BU.VERTEX),ib:buf(s.i,BU.INDEX),n:s.i.length}});   // in the order of KINDS (kinds.js)
+  const fleet=[wagon,RUN.WILD?saloon:wagon,pickup,camper,mini,postbus].map(f=>{const s=f();return{vb:buf(s.v,BU.VERTEX),ib:buf(s.i,BU.INDEX),n:s.i.length}});   // in the order of KINDS (kinds.js)
   late(()=>mkP(p=>P.car=p,pl(bgl),wM,'vsCar','fsCar',[ib[0]],ds()));
   // gulls over the water (RUN.GULLS): for each one its place, circle, speed and size
   const gulls=(()=>{const a=[];for(const[at,l]of RUN.GULLS||[])
