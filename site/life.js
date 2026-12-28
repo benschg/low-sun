@@ -5,6 +5,8 @@ import {dice} from './rocks.js';import VERGES,{EVERY} from './verges.js';
 const {abs,min,max,sin,cos,PI,hypot,floor,round,sign,exp}=Math;
 // who there is. the numbers are the order of the files (beings.js). wide, long: half of what it takes up, metres. bell: which one it wears
 export const WHO=['hiker_a','hiker_b','hiker_c','hiker_d','cow','sheep'],COW=4,SHEEP=5,BODY={cow:{wide:.36,long:1.12,high:1.4},sheep:{wide:.24,long:.52,high:.8}};
+// whose files did not arrive: nobody is there who cannot be seen
+export const GONE=new Set();
 const NEAR=260;            // farther than this from everybody they wait
 const STEP=1/60;
 // how fast each clip goes ahead, metres a second, at its own speed. the files say the same (stride), and beings.js plays a clip as fast as somebody really moves
@@ -51,7 +53,7 @@ export class Life{
   over(path,groups,F){this.path=path;this.groups=this.groups.filter(g=>g.at<F-g.off).concat(groups.filter(g=>g.at>F+90))}
   // folk: everybody who rides. cars: all of them. what somebody says or an animal is put into said: [what, who, by whom]
   step(dt,folk,cars=[]){this.left=min(this.left+dt,.12);while(this.left>=STEP-1e-6){this.left-=STEP;this.go(STEP,folk,cars)}}
-  go(dt,folk,cars){this.time+=dt;const blocks=[];const at=folk.map(r=>r.way??r.s);
+  go(dt,folk,cars){this.time+=dt;if(GONE.size)this.groups=this.groups.filter(g=>!g.list.some(q=>GONE.has(q.k)));const blocks=[];const at=folk.map(r=>r.way??r.s);
     for(const g of this.groups){let near=false;for(const s of at)if(abs(s-g.at)<NEAR){near=true;break}for(const c of cars)if(!c.parked&&abs(c.s-g.at)<90){near=true;break}if(!near)continue;
       // who comes: seconds until he is there, how far that is, and whether it is a rider
       const come=[];folk.forEach((r,i)=>{if(!r.done&&!r.aside_&&!r.absent)come.push({s:at[i],u:r.u,v:r.crash?0:r.v,dir:1,r,lies:!!r.crash})});for(const c of cars)if(!c.parked&&abs(c.s-g.at)<120)come.push({s:c.s,u:c.u,v:c.v,dir:c.dir,car:c});

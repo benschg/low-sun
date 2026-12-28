@@ -675,5 +675,5 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Herds:** four to six cows or eight to twelve sheep, about every 2.7 km, only where one sees them from 75 m, on a nearly straight piece, with room beside it, not in a village. On most of them a few animals stand on the road, never on all of it: there is always a way past on the other side. Sheep run off, some cows stay for riders but make way for cars. Getting past gives 150 points; whoever runs into one falls.
 - **Who has to know of them:** Nico (`way`), the autopilot, cars (`blocks` in `go()`, `drive.js`: they brake and do not overtake there), getting up after a fall, the body that falls against a cow (`postsOf` in `main.js`).
 - **In a race** they belong to everybody and are moved in `Race.step`; over the network every computer reckons them itself. Riding alone, only the player's own ride moves them (`!this.boss`): when Nico did too, everything ran at double speed and he took half of the shouts.
-- **Loading:** first of what comes while one rides. A kind whose files do not arrive is not drawn, but is still there to be run into.
+- **Loading:** first of what comes while one rides. A kind whose files do not arrive is not there at all (`GONE`).
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.

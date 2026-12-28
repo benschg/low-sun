@@ -15,7 +15,7 @@ import {KINDS} from './rocks.js';
 import {Soft,SOFT} from './light.js';import {crowd} from './shaders.js';
 import {ROADS,chosen,rides,whole} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
 import {start} from './start.js';import {CODE,rooms} from './net.js';import {packed,figure,high,suit} from './looks.js';import {Garments,ahead as fetching,coarse as fewer,runs} from './garments.js';
-import {upload,round as ring,pieces as islands,layout as sheeted,laid} from './pictures.js';import {landOf,thingsOf} from './land.js';import {LITE} from './lite.js';import {Beings,met} from './beings.js';import {BODY} from './life.js';import {plain} from './plain.js';
+import {upload,round as ring,pieces as islands,layout as sheeted,laid} from './pictures.js';import {landOf,thingsOf} from './land.js';import {LITE} from './lite.js';import {Beings,met} from './beings.js';import {BODY,GONE,WHO} from './life.js';import {plain} from './plain.js';
 import {flags} from './parts.js';import {Supply} from './supply.js';import {Stacks,stacks,litIn as litAt,dirOf as lies} from './stacks.js';import {FIRST,SHEETS} from './first.js';
 const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');(Q.get('build')||'').split(',').forEach((b,i)=>{if(BUILDS[b])MOVES.build[i]=b});const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
 for(const n of[0,1,2])if(Q.get('cam')===String(n)||Q.has('cam'+n))HAND.k=n;   // ?cam=2, or #cam2 where nothing with = gets through
@@ -427,7 +427,7 @@ async function boot(){
   const go=name=>{const o=places[name];if(!o)return false;onRoad(o.run);begin(o.run);enter(o);for(const v of SIDES)if(v){const was=[v.wide,v.fine];Object.assign(v,lights(v.maps));[v.wide,v.fine].forEach((m,i)=>Object.assign(m,{cur:was[i].cur,s:was[i].s,M:was[i].M}))}return true};
   // quiet: nothing else goes onto the card while something is timed, and no further file is begun
   const quiet=async f=>{let go;pictures.held=new Promise(r=>go=r);files.wait=true;try{return await f()}finally{files.wait=false;files.next();pictures.held=null;go()}};
-  const folk_=beings?beings.fetch((n,k)=>fetched(n,0).then(b=>k==='json'?JSON.parse(new TextDecoder().decode(b)):new Blob([b])),{common:code(COMMON,'beings'),layout:hgl,targets:tg,ds:ds(),sh}).catch(e=>console.warn('nobody is about:',e.message||e)):null;if(STEP)await folk_;
+  const folk_=beings?beings.fetch((n,k)=>fetched(n,0).then(b=>k==='json'?JSON.parse(new TextDecoder().decode(b)):new Blob([b])),{common:code(COMMON,'beings'),layout:hgl,targets:tg,ds:ds(),sh}).catch(e=>{WHO.forEach((_,k)=>GONE.add(k));console.warn('nobody is about:',e.message||e)}):WHO.forEach((_,k)=>GONE.add(k));if(STEP)await folk_;
   window.GAME={beings,cars:()=>!!P.car,shot,film,both:both_,read,frame,stats,D,setSize,info:{ts},prepare,go,places,riders,whole:sharpened,quiet,files};if(STEP){await sharpened;setSize(+(Q.get('w')||1920),+(Q.get('h')||1080),+(Q.get('scale')||1));return say('')}
   // code that has never run takes three times as long, and a fall would begin with that, in the very picture of the hit. so there are three short falls out of sight before the ride begins, one of them his
   const game=import('./play.js');[null,null,{o:1,push:[2,1]}].forEach((hit,k)=>{const g=new Ride();g.ride=1;g.reset(...START);g.v=20+k;for(let i=1;i<=120;i++){if(i===40)g.tumble(null,hit);g.step(1/120,autopilot(g));if(i%4)continue;const v=g.view();if(k===1)pose(v,1);else smoke([v,v.mate],1/30)}});dust.clear();
