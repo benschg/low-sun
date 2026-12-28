@@ -7,7 +7,7 @@ from cloth import shirt,pants,fits,glove,LONG
 A=f.args();b=A[0];BASE='base' in A;F=fits[b];S,Q=F['shirt'],F['pants'];B=f.load('body_'+b);R=f.load('rest_shirt');T=R['T'];PT=f.load('rest_pants');n=f.BONES;W=B['Wg'];z=B['P'][:,2]
 su=lambda W,*q:W[:,[i for i,x in enumerate(n) if any(k in x for k in q)]].sum(1)
 ok=(su(W,'head')<.4)&(su(W,'hand','index','middle','ring','pinky','thumb',*(() if LONG else ('lowerarm',)))<.05)&(su(W,'thigh','calf')<.75)&(z>.80);BT=B['T'][ok[B['T']].all(1)];wb=f.four(W);wp=f.four(pants.W);ws=f.four(shirt.W);o={};rest=np.concatenate([shirt.full(S),pants.full(Q)])
-HP,HT,hw=glove(b) if LONG else (None,)*3;up=su(shirt.W,'upperarm','lowerarm');DEEP=dict(strong=.58,slim=.60,heavy=.42)[b];SOFT=dict(ward=4,tuck=10,toe=10,heel=10,loose=8)   # how often it is smoothed: what belongs to one posture stays shallow and wide
+HP,HT,hw=glove(b) if LONG else (None,)*3;up=su(shirt.W,'upperarm','lowerarm');HOOD='neck_hood' in shirt.rims;DEEP=dict(strong=.58,slim=.60,heavy=.42)[b];SOFT=dict(ward=4,tuck=10,toe=10,heel=10,loose=8)   # how often it is smoothed: what belongs to one posture stays shallow and wide
 sl=(f.sst(.25,.6,up) if LONG else up*0)[:,None]
 hem=np.where(R['rim']==[str(x) for x in R['rims']].index('hem'))[0];r=f.Around(len(S),T);r2=f.Around(len(S),T,False);at={int(v):i for i,v in enumerate(hem)};nb=[[] for _ in hem]
 for i,j in r.b:
@@ -36,7 +36,7 @@ for k in('ward','tuck','toe','heel','loose'):
         if k in('tuck','toe','heel'):                               # (heavy, toe slide: only the middle, at the side his belly hangs over the hem.) in a crouch the front of the hem slides up over the thighs instead of being pinched between them; and at the hip it stays near the trousers
             V=p(slid(*((0,.19) if b=='heavy' and k=='toe' else (LIFT[b][0],LIFT[b][1]*(.45 if k=='heel' else 1)))),ws)
             for _ in range(4):
-                d,N_,_=under.front(V);V=V-r2.smooth((N_*np.clip(d-.016,0,.05)[:,None])*(.7*f.sst(.20,.04,above))[:,None],8)
+                d,N_,_=under.front(V);V=V-r2.smooth((N_*np.clip(d-(.009 if HOOD else .016),0,.05)[:,None])*(.7*f.sst(.20,.04,above))[:,None],8)
             if b=='heavy':                                          # what was pushed together under his belly would lie folded over itself: pulled straight between belly and hem
                 m=(f.sst(.30,.16,above)*f.sst(.02,-.06,S[:,1])*(1-up).clip(0,1))[:,None]
                 for _ in range(8):V=V+m*(r2.smooth(V,12)-V);V=f.fit(V,T,under,np.where(up>.4,.004,.006),4,3)
