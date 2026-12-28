@@ -9,7 +9,7 @@ One figure in four levels, for the phone, for several players on one screen and 
 | L2 | 5,000 | 9,600 | 23 | 512 x 512 | others from 14 m, fine from about 5 m | `site/levels.js` |
 | L3 | 800 | 1,430 | 14 | 128 x 128 | others from 55 m | `site/levels.js` |
 
-Which bones a level uses stands in `site/assets/own/levels.json` (`levels[n].bones`). They are the names of today's skeleton, a part of them: whoever sends riders over the net needs to send only those. The other bones may be left at rest or out of date, nothing hangs on them.
+Which bones a level uses stands in `site/assets/own/levels.json` (`levels[n].bones`). They are a part of the names in `site/skeleton.js`: whoever sends riders over the net needs to send only those. The other bones may be left at rest or out of date, nothing hangs on them.
 
 ## Files
 
@@ -24,7 +24,7 @@ Made by `node rider/levels.mjs` (20 s) from the dressed figures and their cloth 
 
 ## Use
 
-`?rider=own&crowd=1` loads `site/levels.js`; without `crowd` nothing of it is fetched and no shader changes. `main.js` makes the one object there is, `riders` (also `GAME.riders`), and draws it. Whoever has riders to show does this:
+`?crowd=1` loads `site/levels.js`, for trying out; without it nothing of it is fetched and no shader changes. **No race uses it yet:** with up to three others there is next to nothing to gain, the levels are for the fourth other rider and more (numbers and rule in HANDOFF.md, section 20). `Riders.make({builds})` then loads only the builds that are worn. `main.js` makes the one object there is, `riders` (also `GAME.riders`), and draws it. Whoever has riders to show does this:
 
 ```js
 const r=riders.add({build:'heavy',looks:packed(1,false),shade:1});   // once for each rider. looks: as looks.js packs them. shade: how bright the shirt is
@@ -63,7 +63,7 @@ What `main.js` calls, in this order: `riders.pack(soft,sun,dt)` once a picture, 
 
 `rider/many.py` puts them on the road to Küblis and times it.
 
-On an Apple M1 Pro at 1920 x 1080, on the road to Küblis at 2150 m in the evening light, from the camera of the game, 27 December 2026, after the merge with `main`. Milliseconds a picture, best of three times twenty pictures. Other jobs were running on the same Mac: good to about 0.3 ms.
+On an Apple M1 Pro at 1920 x 1080, on the road to Küblis at 2150 m in the evening light, from the camera of the game, 27 December 2026, after the merge with `main`. Milliseconds a picture, best of three times twenty pictures. Other jobs were running on the same Mac: good to about 0.3 ms. "Today's rider" is the original author's. **Since then the full rider has become dearer (pictures) and cheaper again:** 1.7 ms for himself, 5.3 with three others near, on 28 December, so compare within this table only.
 
 | who is there | a picture | more than nobody |
 |---|---|---|
