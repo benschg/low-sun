@@ -4,6 +4,8 @@ for f in rider.json rider.bin strong_folds.bin slim.json slim.bin slim_folds.bin
 # what is worn in the place of T-shirt and jeans, and the skin under it (looks.js, garments.js). without one of these the game goes on in T-shirt and jeans, but the wardrobe would offer what is not there
 for p in skin tops/long tops/tank tops/button legs/shorts legs/chino; do for f in .json .bin _slim.bin _strong.bin _heavy.bin _c.webp _n.webp; do [ -s "site/assets/own/$p$f" ] || { echo "missing: site/assets/own/$p$f"; bad=1; }; done; done
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
+# the nets that let shirt and trousers swing (drape.js). without them the wind alone moves his clothes
+for f in nets.json nets/shirt.bin nets/long.bin nets/tank.bin nets/button.bin nets/legs.bin nets/shorts.bin; do [ -s "site/assets/own/$f" ] || { echo "missing: site/assets/own/$f (node rider/nets.mjs)"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address

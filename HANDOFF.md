@@ -214,7 +214,7 @@ Since 28 December 2026 his clothes wave (`site/wind.js`; for some hours before t
 
 **Judge clothes in motion**, frames in a row, never by a still.
 
-On branch `cloth`, only with `?cloth=1` until it has been judged: shirt and trousers of every cut with weight (`site/drape.js`, `rider/FORM.md`, "Cloth that moves by physics"). They stay behind when he folds up or gets up, swing on in slides and bends, trail the leg that pushes, and follow late in a fall. `k2/acts.py` films it.
+On computers shirt and trousers of every cut have weight as well (`site/drape.js`, `rider/FORM.md`, "Cloth that moves by physics"). They stay behind when he folds up or gets up, swing on in slides and bends, trail the leg that pushes, and follow late in a fall. `?cloth=0` turns it off, to compare; phones, the plainer levels and riders more than 25 m off have the wind alone. `k2/acts.py` films it.
 
 ## 10. Publishing
 
@@ -290,7 +290,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `fits.mjs [folder or file.json] [build=heavy]` | does a figure with these measures fit the movements: every pose of every build free or not, what touches, how high the head is. Some seconds |
 | `moves.mjs [poses] [mixes] [rides] [kicks] [build=heavy]` | the movements: joints, feet, glove, limbs, jumps, in every picture, mixed, in random rides, push and punch (`rider/MOVES.md`). Up to two minutes for each word |
 | `motion.py out=/tmp/m at=stand,tuck v=50,80 view=ride,back` | the clothes in motion: frames in a row, 30 a second, and in centimetres how far hem, back, sleeve and trouser leg move, and how often a second |
-| `acts.py out=/tmp/a at=tuck,heel,brake,bend,push,fall q="&cloth=1" [duo=<other folder>]` | the clothes while he moves: real rides with a script of keys, frames in a row, two versions side by side |
+| `acts.py out=/tmp/a at=tuck,heel,brake,bend,push,fall [q="&cloth=0"] [only=14,15] [duo=<other folder>]` | the clothes while he moves: real rides with a script of keys, frames in a row, two versions side by side |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
