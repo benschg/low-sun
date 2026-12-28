@@ -40,7 +40,7 @@ const herd=(path,at,side,kind,luck,on)=>{const cow=kind==='cow',n=cow?4+luck()*3
   for(let i=0;i<n;i++)for(let t=0;t<40;t++){const road=i<want,s=at+(luck()-.5)*2*len*(road?.6:1),e=halfAt(s),a=road?e-deep+B.wide+.22+luck()*max(.05,deep-B.wide-.2):e+(cow?.75:.45)+luck()*max(.1,room-(cow?1.1:.7)),u=side*a;if(!apart(s,u))continue;
       // on the road they stand along it more or less, beside it as they like
       const turn=road?(luck()<.5?0:PI)+(luck()-.5)*(cow?.75:1.6):luck()*2*PI;
-      list.push({k:cow?COW:SHEEP,s,u,side,h:turn,v:0,do:!road&&luck()<.62||road&&!cow&&luck()<.4?'graze':'stand',t:9*luck(),was:null,mix:1,scale:(cow?.94:.90)+.12*luck(),tint:luck(),flip:luck()<.5,voice:luck(),wait:.45*luck()*luck(),road,next:4+9*luck(),bell:cow?luck()<.8?1:0:luck()<.3?1:0,far:min(room-.3,(cow?1.35:.7)+luck()*1.6),calm:road&&cow&&luck()<.55,lead:luck()});break}
+      list.push({k:cow?COW:SHEEP,s,u,side,h:turn,v:0,do:!road&&luck()<.62||road&&!cow&&luck()<.4?'graze':'stand',t:9*luck(),was:null,mix:1,scale:(cow?.94:.90)+.12*luck(),tint:luck(),flip:luck()<.5,voice:luck(),wait:.45*luck()*luck(),road,next:4+9*luck(),bell:cow?luck()<.8?1:0:luck()<.3?1:0,far:min(room-.3,(cow?1.35:.7)+luck()*1.6),calm:road&&cow&&(luck()<.55||i===0),lead:luck()});break}
   return{kind,at,off:cow?75:70,side,on,deep,free:side>0?[-h+.12,h-deep-.05]:[-h+deep+.05,h-.12],room,list}};
 // ---------- all of them on one ride
 export class Life{
@@ -75,7 +75,7 @@ export class Life{
   // turns toward the heading h, measured from the way down the road, by at most w a second
   turn(q,h,dt,w){let d=h-q.h;d-=2*PI*round(d/2/PI);q.h+=clamp(d,-w*dt,w*dt)*min(1,.25+abs(d)*2)}
   // a cow or a sheep. calm: a cow that stays where she is for somebody on a board. for a car she goes
-  graze(g,q,t,by,dt){const cow=q.k===COW,h=halfAt(q.s),e=abs(sin(q.h))*(cow?BODY.cow:BODY.sheep).long,in_=q.u*q.side-e<h+(cow?-.1:.05)||q.u*q.side<h+.4,flee=cow?2.0:2.75;
+  graze(g,q,t,by,dt){const cow=q.k===COW,h=halfAt(q.s),B=cow?BODY.cow:BODY.sheep,e=abs(sin(q.h))*B.long+abs(cos(q.h))*B.wide,in_=q.u*q.side-e<h+.05||q.u*q.side<h+.4,flee=cow?1.7:2.75;
     if(q.goes){const out=q.side*(h+q.far),far=(out-q.u)*q.side,top=cow?PACE.cow.trot*(.85+.3*q.lead):PACE.sheep.run*(.85+.3*q.lead),way=q.side*(far>.1?1.15+.2*q.lead:.35);
       q.goes+=dt;if(q.goes<1+q.wait)return;this.turn(q,q.up?PI-way:way,dt,cow?2.4:6.5);let d=(q.up?PI-way:way)-q.h;d-=2*PI*round(d/2/PI);
       const to=far>.05?top*(abs(d)>1.1?.35:1):0;q.v+=clamp(to-q.v,-7*dt,(cow?3.2:9)*dt);this.play(q,cow?'trot':'run');if(far<=.05&&q.v<.4||q.goes>9){q.goes=0;q.v=0;q.next=3+4*q.lead;q.road=false;this.play(q,cow?'look':'stand')}}

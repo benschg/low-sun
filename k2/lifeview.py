@@ -1,4 +1,4 @@
-# people on foot, cows and sheep in the real renderer, on one sheet: lifeview.py who=cow out=/tmp/x.jpg [do=stand,graze] [t=.5,1.2] [views=front34,side,...] [s=6900 in the sun, 4900 in shade] [size=960x540] [light=evening] [run=kueblis] [n=1] [u=1.2] [flip=1]
+# people on foot, cows and sheep in the real renderer, on one sheet: lifeview.py who=cow out=/tmp/x.jpg [do=stand,graze] [t=.5,1.2] [views=front34,side,...] [s=6900 in the sun, 4900 in shade] [size=960x540] [light=evening] [run=kueblis] [n=1] [u=1.2] [flip=1] [lite=1]
 # who: a name out of life.js (WHO), or herd, flock, group: several of them. a view of one's own: yaw:pitch:distance:fov[:up[:along]], yaw 0 looks at its face, 90 at its right side. every view is drawn for every do and t
 from man import *
 WHO=['hiker_a','hiker_b','hiker_c','hiker_d','cow','sheep'];who=args.get('who','cow')
@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page()
     g.on('console',lambda m:print('>',m.text[:1800]) if m.type in('error','warning') else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
     L='&light='+args['light'] if 'light' in args else ''
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}{L}')
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}{L}'+('&lite=1' if args.get('lite') else ''))
     try:g.wait_for_function('window.GAME||window.GPUERR',timeout=90000)
     except Exception as e:print('timeout',g.inner_text('#msg'))
     e=g.evaluate('window.GPUERR')
