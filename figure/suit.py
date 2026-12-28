@@ -55,7 +55,7 @@ if kind=='top':
     X=f.fit(P,T,under,np.where(tr,.0,room),14,4);P=np.where(tr[:,None],P,X);Ws/=Ws.sum(1,keepdims=True)
     f.save('fit_'+b,shirt=P,pants=FT['pants'],Ws=Ws);f.save('show_'+b,SP=P,ST=T,PP=FT['pants'],PT=RJ['T'],GP=gP,GT=tg)
 else:
-    R=f.load('rest_pants');T=R['T'];JT=RJ['T'];P=R['P'].copy();LEN=.018;P[:,2]+=LEN*sst(.75,.50,P[:,2])
+    R=f.load('rest_pants');T=R['T'];JT=RJ['T'];P=R['P'].copy();P[:,2]+=(.018+float(dict(q.split('=') for q in f.args()[2:]).get('up',0)))*sst(.75,.50,P[:,2])
     j0=std('fit_strong')['pants'];sj=f.Surface(j0,JT);sr=f.Surface(RJ['P'],JT);_,F,Bc,_,_=sr.near(P);Wj=sr.take(RJ['Wg'],F,Bc);P=P+(sr.take(j0-RJ['P'],F,Bc)*[1,1,1.])*sst(.60,.80,P[:,2])[:,None]
     r=f.Around(len(P),T,False)
     if b!='strong':S=f.load('fit_strong')['pants'];_,F2,B2,_,_=sj.near(S);P=S+r.smooth(sj.take(FT['pants']-j0,F2,B2),20)

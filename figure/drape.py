@@ -49,6 +49,7 @@ def clash(P,T,part,X,TX,room=.022):                                 # triangles 
 ok=(B['P'][:,2]>.22)&(B['P'][:,2]<.95)&(hand<.05)&(su(W,'arm')<.05) if LEGS else (su(W,'head')<.3)&(hand<.05)&(su(W,'calf','foot','ball')<.01)&(B['P'][:,2]>.78);BT=B['T'][ok[B['T']].all(1)];keep=(Q[RP['T']][:,:,2]>.35).all(1)
 if LEGS and pose not in('ward','stand','loose'):                    # where calf and thigh lie on each other there is no room for cloth
     E_=f.skin(B['P'],*wb,end);ca=su(W,'calf','foot','ball')>.6;th=su(W,'calf','foot','ball')<.4;bk=B['P'][:,1]>-.02;ex=clash(E_,BT,ca&bk,E_,BT[th[BT].all(1)],.03);print('left out:',ex.sum(),'of the calves');BT=BT[~ex]
+    if S[:,2].min()>f.JOINT['calf_l'][2]:BT=BT[~ca[BT].all(1)]        # a hem above the knee goes round the thigh alone: pushed out of the calf it would lie across the shin
 if not LEGS and pose not in('ward','stand','loose'):
     E_=f.skin(B['P'],*wb,end);QE=f.skin(Q,*wp,end);arm=su(W,'arm')>.5;tr=su(W,'arm','clav')<.3;tt=BT[tr[BT].all(1)];ex=clash(E_,BT,tr&(B['P'][:,1]<.0),QE,RP['T'][keep]);sf=f.Surface(E_,tt);c=E_[BT].mean(1);d,_,_=sf.front(c);ex2=arm[BT].all(1)&(d<.022)&(np.abs(B['P'][BT].mean(1)[:,0])>.17);print('left out of the way:',ex.sum(),'of the belly,',ex2.sum(),'of the arms');BT=BT[~(ex|ex2)]
 body=ob('body',B['P'],BT,wb);legs=None if LEGS else ob('legs',Q,RP['T'][keep],wp);p_='-' if LEGS else f'{f.WORK}base_{b}.npz';BD=np.load(p_)[pose].astype(float) if os.path.exists(p_) and pose!='loose' else S*0;sh=ob('shirt',S,T,ws,BD)

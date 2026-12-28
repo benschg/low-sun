@@ -13,6 +13,7 @@ def bent(J,a):                                                       # the same 
     return J.tolist()
 def legs_of(Z,k):                                                   # what the cloth must stay clear of. where calf and thigh lie on each other there is no room for cloth
     if k not in('tuck','toe','heel'):return f.Surface(Z,BT)
+    if Q[:,2].min()>f.JOINT['calf_l'][2]:return f.Surface(Z,BT[~ca[BT].all(1)])   # a hem above the knee goes round the thigh alone, its back edge lies in the crease of the knee
     sf=f.Surface(Z,BT[th[BT].all(1)]);d,_,_=sf.front(Z[BT].mean(1));return f.Surface(Z,BT[~(ca[BT].all(1)&(B['P'][BT].mean(1)[:,1]>-.02)&(d<.03)&(d>-.12))])
 E_,_,_=f.edges(T);L0=np.linalg.norm(Q[E_[:,0]]-Q[E_[:,1]],axis=1)
 def whole(V,it=80,most=1.15):                                       # cloth does not stretch: edges longer than this draw their ends together
@@ -21,6 +22,19 @@ def whole(V,it=80,most=1.15):                                       # cloth does
         if not len(i):break
         c=d[i]/l[i,None]*o_[i,None]*.5;m=np.zeros_like(V);k_=np.zeros(len(V));np.add.at(m,E_[i,0],c);np.add.at(m,E_[i,1],-c);np.add.at(k_,E_[i].ravel(),1);V=V+m/np.maximum(k_,1)[:,None]*1.2
     return V
+def crease(V,Ja,up=.07):                                            # short legs: what lies in the calf or beyond it is pushed up the thigh by it, into the crease of the knee
+    Z=f.skin(B['P'],*wb,Ja);Jn=np.array(Ja,float);M_=np.zeros(len(V));way=np.zeros_like(V)
+    for s,x in(('_l',1),('_r',-1)):
+        i=n.index('thigh'+s);R=f.qmat(Jn[i,:4]/np.linalg.norm(Jn[i,:4]));d=f.unit(R@(f.JOINT['thigh'+s]-f.JOINT['calf'+s]));c=f.Surface(Z,BT[ca[BT].all(1)&(B['P'][BT][:,:,0]*x>0).all(1)])
+        for k_ in np.where((Q[:,0]*x>0)&(free>.5))[0]:
+            q=V[k_];far=0.
+            while far<up:
+                h=c.t.ray_cast(q+d*1e-4,d,up-far)
+                if h[0] is None:break
+                far+=h[3]+1e-4;q=np.array(h[0])
+            if far:M_[k_]=far+.004
+            way[k_]=d
+    w=r2.smooth(M_[:,None],3)[:,0];w=np.maximum(w,M_);w=r2.smooth(w[:,None],2)[:,0];return V+way*(np.maximum(w,M_)*free)[:,None]
 OPEN=dict(tuck=(4,-4),toe=(4,-4),heel=(12,8,4,-3))                  # the game does not hold a posture to the degree: in a long heel slide the knees open by 10
 for k in('ward','tuck','toe','heel','loose'):
     J=json.load(open(f'{f.WORK}pose_{k}_{b}.json')) if k!='loose' else [[1,0,0,0,0,0,0]]*len(n);p=lambda X,w:f.skin(X,*w,J);Z=p(B['P'],wb);dr=f'{f.WORK}drape_legs_{b}_{k}.npz';z_=np.load(dr);D,X=z_['D'],z_['X'];print(b,k)
@@ -35,5 +49,9 @@ for k in('ward','tuck','toe','heel','loose'):
         for a in(*OPEN.get(k,()),0) if k in OPEN else():
             Ja=bent(J,a);U=f.unskin(V,*wp,J);Va=f.fit(f.skin(U,*wp,Ja),T,legs_of(f.skin(B['P'],*wb,Ja),k),room,8,3);V=keep(whole(p(f.unskin(Va,*wp,Ja),wp)))
     V=keep(r2.smooth(V-p(Q,wp),2)+p(Q,wp)) if k in OPEN else V;V=keep(whole(V))
+    if k in OPEN and Q[:,2].min()>f.JOINT['calf_l'][2]:
+        for it in range(2):
+            for a in(8,0) if k=='heel' else(3,0):Ja=bent(J,a);V=keep(p(f.unskin(crease(f.skin(f.unskin(V,*wp,J),*wp,Ja),Ja),*wp,Ja),wp))
+            V=keep(whole(V));V=keep(f.fit(V,T,under,room,8,2))
     dd,_,_=under.front(V);print('   under the skin',int(((dd<0)&(free>.5)).sum()),'points, deepest mm',round(float(-dd[free>.5].min()*1e3),1));o['D_'+k]=f.unskin(V,*wp,J)-Q;print('   farthest from its place at rest, mm',round(float(np.linalg.norm(o['D_'+k],axis=1).max()*1e3)))
 o['D_stand']=o['D_ward'];f.save('legs_'+b,**o)
