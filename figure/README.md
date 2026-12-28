@@ -100,6 +100,10 @@ Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py
 - The flapping: `wind.js` moves hems by one number for each point. That would do for a slight wave along the front edges. For fronts that really fly they need to be cloth worked out in the game, colliding with trunk and thighs.
 - The tuck, tried the same way (351 s), is no use as it is: the shirt creeps up to the ribs, the sleeve tangles where the arm lies on the back, and T-shirt and skin cut through each other under it. The closed shirt does not creep, for its hem goes round him. So the back of an open one has to be held at the waist, and the T-shirt under it has to be the folded one of this posture, not the bare net. The slides and falls were not tried.
 
+## Pads
+
+Knee pads and elbow pads come from no garment and need no Blender: `python -I figure/pads.py site/assets/own [<folder for charts to look at>]` reckons shape, weights, pictures and how the cloth lies under them from the skin of the three builds, 65 s. All measures stand in `KNEE` and `ELBOW` at its top: outline of shell and padding, bands, foam, rivets, how far the joint bends. Then `k2/pads.mjs`, `k2/lite.py`, and look at them in the game (`k2/movepic.py`, last number of `look` 3). More in `rider/FORM.md`, "Pads".
+
 ## Into the game
 
 Each garment is a list of its own that takes the place of shirt or trousers. How that is read stands in `rider/FORM.md`, "Clothes as pieces"; `outfit.py` does it, from the files alone.
