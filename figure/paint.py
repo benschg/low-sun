@@ -54,7 +54,7 @@ if kind=='skin':
     h=blur(np.asarray(dr).astype(np.float32)/255,.45);base*=(1-.34*h)[...,None]*np.array([1,1.0,1.02])
     col[...,:3]=np.where(m2[...,None],np.clip(base*G,0,1),G);have=m2;rel[...,0]=np.where(m2,R[...,0]-gx*.05,0);rel[...,1]=np.where(m2,R[...,1]-gy*.05,0);rel[...,2]=.58+.05*np.clip(b,-2,2)+.045*np.clip(c,-2,2)
 else:
-    D=np.load(f'{work}/cut_{"shirt" if kind in("long","tank","button","hoodie") else "pants"}.npz');U=D['uv'].copy();U[:,1]=1-U[:,1];piece=D['piece'];C2=2048
+    D=np.load(f'{work}/cut_{"shirt" if kind in("long","tank","button","buttonlong","hoodie") else "pants"}.npz');U=D['uv'].copy();U[:,1]=1-U[:,1];piece=D['piece'];C2=2048
     tga=lambda f_,pre,n:np.asarray(Image.open(f'{f_}/{pre}_{n}.tga').convert('RGB')).astype(np.float32)/255
 if kind in('long','tank'):
     body,src,pre=(sys.argv[4:7]+[None]*2)[:3];s=.655;c0=np.asarray(Image.open(body+'/body_c.webp')).astype(np.float32)/255;n0=np.asarray(Image.open(body+'/body_n.webp')).astype(np.float32)/255
@@ -83,10 +83,32 @@ if kind=='long':
     k=np.clip((arm-14)/60,0,1);nx*=k;ny*=k;hol*=k;sm=np.exp(-((arm-13)/1.6)**2)*grow(m0,1);ay,ax=np.gradient(np.minimum(arm,40));gv=(arm-13)/1.6*sm*.30;nx+=gv*ax;ny-=gv*ay
     gr*=min(1.,.115/max(gr[m0].std(),1e-6));v=np.exp(gr*.62-hol*.13)*(1-.10*sm)*(1-.05*np.exp(-((yy-1602)/3.)**2));a=np.dstack([np.clip(v*G,0,1)]*3+[np.ones_like(v)]).astype(np.float32);r=np.dstack([nx,ny,np.full_like(nx,.88),np.clip(1-np.maximum(hol,0)*.75,0,1)]).astype(np.float32)
     a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;h_,w_=ms.shape;X=4+round((1333-715)*s)+8;put(a,r,ms,X,4);lay.append(dict(box=[2048-x1,y0],to=[X,4+h_+3],s=s,mirror=False));R=r[:,::-1].copy();R[...,0]*=-1;put(a[:,::-1],R,ms[:,::-1],X,4+h_+3);lay.append(dict(box=[x0,y0],to=[X,4],s=s,mirror=False));print('grain: trunk',round(float(gs),3),'sleeve',round(float(np.log(np.maximum(a[...,0][ms],1e-3)).std()),3),'ends at',X+w_,4+2*h_+3)
-if kind=='button':
+# ---------- cloth of a small plain piece of a photograph, and what is sewn into it: for the hoodie and the long button shirt
+def patches(p,e):                                                   # p: a piece of it, e: how wide its edges are laid over each other. laid down in patches, so that nothing repeats
+    k=np.linspace(0,1,e)[:,None,None];p[:e]=p[:e]*np.sqrt(k)+p[-e:]*np.sqrt(1-k);p=p[:-e];k=k[:,:,0][None];k=k.reshape(1,e,1);p[:,:e]=p[:,:e]*np.sqrt(k)+p[:,-e:]*np.sqrt(1-k);p=p[:,:-e]
+    h_,w_=p.shape[:2];A=np.zeros((S,S,3),np.float32);w2=np.zeros((S,S),np.float32)
+    for i in range(10):                                             # laid over each other in patches, so that nothing repeats
+        w=np.exp(3.2*noise(26))[...,None];o,q_=rng.randint(0,p.shape[0]),rng.randint(0,p.shape[1]);A+=w*np.roll(np.tile(p,(S//p.shape[0]+2,S//p.shape[1]+2,1)),(o,q_),(0,1))[:S,:S];w2+=w[...,0]**2
+    return A/np.sqrt(w2)[...,None]
+gx=lambda a:np.gradient(a,axis=1);gy=lambda a:np.gradient(a,axis=0)
+def groove(d,at,w,k,m=1.):                                      # a seam where d (dots) is at: the cloth goes down to it on both sides
+    global v,nx,ny
+    q=(d-at)/w;sm=np.exp(-q*q)*m;nx=nx-q*sm*k*gx(d);ny=ny+q*sm*k*gy(d);v=v-.30*k*sm
+def stitch(d,at,along,m=1.):                                    # a line of stitches, each 3 mm
+    global v,nx,ny
+    q=np.exp(-((d-at)/.75)**2)*m;v=v+(.30*(np.sin(along*2*np.pi/2.9)>-.1)-.17)*q;nx=nx+(d-at)*q*.35*gx(d);ny=ny-(d-at)*q*.35*gy(d)
+def armhole(m2,M2,row,xx,yy,X):                                     # how far each dot of the sleeve lies from the seam at its top, along the exact outline
+    tq=D['tuv'][piece==2];e_=np.sort(np.concatenate([tq[:,[0,1]],tq[:,[1,2]],tq[:,[2,0]]]),1);e_,ct=np.unique(e_,axis=0,return_counts=True);e_=e_[ct==1];q_=(U[e_]*C2-sleeve[:2])*s+[X,4];q_=q_[(q_[...,1].mean(1)<300*s*1.02)&(np.abs(q_[:,1,0]-q_[:,0,0])>.35*np.abs(q_[:,1,1]-q_[:,0,1]))]
+    line=np.concatenate([q_[:,0]*(1-k)+q_[:,1]*k for k in np.linspace(0,1,24)]);py,px=line[:,1].astype(np.float32),line[:,0].astype(np.float32);iy,ix=np.where(M2&(row<330));arm=np.full((S,S),99.,np.float32)
+    for i in range(0,len(iy),6000):b=slice(i,i+6000);arm[iy[b],ix[b]]=np.sqrt((iy[b,None].astype(np.float32)-py[None])**2+(ix[b,None].astype(np.float32)-px[None])**2).min(1)
+    arm=np.where(m2,arm,np.where(arm<20,-arm,99))
+    return arm
+if kind in('button','buttonlong'):
     src,pre=sys.argv[4:6];s=.655;C=tga(src,pre,'body_color');N=tga(src,pre,'body_normal')*2-1;N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6)
-    i,j=np.mgrid[1066:1098,984:1016];k=np.clip((13-np.hypot(j-1000,i-1081))/3,0,1)[...,None]
-    for a in(C,N):a[i,j]=a[i,j]*(1-k)+a[i+30,j]*k                    # the button our neckline would cut through
+    BUT=((1006,1178),(1003,1279),(999,1380),(997.5,1485),(999.5,1584),(1137,1185));horn=np.mean([lin(C[int(y)-3:int(y)+4,int(x)-3:int(x)+4]).reshape(-1,3).mean(0) for x,y in BUT],0);horn=horn*(.30/(horn@np.array([.2126,.7152,.0722])))
+    for bx,by,dx,dy in((1000,1081,0,30),*((x,y,0,30) for x,y in BUT[:5]),(*BUT[5],24,2)):   # his buttons go out: ours are made of points (piece.py). the first one our neckline would cut through
+        bx,by=int(bx),int(by);i,j=np.mgrid[by-15:by+16,bx-15:bx+16];k=np.clip((13-np.hypot(j-bx,i-by))/3,0,1)[...,None]
+        for a in(C,N):a[i,j]=a[i,j]*(1-k)+a[i+dy,j+dx]*k
     T_=D['tuv'];e_=np.sort(np.concatenate([D['T'][:,[0,1]],D['T'][:,[1,2]],D['T'][:,[2,0]]]),1);eu=np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]);_,iv,cn=np.unique(e_,axis=0,return_inverse=True,return_counts=True);nm=[str(x) for x in D['rims']];o=(cn[iv.ravel()]==1)&(D['rim'][e_]==nm.index('neck_open')).all(1);seg=U[eu[o]]*C2
     CUFF=np.array([(0,1200),(55,1188),(125,1170),(220,1149),(300,1147),(390,1163),(450,1178),(530,1189),(600,1200)],float)   # where his sleeve ends, dots from its outer side: laid straight along our hem
     for p,(x0,y0,x1,y1,X,Y) in enumerate(((715,168,1333,1722,4,4),(6,895,578,1152,417,4),(1469,895,2041,1152,417,180))):
@@ -94,8 +116,10 @@ if kind=='button':
         if p:
             e=np.interp(xx if p==1 else 2048-xx,*CUFF.T)-2;ys=yy+(e-1137)*np.clip((yy-1000)/137,0,1.1);ys=np.clip(ys,0,2046);iy=np.floor(ys).astype(int);fy=(ys-iy)[...,None];ix=xx.astype(int);c,n=(a[iy,ix]*(1-fy)+a[iy+1,ix]*fy for a in(C,N))
         else:c,n=C[y0:y1,x0:x1],N[y0:y1,x0:x1]
-        m0=fill(U[D['tuv'][piece==p]]*C2-[x0,y0],y1-y0,x1-x0);m=grow(m0,14);lum=lin(c)@np.array([.2126,.7152,.0722],np.float32);but=np.zeros(m.shape,bool)
-        for bx,by in((1006,1178),(1003,1279),(999,1380),(997.5,1485),(999.5,1584),(1137,1185)) if p==0 else():but|=np.hypot(xx-bx,yy-by)<7.4
+        if p and kind=='buttonlong':m0=np.zeros((y1-y0,x1-x0),bool);m0[60:230,60:510]=True   # only a piece of plain cloth is taken from it, for the long sleeves and the collar
+        else:m0=fill(U[D['tuv'][piece==p]]*C2-[x0,y0],y1-y0,x1-x0)
+        m=grow(m0,14);lum=lin(c)@np.array([.2126,.7152,.0722],np.float32);but=np.zeros(m.shape,bool)
+        for bx,by in BUT if p==0 else():but|=np.hypot(xx-bx,yy-by)<5.2
         L=np.log(np.maximum(lum,.004));nb=~grow(but,3)&m;L0=np.median(L[m0&nb]);g1,g2=mblur(L,nb,3.),mblur(L,nb,26);fine=np.clip(L-g1,-.6,.6);mid=np.clip(g1-g2,-.35,.35);
         bk=np.zeros(m.shape,np.float32) if p else np.clip((838-yy)/16,0,1)*np.clip((np.minimum(np.abs(xx-(872+6*np.sin((yy-250)/90))),np.abs(xx-1171))-12)/8,0,1)*np.clip((xx-754)/8,0,1)   # his back is full of sharp creases: only the weave stays, and the seams
         fine=fine*(1-bk)+np.clip(L-mblur(L,nb,1.6),-.12,.12)*bk;v=fine*.9+mid*(.42-.34*bk)+np.clip(g2-L0,-.5,.5)*.16   # the wide light and dark are folds of the man who was photographed
@@ -112,29 +136,42 @@ if kind=='button':
                 lo=np.maximum(np.floor(np.minimum(A_,B_))-20,0).astype(int);hi=np.ceil(np.maximum(A_,B_)).astype(int)+21;w=(slice(lo[1],hi[1]),slice(lo[0],hi[0]));px,py=xx[w]-x0,yy[w]-y0;e=B_-A_;t=np.clip(((px-A_[0])*e[0]+(py-A_[1])*e[1])/(e@e+1e-9),0,1);d[w]=np.minimum(d[w],np.hypot(px-A_[0]-t*e[0],py-A_[1]-t*e[1]))
             for a,W_,k in((np.where(m0,d,0),6.5,.8),(np.minimum(yy-185,1702-yy),14.5,1.)):
                 sm=np.exp(-((a-W_)/1.6)**2)*k;ay,ax=np.gradient(np.clip(blur(a,.8),-20,40));gv=(a-W_)/1.6*sm*.40;nx=nx*(1-.4*sm)+gv*ax;ny=ny*(1-.4*sm)-gv*ay;v-=.16*sm-.10*np.exp(-((a-W_-1.5)/.9)**2)*(np.sin((xx+yy)*2*np.pi/5.)>-.2)*k
+            # the band with the buttons: it lies on the cloth under it, and is stitched along both sides. and what the buttons and the pocket throw on the cloth
+            xl=np.interp(yy,[1040,1085,1180,1280,1340,1570,1620,1720],[996,995,988,985,981.5,981.5,991,997.5]);xr=np.interp(yy,[1040,1080,1180,1280,1380,1490,1570,1665,1720],[1032,1027,1024,1020,1018.5,1017,1016.5,1025,1032]);on=np.clip((yy-1092)/8,0,1);dl,dr=xx-xl,xr-xx
+            q=on*np.exp(-(dl/1.9)**2);nx=nx*(1-.5*q)-.50*q;v-=.50*on*np.where(dl<0,np.exp(-(dl/4.5)**2),0)+.10*on*np.exp(-((dl-1)/1.5)**2);q=on*np.exp(-(dr/1.6)**2);nx+=dr/1.6*q*.35;v-=.22*q
+            for d_ in(dl,dr):q=on*np.exp(-((d_-6.2)/1.4)**2);nx=nx-np.where(d_ is dl,1,-1)*(d_-6.2)/1.4*q*.22;v+=q*(.34*(np.sin(yy*2*np.pi/4.6)>-.1)-.24)
+            for bx,by in BUT:q=np.hypot(xx-bx+1.2,yy-by-1.5);v-=.42*np.exp(-(np.maximum(q-5.6,0)/2.6)**2)
         g=np.clip(np.exp(v*.75)*G,0,.95);a=np.dstack([g]*3+[np.ones_like(g)]).astype(np.float32);r=np.dstack([nx,ny,np.full_like(nx,.84),np.clip(1-np.maximum(hol,0)*.7,0,1)]).astype(np.float32)
         if but.any():
-            for bx,by in((1006,1178),(1003,1279),(999,1380),(997.5,1485),(999.5,1584),(1137,1185)):q=np.hypot(xx-bx,yy-by)<7.4;e=lin(c)[q];a[q,:3]=np.clip(e*(.30/max((e@np.array([.2126,.7152,.0722])).mean(),1e-3)),0,.75)   # all six of the same horn
+            a[but,:3]=horn*.8               # under ours, for somebody far off
             a[but,3]=0;r[but,2]=.36
         if p==1:pa,pr=a[1000-y0:1088-y0,114:434].copy(),r[1000-y0:1088-y0,114:434]*[.5,.5,1,1]
+        if p and kind=='buttonlong':break
         a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;put(a,r,ms,X,Y);lay.append(dict(box=[x0,y0],to=[X,Y],s=s,mirror=False))
+    spots=[list(q) for q in BUT];CX,CY,PX,PY=417,360,850,395
+    if kind=='buttonlong':                                          # its sleeves, one picture for both: the same cloth, sewn in with a felled seam. a cuff of doubled cloth that lies on the sleeve, closed with a button. above it a slit with its band and a second button, and two pleats
+        sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from sets import SETS as SE_
+        w=np.dstack([np.log(np.maximum(pa[...,0],.01)/G),pr[...,0],pr[...,1]]);w=w-np.dstack([blur(w[...,k],4) for k in range(3)]);w0=np.median(np.abs(w),(0,1))*1.48;w=scaled((np.tanh(w/w0/2)*w0*2).astype(np.float32),s);A=patches(w,8);yy,xx=np.mgrid[:S,:S].astype(np.float32);v=A[...,0]+.018*noise(20);nx=A[...,1]+.014*noise(9);ny=A[...,2]+.014*noise(9)
+        sleeve=sl=(1470,930);X=417;m2=fill((U[D['tuv'][piece==2]]*C2-sl)*s+[X,4],S);M2=grow(m2,9)&(xx>X-4)&(yy<516);row=(yy-4)/s;c=(SE_['BUTTONLONG']['cuff']-930-row)*s;e=(1694-930-row)*s;arm=armhole(m2,M2,row,xx,yy,X);groove(arm,1.0,1.5,.55,M2);stitch(arm,4.6,xx+yy,M2&(row<320))
+        xs=X+(1822-1470)*s;xe=xs+9.5;cu=np.clip(.5-c,0,1)*M2;q=np.exp(-(c/1.25)**2)*M2;ny=ny*(1-.6*q)+.58*q;v=v-M2*np.where(c>0,.36*np.exp(-(c/3.2)**2),0)+.05*cu;stitch(-c,3.4,xx,M2);stitch(e,3.2,xx,M2)
+        d=xx-xe;q=np.exp(-(d/1.25)**2)*cu;nx=nx*(1-.6*q)+.58*q;v=v-cu*np.where(d>0,.40*np.exp(-(d/3.2)**2),0);stitch(-d,3.2,yy,cu)
+        top=76.;h_=7.4;up=M2*np.clip(c,0,1)*np.clip(top+h_-c+.5,0,1);d=h_-np.maximum(np.abs(xx-xs),np.abs(xx-xs)*.7+(c-top)*.9);q=np.exp(-(d/1.2)**2)*up;nx=nx+q*.5*np.sign(xx-xs)*(np.abs(gx(d))>.3);ny=ny-q*.45*(np.abs(gy(d))>.3);v=v-up*(.30*np.where(d<0,np.exp(-(d/2.6)**2),0));stitch(d,2.7,xx+yy,up)
+        for x_ in(xs-21,xs-33):d=xx-x_;q=np.exp(-np.maximum(c,0)/24)*np.clip(c,0,1)*M2;nx=nx+(np.exp(-((d+1.6)/1.7)**2)-.7*np.exp(-((d-1.8)/1.7)**2))*.42*q;v=v-.30*np.exp(-((d+.5)/1.6)**2)*q
+        B2=[(xe-7.6,4+(1667-930)*s),(xs,4+(SE_['BUTTONLONG']['cuff']-930)*s-42)]
+        for x_,y_ in B2:q=np.hypot(xx-x_+.8,yy-y_-1);v=v-.42*np.exp(-(np.maximum(q-3.8,0)/1.8)**2)
+        g=np.clip(np.exp(v*.75)*G,0,.95);put(np.dstack([g]*3+[np.ones_like(g)]).astype(np.float32),np.dstack([nx,ny,np.full_like(nx,.84),np.clip(1-np.maximum(-v,0)*.7,.6,1)]).astype(np.float32),M2,0,0);lay+=[dict(box=list(sl),to=[X,4],s=s),dict(box=[2048-2042,930],to=[X,4],s=s,mirror=True)]
+        for x_,y_ in B2:x_=1470+(x_-X)/s;y_=930+(y_-4)/s;spots+=[[x_,y_],[2048-x_,y_]]
+        CY,PX,PY=520,850,556
+    # one button for all of them: horn, a rim, four holes and the thread through them
+    yy,xx=np.mgrid[:52,:52].astype(np.float32);R_=20.;x,y=(xx-26)/R_,(yy-26)/R_;q=np.hypot(x,y);hole=np.exp(-((np.hypot(np.abs(x)-.21,np.abs(y)-.21)/.085)**4));th=np.exp(-((np.minimum(np.abs(x-y),np.abs(x+y))/.075)**4))*(np.maximum(np.abs(x),np.abs(y))<.21);w=(1+.10*np.sin(x*7+y*3+np.sin(y*9))-.22*np.exp(-((q-.60)/.07)**2)+.10*np.exp(-((q-.84)/.12)**2))*(1-.88*hole)*np.where(q>1.03,.55,1)
+    a=np.dstack([*(np.clip(horn[k]*1.15*w,0,.8)*(1-th)+.10*th for k in range(3)),np.zeros_like(q)]).astype(np.float32);put(a,np.dstack([q*0,q*0,q*0+.30,np.clip(1-.6*hole-.3*np.exp(-((q-.60)/.09)**2),0,1)]).astype(np.float32),np.ones(q.shape,bool),PX-26,PY-26);lay.append(dict(buttons=[[round(float(z),1) for z in q_] for q_ in spots],patch=[PX,PY,R_]))
     # the collar: plain cloth of the sleeve, stitched 5 mm from its edge
-    x0,y0,x1,y1=417,360,813,430;w_,h_=x1-x0,y1-y0;a,r=scaled(np.concatenate([pa,pa[:,::-1]],1),s)[:h_-6],scaled(np.concatenate([pr,pr[:,::-1]*[-1,1,1,1]],1),s)[:h_-6];a=np.concatenate([a,a[::-1]],0)[:h_,:w_];r=np.concatenate([r,r[::-1]*[1,-1,1,1]],0)[:h_,:w_];yy,xx=np.mgrid[:h_,:w_].astype(np.float32);d=np.minimum(np.minimum(xx-4,w_-5-xx),(h_-5)-yy);W_=3.7;sm=np.exp(-((d-W_)/1.1)**2);ay,ax=np.gradient(d);gv=(d-W_)/1.1*sm*.42;r[...,0]+=gv*ax;r[...,1]-=gv*ay;a[...,:3]*=(1-.15*sm+.10*np.exp(-((d-W_-1.2)/.7)**2)*(np.sin((xx+yy)*2*np.pi/3.4)>-.2))[...,None];put(a.astype(np.float32),r.astype(np.float32),np.ones((h_,w_),bool),x0,y0);lay.append(dict(collar=[x0+4,y0+4,x1-5,y1-5]))
+    x0,y0,x1,y1=CX,CY,CX+396,CY+70;w_,h_=x1-x0,y1-y0;a,r=scaled(np.concatenate([pa,pa[:,::-1]],1),s)[:h_-6],scaled(np.concatenate([pr,pr[:,::-1]*[-1,1,1,1]],1),s)[:h_-6];a=np.concatenate([a,a[::-1]],0)[:h_,:w_];r=np.concatenate([r,r[::-1]*[1,-1,1,1]],0)[:h_,:w_];yy,xx=np.mgrid[:h_,:w_].astype(np.float32);d=np.minimum(np.minimum(xx-4,w_-5-xx),(h_-5)-yy);W_=3.7;sm=np.exp(-((d-W_)/1.1)**2);ay,ax=np.gradient(d);gv=(d-W_)/1.1*sm*.42;r[...,0]+=gv*ax;r[...,1]-=gv*ay;a[...,:3]*=(1-.15*sm+.10*np.exp(-((d-W_-1.2)/.7)**2)*(np.sin((xx+yy)*2*np.pi/3.4)>-.2))[...,None];put(a.astype(np.float32),r.astype(np.float32),np.ones((h_,w_),bool),x0,y0);lay.append(dict(collar=[x0+4,y0+4,x1-5,y1-5]))
 POCKET=dict(top=1462,low=1640,wide=(108,182),turn=1592)               # the pouch in front, dots of the picture: upper and lower edge, half its width at both, from where on its sides go straight down. piece.py makes it stand off
 if kind=='hoodie':
     src,pre=sys.argv[4:6];s=.655;C=lin(tga(src,pre,'body_color')[122:446,742:1206])@np.array([.2126,.7152,.0722],np.float32);N=tga(src,pre,'body_normal')[122:446,742:1206]*2-1;L=np.log(np.maximum(C,.01));p=np.dstack([L-blur(L,4.2),N[...,0]-blur(N[...,0],1.8),N[...,1]-blur(N[...,1],1.8)]);p=np.tanh(p/(2.*p.std((0,1))))[12:-12,12:-12];p=scaled(p,s);h_,w_=p.shape[:2];e=26   # his grey melange, without all that is wider than a thread
-    k=np.linspace(0,1,e)[:,None,None];p[:e]=p[:e]*np.sqrt(k)+p[-e:]*np.sqrt(1-k);p=p[:-e];k=k[:,:,0][None];k=k.reshape(1,e,1);p[:,:e]=p[:,:e]*np.sqrt(k)+p[:,-e:]*np.sqrt(1-k);p=p[:,:-e]
-    A=np.zeros((S,S,3),np.float32);w2=np.zeros((S,S),np.float32)
-    for i in range(10):                                             # laid over each other in patches, so that nothing repeats
-        w=np.exp(3.2*noise(26))[...,None];o,q_=rng.randint(0,p.shape[0]),rng.randint(0,p.shape[1]);A+=w*np.roll(np.tile(p,(S//p.shape[0]+2,S//p.shape[1]+2,1)),(o,q_),(0,1))[:S,:S];w2+=w[...,0]**2
-    A/=np.sqrt(w2)[...,None];A*=np.array([.125/A[...,0].std(),.055/A[...,1].std(),.055/A[...,2].std()],np.float32);yy,xx=np.mgrid[:S,:S].astype(np.float32);v=A[...,0]+.020*noise(20)+.018*noise(6);nx=A[...,1]+.016*noise(9);ny=A[...,2]+.016*noise(9)
-    gx=lambda a:np.gradient(a,axis=1);gy=lambda a:np.gradient(a,axis=0)
-    def groove(d,at,w,k,m=1.):                                      # a seam where d (dots) is at: the cloth goes down to it on both sides
-        global v,nx,ny
-        q=(d-at)/w;sm=np.exp(-q*q)*m;nx=nx+q*sm*k*gx(d);ny=ny-q*sm*k*gy(d);v=v-.30*k*sm
-    def stitch(d,at,along,m=1.):                                    # a line of stitches, each 3 mm
-        global v,nx,ny
-        q=np.exp(-((d-at)/.75)**2)*m;v=v+(.30*(np.sin(along*2*np.pi/2.9)>-.1)-.17)*q;nx=nx+(d-at)*q*.35*gx(d);ny=ny-(d-at)*q*.35*gy(d)
+    A=patches(p,e)
+    A*=np.array([.125/A[...,0].std(),.055/A[...,1].std(),.055/A[...,2].std()],np.float32);yy,xx=np.mgrid[:S,:S].astype(np.float32);v=A[...,0]+.020*noise(20)+.018*noise(6);nx=A[...,1]+.016*noise(9);ny=A[...,2]+.016*noise(9)
     def ribs(m,x,period):
         global v,nx,ny
         a=2*np.pi*x/period;v=v*(1-.45*m)+m*(.085*np.sin(a)-.05);nx=nx*(1-.5*m)+m*.48*np.cos(a);ny=ny*(1-.5*m)
@@ -147,10 +184,7 @@ if kind=='hoodie':
     along=np.abs(xx-4-309*s);one=np.ones((S,S),np.float32)
     for d,m in((t,M0*one),(c,M2*one)):ribs(m*np.clip(.5-d/2,0,1),xx,5.3);pucker(d-1,m);groove(d,0,1.5,.75,m);stitch(d,4.6,xx,m)
     # the seam of the armhole, on the sleeve's side
-    tq=D['tuv'][piece==2];e_=np.sort(np.concatenate([tq[:,[0,1]],tq[:,[1,2]],tq[:,[2,0]]]),1);e_,ct=np.unique(e_,axis=0,return_counts=True);e_=e_[ct==1];q_=(U[e_]*C2-sleeve[:2])*s+[X,4];q_=q_[(q_[...,1].mean(1)<300*s*1.02)&(np.abs(q_[:,1,0]-q_[:,0,0])>.35*np.abs(q_[:,1,1]-q_[:,0,1]))]
-    line=np.concatenate([q_[:,0]*(1-k)+q_[:,1]*k for k in np.linspace(0,1,24)]);py,px=line[:,1].astype(np.float32),line[:,0].astype(np.float32);iy,ix=np.where(M2&(row<330));arm=np.full((S,S),99.,np.float32)
-    for i in range(0,len(iy),6000):b=slice(i,i+6000);arm[iy[b],ix[b]]=np.sqrt((iy[b,None].astype(np.float32)-py[None])**2+(ix[b,None].astype(np.float32)-px[None])**2).min(1)
-    arm=np.where(m2,arm,np.where(arm<20,-arm,99));groove(arm,1.0,1.5,.6,M2);stitch(arm,5.0,xx+yy,M2&(row<320))
+    arm=armhole(m2,M2,row,xx,yy,X);groove(arm,1.0,1.5,.6,M2);stitch(arm,5.0,xx+yy,M2&(row<320))
     lay+=[dict(box=[715,168],to=[4,4],s=s),dict(box=[1470,930],to=[X,4],s=s),dict(box=[2048-2042,930],to=[X,4],s=s,mirror=True)]
     # the hood: laid out flat, the edge round the face above. one seam over the head
     x0,y0,x1,y1=X,516,1020,862;k=750.;cx=(x0+x1)/2;MH=(xx>=x0-2)&(xx<=x1+2)&(yy>=y0-2)&(yy<=y1+2);q=np.abs(xx-cx);groove(q+3*(q<.5),1.2,1.5,.6,MH);stitch(q,5.4,yy,MH);groove(yy-y0,21,1.4,.55,MH);stitch(yy-y0,18,xx,MH);lay.append(dict(hood=[cx,y0,k]))

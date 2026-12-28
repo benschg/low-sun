@@ -36,9 +36,9 @@ def skin():                                                         # the points
 def neck(P):return np.min([.007*sst(1.485,1.455,P[b][:,2]+.55*(P[b][:,1]+.02)*-1) for b in BU],0)          # under the collar of T-shirt and long sleeve
 def cover(K,P,what,hem=None):                                       # how far each point of the skin is drawn in: steps of .05 mm, 255: under cloth for good
     pa=K['part'];c=np.zeros(len(pa));S0=P['strong']
-    if what in('shirt','long','open'):
-        if what!='open':m=pa==1;c[m]=neck(P)[m]/5e-5;c[pa==2]=255
-        if what=='long':c[pa==0]=255
+    if what in('shirt','long','open','openlong'):
+        if not what.startswith('open'):m=pa==1;c[m]=neck(P)[m]/5e-5;c[pa==2]=255
+        if what.endswith('long'):c[pa==0]=255
         else:
             RS=f.load('rest_shirt') if what=='open' else std('rest_shirt');rims=[str(x) for x in RS['rims']]
             for s,x in(('_l',1),('_r',-1)):
@@ -46,13 +46,13 @@ def cover(K,P,what,hem=None):                                       # how far ea
                 for b in BU:Q=P[b];S_,E_=G['upperarm'+s],G['lowerarm'+s];d=f.unit(E_-S_);R=(fits[b] if what=='open' else std('fit_'+b))['shirt'][RS['rim']==rims.index('sleeve'+s)];edge=((R-S_)@d).min();l.append(.010*sst(edge-.012,edge-.045,(Q-S_)@d));r=Q-S_-((Q-S_)@d)[:,None]*d;far.append((Q-S_)@d<edge-.060+.028*sst(.1,.5,f.unit(r)@f.unit(np.array([-x*.75,0,-.65]))))
                 up=((K['W'][:,f.bone('upperarm'+s)]>.5)|(what=='open'))&(S0[:,0]*x>0)&(pa==0);c[up]=np.min(l,0)[up]/5e-5
                 if what=='open':c[up&np.all(far,0)]=255             # nobody sees in so far, and in the armpit of the heavy one it would come through when his arms hang down: on that side more goes, and what hangs on the shoulder more than on the arm goes too
-    if what in('tank','open'):                                                # under the cloth he goes, near its edges he is only a little thinner. how far from the edge, inside it: the least of the three builds
+    if what in('tank','open','openlong'):                                                # under the cloth he goes, near its edges he is only a little thinner. how far from the edge, inside it: the least of the three builds
         e=[];w_=[]
         for b in BU:
             S_=fits[b]['shirt'];sf=f.Surface(S_,shirt.TV);q,F_,B_,_,_=sf.near(P[b]);n_=f.unit(sf.take(sf.N,F_,B_));d=P[b]-q;a=(d*n_).sum(1);side=np.linalg.norm(d-n_*a[:,None],axis=1);R_=S_[np.isin(shirt.rim,[i for i,x in enumerate(shirt.rims) if x!='hem' and not x.startswith('sleeve')])];r=np.sqrt(((q[:,None]-R_[None])**2).sum(2).min(1));w_.append(r);e.append(np.where((a<.004)&(a>-.05)&(side<.003),r,-1))
         e=np.min(e,0);m=(pa==2)|(pa==1)|((pa==0)&(e>.05)&(what=='tank'));c[m]=(120*sst(.001,.018,e))[m];c[m&(e>.042)]=255
         if what=='tank':c[(pa==2)&(np.min(w_,0)>.06)&((S0[:,2]<1.19)|(np.abs(S0[:,0])<.12))]=255
-        if what=='open':c[(pa==2)&(np.min(w_,0)>.08)]=255            # with sleeves on, trunk shows only in the open neck. at the armpit the cloth hangs too far off to be found above, and skin came through there
+        if what!='tank':c[(pa==2)&(np.min(w_,0)>.08)]=255            # with sleeves on, trunk shows only in the open neck. at the armpit the cloth hangs too far off to be found above, and skin came through there
     if what=='pants':c[pa==3]=255
     if what=='shorts':                                              # a wide leg one can look into: he stays whole far up, only a little thinner
         d=np.min([P[b][:,2]-hem[b] for b in BU],0);m=pa==3;c[m]=(160*sst(.03,.10,d))[m];c[m&(d>.17)]=255;z=S0[:,2];k=m&(z<.24);c[k]=(80*sst(.232,.215,z))[k];c[m&(z<.19)]=255
@@ -90,6 +90,18 @@ def collar():                                                       # lies flat 
     T_=np.array(T_);x0,y0,x1,y1=[x['collar'] for x in L if 'collar' in x][0];l=np.r_[0,np.cumsum(np.hypot(np.diff(S_[:,0])*.05,np.diff(S_[:,1])))];v=l/l[12];v=np.where(v>1,2-v,v);uv_=np.stack([np.repeat(np.linspace(x0,x1,NC),NR),np.tile(y0+(y1-y0)*np.clip(v,0,1),NC)],1)/1024;Z={}
     for b in BU:Q=P[b][:len(shirt.v)];Z[b]=lay(Q);D_=f.load('folds_'+b);Z[b,'folds']={k:(lay(Q+D_[k][:len(Q)],.5 if k in('tuck','toe','heel') else 0)-Z[b]).astype(np.float32) for k in SH}
     c=np.cross(Z['strong'][T_[:,1]]-Z['strong'][T_[:,0]],Z['strong'][T_[:,2]]-Z['strong'][T_[:,0]]);g=f.normals(P['strong'][first],shirt.TV)[shirt.v];m=(g[t2[Fa[:n]]]*Ba[:n][...,None]).sum(1);mid=NC//2*(NR-1)*2+12;T_=T_ if (c[mid]@m[T_[mid,0]])>0 else T_[:,::-1];r_=shirt.r[np.isin(shirt.rim[shirt.rv],[shirt.rims.index('neck_open')])];q=P['strong'][r_];seam=[(c*NR,int(r_[np.linalg.norm(q-Z['strong'][c*NR],axis=1).argmin()])) for c in range(NC)];return Z,T_,We,uv_,seam   # seam: where it is sewn on, point of the collar, point of the shirt: so the game knows how high in the cloth it sits (patterns)
+def buttons():                                                      # real ones, or they are flat from the side. each lies on the cloth as a whole and goes with the place it is sewn to. where: lay.json, dots of the picture, and the patch of the picture they all share
+    o=[x for x in L if 'buttons' in x][0];cx,cy,rp=o['patch'];X=np.array(o['buttons'],float);first=np.zeros(shirt.TV.max()+1,int);first[shirt.v[::-1]]=np.arange(len(shirt.v))[::-1];sf=f.Surface(np.c_[shirt.uv*2048,np.zeros(len(shirt.uv))],shirt.T);PR=np.array([(.45,.0019),(.64,.0021),(.80,.0027),(.93,.0025),(1.,.0016),(1.,-.0012)]);NA=14;RB=.0060;w=np.arange(NA)/NA*2*np.pi;D5=np.array([(0,0),(6,0),(-6,0),(0,6),(0,-6)],float);_,F,B_,_,_=sf.near(np.c_[(X[:,None]+D5[None]).reshape(-1,2),np.zeros(len(X)*5)])
+    def lay(Q):
+        g=f.normals(Q[first],shirt.TV)[shirt.v];p=(Q[shirt.T[F]]*B_[...,None]).sum(1).reshape(-1,5,3);m=f.unit((g[shirt.T[F]]*B_[...,None]).sum(1).reshape(-1,5,3).mean(1));c=.5*p[:,0]+.5*p[:,1:].mean(1);e=p[:,1]-p[:,2];e=f.unit(e-m*(e*m).sum(1,keepdims=True));u=np.cross(m,e);r=[(c+m*.0019)[:,None]]
+        for q,h in PR:r.append(c[:,None]+m[:,None]*h+RB*q*(e[:,None]*np.cos(w)[None,:,None]+u[:,None]*np.sin(w)[None,:,None]))
+        return np.concatenate(r,1).reshape(-1,3)
+    n1=1+NA*len(PR);t=[(0,1+a,1+(a+1)%NA) for a in range(NA)]
+    for k in range(len(PR)-1):
+        for a in range(NA):i=1+k*NA+a;j=1+k*NA+(a+1)%NA;t+=[(i,i+NA,j),(j,i+NA,j+NA)]
+    t=np.array(t);T_=np.concatenate([t+n1*i for i in range(len(X))]);q=np.minimum(np.r_[0,PR[:,0]],1);q[-1]=1.12;u=np.concatenate([[(cx,cy)],*[np.stack([cx+rp*r*np.cos(w),cy-rp*r*np.sin(w)],1) for r in q[1:]]]);We=np.repeat((shirt.W[shirt.v][shirt.T[F[::5]]]*B_[::5][...,None]).sum(1),n1,0);Z={}
+    for b in BU:Q=P[b][:len(shirt.v)];Z[b]=lay(Q);D_=f.load('folds_'+b);Z[b,'folds']={k:(lay(Q+D_[k][:len(Q)])-Z[b]).astype(np.float32) for k in SH}
+    return Z,T_,We,np.tile(u,(len(X),1))/1024,[]
 HOODED='neck_hood' in shirt.rims                                    # a hoodie: hood and pocket are made here
 def hood():                                                         # two layers of cloth from the one that hood.py gives, and a hemmed edge all round
     H={b:f.load('hood_'+b) for b in BU};t=H['strong']['T'];nh=len(H['strong']['P']);bd=[x['hood'] for x in L if 'hood' in x][0];q=H['strong']['uv'];row=H['strong']['row'];e_=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);_,ix,ct=np.unique(np.sort(e_,1),axis=0,return_inverse=True,return_counts=True);eb=e_[ct[ix.ravel()]==1];rb=np.unique(eb);at={int(v):i for i,v in enumerate(rb)};nb=len(rb);al=np.zeros((nb,2),int)
@@ -127,11 +139,11 @@ def placed(uv):                                                     # from the p
     for i,x in enumerate(boxes):wd=618 if kind=='top' and i==0 else(572 if kind=='top' else 558);m=(q[:,0]>=x['box'][0]-1)&(q[:,0]<=x['box'][0]+wd+1);left[m]=i;o[m]=((q[m]-x['box']) if not x.get('mirror') else np.stack([x['box'][0]+wd-q[m,0],q[m,1]-x['box'][1]],1))*x['s']+x['to']
     assert (left>=0).all(),('no box for',int((left<0).sum()));return o/1024
 uv=placed(C.uvf);T=C.Tf;Wn=C.Wf
-MORE=([collar()] if OPEN else [hood(),pocket()] if HOODED else []) if kind=='top' else [];SEAM=[];HOOD_=None
+MORE=([collar(),buttons()] if OPEN else [hood(),pocket()] if HOODED else []) if kind=='top' else [];SEAM=[];HOOD_=None
 for i,(Z,t,w,u,se) in enumerate(MORE):                              # what is sewn on, behind the points of the shirt
     if HOODED and i==0:HOOD_=[N0,len(u)]
-    SEAM+=[(a+N0,b) for a,b in se];T=np.concatenate([T,t+N0]);uv=np.concatenate([uv,u]);Wn=np.concatenate([Wn,w]);P={b:np.concatenate([P[b],Z[b]]) for b in BU};N0=len(uv);print(('collar',) [0] if OPEN else ('hood','pocket')[i],len(u),'points')
-bi,bw=f.four(Wn);pid=np.full(N0,0 if kind=='top' else 1,np.uint8);parts=[dict(name=g,pid=int(pid[0]),off=0,n=N0,pic=True)]
+    SEAM+=[(a+N0,b) for a,b in se];T=np.concatenate([T,t+N0]);uv=np.concatenate([uv,u]);Wn=np.concatenate([Wn,w]);P={b:np.concatenate([P[b],Z[b]]) for b in BU};N0=len(uv);print((('collar','buttons') if OPEN else ('hood','pocket'))[i],len(u),'points')
+bi,bw=f.four(Wn);pid=np.full(N0,0 if kind=='top' else 1,np.uint8);parts=[dict(name=g,pid=int(pid[0]),off=0,n=N0,pic=True,**({'meet':.18 if np.abs(fits['strong']['shirt'][:,0]).max()>.45 else .13} if kind=='top' and OPEN else {}))]   # meet: how far down the sleeve its pattern bends to go on from that of the body (weaving() in site/pictures.js)
 SOCK=any('sock' in x for x in L);LONG=kind=='legs' and not SOCK
 def jeans(b):                                                       # folds and light of the jeans, from the game's file
     d=f.ROOT+'site/assets/own/';h=json.load(open(d+'rider.json'))['meta'];q=next(x for x in h['parts'] if x['name']=='pants');r=open(f'{d}{b}_folds.bin','rb').read();c=h['ncl'];assert q['n']==N0;i=slice(q['off'],q['off']+N0);return np.frombuffer(r,np.int16,c*20).reshape(-1,5,4)[i],np.frombuffer(r,np.uint8,-1,c*40)[i]
@@ -176,7 +188,7 @@ if SOCK:
     Q,t,w,u=socks();T=np.concatenate([T,t+N0]);k=f.four(w);bi,bw=np.concatenate([bi,k[0]]),np.concatenate([bw,k[1]]);uv=np.concatenate([uv,u]);pid=np.concatenate([pid,np.full(len(w),11,np.uint8)]);parts.append(dict(name='socks',pid=11,off=N0,n=len(w),pic=True));P={b:np.concatenate([P[b],Q[b]]) for b in BU}
 K,PS_,_,_=skin()
 if kind=='top':
-    TANK='arm_l' in shirt.rims;what_='tank' if TANK else 'open' if OPEN else 'long';c=cover(K,PS_,what_);e=[]
+    TANK='arm_l' in shirt.rims;what_='tank' if TANK else 'open'+('long' if np.abs(fits['strong']['shirt'][shirt.rim==shirt.rims.index('sleeve_l')][:,0]).mean()>.40 else '') if OPEN else 'long';c=cover(K,PS_,what_);e=[]
     for s in('_l','_r') if not TANK else():S_=G['upperarm'+s];d=f.unit(G['lowerarm'+s]-S_);R=fits['strong']['shirt'][shirt.rim==shirt.rims.index('sleeve'+s)];e.append(float(((R-S_)@d).mean()))
     marks=dict(end=round(float(np.mean(e)),3),**(dict(collar=[1.470,-9]) if OPEN else dict(collar=[1.470,-9],print=[-.022,1.258,.290],cross=[0,1.158]) if HOODED else {})) if e else dict(end=9.,band=[1.150,.106],collar=[1.470,-9])   # no sleeve. no coloured collar, but the height is needed for the raglan seam. the straps of the road crew in the middle of ours
 elif LONG:c=cover(K,PS_,'pants');marks=None

@@ -20,6 +20,11 @@ SETS={
    'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.49),(.87,.49)],'low':[.1685,.4445,.4445],'high':[.9095,1,1],'peel':[2,0,0],
      'lines':{'neck':(98,955,43,155,NECK)},
      'rims':{(0,'low'):'hem',(0,'high'):'hem',(0,'hole'):'neck_open',(1,'low'):'sleeve_r',(2,'low'):'sleeve_l'}}}},
+ # the same with long sleeves: the net of LONG with the V of the button shirt. cuff: where the cuff is sewn on, dots of the picture
+ 'BUTTONLONG':{'cuff':1640,'garments':{
+   'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.35),(.87,.35)],'low':[.1685,.1725,.1725],'high':[.9095,1,1],'peel':[2,0,0],
+     'lines':{'neck':(98,955,43,155,NECK)},
+     'rims':{(0,'low'):'hem',(0,'high'):'hem',(0,'hole'):'neck_open',(1,'low'):'sleeve_r',(2,'low'):'sleeve_l'}}}},
  # tank top: the trunk of the T-shirt without its sleeves, armholes in the manner of S04, straps of 5 cm. below is the front
  'TANK':{'folder':'A09','tex':'m017_body','garments':{
    'shirt':{'h':.0108,'islands':[(.5,.6),(.13,.49),(.87,.49)],'low':[.1685,.4445,.4445],'high':[.9095,1,1],'peel':[2,0,0],
