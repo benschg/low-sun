@@ -18,5 +18,5 @@ if(fs.existsSync(at('k/real'))&&fs.existsSync(at('schiers')))c+=fill(at('k/real'
 // ---------- 3. the ray tracer for the far mountains, as a library of this computer
 for(const d of['k/real','schiers/real'])if(fs.existsSync(at(d,'ray.c')))try{execFileSync('cc',['-O3','-shared','-fPIC','-o',at(d,'ray.so'),at(d,'ray.c'),'-lm'],{stdio:'pipe'})}catch(e){console.warn(`${d}/ray.c could not be compiled (only needed for relief.py and range.py): ${String(e.message).split('\n')[0]}`)}
 // ---------- 4. what is missing
-const live=JSON.parse(fs.readFileSync(at('live/files.json'),'utf8')),gone=Object.keys(live).filter(f=>f.includes('/')&&!fs.existsSync(at('site',f)));   // scripts are always there, and one that isn't was taken out on purpose
+const live=JSON.parse(fs.readFileSync(at('live/files.json'),'utf8')),OLD_RIDER=/^assets\/(rider[._]|(arm|canvas|denim)_[cs]\.jpg|print\.png)/,gone=Object.keys(live).filter(f=>f.includes('/')&&!OLD_RIDER.test(f)&&!fs.existsSync(at('site',f)));   // scripts are always there, and one that isn't was taken out on purpose, as the author's rider was
 console.log(gone.length?`\nstill missing in site/ (${gone.length} files, see HANDOFF.md, "The seven files"):\n  `+gone.map(f=>`${f}  ${(live[f][0]/1e6).toFixed(1)} MB`).join('\n  '):'\nsite/ is complete');

@@ -1,6 +1,8 @@
 // What the scripts of the new rider share: a file of named lists of numbers, pictures as PNG, a small renderer on the processor for looking at shapes, and a mesher for shapes given as a distance.
 import fs from 'fs';import zlib from 'zlib';
 export const ROOT=new URL('..',import.meta.url).pathname,OUT=process.env.OUT||'/tmp/rider/';fs.mkdirSync(OUT,{recursive:true});
+// the skeleton all builds are made on: names of the bones, and the strong one's joints from the figure in the game
+export const BASE={bones:(await import(ROOT+'site/skeleton.js')).BONES,joints:JSON.parse(fs.readFileSync(ROOT+'site/assets/own/rider.json')).meta.joints};
 export const {sin,cos,abs,min,max,sqrt,atan2,exp,floor,round,PI,hypot,pow,sign,acos}=Math;
 export const clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>hypot(a[0],a[1],a[2]),nrm=a=>mul(a,1/(len(a)||1)),lerp=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];

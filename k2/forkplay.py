@@ -1,7 +1,7 @@
-# the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp. needs clips.mjs before, as man2.py does
+# the fork on the real page, with 1 (Nico beside him) to 4 riders. forkplay.py n=2 way=right|left gap=12 out=/tmp/fp.
 # fork=2: the second one, below Buchen, where right is Schiers and left (straight on) is Rüti. run: the road chosen on the start screen, kueblis if nothing is said, for the second fork schiers or rueti
 # way: which way the first one goes, by the autopilot of that road. nico=left|right: n=1, Nico is ahead and goes there by himself, for whoever plays holds back. slow=1: the first one rolls past the fork at walking pace, and it is the second one who goes there (way), before anything is chosen. again=1: afterwards to the finish, and once more from the top, then the way then=left|right. phone=1: as on a phone. ride=1: only the ride from the top at its natural pace and size, and the times in ms between two pictures while the second world is made, then on the same stretch with nothing to make
-from man2 import *
+from man import *
 N=int(args.get('n','2'));way=args.get('way','right');nico=args.get('nico');gap=float(args.get('gap','12'));VW,VH=map(int,args.get('view','1280x720').split('x'));out=args.get('out','/tmp/fp');TWO=args.get('fork')=='2';ROAD=args.get('run','schiers' if TWO else 'kueblis');AT=7790 if TWO else 2204
 PATCH={
  'duo.js':[("const h=!!p.jab;p.jab=false;return{","const h=!!p.jab;p.jab=false;const a=window.PILOT?.(p.q);return a||{"),("if(paused||document.hidden||real>.5","if(window.STOP||paused||real>.5")],

@@ -1,4 +1,4 @@
-# several riders (mannequins) in one picture each: quad.py n=4 at=2600 t=.6 size=1600x900 out=/tmp/quad
+# several riders in one picture each: quad.py n=4 at=2600 t=.6 size=1600x900 out=/tmp/quad
 from man import *
 N=int(args.get('n','4'));split=args.get('split','four')
 with sync_playwright() as p:
