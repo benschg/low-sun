@@ -1,10 +1,11 @@
 # the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|tilt|none] [start=1]
 # presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
 # start=1: from the start screen by taps, with the whole warm-up
+# q="rider=own&moves=own": what else stands in the address
 import sys,os,threading,tempfile,time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
-A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,A.get('size','844x390').split('x'));out=A.get('out','/tmp/phone');steer=A.get('steer','buttons');first=A.get('start','')=='1';road=A.get('road','kueblis')
+A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,A.get('size','844x390').split('x'));out=A.get('out','/tmp/phone');steer=A.get('steer','buttons');first=A.get('start','')=='1';road=A.get('road','kueblis');more='&'+A['q'] if 'q' in A else ''
 s=serve.server(0,os.path.join(tempfile.mkdtemp(),'t.db'));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://localhost:{s.server_port}/';bad=[];n_=[0]
 def ok(what,yes,more=''):
     n_[0]+=1
@@ -19,8 +20,8 @@ with sync_playwright() as p:
     turn=lambda beta,gamma:cdp.send('DeviceOrientation.setDeviceOrientationOverride',{'alpha':0,'beta':beta,'gamma':gamma})
     G=lambda:J('({x:RIDE.glass.x,slide:RIDE.glass.slide,stand:RIDE.glass.stand,mode:RIDE.glass.mode,own:RIDE.own(),s:RIDE.g.s,v:RIDE.g.v,crash:RIDE.g.crash,tuck:RIDE.g.tuck,mine:!document.querySelector(".g_first:not([hidden])")})')
     if first:
-        g.goto(U);g.wait_for_selector('#s_next',state='visible',timeout=20000);g.wait_for_timeout(1200);pic('start1');g.tap('#s_next');g.wait_for_timeout(1800);pic('start2');g.tap('#s_ride')
-    else:g.goto(f'{U}?run={road}&warm=0')
+        g.goto(U+'?'+more[1:]);g.wait_for_selector('#s_next',state='visible',timeout=20000);g.wait_for_timeout(1200);pic('start1');g.tap('#s_next');g.wait_for_timeout(1800);pic('start2');g.tap('#s_ride')
+    else:g.goto(f'{U}?run={road}&warm=0{more}')
     t=time.time();g.wait_for_function('window.RIDE||window.GPUERR',timeout=50000);g.wait_for_selector('.g_first',state='visible',timeout=30000)
     if first:g.wait_for_function("!document.getElementById('start')",timeout=20000)
     g.wait_for_timeout(500);print(f'{W}x{H} {steer}: riding after {time.time()-t:.0f} s');pic('first')

@@ -9,14 +9,20 @@ F=sorted(os.path.relpath(p,S) for p in glob.glob(S+'/assets*/**/*',recursive=Tru
 sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()[:16];now={f:sha(S+'/'+f) for f in F};need=[f for f in F if A.get('all') or old.get(f)!=now[f] or not os.path.exists(L+'/'+f)]
 if A.get('check'):
     print('missing or old:',need or 'nothing');sys.exit(bool(need))
+# the relief of our own rider: directions are averaged, not the numbers they are written in, and what gets lost of them makes the place rougher. as STEP in site/pictures.js does it on the card. before: into directions, after: back into numbers
+def relief(a,back=False):
+    if not back:x=(a[...,:2]*255-128)/127;return np.concatenate([x,np.sqrt(np.maximum(1-(x*x).sum(-1,keepdims=True),0)),a[...,2:3]**4,a[...,3:]],-1)
+    l=np.maximum(np.linalg.norm(a[...,:3],axis=-1,keepdims=True),.2);return np.concatenate([(a[...,:2]/l*127+128)/255,np.minimum(a[...,3:4]+np.minimum(2*(1-l)/l,.25),1)**.25,a[...,4:]],-1)
 def one(f):
     m=Image.open(S+'/'+f);mode=m.mode if m.mode in('L','RGB','RGBA') else 'RGB';a=np.asarray(m.convert(mode),np.float32)/255;a=a[...,None] if a.ndim==2 else a;h,w=a.shape[0]//2*2,a.shape[1]//2*2;n=os.path.basename(f)
-    light=n.startswith(('ta_','cd_','pd_')) or n.endswith('_d.jpg');a=a[:h,:w]   # pictures of colours are averaged as light, as the graphics card does it, everything else as numbers
+    light=n.startswith(('ta_','cd_','pd_','body_c')) or n.endswith('_d.jpg');a=a[:h,:w]   # pictures of colours are averaged as light, as the graphics card does it, everything else as numbers
     if light:a[...,:3]=np.where(a[...,:3]<=.04045,a[...,:3]/12.92,((a[...,:3]+.055)/1.055)**2.4)
+    if n.startswith('body_n'):a=relief(a)   # our own rider (site/pictures.js)
     a=a.reshape(h//2,2,w//2,2,-1).mean((1,3))
+    if n.startswith('body_n'):a=relief(a,True)
     if light:a[...,:3]=np.where(a[...,:3]<=.0031308,a[...,:3]*12.92,1.055*a[...,:3]**(1/2.4)-.055)
     o=Image.fromarray(np.squeeze((a*255+.5).clip(0,255).astype(np.uint8)),mode);to=L+'/'+f;os.makedirs(os.path.dirname(to),exist_ok=True)
-    if f.endswith('.webp'):o.save(to,quality=84,method=5,exact=True,alpha_quality=95)
+    if f.endswith('.webp'):o.save(to,quality=90 if n.startswith('body_') else 84,method=5,exact=True,alpha_quality=95)
     elif f.endswith('.png'):o.save(to,optimize=True)
     else:o.save(to,quality=86,optimize=True,subsampling=2 if light or n=='sky.jpg' else 0)
 with ThreadPoolExecutor(6) as p:list(p.map(one,need))

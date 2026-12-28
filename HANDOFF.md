@@ -264,13 +264,13 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
-| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
+| `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1] [q="rider=own&moves=own"]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18) |
 | `ladder.py [phone=1] [road=]`, `laddertest.mjs` | effects that come and go with the speed: in the real page, and the reckoning alone |
 | `lite.py [check=1]` | the half-size pictures for phones; run it when pictures change |
-| `phonemem.py [lite=0]` | how much memory the game asks for on a phone, and what takes it |
+| `phonemem.py [lite=0] [q="rider=own&moves=own"]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
-| `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players |
+| `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of our own rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
