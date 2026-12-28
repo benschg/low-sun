@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         elif p.endswith('.mp3'):d=WAV;t='audio/wav'
         else:return super().do_GET()
         s.send_response(200);s.send_header('Content-Type',t);s.send_header('Content-Length',str(len(d)));s.end_headers();s.wfile.write(d)
-v=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT));threading.Thread(target=v.serve_forever,daemon=True).start()
+http.server.ThreadingHTTPServer.request_queue_size=128;v=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT));threading.Thread(target=v.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     B=p.chromium.launch(channel='chromium',args=['--autoplay-policy=no-user-gesture-required']);g=B.new_page();g.on('pageerror',lambda e:print('!',e));g.goto(f'http://127.0.0.1:{v.server_port}/t.html')
     print(g.evaluate("""async()=>{const W=await import('./world.js'),run=(await import('./run-kueblis.js')).default;W.use(run);const G=await import('./game.js');G.begin(run);const{Sound}=await import('./sound.js'),{Race}=await import('./race.js');
