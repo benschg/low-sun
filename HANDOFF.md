@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt are on `main`, hoodie and long button-up on branch `own-clothes` (`figure/README.md`). A button-up worn open over a T-shirt can be done, it is not begun (`figure/README.md`, "The garments, one by one").
+2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt are on `main`, hoodie and long button-up on branch `own-clothes` (`figure/README.md`). A button-up worn open over a T-shirt is not begun; tried once in Blender, it works standing and not yet in the tuck (`figure/README.md`, "The garments, one by one").
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
