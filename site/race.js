@@ -1,6 +1,6 @@
-// Two to four people on one road: riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
+// Two to four riders on one road, people and bots (bots.js): riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';import {Life} from './life.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';import {bot,mood,ways} from './bots.js';import {STRONG} from './builds.js';import {Life} from './life.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 export class Cars extends Traffic{
@@ -19,7 +19,8 @@ export const paint=(wild,i,kind=0)=>wild?[.008,.045,.34]:colour(kind,i)||COLS[i%
 const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,.025],[.050,.10,.050],[.09,.10,.12],[.42,.30,.10],[.16,.035,.05]];
 const RUBS=Mate.prototype.touch;
 export class Race{
-  constructor(path=new Path(),n=2){this.path=path;this.traffic=new Cars(path);this.beings=this.traffic.beings=new Life(path);this.races=0;this.meet(Array.from({length:n},(_,i)=>Object.assign(new Ride(path,true),{build:build(i)})));this.reset()}
+  // n: how many people, and behind them so many bots
+  constructor(path=new Path(),n=2,bots=0){this.path=path;this.traffic=new Cars(path);this.beings=this.traffic.beings=new Life(path);this.races=0;this.T=0;this.meet(Array.from({length:n+bots},(_,i)=>Object.assign(new Ride(path,true),i<n?{build:build(i)}:{build:STRONG,bot:mood(i-n),name:bot(i-n).name})));this.reset()}
   // these ride against each other
   meet(all){this.all=all;this.traffic.most=all.length>2?14:12;
     all.forEach((q,i)=>{q.no=i;q.alone=false;q.traffic=this.traffic;q.beings=this.beings;q.birds=null;q.mates=all.filter(o=>o!==q);
@@ -29,13 +30,13 @@ export class Race{
     this.pairs=all.flatMap((g,i)=>all.slice(i+1).map(r=>({g,r,bumps:[],since:9,falls:0})))}
   get a(){return this.all[0]}get b(){return this.all[1]}
   // salt: another number, other cars. rocks and roadworks are left out: they are timed for one rider
-  reset(salt=Math.random()*1e5|0){const{all}=this,n=all.length;this.races++;this.salt=salt;const cars=this.sent();this.fork?.reset(salt);
+  reset(salt=Math.random()*1e5|0){const{all}=this,n=all.length;this.races++;this.T=0;this.salt=salt;const cars=this.sent();this.fork?.reset(salt);
     const tuck=RUN.ENTRY==='tuck',w=min(1.35,halfAt(START[0])*.42);
     all.forEach((q,i)=>{
       // two stand side by side. into the first slide one goes a little ahead, the next time the other. more of them stand in rows of two, and whoever stood in front stands behind the next time
       const k=this.stands(i),rows=n>2||!!this.grid,o=rows?k%2?1:-1:i?1:-1,on=rows?tuck?this.row(k>>1):(n-1-k)*3.1:!tuck&&i===(this.races%2?0:1)?2.9:0;
       q.reset(START[0],START[1],tuck?o*w:START[2]);if(on){q.s+=on;q.ps=q.s;q.cam.s+=on}
-      q.mine=false;q.events.length=0;q.ride=2;q.first=0;q.falls=0;q.place=0});
+      q.mine=false;q.events.length=0;q.ride=2;q.first=0;q.falls=0;q.place=0;if(q.bot)q.bot=mood(q.bot.i)});
     this.traffic.cars=cars;this.traffic.clear();this.beings.path=this.path;this.beings.set(this.about);for(const p of this.pairs){p.since=9;p.bumps.length=0}this.winner=null;this.home=0}
   // his place at the start, counted from the front, and how far ahead of the middle a row stands
   stands(i){return(i+this.races)%this.all.length}
@@ -46,10 +47,10 @@ export class Race{
   change(path,F){this.path=path;const cars=this.sent();for(const q of this.all)q.over(path,F);this.traffic.over(path,cars,F);this.beings.over(path,this.about,F)}
   // the first bend comes a second after the start. until it is behind him he is steered, as somebody alone is, but only as long as he does not steer himself
   helped(q,a){if(a.slide||abs(a.steer)>.3)q.mine=true;if(!q.guided)return a;const o=autopilot(q);return{...o,steer:clamp(o.steer+a.steer*.3,-1,1),hit:a.hit}}
-  // inp: for each of them what he does, or nothing, then he rides by himself
-  step(dt,...inp){this.drive(dt);this.beings.step(dt,this.there||this.all,this.traffic.list);this.all.forEach((q,i)=>{this.go(q,dt,inp[i]);this.arrive(q)});for(const P of this.pairs)this.touch(P,dt);for(const q of this.all)q.hears(this.beings);this.beings.said.length=0}
+  // inp: for each of them what he does, or nothing, then he rides by himself. a bot gets up by himself too
+  step(dt,...inp){this.T+=dt;this.drive(dt);this.beings.step(dt,this.there||this.all,this.traffic.list);this.all.forEach((q,i)=>{this.go(q,dt,inp[i]);this.arrive(q)});for(const P of this.pairs)this.touch(P,dt);for(const q of this.all)q.hears(this.beings);this.beings.said.length=0;for(const q of this.all)if(q.bot&&q.crash>q.bot.lies)this.up(q)}
   drive(dt){this.traffic.move(dt,this.all)}
-  go(q,dt,a){q.own=!!a;q.step(dt,a?this.helped(q,a):autopilot(q))}
+  go(q,dt,a){if(q.bot)a??=ways(q,this.T);q.own=!!a&&!q.bot;q.step(dt,a?this.helped(q,a):autopilot(q))}
   // over the line he rolls out and stands, and waits for the others
   arrive(q){if(q.done){q.v=min(q.v,max(0,(RUN.STOP-q.s)*.9));if(!q.place)q.place=++this.home;if(!this.winner)this.winner=q}}
   touch(P,dt){const{g:a,r:b}=P,n=P.bumps.length,ea=a.events.length;P.since+=dt;if(a.path!==b.path&&(a.aside_||b.aside_))return;

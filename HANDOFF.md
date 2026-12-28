@@ -9,6 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
+| Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
@@ -78,6 +79,13 @@ Every file starts with a comment that says what it is for. The main ones: `world
 Online since version `1798354968-f4b3`, 17 files. No pictures or worlds. What came after that is not online: `node k2/changed.mjs` lists it. It is published only when the owner asks for it.
 
 **Players.** Chosen on the start screen, or `players=N`. `main.js`: `PEOPLE`, `MANY` (more than two), `SLOTS` (2 or 4); with more than two, `crowd()` widens the arrays in the shaders. `race.js` runs 2 to 4 riders and the contact between every two of them, `duo.js` draws halves or quarters, with a board of standings in the free quarter for three, gamepads first, then shares of the keyboard. The race ends when all are down, or two minutes after the first.
+
+**Bots** (`bots.js`: names, looks, how each rides). "Bots" on the start screen, key B, or `bots=N`; kept in `low-sun-bots`. People and bots are four at most (`MOST`), as many as the shaders have room for. One player with bots has the whole window and rides in `duo.js`, not in `play.js`, and Nico stays at home; without bots he rides against Nico as before. `Race(path,people,bots)`: the bots come last in `all`, ride by `ways()` and get up by themselves. They are the same bots as in a race over the network, and "Race online" takes the chosen number along into the lobby.
+- They have no picture, but a name over their heads and a line on the board of three players. None wears a shirt that somebody here wears.
+- At the fork a bot is like Nico: a person near enough chooses, else the bot does (`q.own` is false).
+- The end: once all people are down the race is over after 6 s at most, bots or not. A person is never cut off because a bot was faster.
+- With fingers the race waits for the first tap, as a ride alone does.
+- `main.js` fetches the bots' clothes and makes the programs for so many riders while somebody is still choosing (`his`, `warm`).
 
 **Push.** `push.js`: `Push` is the clock of one push, `stepAt()` the path of the foot, `pushing()` lays the whole pose over the riding pose bone by bone. The foot lands flat ahead of him, stays where it is on the road while he rolls past it, pushes off with the toes and swings forward; the hips drop and lean into it, the arms swing against it. Numbers at the top of the file (`SWEEP` .77 m on the road, `IN` .54 s, `OUT` .62 s, key table `BODY`). In `game.js`: `KICK=2.4` m/s² at a walk, less the faster he is; `PUSHES=[8.2,9.6]` m/s: below the first he starts pushing while the tuck key is held, up to the second he goes on. The camera gets a small shove with it, `sound.js` `kick()` plays shoe and scrape.
 
@@ -266,10 +274,11 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `verge.mjs <road>\|all` | measures room, sight and trunks beside a road for them; `all` writes `site/verges.js` |
 | `drive.mjs [roads] [rides] [solo\|race] [first ride]` | how the cars drive, in numbers: speed sideways, overtaking, cars inside each other, falls. `SITE=` measures another folder |
 | `hitcar.mjs [luck] [seconds until it brakes] [kinds]` | the rider thrown at every kind of car, simulated |
+| `botrace.mjs <ride> [people] [bots] [races]` | races with bots at one screen: who wins, falls, how far apart |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |
 | `strip.mjs` | rides over the parking strip above the fork while it is open which way they go |
-| `forkplay.py n=1 way=right out=/tmp/x` | the fork on the real page, pictures and a film of the choice. With two riders and more it no longer runs. Also `nico=`, `slow=1`, `again=1 then=left`, `phone=1`, `ride=1`, explained in its first lines |
+| `forkplay.py n=1 way=right out=/tmp/x` | the fork on the real page, pictures and a film of the choice. `bots=2`, and `lead=bot` for a bot in front. Also `nico=`, `slow=1`, `again=1 then=left`, `phone=1`, `ride=1`, explained in its first lines |
 | `pieces.py` | how long the pieces are in which the second world is made, and where in the source each ends |
 | `lane.mjs` | the shortcut at four speeds |
 | `gait.mjs`, `pushgame.mjs`, `pushjump.mjs` | the push in numbers; in a ride; looking for jumps |
@@ -315,7 +324,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 
 The picture tests show the real rider now; `man.py` loads him for `shot.py`, `rshot.py`, `carshot.py`, `time.py`, `st.py`.
 
-No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, `duo3.py`, `play2.py`, `play3.py`, `forkplay.py` with two and more. Without use: `same.py`, `stride.mjs` (they read his files). Other scripts that are not in this list are older and may no longer run.
+No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, `duo3.py`, `play2.py`, `play3.py`. Without use: `same.py`, `stride.mjs` (they read his files). Other scripts that are not in this list are older and may no longer run.
 
 ## 13. Traps
 
