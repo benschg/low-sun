@@ -7,3 +7,6 @@ cow.bin, cow.json, cow_c.webp to cow_c5.webp, cow_n.webp
   Changed for Low Sun: set into a straight stand and to 1.40 m, belly raised, reduced to 6000, 1500 and 400 triangles,
   38 bones instead of 191, five new coats (the black and white one after the original picture), new relief picture, new movements,
   tail tuft, collar and bell added.
+
+sheep.bin, sheep.json, sheep_c.webp, sheep_c2.webp, sheep_n.webp
+  Own work of the Low Sun project, made by the scripts in life/sheep/. No third-party model, picture or motion data in it.
