@@ -47,6 +47,9 @@ fn pictured(o:VO,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.sheen=vec3f(0.);m.sr=.
   else if(worn(3)>0){if(o.id==14u){m.alb=shoeC(5);}else{/* whichever of its colours this is, or a mixture of them when it is seen small */var s=vec3f(0.);var n=0.;for(var i=0;i<SHOES;i++){let t=MK_SHOES[i];let d=sqrt(c.rgb)-sqrt(t.rgb);let e=1./(dot(d,d)+.0004);let j=i32(t.w);var a=c.rgb;if(j>=0){a=dye(shoeC(j),vec3f(clamp(lu/lumW(t.rgb),.3,1.6)));}s+=a*e*e;n+=e*e;}m.alb=mix(c.rgb,s/n,c.a);}}m.f0=vec3f(.034);m.sheen=vec3f(.010)*smoothstep(.55,.85,m.rough);}
  case 5u:{ // skin
   m.alb=mix(c.rgb,dye(vec3f(.330,.200,.132)*skinC(0),k),c.a);m.f0=vec3f(.030);m.sheen=vec3f(.008,.006,.004);m.sr=.36;hair_=.35;}
+ case 15u:{ // pads: a says what it is made of, 0 cloth, 1 the hard shell, halfway a rivet
+  let hard=smoothstep(.62,.95,c.a);let metal=smoothstep(.25,.45,c.a)*(1.-smoothstep(.55,.75,c.a));let w=(o.uv.xy-.5)*.434;let kn=sin((w.x+w.y)*5200.)*sin((w.x-w.y)*5200.)*fine(.0012,g);
+  m.alb=c.rgb*(1.+.30*kn*(1.-hard)*(1.-metal));m.f0=mix(vec3f(.040),vec3f(.42,.40,.37),metal);m.sheen=vec3f(.010)*(1.-hard)*(1.-metal);m.sr=.5;}
  default:{m.alb=c.rgb;}}
  return m;}
 `;
