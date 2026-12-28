@@ -5,7 +5,7 @@
 const root=process.env.ROOT||'/home/claude/site';
 const W=await import(root+'/world.js'),K=(await import(root+'/run-kueblis.js')).default,S=(await import(root+'/run-schiers.js')).default,HOME=process.env.FROM==='schiers'?S:K;W.use(HOME);const G=await import(root+'/game.js');G.begin(HOME);
 const{Race}=await import(root+'/race.js'),{Fork}=await import(root+'/fork.js'),{project}=await import(root+'/lane.js');
-const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},prepare=async(r,more)=>{const was=W.RUN;W.use(r);for(const _ of more());W.use(was)};
+const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},prepare=async(r,from,more)=>{const was=W.RUN;W.use(r);for(const _ of more());W.use(was)};
 // CARE: how soon the autopilot brakes here (RUN.BRAKE): a needle curve with a radius of 9 m leaves nothing to spare, and somebody who means to take it knows that
 const CARE=[8,5.5,2.2,.6,.8],DT=1/120,AT=K.FORK.AT,SIDE={left:K,right:S};
 // R: a race that has been ridden before and begins again, on the road that was chosen last

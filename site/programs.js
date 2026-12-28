@@ -1,7 +1,7 @@
 // How the ride is drawn: what the programs on the graphics card are given (layouts), their texts, and the programs themselves (programs). To make them is the longest work before a ride, some sixty and up to two seconds each, for whoever comes for the first time or after a change to one of them. After that the browser keeps them.
 // So they are asked for as early as can be: a few at a time while somebody is still choosing a road (early in main.js), else while the files of the road are on their way. What has been asked for once is there for everybody who asks for the same: it goes by the texts, not by the names of the roads (Made)
 import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';
-import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';
+import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';import {Beings,met} from './beings.js';
 export const hdrF='rgba16float';
 // what has been made on a card: shaders by their text, programs by all that is said of them. one that fails is forgotten, so that whoever needs it gets to hear why
 class Made{
@@ -19,8 +19,8 @@ let open=null;export const card=()=>open??=(async()=>{
   const ts=ad.features.has('timestamp-query'),r11=ad.features.has('rg11b10ufloat-renderable'),D=await ad.requestDevice({requiredFeatures:[...(ts?['timestamp-query']:[]),...(r11?['rg11b10ufloat-renderable']:[])],requiredLimits:{maxStorageBuffersPerShaderStage:Math.min(10,ad.limits.maxStorageBuffersPerShaderStage),maxTextureArrayLayers:Math.min(1024,ad.limits.maxTextureArrayLayers)}});
   D.lost.then(()=>open=null);return{ad,D,ts,glowF:r11?'rg11b10ufloat':hdrF,made:new Made(D)}})().catch(e=>{open=null;throw e});
 // what the programs are given. pics: whether the rider has pictures on him, levels: levels.js, if there are riders of the plainer kind
-const layouts=(D,pics,levels)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.FRAGMENT,VF=V|FR,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),lay=(...l)=>D.createBindGroupLayout({entries:l.flat()}),arr={viewDimension:'2d-array'},dep={sampleType:'depth'},folk=levels?levels.Riders.layout(VF):[],
-    num={binding:0,visibility:VF,buffer:{}},smp=(b,o={})=>({binding:b,visibility:VF,sampler:o}),four=[num,smp(1),smp(2),smp(3,{type:'comparison'})],air=[...four,tx(4),tx(5,arr)],bgl=lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),[8,9,12,13,15,16,17,18,19].map(i=>tx(i,arr)),folk);
+const layouts=(D,pics,levels)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.FRAGMENT,VF=V|FR,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),lay=(...l)=>D.createBindGroupLayout({entries:l.flat()}),arr={viewDimension:'2d-array'},dep={sampleType:'depth'},folk=levels?levels.Riders.layout(VF):[],beings=levels?[]:Beings.entries(VF),
+    num={binding:0,visibility:VF,buffer:{}},smp=(b,o={})=>({binding:b,visibility:VF,sampler:o}),four=[num,smp(1),smp(2),smp(3,{type:'comparison'})],air=[...four,tx(4),tx(5,arr)],bgl=lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),[8,9,12,13,15,16,17,18,19].map(i=>tx(i,arr)),folk,beings);
   return{bgl,
     // the passes that only read depth and haze need less of it
     fgl:lay(air,tx(6,dep),tx(7,dep),tx(11,dep)),
@@ -29,6 +29,8 @@ const layouts=(D,pics,levels)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.
     // and so do the riders of the plainer levels. a device need not offer more than sixteen textures at once
     // the same goes for a full one with pictures on him: he gets the numbers without the pictures of the world, and his own in group 1
     rgl:pics?lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),tx(17,arr),folk):bgl,cgl:levels&&lay(air,tx(6,dep),tx(7,dep),tx(11,dep),folk),
+    // people on foot and animals: without the pictures of the world, with their own (beings.js)
+    hgl:levels?null:lay(air,tx(6,dep),tx(7,dep),tx(11,dep),beings),
     sbgl:lay(num),lgl:lay(num,smp(2),tx(18,arr)),rbgl:lay([0,1,2,3,4].map(b=>({binding:b,visibility:V,buffer:{type:'read-only-storage'}})),pics?sheeted(V,FR):[]),
     dgl:lay({binding:0,visibility:FR,texture:dep},[1,2,3].map(binding=>({binding,visibility:FR,texture:{}}))),pbgl:lay(num,smp(1),tx(2),tx(3),tx(4),tx(5,dep),tx(6))}};
 // those that take longest are asked for first, then the last of them is done soonest
@@ -38,7 +40,7 @@ const LONG=['fsCar','fs','fsTun','fsTerr','fsFar','fsTree','fsRock','fsRoad','fs
 export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   const{D,made,glowF}=c,L=c.lay??=layouts(D,!!M.pictures,levels),{bgl,fgl,wgl,rgl,sbgl,lgl,rbgl,dgl,pbgl}=L;
   // ---------- the texts
-  const tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l,less)=>{if(run.shaders)c=tried(c=>run.shaders(l,c),c);if(less)c=plain(c,l);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},code=(c,l,less=LITE&&!many)=>{c=(many?crowd:c=>c)(dress(c,l,less)).replace('const GLOOM=.084;',`const GLOOM=${(run.GLOOM||.084).toFixed(3)};`).replace('const ENV=20.;',`const ENV=${(run.ENV||20).toFixed(1)};`).replace(goes(),goes(run.BUS));return levels&&(l==='world'||l==='rider')?levels.shaded(c):c},text=(c,l,less)=>made.shader(code(c,l,less),l),twins_=new Map(),
+  const tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l,less)=>{if(run.shaders)c=tried(c=>run.shaders(l,c),c);if(less)c=plain(c,l);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},code=(c,l,less=LITE&&!many)=>{c=(many?crowd:c=>c)(dress(c,l,less)).replace('const GLOOM=.084;',`const GLOOM=${(run.GLOOM||.084).toFixed(3)};`).replace('const ENV=20.;',`const ENV=${(run.ENV||20).toFixed(1)};`).replace(goes(),goes(run.BUS));return levels?l==='world'||l==='rider'?levels.shaded(c):c:l==='world'||l==='beings'?met(c):c},text=(c,l,less)=>made.shader(code(c,l,less),l),twins_=new Map(),
     // each shader, and how to get its plainer twin (plain.js). on a phone there is only the plainer one
     mod=(c,l)=>{const m=text(c,l,LITE&&(!many||party));let q;if(!LITE&&!many)twins_.set(m,()=>q??=text(c,l,true));return m};
   const rocks=W.stacks||[],sea=rocks.length?WORLD.replace(/const NSTK=0;.*\/\/STACKS/,()=>`const NSTK=${rocks.length};const STK=array<vec4f,${rocks.length}>(${rocks.map(k=>`vec4f(${k.map(x=>x.toFixed(1))})`)});const STKB=vec4f(${[0,1].map(i=>Math.min(...rocks.map(k=>k[i]))-360).concat([0,1].map(i=>Math.max(...rocks.map(k=>k[i]))+120)).map(x=>x.toFixed(1))});`):WORLD;
@@ -77,4 +79,4 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   for(const[k,c,l]of[['skin',OWN.SKIN,'skin'],['normals',NORM,'normals']])wants.push({kind:'Compute',d:{compute:{module:mod(c,l)}},set:p=>C[k]=p});
   const pp=(k,f,vs='vs',as=k,constants={},more={})=>pipe_({layouts:[pbgl],vertex:{module:pM,entryPoint:vs},fragment:{module:pM,entryPoint:k,constants,targets:[{format:f}]},primitive:list,...more},p=>X[as]=p);
   for(const k of['taa','tile','near','blur','blur2','still'])pp(k,hdrF);if(!LITE||Q.get('out')||Q.get('scale'))pp('low',hdrF),pp('taa',hdrF,'vs','fell',{FALLS:1}),pp('both',hdrF,'vs','both',{},{depthStencil:ds('always')});pp('down',glowF);pp('up',glowF);pp('comp',fmt,'vsC');if(bright)pp('comp',hdrF,'vsC','compH');pp('adapt',hdrF);
-  return{...L,P,X,C,code,ds,jobs,equip,outfit,coarser,begin,ready,rest,all}};
+  return{...L,P,X,C,code,ds,sh,tg,jobs,equip,outfit,coarser,begin,ready,rest,all}};
