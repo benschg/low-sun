@@ -5,7 +5,7 @@ import {STEP,US,TAB} from './run-kueblis-ground.js';
 import {X0,Y0,SHIFT,PANZER,LEN,HEAD,TOPZ,HW,SEGS} from './run-kueblis-course.js';
 import {alpine} from './run-kueblis-look.js';
 import {FROM,TO,HALFW,LINE} from './run-kueblis-cut.js';
-import PAVED from './run-kueblis-sides.js';import HOUSES from './run-kueblis-walls.js';
+import PACES from './run-kueblis-paces.js';import PAVED from './run-kueblis-sides.js';import HOUSES from './run-kueblis-walls.js';
 import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180,BASE=690;   // BASE: so many metres above the sea lies height 0 of this world
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
@@ -46,7 +46,7 @@ BUSY:[17,21],WILD:at_([2364,3032,3262,3462,4202,4442,4538,4976,5568,5866,6032,62
 EVENTS:{rocks:[],works:[],slow:[{at:D_+3115,v:8},{at:D_+5915,v:8}],queue:[{at:D_+4815,len:42}]},
 FLY:[[0,BEHIND],[PANZER+40,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT],[2225+D_,BEHIND],[2705+D_,RIGHT],[3365+D_,HIGH],[3665+D_,RIGHT],[4045+D_,BEHIND],[4225+D_,RIGHT],[4665+D_,HIGH],[4965+D_,RIGHT],[5365+D_,BEHIND],[5565+D_,RIGHT],[6065+D_,BEHIND],[6225+D_,RIGHT],[6725+D_,BEHIND],[6985+D_,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,520,1040,1500,2040,...at_([330,640,1000,1450,1780,1965,2425,2865,3315,3715,4081,4465,4915,5185,5425,5765,6100,6465,6775,6935,7160,7240])],SURVEY:[0,1040,...at_([700,1565,2365,3365,5365,6965])],STOP:FINISH+30,PAR:601,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
-NICO:{FIRST:537,FASTEST:440,SLOWEST:596,NEAR:[447,502],TIGHT:[443,492],DEMO:505,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:720},
+PACES,NICO:{FIRST:537,FASTEST:440,SLOWEST:596,NEAR:[447,502],TIGHT:[443,492],DEMO:505,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:720},
 shaders:alpine,
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+22,-(HALF(FINISH+22)+1.62)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};

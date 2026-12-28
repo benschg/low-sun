@@ -5,7 +5,8 @@ import base64,io,json,math,os,re,struct,sys,urllib.parse,urllib.request,zlib
 import numpy as np
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';OUT=ROOT+'k2/model/';SITE=ROOT+'site/'
-M={m['name']:m for m in json.load(open(OUT+'mountains.json'))}
+SHORT=sys.argv[1:]==['short']   # only the short rides: what model.mjs short has measured takes the place of what stood there
+M={m['name']:m for m in json.load(open(OUT+('short.json' if SHORT else 'mountains.json')))}
 def fetched(name,url):
     f=OUT+name
     if not os.path.exists(f):
@@ -81,9 +82,11 @@ HEAD="""// The mountains of the start screen and the roads down each of them. Wr
 // model: the cut block. box: from where to where it goes [x0,y0,x1,y1]. photo: covers just that, north up. heights: a picture whose pixels are bytes, three to a pixel, row by row (pixels() in main.js undoes such files without a canvas): w*h numbers of two bytes, the low byte first, from south to north and in each row from west to east. the first lies on the corner x0,y0, the last on x1,y1. height = low + number*step. water: how high the sea stands, null where there is none
 // A road: name (its run file, and what roads.js calls it), title, say. level: 1 easy, 2 needs practice, 3 hard. All its numbers are measured on the course from START to FINISH: km, down: metres it falls. hairpins: bends of more than 100 degrees in one go. longest: the longest straight in metres, a stretch that nowhere leaves the line between its ends by more than 1 m. nico: seconds he takes on the first ride. steep: [where, percent, over how many metres]. tight: [where, radius in metres]; where: metres from the start
 // line: a point every step metres from start to finish, for points(): the first in decimetres, then the way to each next one, a signed byte each for x, y and z
+// of: a short ride (parts.js), a piece of that road. it stands behind the roads and has no line of its own. at: from where to where it goes, metres from the start of its road
 """
-TAIL="""// the line of a road as [[x,y,z],...], in metres
-export const points=r=>{const[x,y,z,b]=r.line.split(' '),d=Int8Array.from(atob(b),c=>c.charCodeAt(0)),p=[+x,+y,+z],o=[p.map(v=>v/10)];for(let i=0;i<d.length;i+=3)o.push(p.map((_,k)=>(p[k]+=d[i+k])/10));return o};
+TAIL="""// the line of a road as [[x,y,z],...], in metres, a point every step of it
+const line=r=>{const[x,y,z,b]=r.line.split(' '),d=Int8Array.from(atob(b),c=>c.charCodeAt(0)),p=[+x,+y,+z],o=[p.map(v=>v/10)];for(let i=0;i<d.length;i+=3)o.push(p.map((_,k)=>(p[k]+=d[i+k])/10));return o};
+export const points=r=>{if(!r.of)return line(r);const w=MOUNTAINS.flatMap(m=>m.roads).find(q=>q.name===r.of),P=line(w),[a,b]=r.at,n=Math.round((b-a)/r.step);return Array.from({length:n+1},(_,i)=>{const f=Math.min((a+(b-a)*i/n)/w.step,P.length-1.001),j=Math.floor(f),t=f-j;return P[j].map((v,k)=>v+(P[j+1][k]-v)*t)})};
 """
 def packed(L):
     q=np.round(np.asarray(L)*10).astype(int);d=np.diff(q,axis=0);assert np.abs(d).max()<128;return ' '.join(map(str,q[0]))+' '+base64.b64encode(d.astype(np.int8).tobytes()).decode()
@@ -95,12 +98,14 @@ if __name__=='__main__':
     STEP=.25;PX=2;out=[];total=0;ONLY=sys.argv[1:];had={}
     if ONLY:
         for q in re.split(r',\n (?=\{name:)',re.search(r'MOUNTAINS=\[\n (.*?)\];\n//',open(SITE+'mountains.js').read(),re.S)[1]):had[re.match(r'\{name:"(\w+)"',q)[1]]=q
+    short=lambda n:''.join(',\n  '+js(o) for o in M[n].get('short',[]))
     for n,m in M.items():
+        if SHORT:out.append(re.sub(r',\n  \{name:"\w+",of:.*(?=\]\})','',had[n],flags=re.S)[:-2]+short(n)+']}');continue
         if ONLY and n not in ONLY:out.append(had[n]);continue
         print(m['title']);x0,y0,x1,y1,w,h=grid(m);Z=alps(m);A=fit(m,Z)
         low=math.floor(A.min());b=png(np.round((A-low)/STEP).astype('<u2').tobytes());f=f'model_{n}_heights.png';open(SITE+'assets/'+f,'wb').write(b)
         px=m.get('photo',PX);I=air(m,px/2).resize((round((x1-x0)/px),round((y1-y0)/px)),Image.LANCZOS);p=f'model_{n}_photo.webp';I.save(SITE+'assets/'+p,quality=74,method=6)
         print(f'  heights {w} x {h}, {len(b)/1e3:.0f} kB; photograph {I.size[0]} x {I.size[1]}, {os.path.getsize(SITE+"assets/"+p)/1e3:.0f} kB; land from {A.min():.0f} to {A.max():.0f} m');total+=len(b)+os.path.getsize(SITE+'assets/'+p)
         R=[{**{k:v for k,v in o.items() if k not in('points','fine','ends','line')},'line':packed(o['line'])} for o in m['roads']]
-        o={k:m[k] for k in('name','title','say','real','picture')};o['model']=dict(w=w,h=h,box=m['box'],low=low,step=STEP,water=None,photo=p,heights=f);out.append(js(o)[:-1]+',roads:[\n  '+',\n  '.join(map(js,R))+']}')
+        o={k:m[k] for k in('name','title','say','real','picture')};o['model']=dict(w=w,h=h,box=m['box'],low=low,step=STEP,water=None,photo=p,heights=f);out.append(js(o)[:-1]+',roads:[\n  '+',\n  '.join(map(js,R))+short(n)+']}')
     open(SITE+'mountains.js','w').write(HEAD+'export const MOUNTAINS=[\n '+',\n '.join(out)+'];\n'+TAIL);print(f'together {total/1e6:.2f} MB, mountains.js {os.path.getsize(SITE+"mountains.js")/1e3:.0f} kB')

@@ -7,12 +7,13 @@ import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
-// M: the mountains that are shown, each with its roads R, the number i of the one that is chosen, and its line from the side. at: the mountain that is lit. page: 'pick' or 'plan'. mode: 'pick' while somebody chooses, 'load' afterwards
+// M: the mountains that are shown, each with its roads R, every one followed by its short rides, the number i of the one that is chosen, and its line from the side. at: the mountain that is lit. page: 'pick' or 'plan'. mode: 'pick' while somebody chooses, 'load' afterwards
 let M=[],at=0,page='pick',mode='',pick=null,plan=null,views=[],rows=[];
 const show=e=>e.hidden=false,hide=e=>e.hidden=true,can=r=>rides(r.name),here=()=>M[at],road=()=>here().R[here().i];
 
 // ---------- the first page
 // a mountain from the side: metres along, metres of height. roads that begin where the one before them ends make one line, else it is the first road alone
+const whole_=R=>R.filter(r=>!r.of);   // the roads without their short rides (parts.js), which stand behind them in R
 const from_side=R=>{const o=[];let x=0,e=null;for(const r of R){const P=points(r);if(e){const d=Math.hypot(P[0][0]-e[0],P[0][1]-e[1]);if(d>300)break;x+=d}P.forEach((p,i)=>o.push([x+i*r.step,p[2]]));x=o.at(-1)[0];e=P.at(-1)}return o};
 const list=()=>{const W=150,H=44,most=Math.max(...M.map(q=>q.S.at(-1)[0])),deep=Math.max(...M.map(q=>q.deep));rows=M.map((q,i)=>{const b=document.createElement('button'),v=document.createElementNS(NS,'svg'),t=document.createElement('span'),n=Math.ceil(q.S.length/160),d='M'+q.S.filter((_,k,a)=>k%n===0||k===a.length-1).map(([x,z])=>`${(x/most*W).toFixed(1)} ${((q.S.top-z)/deep*H).toFixed(1)}`).join('L');
     b.type='button';b.setAttribute('role','radio');v.setAttribute('viewBox',`-4 -4 ${W+8} ${H+8}`);v.setAttribute('aria-hidden','true');for(const c of['edge','all']){const p=document.createElementNS(NS,'path');p.setAttribute('class',c);p.setAttribute('d',d);v.append(p)}t.textContent=q.m.title;b.append(v,t);b.onclick=()=>{if(mode==='pick')set(i)};return b});
@@ -21,8 +22,8 @@ const list=()=>{const W=150,H=44,most=Math.max(...M.map(q=>q.S.at(-1)[0])),deep=
 const look=v=>{const last=to=>views.forEach(o=>o.className=o.className==='on'?to:o.className==='off'?'off':''),go=()=>{if(views[at]!==v||v.className==='on')return;const first=views.every(o=>!o.className);last('was');if(first)v.style.transition='none';v.offsetWidth;v.className='on';v.offsetWidth;v.style.transition=''};
   if(v.complete&&v.naturalWidth)go();else{last('off');v.addEventListener('load',go,{once:true})}};
 // how far down it goes: along all roads if one follows on the other, else as far as the one that falls the most
-const sums=()=>{const{R,deep}=here(),r=road(),t=best(r.name),most=Math.max(...R.map(r=>r.down)),up=most>Math.round(deep)&&R.length>1;$('s_sums').replaceChildren(...[R.length>1?`${R.length} roads`:'one road',`${up?'up to ':''}${Math.round(Math.max(deep,most)).toLocaleString('en')} m down`,...t?[`your best${R.length>1?' on '+r.title:''} ${t.toFixed(1)} s`]:[]].map(x=>{const e=document.createElement('span');e.textContent=x;return e}))};
-const set=i=>{at=i;const{m}=here();$('s_name').textContent=m.title;$('s_say').textContent=m.say;$('s_next').textContent=here().R.length>1?'Choose a road':'See the road';sums();look(views[i]);rows.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1})};
+const sums=()=>{const{R:all,deep}=here(),R=whole_(all),short=all.length-R.length,r=road(),t=best(r.name),most=Math.max(...R.map(r=>r.down)),up=most>Math.round(deep)&&R.length>1;$('s_sums').replaceChildren(...[R.length>1?`${R.length} roads`:'one road',...short?[short>1?`${short} short rides`:'one short ride']:[],`${up?'up to ':''}${Math.round(Math.max(deep,most)).toLocaleString('en')} m down`,...t?[`your best${all.length>1?' on '+r.title:''} ${t.toFixed(1)} s`]:[]].map(x=>{const e=document.createElement('span');e.textContent=x;return e}))};
+const set=i=>{at=i;const{m}=here();$('s_name').textContent=m.title;$('s_say').textContent=m.say;$('s_next').textContent=here().R.length>1?'Choose a ride':'See the road';sums();look(views[i]);rows.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1})};
 const step=d=>{if(page==='plan')return plan.step(d);const i=clamp(at+d,0,M.length-1);if(i===at)return;const had=$('s_side').contains(document.activeElement);set(i);if(had)rows[i].focus()};
 // ---------- from one page to the other. players and style go along
 const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_style'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
@@ -51,7 +52,7 @@ const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;if(e.code==='Enter'&&e.target.closest?.('a'))return;const d=KEYS[e.code],m=MORE[e.code],t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
   if((d||m)&&document.activeElement===$('s_style'))$('s_style').blur();   // or the next Enter would open the wardrobe once more
   if(d){e.preventDefault();step(d)}else if(m&&document.activeElement?.closest?.('#p_light')){e.preventDefault();next(m)}else if(m){e.preventDefault();people(crew+m);if(document.activeElement?.closest?.('#s_crew'))$('s_crew').querySelectorAll('button')[crew-1].focus()}
-  else if(n){if(page==='plan')plan.set(n-1);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='Escape'){if(page==='plan'){e.preventDefault();back()}}
+  else if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='Escape'){if(page==='plan'){e.preventDefault();back()}}
   else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(['s_style','p_back','s_net'].includes(e.target.id))return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
 let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;held=true;plan.asleep=false;$('start').classList.remove('styling');goes().focus({preventScroll:true})},start.rider)};
@@ -61,13 +62,13 @@ let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(p.light)next(1);else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab||p.light);requestAnimationFrame(pads)};
 
 // name: the road that is chosen at first. asked: it is shown even if it is not finished
-const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const R=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name);if(!R.length)return null;const S=from_side(R);S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
+const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name),R=l.filter(r=>!r.of).flatMap(r=>[r,...l.filter(q=>q.of===r.name)]);if(!R.length)return null;const S=from_side(whole_(R));S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
   at=Math.max(0,M.findIndex(q=>q.R[q.i].name===name));plan=new Plan({can,told:i=>{here().i=i;ready()}});
   views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
   list();hide($('msg'));show($('start'));set(at)};
 
 export const start={on:false,picked:false,players:1,party:null,seen:null,   // seen: the pictures and the models are there, the one of the lit mountain first, or they have taken too long
-  get road(){return M.length?road().name:''},get light(){return lamp},   // the one that is chosen
+  get road(){return M.length?road().name:''},get light(){return lamp},get close(){return page==='plan'},   // the one that is chosen, and whether somebody is looking at it from close by, on the second page
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
     if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;pads();if(look||rides(Q.get('pick')))on();
