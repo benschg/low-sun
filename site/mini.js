@@ -93,6 +93,8 @@ fn miniC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:f3
  // red, green and blue ones wear a white roof, the first two stripes on the bonnet as well
  let red=step(4.*paint.g,paint.r);let green=step(1.5*paint.r,paint.g)*step(1.4*paint.b,paint.g);let blue=step(1.3*paint.g,paint.b);let white=vec3f(.56,.55,.50);
  var k=plain_(paint*.95,.34,1.);
+ // the backs of the wheel housings, seen from low down under the car, are bare and dark
+ if(kd==40&&ax<.618&&r.z<.6&&abs(r.y)<1.38){k=black_();k.f0=vec3f(0.);k.rg=1.;k.occ=.3;return k;}
  if(kd==40||kd==42||kd==43){var dirt=dirt_(ci,r,side,wd,yw+9.,.66);
   // the tail draws the dust of the road up behind it
   dirt=sat(dirt+step(r.y,-1.30)*(1.-side)*smoothstep(.95,.30,r.z)*(.10+.55*fb2(r.xz*vec2f(5.,9.)+f32(ci))));
