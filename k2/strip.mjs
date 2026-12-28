@@ -4,7 +4,7 @@
 const root=process.env.ROOT||'/home/claude/site';
 const W=await import(root+'/world.js'),K=(await import(root+'/run-kueblis.js')).default,S=(await import(root+'/run-schiers.js')).default;W.use(K);const G=await import(root+'/game.js');G.begin(K);
 const{Race}=await import(root+'/race.js'),{Fork}=await import(root+'/fork.js'),{project}=await import(root+'/lane.js'),{over}=await import(root+'/sides.js');
-const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},prepare=async(r,more)=>{const was=W.RUN;W.use(r);for(const _ of more());W.use(was)};
+const go=n=>{const r=[K,S].find(r=>r.name===n);W.use(r);G.begin(r);return true},prepare=async(r,from,more)=>{const was=W.RUN;W.use(r);for(const _ of more());W.use(was)};
 const DT=1/120,AT=K.FORK.AT,CARE=[8,5.5,2.2,.6,.8],{clamp,mix,sst}=W,{abs,max,round,hypot,sin,PI}=Math;   // CARE: see fork.mjs
 // keeps to a line u(s). out: over the strip, U metres to the right, back: and back onto the road before it ends
 const keep=(q,line)=>{const x=q.s+q.v*.12,vu=(line(x+.5)-line(x-.5))*q.v,need=q.v*q.v*q.path.at(q.s).k;return{steer:clamp((26*(line(x)-q.u)+9*(vu-q.vu)+.18*need+1.5*q.vu)/9.4,-1,1),slide:false,tuck:false}};
