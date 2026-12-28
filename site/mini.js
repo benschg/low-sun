@@ -25,11 +25,13 @@ const ends=L=>{const f=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t)),q=(a,b)=>[a,f(a,b,.1
 const pw=(v,e)=>sign(v)*pow(abs(v),e);
 export const LAMP=[.492,.652];
 export function mini(){const m=new Mesh();
-  const Y=[-1.53,-1.527,-1.518,-1.50,-1.475,-1.455,-1.443,-1.437,-1.42,-1.38,-1.32,-1.26,-1.215,-1.203,-1.197,-1.18,-1.1,-1,-.88,-.74,-.58,-.4,-.2,0,.2,.33,.385,.397,.403,.415,.45,.50,.56,.63,.68,.705,.716,.724,.735,.76,.80,.86,.93,1,1.07,1.14,1.21,1.27,1.32,1.36,1.395,1.425,1.452,1.475,1.495,1.51,1.52,1.527,1.53];
+  const Y=[-1.53,-1.527,-1.518,-1.50,-1.475,-1.455,-1.443,-1.437,-1.42,-1.38,-1.32,-1.26,-1.215,-1.203,-1.197,-1.18,-1.08,-.96,-.84,-.70,-.54,-.36,-.16,.04,.22,.33,.385,.397,.403,.415,.45,.50,.56,.63,.68,.705,.716,.724,.735,.76,.81,.89,.98,1.07,1.16,1.24,1.32,1.36,1.395,1.425,1.452,1.475,1.495,1.51,1.52,1.527,1.53];
   const rows=Y.map(y=>{const P=section(y).map(([x,z])=>[x,y,z]);return[...P.map(p=>[-p[0],p[1],p[2]]),...P.slice(0,-1).reverse()]});skin(m,rows.map(r=>r.map(bend)),40,[0,0,1]);
-  const H=(rows[0].length+1)/2;for(const[r,s]of[[rows[0],-1],[rows.at(-1),1]]){const g=r.slice(0,H).map(([x,y,z])=>Array.from({length:23},(_,c)=>bend([-x*(c/11-1),y,z])));const a=m.n;skin(m,g,40,[0,s,0]);weld(m,0,a)}
+  const H=(rows[0].length+1)/2;for(const[r,s]of[[rows[0],-1],[rows.at(-1),1]]){const g=r.slice(0,H).map(([x,y,z])=>Array.from({length:23},(_,c)=>bend([-x*(c/11-1),y,z])));const a=m.n;skin(m,g,40,[0,s,0]);weld(m,0,a);
+    // where the last rows shrink to a point, on the middle line above, they take the direction of the row before
+    const J=(s>0?rows.length-1:0)*(2*H-1)+H-1,q=(J+2)*10,N=nrm([0,m.v[q+4],m.v[q+5]]),L=[J-1,J,J+1];for(let i=m.n-46;i<m.n;i++)L.push(i);for(const i of L)for(let j=0;j<3;j++)m.v[i*10+3+j]=N[j]}
   // the floor
-  {const L=[[-.62,-1.36],[.62,-1.36],[.62,1.36],[-.62,1.36]].map(([x,y])=>m.vert([x,y,.246],[0,0,-1],[48,0,0,1]));m.quad(L[0],L[3],L[2],L[1])}
+  {const L=[[-.62,-1.36],[.62,-1.36],[.62,1.36],[-.62,1.36]].map(([x,y])=>m.vert([x,y,.282],[0,0,-1],[48,0,0,1]));m.quad(L[0],L[3],L[2],L[1])}
   // ---------- the roof, a lid with a gutter all round that stands out a little over the windows
   {const ring=(d,z)=>{const hx=.574-d,y0=-1.226+d,y1=.428-d,r=max(.15-d,min(.02,hx)),L=[],n=8;for(const[sx,cy,a0]of[[1,y1-r,0],[-1,y1-r,PI/2],[-1,y0+r,PI],[1,y0+r,PI*1.5]]){for(let i=0;i<=n;i++){const a=a0+i/n*PI/2;L.push([sx*(hx-r)+cos(a)*r,cy+sin(a)*r])}
         // points along the sides, so that the lid can arch
@@ -39,7 +41,7 @@ export function mini(){const m=new Mesh();
   // ---------- wheels
   wheels(m,K.wheels,[[.006,.052],[.022,.050],[.038,.044],[.047,.034],[.052,.020],[.075,.018],[.105,.026],[.128,.022],[.142,.012],[.150,.030],[.158,.052],[.166,.058],[.172,.054],[.178,.058],[.205,.072],[.230,.074],[.248,.066],[.258,.052],[.262,.034],[.262,-.040],[.250,-.072],[.16,-.078]],41,34);
   // the housings of the wheels, or one looks past them into the car. they turn their back to the wheel, as the shell does, and are dark in there like the rest of it
-  for(const y0 of[FR,RE])for(const s of[-1,1]){const R=[];for(let i=0;i<=14;i++){const a=mix(.07,PI-.07,i/14);R.push([[at(y0+cos(a)*.334,max(.255,RW+sin(a)*.334))[0]-.001,.334],[.44,.334],[.405,.31],[.40,.03]].map(([x,r])=>[s*x,y0+cos(a)*r,RW+sin(a)*r]))}skin(m,R,40)}
+  for(const y0 of[FR,RE])for(const s of[-1,1]){const R=[];for(let i=0;i<=14;i++){const a=y0>0?mix(.07,PI+.14,i/14):mix(-.14,PI-.07,i/14);R.push([[at(y0+cos(a)*.334,max(.255,RW+sin(a)*.334))[0]-.001,.334],[.44,.334],[.405,.31],[.40,.03]].map(([x,r])=>[s*x,y0+cos(a)*r,RW+sin(a)*r]))}skin(m,R,40)}
   // lips round the openings, pressed out of the wing
   for(const y0 of[FR,RE])for(const s of[-1,1]){const R=[];for(let i=0;i<=28;i++){const u=i/28,a=y0>0?mix(-.08,PI+.24,u):mix(-.24,PI+.08,u),e=min(1,min(i,28-i)/4);R.push([[.3085,-.022],[.3085,.014],[.312,.025],[.320,.029],[.332,.026],[.346,.013],[.358,.002],[.366,-.004]].map(([r,o])=>{const y=y0+cos(a)*r,z=RW+sin(a)*r;return[s*(at(y,max(z,.18))[0]+(o>0?o*e:o)-.012*(1-e)),y,z]}))}skin(m,R,43,[s,0,0])}
   // ---------- the seams outside, where the sheets are folded together and welded: beside the windscreen down to the wheel, and from the roof down the corners of the tail
@@ -52,7 +54,7 @@ export function mini(){const m=new Mesh();
     disc(cx,cz,[[.0995,-.006],[.0995,.006],[.096,.013],[.090,.0145],[.085,.011],[.0815,.002]],44,1,p);disc(cx,cz,[[.083,.003],[.076,.0085],[.062,.0145],[.044,.019],[.022,.0215],[.0008,.022]],45,1,p);
     const q=(x,z,o)=>face(1,x,z,o);disc(s*.505,.492,[[.040,-.004],[.040,.006],[.036,.010],[.032,.006]],44,1,q,24);disc(s*.505,.492,[[.033,.005],[.030,.014],[.020,.020],[.0008,.022]],46,1,q,24)}
   const GW=.358,gt=x=>.722-.030*pow(abs(x)/GW,2.2),gb=x=>.480+.074*pow(abs(x)/GW,2.2);
-  {const spot=a=>{const x=GW*pw(cos(a),2/9),v=pw(sin(a),2/3.6);return[x,(gt(x)+gb(x))/2+v*(gt(x)-gb(x))/2]},F=Array.from({length:4001},(_,i)=>spot(PI/2+i/4000*2*PI)),D=[0];for(let i=1;i<F.length;i++)D.push(D[i-1]+hypot(F[i][0]-F[i-1][0],F[i][1]-F[i-1][1]));const L=[],n=60;for(let i=0,j=0;i<=n;i++){const d=D[4000]*i/n;while(j<3999&&D[j+1]<d)j++;const t=(d-D[j])/max(1e-9,D[j+1]-D[j]);L.push([mix(F[j][0],F[j+1][0],t),mix(F[j][1],F[j+1][1],t)])}
+  {const spot=a=>{const x=GW*pw(cos(a),2/9),v=pw(sin(a),2/3.6);return[x,(gt(x)+gb(x))/2+v*(gt(x)-gb(x))/2]},F=Array.from({length:4001},(_,i)=>spot(PI/2+i/4000*2*PI)),D=[0];for(let i=1;i<F.length;i++)D.push(D[i-1]+hypot(F[i][0]-F[i-1][0],F[i][1]-F[i-1][1]));const L=[],n=72;for(let i=0,j=0;i<=n;i++){const d=D[4000]*i/n;while(j<3999&&D[j+1]<d)j++;const t=(d-D[j])/max(1e-9,D[j+1]-D[j]);L.push([mix(F[j][0],F[j+1][0],t),mix(F[j][1],F[j+1][1],t)])}
     // the frame. it is laid round the mouth without a twist, so not with bar
     skin(m,L.map(([x,z],i)=>{const a=L[(i+n-1)%n],b=L[(i+1)%n],l=hypot(b[0]-a[0],b[1]-a[1]),ux=(b[1]-a[1])/l,uz=-(b[0]-a[0])/l;return Array.from({length:8},(_,j)=>{const t=j/7*2*PI;return face(1,x+ux*cos(t)*.0135,z+uz*cos(t)*.0135,.008+sin(t)*.0125)})}),44);
     for(let k=1;k<8;k++){const R=[];for(let i=0;i<=14;i++){const v=k/8,x=mix(-1,1,i/14)*GW*pow(1-pow(abs(2*v-1),3.6),1/9);R.push(face(1,x,mix(gb(x),gt(x),v),.011))}bar(m,R,.0056,44,5)}
@@ -95,19 +97,19 @@ fn miniC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:f3
   // the tail draws the dust of the road up behind it
   dirt=sat(dirt+step(r.y,-1.30)*(1.-side)*smoothstep(.95,.30,r.z)*(.10+.55*fb2(r.xz*vec2f(5.,9.)+f32(ci))));
   if(kd==42){k.alb=mix(k.alb,white,max(max(red,green),blue));}
-  var gap=0.;var sh_=0.;
+  var gap=0.;
   if(kd==40){
    if(r.y>.74&&rn.z>-.3&&r.z>.752-.020*sq(ax/.40)){let st=(red+green)*(1.-smoothstep(-e,e,abs(ax-.215)-.048))*(1.-smoothstep(-e,e,ax-.40));k.alb=mix(k.alb,white,st);}
    // gaps: the door, the bonnet, the boot lid
    let dy=bx(r.yz,vec2f(.092,.80),vec2f(.532,.585),.045);gap=ln(dy,.0030,e)*side*step(r.z,.90);
    let bo=ax-.425-.020*smoothstep(1.3,.8,r.y);gap=max(gap,max(ln(bo,.0030,e)*step(.765,r.y),ln(r.y-.768,.0030,e)*step(ax,.44))*step(.5,rn.z));
    if(r.y>1.2&&rn.y>.2&&ax<.44){gap=max(gap,ln(r.z-.752+.020*sq(ax/.40),.0030,e));}
-   if(r.y<-1.40&&r.z<.90){let lid=bx(vec2f(ax,r.z),vec2f(0.,.625),vec2f(.415,.235),.07);gap=max(gap,ln(lid,.0032,e));sh_=1.;}
+   if(r.y<-1.40&&r.z<.90){let lid=bx(vec2f(ax,r.z),vec2f(0.,.625),vec2f(.415,.235),.07);gap=max(gap,ln(lid,.0032,e));}
    gap*=min(1.,.0044/e+.25);
    // doors and wings bulge and mirror bank above road. the metal wavers a little
    k.n=vec3f(0.,.008*sin(r.y*5.+r.z*3.+f32(ci)*3.),(r.z-.56)*.55*step(r.z,.87))*side;
    // a soft crease down the middle of the bonnet
-   if(rn.z>.5&&r.y>.75){k.n+=smoothstep(.6,.85,rn.z)*vec3f(sign(r.x)*(.14*exp(-sq(ax/.022))-.06*exp(-sq((ax-.055)/.04))),0.,0.);if(F.hurt.z>0.&&i32(F.hurt.w)==ci){let h=hollow(r.xy);k.n-=vec3f(h.xy,0.);k.occ*=1.-.25*sat(h.z*14.);k.rg=min(k.rg+.13*sat(h.z*60.),.8);}}
+   if(rn.z>.5&&r.y>.75){k.n+=smoothstep(.6,.85,rn.z)*smoothstep(0.,.010,ax)*vec3f(sign(r.x)*(.14*exp(-sq(ax/.022))-.06*exp(-sq((ax-.055)/.04))),0.,0.);if(F.hurt.z>0.&&i32(F.hurt.w)==ci){let h=hollow(r.xy);k.n-=vec3f(h.xy,0.);k.occ*=1.-.25*sat(h.z*14.);k.rg=min(k.rg+.13*sat(h.z*60.),.8);}}
   }
   if(kd==43&&wd<.3105){k.alb=vec3f(.02);k.f0*=.4;k.coat=0.;k.rg=.8;k.occ=.5;}
   k.alb=mix(k.alb,DIRT,dirt*.58);k.rg=mix(k.rg,.75,dirt);k.coat=1.-.75*dirt;
@@ -122,7 +124,7 @@ fn miniC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:f3
    if(ru>.01){k.alb=mix(k.alb,vec3f(.012),ru);k.rg=mix(k.rg,.7,ru);k.coat*=1.-ru;}
    if(ch>.01){k.alb=mix(k.alb,vec3f(.02),ch);k.f0=mix(k.f0,vec3f(.58,.57,.55),ch);k.rg=mix(k.rg,.2,ch);k.coat*=1.-ch;}
    // the panes of the door slide one behind the other: a thin channel where they meet
-   if(cr>0.&&side>.5){let v=ln(r.y-.085,.006,e)*k.gl;k.gl*=1.-v;k.alb=mix(k.alb,vec3f(.03),v);k.f0=mix(k.f0,vec3f(.35),v);}
+   if(cr>0.&&side>.5){let v=ln(r.y-.085,.0042,e)*k.gl;k.gl*=1.-v;k.alb=mix(k.alb,vec3f(.03),v);k.f0=mix(k.f0,vec3f(.35),v);}
    if(r.y>1.30&&rn.y>.4){let g2=miniG(vec2f(ax,r.z));let d=1.-smoothstep(-e,e,g2);
     if(d>0.){let fin=.6+.4*sin(r.x*800.)*(1.-smoothstep(.001,.004,e));k.alb=mix(k.alb,vec3f(.010)*fin,d);k.f0*=1.-.7*d;k.coat*=1.-d;k.rg=mix(k.rg,.7,d);k.occ*=1.-.75*d;}
     // a slot below the bumper for the oil cooler
@@ -147,7 +149,7 @@ fn miniC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:f3
    k.emi=(vec3f(1.,.040,.012)*(.014*bowl+stp*(.07*bowl+.55*exp(-l2/.0010)))+vec3f(1.,.30,.12)*stp*.7*exp(-l2/.0002))*(1.-am)*rb+vec3f(1.,.35,.03)*.012*am*rb;
    let dv=ln(q.y-.040,.0022,e);k.alb*=1.-.8*dv;k.emi*=1.-.85*dv;}}
  else if(kd==47){k=black_();if(abs(rn.y)>.8){let fr=step(0.,r.y);let zc=select(.545,.318,fr>.5);let q=vec2f(select(r.x,-r.x,fr>.5)+.128,zc+.031-r.z);let d=bx(vec2f(r.x,r.z),vec2f(0.,zc),vec2f(.138,.036),.006);let in_=1.-smoothstep(-e,e,d);k.alb=mix(k.alb,plateC(ci,q,e),in_);k.rg=.45;k.coat=.25*in_;}}
- else if(kd==48){k=black_();if(rn.y<-.95&&ax>.70&&r.z>.90){k=chrome_(.05);}}
+ else if(kd==48){k=black_();if(r.z<.29){k.f0=vec3f(0.);k.rg=1.;k.occ=.3;}if(rn.y<-.95&&ax>.70&&r.z>.90){k=chrome_(.05);}}
  else{k=chrome_(.32);k.f0=vec3f(.40,.38,.35);if(length(vec2f(r.x+.36,r.z-.205))<.0168){k=black_();k.alb=vec3f(.004);}}
  return k;}
 `;
