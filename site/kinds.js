@@ -10,7 +10,7 @@ export const KINDS=[
   {name:'pickup',half:.95,long:2.60,wheels:[-1.62,1.62,.375,.79],body:[.94,-2.58,2.58,.24,1.10],cabin:[.76,-.72,.78,1.08,1.80],screen:1.00,bonnet:1.14,roof:1.82,back:.78,sit:[0,.13,.40],in:[.78,-.70,1.25,.90,1.76],rows:1},
   {name:'camper',half:1.03,long:2.78,wheels:[-1.72,1.88,.335,.86],body:[1.02,-2.76,2.76,.18,1.30],cabin:[.96,-2.70,2.30,1.28,2.52],screen:2.35,bonnet:1.22,roof:2.56,back:2.78,sit:[-.05,1.52,.62],in:[.94,-2.60,2.62,.90,2.05],rows:1},
   {name:'mini',half:.75,long:1.63,wheels:[-1.02,1.04,.262,.625],body:[.74,-1.61,1.61,.12,.84],cabin:[.60,-1.40,.52,.82,1.34],screen:.62,bonnet:.84,roof:1.36,back:1.62,sit:[.06,-.10,-.05],in:[.62,-1.36,.86,.62,1.31],rows:2},
-  {name:'postbus',half:1.17,long:4.20,wheels:[-2.20,2.35,.42,.98],body:[1.16,-4.18,4.18,.26,1.42],cabin:[1.12,-4.14,4.05,1.40,2.96],screen:3.80,bonnet:1.40,roof:3.00,back:4.20,sit:[-.18,3.10,.82],in:[1.10,-4.05,4.10,1.10,2.62],rows:5}];
+  {name:'postbus',half:1.17,long:4.20,wheels:[-2.20,2.35,.42,.98],body:[1.16,-4.18,4.18,.26,1.42],cabin:[1.12,-4.14,4.05,1.40,2.96],screen:3.80,bonnet:1.40,roof:3.00,back:4.20,sit:[-.18,3.10,.82],in:[1.10,-4.05,4.02,.50,2.62],rows:5}];
 // a number of the table as the shaders want it
 const f=x=>{const s=String(+x.toFixed(4));return/[.]/.test(s)?s:s+'.'},v3=l=>`vec3f(${l.map(f)})`,all=(t,g)=>`array<${t},${KINDS.length}>(${KINDS.map(g)})`;
 export const TABLE=/*wgsl*/`
@@ -28,4 +28,4 @@ fn kindOf(i:i32)->i32{return i32(F.carC[i].b*.5);}
 struct Look{alb:vec3f,rg:f32,f0:vec3f,coat:f32,emi:vec3f,occ:f32,n:vec3f,gl:f32};
 `;
 // what a car is painted that is not a wagon. the wagon has the colours of the road's own list
-export const PAINTS={pickup:[[.30,.035,.022],[.045,.095,.060],[.36,.36,.34],[.045,.075,.13],[.42,.30,.12]],camper:[[.52,.20,.045],[.10,.23,.22],[.20,.27,.13],[.44,.31,.07],[.09,.17,.30]],postbus:[[.80,.40,.006]],mini:[[.34,.022,.020],[.022,.085,.045],[.52,.36,.03],[.10,.24,.36],[.50,.48,.42]]};
+export const PAINTS={pickup:[[.30,.035,.022],[.045,.095,.060],[.36,.36,.34],[.045,.075,.13],[.42,.30,.12]],camper:[[.52,.20,.045],[.10,.23,.22],[.20,.27,.13],[.44,.31,.07],[.09,.17,.30]],postbus:[[.84,.447,.007],[.832,.444,.007]],mini:[[.34,.022,.020],[.022,.085,.045],[.52,.36,.03],[.10,.24,.36],[.50,.48,.42]]};
