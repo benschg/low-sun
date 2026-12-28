@@ -22,6 +22,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
+| Pickup, old camper van, small town car, post bus; cars both ways; the rally car calmer, overtaking and never through others | **online**, section 23: each seen on the card from all sides and in a ride, the driving measured in Node | `site/` |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
@@ -643,6 +644,12 @@ Each has a start, a finish, traffic, times, best times and races of its own. Wor
 - Three cars at most are drawn at a time, the nearest. The kind travels in `carC.b`.
 
 **How they drive** (`site/drive.js`): every road has a table by the metre, how fast a bend can be taken and how far it may be cut. A car in a hurry cuts bends, but as smoothly as a car can, and overtakes: only where the other lane is free for long enough, and it finishes what it begins. It decides three seconds before it meets a rider and then keeps its line, so he can read it. Wide cars come only where the road is wide enough, the bus not in tight bends. Cars go both ways: those that drive down come from behind or are caught up.
+
+- **An overtaking one can see:** coming up it is only safe 200 m and more before the rider, mostly behind a bend. So once or twice a ride somebody slow and somebody in a hurry both drive down, 60 to 110 m ahead of him, on a wide and nearly straight stretch (`hunt` in `more()`). The Heuberge, Schiers and Rüti have few such stretches.
+- He gives up what takes longer than five seconds, or when somebody comes, and falls back behind the other. No car is sent out into the middle of it (`Traffic.step`).
+- Cars from behind wait for riders who are over the line and still on the road. `rest.mjs` did not see that before: its cars stood still in races.
+
+**Simulated, 40 rides alone on the six roads:** no car inside another (before: 5 in six rides on Küblis, 23 in three races), 3 falls. The rally car goes sideways slower than 1.5 m/s for 95 % of the time (on Küblis before: 6.3, with jumps of 70).
 
 - Which cars there are is drawn with dice of their own, so that everything else on a ride is as before.
 - **Races over the network** (`net.js`): the kind stands in bits 4 to 6 of what a car sends, and a sixth number says how far it is over on the other side.
