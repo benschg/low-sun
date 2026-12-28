@@ -318,6 +318,7 @@ No longer run, and did not before the author's rider went: `solo.py`, `duo.py`, 
 - **Plants that shone in the shade of a mountain:** outside the map of the shade the shaders took the sun of trees, stones and grass from `o.sd.y`, where `build.mjs` writes a half for every plant of the real roads. The true value is `o.l.w`; `run-kueblis-look.js` puts it in for all four roads.
 - In the builder (`schiers/k2/place.mjs`) `OFF` is only the shared world of Schiers and Rüti, which forks off; `NEW` is every road after Küblis; `ALP` is only the Heuberge.
 - More of them in the other handoffs, in the section "Traps".
+- **Squares on whoever has fallen** (28 December): with four players a quarter is drawn at half its size, in a fall at 0.43 of it, and the smoothing over several pictures (`taa` in `shaders.js`) kept old colours within bounds that were the same for a whole drawn dot. Falls now have a version of that step of their own (`X.fell`, the constant `FALLS`) with bounds round every shown dot. Whoever changes `taa`: a new branch alone makes the compiler round differently, so riding changes by a hair as well; a constant set at build time does not.
 
 ## 14. The start screen: mountains and roads
 
