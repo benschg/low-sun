@@ -2,6 +2,7 @@
 # python -I paint.py skin <WORK of T-shirt and jeans> <out, without _c.webp>
 # python -I paint.py long <WORK of the piece> <out> <folder with body_c.webp, body_n.webp> <folder of A06> <prefix>     trunk: that of the T-shirt, dot for dot; sleeves from A06, both from the long one
 # python -I paint.py shorts <WORK> <out> <folder of A01> <prefix>
+# python -I paint.py chino <WORK> <out> <folder of A14> <prefix>      on the net of the jeans: both men's trousers are laid out alike, to within 25 mm
 import sys,json,os,warnings,numpy as np;warnings.simplefilter("ignore")
 from PIL import Image,ImageDraw
 kind,work,out=sys.argv[1:4];S=1024;rng=np.random.RandomState(11)
@@ -68,17 +69,25 @@ if kind=='long':
     k=np.clip((arm-14)/60,0,1);nx*=k;ny*=k;hol*=k;sm=np.exp(-((arm-13)/1.6)**2)*grow(m0,1);ay,ax=np.gradient(np.minimum(arm,40));gv=(arm-13)/1.6*sm*.30;nx+=gv*ax;ny-=gv*ay
     gr*=min(1.,.115/max(gr[m0].std(),1e-6));v=np.exp(gr*.62-hol*.13)*(1-.10*sm)*(1-.05*np.exp(-((yy-1602)/3.)**2));a=np.dstack([np.clip(v*G,0,1)]*3+[np.ones_like(v)]).astype(np.float32);r=np.dstack([nx,ny,np.full_like(nx,.88),np.clip(1-np.maximum(hol,0)*.75,0,1)]).astype(np.float32)
     a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;h_,w_=ms.shape;X=4+round((1333-715)*s)+8;put(a,r,ms,X,4);lay.append(dict(box=[2048-x1,y0],to=[X,4+h_+3],s=s,mirror=False));R=r[:,::-1].copy();R[...,0]*=-1;put(a[:,::-1],R,ms[:,::-1],X,4+h_+3);lay.append(dict(box=[x0,y0],to=[X,4],s=s,mirror=False));print('grain: trunk',round(float(gs),3),'sleeve',round(float(np.log(np.maximum(a[...,0][ms],1e-3)).std()),3),'ends at',X+w_,4+2*h_+3)
-if kind=='shorts':
+if kind in('shorts','chino'):
     src,pre=sys.argv[4:6];C=tga(src,pre,'body_color');N=tga(src,pre,'body_normal')*2-1;N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6);s=.9;x=4
+    if kind=='chino':                                               # nothing of metal or horn: buttons and rivets get the cloth beside them, the ends of belt loops and buckle that of 1 to 2 cm below
+        for a in(C,N):
+            a[58:79]=a[79:100][::-1]*([1,1,1] if a is C else [1,-1,1])
+            for x_,y_,q in((174.5,122.5,13),(294.5,188,10),(1876.5,121,13),(1769,185.5,10)):
+                i,j=np.mgrid[int(y_)-q-3:int(y_)+q+4,int(x_)-q-3:int(x_)+q+4];k=np.clip((q-np.hypot(j-x_,i-y_))/2.5,0,1)[...,None];d=2*q+6;a[i,j]=a[i,j]*(1-k)+a[i+(d if q>11 else 0),j+(0 if q>11 else d)]*k
     for p,x0 in((0,6),(1,1484)):
-        y0,x1,y1=44,x0+558,496;c=C[y0:y1,x0:x1];n=N[y0:y1,x0:x1];m0=fill(U[D['tuv'][piece==p]]*C2-[x0,y0],y1-y0,x1-x0);m=grow(m0,14);yy,xx=np.mgrid[y0:y1,x0:x1]
-        lum=lin(c)@np.array([.2126,.7152,.0722],np.float32);but=np.hypot(xx-(184 if p==0 else 1862),yy-(114.6 if p==0 else 108))<8.5   # the button of the back pocket keeps its colour
+        y0,x1,y1=(44,x0+558,496) if kind=='shorts' else(50,x0+558,862);c=C[y0:y1,x0:x1];n=N[y0:y1,x0:x1];m0=fill(U[D['tuv'][piece==p]]*C2-[x0,y0],y1-y0,x1-x0);m=grow(m0,14);yy,xx=np.mgrid[y0:y1,x0:x1]
+        lum=lin(c)@np.array([.2126,.7152,.0722],np.float32);but=np.hypot(xx-(184 if p==0 else 1862),yy-(114.6 if p==0 else 108))<(8.5 if kind=='shorts' else 0)   # the button of the back pocket keeps its colour
         L=np.log(np.maximum(lum,.01));Lp=np.where(but,L[m0].mean(),L);w=mblur(Lp,m,16);v=Lp-w+(w-Lp[m0].mean())*.30;nx,ny=n[...,0].copy(),n[...,1].copy()   # the wide light and dark of the photograph are folds of the man who was photographed
+        if kind=='chino':                                           # the net is stretched at the inside of the knee: a ladder of stitches there becomes a dark, ribbed patch. plain cloth instead, with a fine seam on the cut; the stitches of the side seam half as strong
+            l,r_=((15,552.6),(1494.6,2032))[p];a,b=xx-l,r_-xx;in_=np.clip((yy-195)/30,0,1)*np.clip((833-yy)/5,0,1);ss=np.interp(yy[:,0],*((( 75,190,350,460,520,600,690,780,850),(275,295,309,315,312,297,278,280,293)) if p==0 else((80,190,250,440,520,600,700,780,840),(1786,1770,1774,1770,1774,1783,1780,1774,1766))))[:,None]
+            k=1-in_*(1-.12-.88*np.minimum(np.clip((a-(14 if p==0 else 23))/8,0,1),np.clip((b-7)/6,0,1)));k*=1-.5*np.clip((13-np.abs(xx-ss))/4,0,1);v=(v-(w-Lp[m0].mean())*.30)*k+(w-Lp[m0].mean())*.30;nx*=k;ny*=k;e=np.minimum(a,b);sm=in_*np.exp(-(e/1.6)**2);v-=.16*sm;nx+=np.where(a<b,1,-1)*.22*sm*np.clip(e/1.6,-1,1)
         for q in(nx,ny):w=mblur(q,m,5);q-=.45*w
         h=height(nx,ny,n[...,2],m);hol=np.clip((mblur(h,m,7)-h)/2.2,-1,1);g=np.clip(np.exp(v*.62)*G,0,.95);a=np.dstack([g]*3+[np.ones_like(g)]).astype(np.float32);a[but,:3]=lin(c)[but];a[but,3]=0;r=np.dstack([nx,ny,np.full_like(nx,.84),np.clip(1-np.maximum(hol,0)*.7,0,1)]).astype(np.float32);r[but,2]=.4
         a,r,ms=scaled(a,s),scaled(r,s),scaled(grow(m0,1)[...,None].astype(np.float32),s)[...,0]>.5;put(a,r,ms,x,4);lay.append(dict(box=[x0,y0],to=[x,4],s=s,mirror=False));x+=ms.shape[1]+4
-    # one sock for both feet: ribs all round, a wider band at the top. its own colour, nobody dyes it
-    x0,y0,x1,y1=8,430,1016,1016;yy,xx=np.mgrid[y0:y1,x0:x1].astype(np.float32);u=(xx-x0)/(x1-x0);t=(yy-y0)/(y1-y0);n=96;ph=u*2*np.pi*n;w=np.sin(ph);k=np.where(t<.13,1.,.62)*np.clip(t/.012,0,1);seam=np.exp(-((t-.13)/.006)**2);g=noise(1.2)[y0:y1,x0:x1];v=.74*(1+.030*w*k+.018*g-.10*seam);a=np.dstack([v,v*.985,v*.945,np.zeros_like(v)]).astype(np.float32)
-    r=np.dstack([.40*np.cos(ph)*k,.25*(t-.13)/.006*seam+.05*g,np.full_like(v,.92),1-.20*np.clip(-w,0,1)*k]).astype(np.float32);put(a,r,np.ones(v.shape,bool),x0,y0);lay.append(dict(sock=[x0,y0,x1,y1]))
+    if kind=='shorts':                                              # one sock for both feet: ribs all round, a wider band at the top. its own colour, nobody dyes it
+        x0,y0,x1,y1=8,430,1016,1016;yy,xx=np.mgrid[y0:y1,x0:x1].astype(np.float32);u=(xx-x0)/(x1-x0);t=(yy-y0)/(y1-y0);n=96;ph=u*2*np.pi*n;w=np.sin(ph);k=np.where(t<.13,1.,.62)*np.clip(t/.012,0,1);seam=np.exp(-((t-.13)/.006)**2);g=noise(1.2)[y0:y1,x0:x1];v=.74*(1+.030*w*k+.018*g-.10*seam);a=np.dstack([v,v*.985,v*.945,np.zeros_like(v)]).astype(np.float32)
+        r=np.dstack([.40*np.cos(ph)*k,.25*(t-.13)/.006*seam+.05*g,np.full_like(v,.92),1-.20*np.clip(-w,0,1)*k]).astype(np.float32);put(a,r,np.ones(v.shape,bool),x0,y0);lay.append(dict(sock=[x0,y0,x1,y1]))
 a=spread(col,have);r=spread(rel,have);l=np.sqrt(np.maximum(1,(r[...,0]**2+r[...,1]**2)/.98));r[...,:2]/=l[...,None];q=lambda a:np.clip(np.round(a*255),0,255).astype(np.uint8);os.makedirs(os.path.dirname(out),exist_ok=True)
 Image.fromarray(np.dstack([q(enc(np.clip(a[...,:3],0,1))),q(a[...,3])]),'RGBA').save(out+'_c.webp',quality=88,exact=True,method=6);n=np.dstack([np.clip(np.round(r[...,:2]*127+128),0,255).astype(np.uint8),q(r[...,2:])]);Image.fromarray(n,'RGBA').save(out+'_n.webp',quality=90,exact=True,method=6);json.dump(lay,open(f'{work}/{"lay" if kind!="skin" else "lay_skin"}.json','w'));print(kind,[os.path.getsize(out+x)//1024 for x in('_c.webp','_n.webp')],'KB')
