@@ -1,9 +1,9 @@
 // How the land of the two roads over the Albula pass is coloured: the shaders of the road to Küblis with pictures from the air of its own, and an alp of pale grass, dark heath and scrub in place of one green, as on the road from the Heuberge. No lane of concrete and no gravel
 // look: PICS: the squares from the air beside the road, [layer, how far its left and its lower edge lie from the middle of the world to the east and north, side], metres. those under 3000 m are finer and lie over the others. 20 to 23 are the land round the middle, 9.6 km wide, 24 to 27 the mountains, 29 the boards beside the road
-// SNOW: how much higher the snow begins than on the road to Küblis, metres
+// SNOW: how much higher the snow begins than on the road to Küblis, metres. GREY: the loose blocks are of limestone. WOOD: how much more of the sky's light than calculated trees get where a mountain keeps the sun off them; the grass and the ground below them get two thirds of that. beside a road that is pale in the shade spruces would be black without it
 import {alpine as base} from './run-kueblis-look.js';
 const f1=v=>v.toFixed(1),T_=119*Math.PI/180,n6=v=>v.toFixed(6);
-export const look=({name,PICS,SNOW=520})=>{
+export const look=({name,PICS,SNOW=520,GREY=false,WOOD=0})=>{
 const wide=PICS.filter(p=>p[3]>3000),fine=PICS.filter(p=>p[3]<=3000),mid=([,x,y,s])=>`vec2f(${f1(x+s/2)},${f1(y+s/2)})`,at=([l,x,y,s])=>`aeAt(${l},q,vec2f(${f1(x)},${f1(y)}),${f1(s)},ga,gb)`;
 const AER=`fn aer(P:vec3f,gx:vec2f,gy:vec2f)->Ae{let q=swiss(P.xy);let ga=turnE(gx);let gb=turnE(gy);let i=select(vec2i(0),vec2i(1),q>vec2f(0.));let k=i.x+2*i.y;let d=distance(F.cam.xyz,P);let nr=smoothstep(1500.,700.,d);let nf=smoothstep(2700.,1800.,d);let wB=smoothstep(4780.,4400.,max(abs(q.x),abs(q.y)));var o:Ae;
  if(wB<1.){o=aeAt(24+k,q,vec2f(i)*14400.-14688.,14976.,ga,gb);}if(wB>0.){let b=aeAt(20+k,q,vec2f(i)*4800.-4896.,4992.,ga,gb);if(wB<1.){o=mixA(o,b,wB);}else{o=b;}}
@@ -33,6 +33,11 @@ return(name_,src)=>{let s=base(name_,src);if(name_!=='world')return s;const no=a
   between('fn conc_(','fn concAt(','fn conc_(p:vec2f)->f32{return -1.;}\n');swap('stripe((z-round(z))*5.,.012,w)*.7)','0.)');swap('select(9,30,own)','select(9,29,own)');
   swap('var cc=conc_(P.xy);if(cc<0.){cc=step(.5,o.a.w);}grey=.5-.5*cc;if(o.a.w>.25&&o.a.w<.5){','let cc=step(2.,o.a.w);let gk=smoothstep(.36,.64,1.-abs(o.a.w-2.)+(vn2(P.xy*1.3)-.5)*.45+(vn2(P.xy*5.1)-.5)*.2);grey=.5-.5*cc*(1.-gk);if(gk>=1.){');
   swap('alb=s.a;tn=s.n;gls=-s.k;rough=.8;','if(gk>0.&&gk<1.){let g2=gravel(P.xy,o.a.x,px_,py_);s.a=mix(s.a,g2.a,gk);s.n=mix(s.n,g2.n,gk);s.k=mix(s.k,g2.k,gk);}alb=s.a;tn=s.n;gls=-s.k;rough=.8;');
+  // the blocks beside the road are of pale grey stone
+  if(GREY)swap('let rg=select(select(.82,.62,ly==5)','if(ly<4){alb=mix(vec3f(lum3(alb))*vec3f(1.03,1.,.94),alb,.12)*1.18;}let rg=select(select(.82,.62,ly==5)');
+  if(WOOD){const w=(k,v)=>`(1.+${(WOOD*k).toFixed(3)}*(1.-${v}))`;swap('*mix(ao,max(ao,.45),dk);','*mix(ao,max(ao,.45),dk)*'+w(1,'o.sd.y')+';');swap(',.35,1.3),.5)*ao;let back=',',.35,1.3),.5)*ao*'+w(1,'o.l.w')+';let back=');swap('let am=alb*keep(','let am='+w(.67,'o.sd.y')+'*alb*keep(');swap('let am=alb*mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45)*oc;','let am=alb*mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45)*oc*'+w(.67,'o.l.w')+';')}
+  // a lake: no white water, but green and still, with the sky in it
+  swap('*.6+vn2(q*.31)*.45));rough=.12;','*.6+vn2(q*.31)*.45));rough=.12;if(o.a.w>.2&&o.a.w<.5){tn=vec3f(w*.05,1.);alb=mix(vec3f(.008,.045,.041),vec3f(.017,.080,.070),vn2(P.xy*.021+3.));rough=.07;}');
   // rock that hangs over the road (schiers/k2/rail.mjs, kind 13): the same stone as in the slopes, laid along the face
   swap('else if(kind==12){let f=front_','else if(kind==13){let r1=gd(4,uv/7.3,gx/7.3,gy/7.3);let r2=gd(2,uv/vec2f(61.,43.),gx/52.,gy/52.);alb=lum3(r1)/.17*mix(.55,1.25,sat(lum3(r2)/.30))*mix(vec3f(.215,.212,.205),vec3f(.165,.170,.178),n1);tn=vec3f(gn(4,uv/7.3,gx/7.3,gy/7.3).xy*1.2,.7);rough=.95;}\n else if(kind==12){let f=front_');
   between('if(su.x<PLE){m=slabs(','let E=F.sunE.rgb;let lh=','');
