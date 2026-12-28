@@ -44,13 +44,15 @@ def cover(K,P,what,hem=None):                                       # how far ea
             for s,x in(('_l',1),('_r',-1)):
                 l=[];far=[]
                 for b in BU:Q=P[b];S_,E_=G['upperarm'+s],G['lowerarm'+s];d=f.unit(E_-S_);R=(fits[b] if what=='open' else std('fit_'+b))['shirt'][RS['rim']==rims.index('sleeve'+s)];edge=((R-S_)@d).min();l.append(.010*sst(edge-.012,edge-.045,(Q-S_)@d));r=Q-S_-((Q-S_)@d)[:,None]*d;far.append((Q-S_)@d<edge-.060+.028*sst(.1,.5,f.unit(r)@f.unit(np.array([-x*.75,0,-.65]))))
-                up=(K['W'][:,f.bone('upperarm'+s)]>.5)&(S0[:,0]*x>0)&(pa==0);c[up]=np.min(l,0)[up]/5e-5
-                if what=='open':c[up&np.all(far,0)]=255             # nobody sees in so far, and in the armpit of the heavy one it would come through when his arms hang down: on that side more goes
+                up=((K['W'][:,f.bone('upperarm'+s)]>.5)|(what=='open'))&(S0[:,0]*x>0)&(pa==0);c[up]=np.min(l,0)[up]/5e-5
+                if what=='open':c[up&np.all(far,0)]=255             # nobody sees in so far, and in the armpit of the heavy one it would come through when his arms hang down: on that side more goes, and what hangs on the shoulder more than on the arm goes too
     if what in('tank','open'):                                                # under the cloth he goes, near its edges he is only a little thinner. how far from the edge, inside it: the least of the three builds
-        e=[]
+        e=[];w_=[]
         for b in BU:
-            S_=fits[b]['shirt'];sf=f.Surface(S_,shirt.TV);q,F_,B_,_,_=sf.near(P[b]);n_=f.unit(sf.take(sf.N,F_,B_));d=P[b]-q;a=(d*n_).sum(1);side=np.linalg.norm(d-n_*a[:,None],axis=1);R_=S_[np.isin(shirt.rim,[i for i,x in enumerate(shirt.rims) if x!='hem' and not x.startswith('sleeve')])];r=np.sqrt(((q[:,None]-R_[None])**2).sum(2).min(1));e.append(np.where((a<.004)&(a>-.05)&(side<.003),r,-1))
+            S_=fits[b]['shirt'];sf=f.Surface(S_,shirt.TV);q,F_,B_,_,_=sf.near(P[b]);n_=f.unit(sf.take(sf.N,F_,B_));d=P[b]-q;a=(d*n_).sum(1);side=np.linalg.norm(d-n_*a[:,None],axis=1);R_=S_[np.isin(shirt.rim,[i for i,x in enumerate(shirt.rims) if x!='hem' and not x.startswith('sleeve')])];r=np.sqrt(((q[:,None]-R_[None])**2).sum(2).min(1));w_.append(r);e.append(np.where((a<.004)&(a>-.05)&(side<.003),r,-1))
         e=np.min(e,0);m=(pa==2)|(pa==1)|((pa==0)&(e>.05)&(what=='tank'));c[m]=(120*sst(.001,.018,e))[m];c[m&(e>.042)]=255
+        if what=='tank':c[(pa==2)&(np.min(w_,0)>.06)&((S0[:,2]<1.19)|(np.abs(S0[:,0])<.12))]=255
+        if what=='open':c[(pa==2)&(np.min(w_,0)>.08)]=255            # with sleeves on, trunk shows only in the open neck. at the armpit the cloth hangs too far off to be found above, and skin came through there
     if what=='pants':c[pa==3]=255
     if what=='shorts':                                              # a wide leg one can look into: he stays whole far up, only a little thinner
         d=np.min([P[b][:,2]-hem[b] for b in BU],0);m=pa==3;c[m]=(160*sst(.03,.10,d))[m];c[m&(d>.17)]=255;z=S0[:,2];k=m&(z<.24);c[k]=(80*sst(.232,.215,z))[k];c[m&(z<.19)]=255
