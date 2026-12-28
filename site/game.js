@@ -125,7 +125,7 @@ export class Traffic{
   over(path,cars,F){this.path=path;this.cars=this.cars.map(c=>c.at>F?{...c,at:-1e5,stand:0}:c).concat(cars.filter(c=>c.at>F+60));for(let i=this.list.length;i--;)if(this.list[i].s>F)this.list.splice(i,1)}
   // where each one stands in the world
   // rests: riders who stand behind the line. a car is drawn going round them
-  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.wild?atan2(cuts(this.path,q.s+2)-cuts(this.path,q.s-2),4)-.13*clamp(bent(this.path,q.s)*75,-1,1)*min(1,q.v/14):0),wild:q.wild?1:0,g:p.g*q.dir+(q.dip||0),col:q.col,stop:q.stop?1:0,v:q.v}})}
+  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.wild?atan2(cuts(this.path,q.s+2)-cuts(this.path,q.s-2),4)-.13*clamp(bent(this.path,q.s)*75,-1,1)*min(1,q.v/14):0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.col,stop:q.stop?1:0,v:q.v}})}
 }
 // where the camera flies while the rider is tucked, by place on the road: metres to the rider's right, height, metres behind. it glides from one to the next.
 // from the right the whole tuck shows against the sun and the sea; from behind the road rushes at you, which is best with traffic
