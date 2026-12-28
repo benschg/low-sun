@@ -13,7 +13,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
-| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Not yet ridden by hand | `albula/HANDOFF.md` |
+| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Since 28 December with snow patches, some 80,000 blocks and a clear Lai da Palpuogna (its section 9). Not yet ridden by hand | `albula/HANDOFF.md` |
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
@@ -246,6 +246,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | | |
 |---|---|
 | `changed.mjs` | what differs from online, and `TOTAL` |
+| `total.py <road>` | what `TOTAL` has to say for a road and its lights, measured in the browser |
+| `fallblock.py . <road> 60 <out>` | throws riders at the blocks beside a road (`fallhouse.py`: at its houses) |
 | `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |

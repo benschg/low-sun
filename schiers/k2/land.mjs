@@ -106,6 +106,8 @@ const NONE=[0,0];export const snow=(x,y,d,s)=>{if(!SNOW)return NONE;if(!inside(x
   if(q>.3&&(roadAt(x,y)>0||beside(x,y)<1.2)){q=Math.min(q,.3);t=0}return[q,t]};
 // the ground with what lies on it, and what the shaders are told of it: how much wood, or, below zero, that number of the snow
 export const surf=(x,y,d,s)=>SNOW?ground(x,y,d,s)+snow(x,y,d,s)[1]:ground(x,y,d,s),cov=(x,y,d,s)=>{const c=inside(x,y)?grid(COV,x,y):wood(x,y);if(!SNOW||c>.25)return c;const q=snow(x,y,d,s)[0];return q>.05?-q:c};
+// how deep the water stands over a place, metres below zero, or how far off its shore is, up to .4: the shaders draw the bed of a lake and its wet rim by it
+export const shoal=(x,y)=>{const q=LK.at(...toEN(x,y));return q?clamp(q[1],-8,.4):.4};
 // whether nothing grows at a place: there is water, or snow
 export const bald=(x,y)=>{if(LK.ON){const q=LK.at(...toEN(x,y));if(q&&q[1]<.35)return true}return SNOW?snow(x,y)[0]>.44:false};
 // ---------- light. sunE: the sun, sky(d): the evening sky without it
