@@ -4,7 +4,7 @@
 // A spring is reckoned as what it is, a swing that dies away, and not in small steps: so 30 and 120 pictures a second look the same.
 // The files come in the background. Until they are there, and if they do not come, the wind moves his clothes alone, and nobody waits for them.
 import {read,file,sewn} from './own.js';import {rotv,xf} from './motion.js';
-const K=8,ROW=5,GIVE=6,NS=5,U=48,G=9.81,BUILDS=['slim','strong','heavy'],NAMES={'tops/long':'long','tops/tank':'tank','tops/button':'button','legs/chino':'legs','legs/shorts':'shorts'},{hypot,min,max,exp,ceil,abs,round}=Math;
+const K=8,ROW=5,GIVE=6,NS=5,U=48,G=9.81,BUILDS=['slim','strong','heavy'],NAMES={'tops/long':'long','tops/tank':'tank','tops/button':'button','tops/buttonlong':'buttonlong','tops/hoodie':'hoodie','legs/chino':'legs','legs/shorts':'shorts'},{hypot,min,max,exp,ceil,abs,round}=Math;
 // the top of the shoe at rest, metres, with the bone it hangs on and how thick
 const FOOT=[['foot',[.203,-.03,.062],.058],['ball',[.200,-.17,.005],.058]];
 const CODE=/*wgsl*/`
@@ -15,8 +15,10 @@ override N=1u;override A=1u;override B=2u;override AIR_=0u;override FELL_=0u;
 fn world(p:vec3f)->vec3f{return s.x.xyz*p.x+s.y.xyz*p.y+s.z.xyz*p.z;}
 // a swing round its middle a that dies away, after h seconds. w: how fast, w0: how hard it is pulled back, z: how soon it dies away. where it is then and how fast
 struct Swing{u:vec3f,w:vec3f};fn swing(u:vec3f,w:vec3f,a:vec3f,w0:f32,z:f32,h:f32)->Swing{let k=w0*w0;let d=w0*sqrt(1.-z*z);let e=exp(-z*w0*h);let c=cos(d*h);let y=sin(d*h)/d;let x=u-a/k;return Swing(a/k+e*(x*(c+z*w0*y)+w*y),e*(w*(c-z*w0*y)-x*k*y));}
+// which way up the cloth hangs: a leg of his trousers on the shin or the thigh in it, all else on his shoulders
+fn up(q:u32)->vec3f{let k=(q>>10u)&31u;if(k==0u){return s.hang.xyz;}return normalize(world(dyn[AIR_+1u+k].xyz-dyn[AIR_+2u+k].xyz)+vec3f(0.,0.,1e-6));}
 fn near(i:u32,k:u32)->u32{return (net[i*${ROW}u+k/2u]>>((k%2u)*16u))&65535u;}
-@compute @workgroup_size(64) fn take(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=N){return;}let q=net[i*${ROW}u+4u];let kind=(q>>8u)&255u;/* folded up his belly lies on his thighs, and the hem between them is held */var f=f32(q&255u)/255.*(1.-select(.85*(1.-dyn[AIR_+1u].y)*f32((q>>16u)&255u)/255.,0.,kind>1u));/* what lies under a pad is held there. how fast, and whether he wears it, stands where the garment itself has it (SKIN in own.js) */f*=1.-f32(q>>24u)/255.*select(dyn[FELL_].z,dyn[FELL_].y,kind>1u);let T=world(place[i].xyz);let n=normalize(world(way[i].xyz)+vec3f(0.,0.,1e-6));let dt=s.k.x;
+@compute @workgroup_size(64) fn take(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=N){return;}let q=net[i*${ROW}u+4u];let kind=(q>>8u)&3u;/* folded up his belly lies on his thighs, and the hem between them is held */var f=f32(q&255u)/255.*(1.-select(.85*(1.-dyn[AIR_+1u].y)*f32((q>>16u)&255u)/255.,0.,kind>1u));/* what lies under a pad is held there. how fast, and whether he wears it, stands where the garment itself has it (SKIN in own.js) */f*=1.-f32(q>>24u)/255.*select(dyn[FELL_].z,dyn[FELL_].y,kind>1u);let T=world(place[i].xyz);let n=normalize(world(way[i].xyz)+vec3f(0.,0.,1e-6));let dt=s.k.x;
  st[6u*N+i]=vec4f(T,f);st[7u*N+i]=vec4f(n,way[i].w);let was=st[3u*N+i];st[3u*N+i]=vec4f(T,1.);if(s.push.w>.5||was.w<.5){for(var j=0u;j<11u;j++){if(j!=3u&&j!=6u&&j!=7u){st[j*N+i]=vec4f(0.);}}st[5u*N+i].w=1.;return;}
  let u=st[i].xyz;let r=st[4u*N+i].xyz;let old=st[5u*N+i];let go=(T-was.xyz)/dt;var w=select(r+old.xyz+s.push.xyz-go,vec3f(0.),old.w>.5);w*=min(1.,6./max(length(w),1e-5));st[5u*N+i]=vec4f(go,0.);
  var mu=vec3f(0.);var mr=vec3f(0.);for(var k=0u;k<${K}u;k++){let j=near(i,k);mu+=st[j].xyz;mr+=st[4u*N+j].xyz;}
@@ -24,17 +26,19 @@ fn near(i:u32,k:u32)->u32{return (net[i*${ROW}u+k/2u]>>((k%2u)*16u))&65535u;}
  let air=dyn[AIR_];let press=1.+1.2*clamp(-dot(normalize(way[i].xyz+vec3f(0.,0.,1e-6)),air.xyz)+.1,0.,1.)*min(air.w,1.4);
  let hem=select(vec3f(2.3,1.6,1.9)[min(kind,2u)],2.0,kind==3u);let w0=6.2832*14.*pow(hem/14.,pow(f,.8))*sqrt(press);let z=mix(.7,.27,sqrt(f));let a=s.pull.xyz+(mu/${K}.-u)*240.+(mr/${K}.-r)*7.;let h=min(dt,.07);
  // across the way it hangs it swings, along that way it is hung up at the shoulders or the belt and gives little
- let v=s.hang.xyz;let across=swing(u-v*dot(u,v),w-v*dot(w,v),a-v*dot(a,v),w0,z,h);let along=swing(v*dot(u,v),v*dot(w,v),v*dot(a,v),w0+6.2832*3.2*sqrt(f),.5,h);var go1=across.u+along.u-u;
+ let v=up(q);let across=swing(u-v*dot(u,v),w-v*dot(w,v),a-v*dot(a,v),w0,z,h);let along=swing(v*dot(u,v),v*dot(w,v),v*dot(a,v),w0+6.2832*3.2*sqrt(f),.5,h);var go1=across.u+along.u-u;
  // a shirt that stands off him falls back in five pictures or so and does not snap: air has to get out from under it
- var slow=1.;if(kind<2u&&dot(go1,u)<0.){slow=min(1.,.36*dt/max(length(go1),1e-6));}let u1=u+go1*slow;
+ var slow=1.;if(kind<2u&&dot(go1,u)<0.){slow=min(1.,.36*dt/max(length(go1),1e-6));}
+ // the foot swings through at 3 m/s when he pushes. the leg of the trousers takes some pictures to go over to its other side
+ if(kind>1u){slow=min(1.,1.1*dt/max(length(go1),1e-6));}let u1=u+go1*slow;
  st[N+i]=vec4f(u1,0.);st[8u*N+i]=vec4f(u1,0.);st[9u*N+i]=vec4f((across.w+along.w)*slow,0.);}
-@compute @workgroup_size(64) fn hold(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=N){return;}let q0=net[i*${ROW}u+4u];let q=(q0>>8u)&255u;var u=st[A*N+i].xyz;let T=st[6u*N+i];let f=T.w;let n=st[7u*N+i];var d=vec3f(0.);var mean=vec3f(0.);
+@compute @workgroup_size(64) fn hold(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=N){return;}let q0=net[i*${ROW}u+4u];let q=(q0>>8u)&3u;let v=up(q0);var u=st[A*N+i].xyz;let T=st[6u*N+i];let f=T.w;let n=st[7u*N+i];var d=vec3f(0.);var mean=vec3f(0.);
  for(var k=0u;k<${K}u;k++){let j=near(i,k);let uj=st[A*N+j].xyz;let e=T.xyz-st[6u*N+j].xyz;let L=length(e);let q=e+u-uj;let l=max(length(q),1e-5);d-=q/l*(l-clamp(l,L*.93,L*1.03))*.5;mean+=uj;}
  u+=d*(1.6/${K}.);u=mix(u,mean/${K}.,1.-exp(-3.7*s.k.x));
  // it hangs on the shoulders or the belt and gets no longer than it is
- u+=s.hang.xyz*max(0.,-dot(u,s.hang.xyz)-select(.010,.004,q>1u)*f);
+ u+=v*max(0.,-dot(u,v)-select(.010,.004,q>1u)*f);if(q>1u){u-=v*max(0.,dot(u,v)-.02*f);}
  // not into him farther than there is room, less when he is folded up and his legs come closer. nor farther out than it can reach
- let into=dot(u,n.xyz)+n.w*select(mix(.35,.8,dyn[AIR_+1u].y),.55*(1.-f32((q0>>16u)&255u)/255.),q>1u)+.0008;u-=n.xyz*min(into,0.);let reach=.004+f*select(.086,select(.080,/* shorts are of stiff canvas and short: farther out they look like a bell when he pushes */.046,q==3u),q>1u);let l=length(u);u*=min(1.,reach/max(l,1e-5));
+ let into=dot(u,n.xyz)+n.w*select(mix(.35,.8,dyn[AIR_+1u].y),.55*(1.-f32((q0>>16u)&255u)/255.),q>1u)+.0008;u-=n.xyz*min(into,0.);let reach=.004+f*select(.086,select(.066,/* shorts are of stiff canvas and short: farther out they look like a bell when he pushes */.046,q==3u),q>1u);let l=length(u);u*=min(1.,reach/max(l,1e-5));
  // nor into his arms and thighs, unless it lay there already. the sleeves are round the arm
  if(q>0u){for(var k=0u;k<16u;k+=2u){let m=k&7u;if((q==1u&&m==6u)||(q>1u&&m!=2u&&(m!=6u||q==2u))){continue;}var a0=dyn[AIR_+2u+k];var b0=dyn[AIR_+3u+k];/* the thigh in its trousers */if(q==1u&&m==4u){a0.w+=.022;b0.w+=.022;}let a=world(a0.xyz);let e=world(b0.xyz)-a;let ee=dot(e,e);let P=T.xyz+u-a;let h=clamp(dot(P,e)/ee,0.,1.);let c=P-e*h;let l=max(length(c),1e-4);let P0=T.xyz-a;let h0=clamp(dot(P0,e)/ee,0.,1.);let lay=length(P0-e*h0)-mix(a0.w,b0.w,h0);let gap=l-mix(a0.w,b0.w,h)-min(lay,0.);if(gap<0.){u-=c/l*gap;}}}
  // when he pushes off his shin leans far over his foot, and the leg of his trousers swings into the shoe
@@ -59,7 +63,7 @@ export class Drape{
   // the points of the net as if they were a garment of their own, for one build. y: that garment on this build: at(i): where point i stands at rest, folds: its shapes as the card has them, hang(i): what it hangs on. first: which point is the first one of the garment
   small(q,build,{at:rest,folds,hang},first){return q.by[`${build} ${first} ${folds.turn||0}`]??=(()=>{const{n,at,near,free,way,off,name}=q,R=new Float32Array(n*4),H=new Uint32Array(n*4),F=new Int16Array(n*24),W=new Float32Array(n*4),net=new Uint32Array(n*ROW),b=max(0,BUILDS.indexOf(build));for(let i=0;i<n;i++){const v=first+at[i],[x,y,z]=rest(v),ax=abs(x),sleeve=ax>.205&&(ax-.198)*.6566-(z-1.387)*.7542>.03;R.set([x,y,z,/* 2 for a top, 3 for trousers: the wind lets them be, the pads tell them apart *//^(legs|shorts)$/.test(name)?3:2],i*4);H.set(hang(v),i*4);W.set([0,way[i*3]/127,way[i*3+1]/127,way[i*3+2]/127],i*4);
       /* the fourth number of a shape says how open the point lies. here it says how much room there is behind the cloth, in metres */F.set(folds.subarray(v*24,v*24+24),i*24);for(let k=0;k<NS;k++)F[i*24+k*4+3]=round(off[(b*NS+k)*n+i]*2.5e-4*32767);
-      for(let k=0;k<K;k++)net[i*ROW+(k>>1)]|=near[i*K+k]<<(k&1)*16;net[i*ROW+4]=free[i]|(name==='legs'?2:name==='shorts'?3:sleeve?0:1)<<8|round(255*(name==='shorts'||sleeve?0:name==='legs'?/* on the instep */y<0&&z<.16?1:0:max(0,min(1,(-.03-y)/.08))))<<16|/* how fast a pad holds it, if there is one */max(0,round(folds[v*24+23]/32767*255))<<24}
+      for(let k=0;k<K;k++)net[i*ROW+(k>>1)]|=near[i*K+k]<<(k&1)*16;net[i*ROW+4]=free[i]|(name==='legs'?2:name==='shorts'?3:sleeve?0:1)<<8|/* the limb it hangs on, where that stands in LIMBS (wind.js), from 1 */(!/^(legs|shorts)$/.test(name)||z>.8?0:(x<0?8:0)+(z>.5?5:7))<<10|round(255*(name==='shorts'||sleeve?0:name==='legs'?/* on the instep */y<0&&z<.16?1:0:max(0,min(1,(-.03-y)/.08))))<<16|/* how fast a pad holds it, if there is one */max(0,round(folds[v*24+23]/32767*255))<<24}
     const four=(...a)=>{const b=this.D.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});this.D.queue.writeBuffer(b,0,new Uint32Array(a));return b};return{head:four(n,n,this.NB,0),first:four(first,0,0,0),net:this.put(net),l:[R,H,F,W].map(a=>this.put(a))}})()}
   // hangs a net on a garment that rider nr wears. pos: its two buffers of places, in turn. n: how many points the garment has. hands back null as long as the net is not there, or if it was laid for another garment
   hang(name,build,y,nr,{dyn,pos},n,first=0){const q=this.net(name);if(!q||q.wrong)return null;if(q.m!==n){q.wrong=true;console.warn(`nets/${name}.bin is not of this garment: node rider/nets.mjs`);return null}const{D}=this,c=this.small(q,build,y,first),B=GPUBufferUsage.STORAGE,mine=[],store=k=>{const b=D.createBuffer({size:q.n*16*k,usage:B|GPUBufferUsage.COPY_SRC});mine.push(b);return b},place=store(1),way=store(1),st=store(11),u=this.rider(nr).u,set=(layout,l)=>D.createBindGroup({layout,entries:l.map((buffer,binding)=>({binding,resource:{buffer}}))});
