@@ -1,4 +1,4 @@
-// The wardrobe on the start screen: skin, shirt, trousers, shoes, helmet, stance and build for each of the four riders. Beside it stands the rider himself (fitting.js) and wears what is chosen. What there is to choose from stands in looks.js.
+// The wardrobe on the start screen: skin, shirt, trousers, shoes, helmet, pads, stance and build for each of the four riders. Beside it stands the rider himself (fitting.js) and wears what is chosen. What there is to choose from stands in looks.js.
 import {WARDROBE,looks,keep,plain,build,cutOf,called} from './looks.js';import {BUILDS,GAINS} from './builds.js';
 import {fitting} from './fitting.js';
 const $=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;p?.append(e);return e};
@@ -9,8 +9,8 @@ export function wardrobe(host,done,rider){const E=$('div','wear',host);E.setAttr
   const left=$('div','w_fig',E),cv=$('canvas','',left),note=$('p','',left),right=$('div','w_all',E),tabs=$('div','w_who',right);tabs.setAttribute('role','tablist');$('b','',tabs,'Player');const T=['1','2 / Nico','3','4'].map((n,i)=>{const b=$('button','',tabs,n);b.type='button';b.setAttribute('role','tab');b.onclick=()=>{who=i;show()};return b});
   // choices: what there is to choose, from top to bottom, as up and down go through it. where a thing comes in several cuts they stand as words beside its name, a choice of their own before that of the colours. k: which row of the wardrobe it is, r: what is lit while it is the one the keys change
   const choices=[],group=(p,k,name)=>{const c=$('div','w_set',p);c.setAttribute('role','radiogroup');c.setAttribute('aria-label',name);return c},pick=(k,i,at)=>{looks[who][k]=i;row=at;keep();show()},choice=(k,o)=>{const at=choices.length;choices.push({k,at:()=>looks[who][k],...o,B:o.B(i=>pick(k,i,at))})};
-  // the pads stand below the helmet
-  const spot=k=>WARDROBE[k].key==='gear'?4.5:k;WARDROBE.map((w,k)=>[w,k]).sort((a,b)=>spot(a[1])-spot(b[1])).forEach(([w,k])=>{if(w.of!==undefined)return;const r=$('div','w_row',right),h=$('div','w_name',r),n=$('b','',h,w.name),v=$('span','',h),t=cutOf(k);
+  // the pads stand below the helmet, and the stance beside them: both are words only, and so the buttons at the end are still seen on a low screen
+  let two;const spot=k=>WARDROBE[k].key==='gear'?4.5:k;WARDROBE.map((w,k)=>[w,k]).sort((a,b)=>spot(a[1])-spot(b[1])).forEach(([w,k])=>{if(w.of!==undefined)return;const r=$('div','w_row',w.key==='gear'?two=$('div','w_two',right):w.key==='stance'?two:right),h=$('div','w_name',r),n=$('b','',h,w.name),v=$('span','',h),t=cutOf(k);
     if(t>=0){const c=group(h,t,WARDROBE[t].name);c.classList.add('w_cut');choice(t,{r:c,B:on=>WARDROBE[t].list.map((q,i)=>{const b=$('button','w_word',c,q.n);b.type='button';b.setAttribute('role','radio');b.onclick=()=>on(i);return b})})}
     const c=group(r,k,w.name),B=on=>w.list.map((q,i)=>{const b=$('button',q.c?q.high?'w_high':'':'w_word',c,q.c?'':q.n);b.type='button';b.setAttribute('role','radio');if(q.c){const a=k===0?skin(i):css(q.c[0]),z=k===0?a:css(q.c[/* the high-top is of the first and the third of its colours, the low shoe of the first two */q.high?2:1]||q.c[0]);b.style.background=`linear-gradient(135deg,${a} 0 58%,${z} 58%)`}b.onclick=()=>on(i);return b});
     // the builds: under the words what the chosen one is good at, three bars
