@@ -91,15 +91,14 @@ async function boot(){
   for(const[n,k]of[['belt',.004],['loops',.007]]){const p=M.parts.find(q=>q.name===n);for(let i=p.off;i<p.off+p.n;i++){const x=rest[i*3],y=rest[i*3+1]+.03,l=Math.hypot(x,y);rest[i*3]-=x/l*k;rest[i*3+1]-=y/l*k}}
   for(let i=0;i<NV;i++){bA.set([bnd[i*3],bnd[i*3+1],bnd[i*3+2],pid[i]],i*4);const k=i*4;bw[k]=bi[k]|bi[k+1]<<8|bi[k+2]<<16|bi[k+3]<<24;bw[k+1]=(bww[k]|bww[k+1]<<8|bww[k+2]<<16|bww[k+3]<<24)>>>0}
   const PICS=M.pictures||null,[cnt,adj]=ring(tri,NV,M.same);   // PICS: his pictures (pictures.js), if he has any
-  const ST=BU.STORAGE,B={bind:buf(bA,ST),bw:buf(bw,ST),bL:buf(new Int8Array(16),ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX),uv:PICS&&buf(HIS_.uv,ST)};
+  const ST=BU.STORAGE,B={bind:buf(bA,ST),bw:buf(bw,ST),off:buf(cnt,ST),adj:buf(adj,ST),tri:buf(tri.slice(),BU.INDEX),uv:PICS&&buf(HIS_.uv,ST)};
   // the same body with fewer triangles, for somebody some way off: every point goes to the one nearest the middle of its cell. the helmet stays as it is, since in a cell its shell, its lining and the rims of its vents would mix. c: size of a cell in metres
   const part_=PICS&&islands(tri,NV),thin=(c,tri_=tri,part=part_)=>{const at=new Map(),d=new Float32Array(NV),key=new Float64Array(NV),out=[];for(let i=0;i<NV;i++){let k=part?part[i]:pid[i],e=0;if(pid[i]===4){key[i]=-1-i;at.set(-1-i,i);continue}for(let j=0;j<3;j++){const u=rest[i*3+j]/c+2048,f=Math.floor(u);k=k*4096+f;e+=(u-f-.5)**2}key[i]=k;d[i]=e;const o=at.get(k);if(o===undefined||e<d[o])at.set(k,i)}
     const to=key.map(k=>at.get(k));for(let t=0;t<tri_.length;t+=3){const x=to[tri_[t]],y=to[tri_[t+1]],z=to[tri_[t+2]];if(x!==y&&y!==z&&z!==x)out.push(x,y,z)}return{ib:buf(new Uint32Array(out),BU.INDEX),n:out.length}};
   const bodies=[{ib:B.tri,n:tri.length,to:14},{...thin(.018),to:1e9}];
   // all riders have the same body, worked out for each of them in his own pose
-  const skin=Array.from({length:SLOTS},()=>({pos:[0,1].map(()=>D.createBuffer({size:NV*16,usage:ST})),nor:D.createBuffer({size:NV*16,usage:ST}),prt:D.createBuffer({size:(NV+2*ncl)*16,usage:ST})}));
-  // KP and the rest: how long the lists are at the head of dyn, as OWN.SKIN reads them: the share of each of his folds, then his bones
-  const KP=16,KL=4,KW=4,HANG=KP/4+KL/4+NB*2+KW/4+1+Math.ceil(NB/4),dyn=new Float32Array(HANG*4);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(new Uint32Array([NV,ncl,KP,KL,KW,KP/4+KL/4+NB*2,ncl*KP*3/4,ncl*(KP+KW)*3/4,HANG,0,0,0]),BU.UNIFORM);
+  const skin=Array.from({length:SLOTS},()=>({pos:[0,1].map(()=>D.createBuffer({size:NV*16,usage:ST})),nor:D.createBuffer({size:NV*16,usage:ST}),prt:D.createBuffer({size:NV*16,usage:ST})}));
+  const{O,FELL,DUST,dyn,head}=OWN.told(NV,ncl,NB);for(const q of skin)q.dyn=D.createBuffer({size:dyn.byteLength,usage:ST|BU.COPY_DST});const skU=buf(head,BU.UNIFORM);
   // resting centres of the wheels and the hand pucks, so dust and marks start where they touch
   const spots=['wheel_fl','wheel_fr','wheel_bl','wheel_br','puck_l','puck_r'].map(n=>{const p=M.parts.find(q=>q.name===n),c=[0,0,0];for(let i=p.off;i<p.off+p.n;i++)for(let j=0;j<3;j++)c[j]+=bnd[i*3+j]/p.n;return{c,b:M.bones.indexOf(n[0]==='w'?n:'hand_'+n[5]),at:[]}}),dust=new Fx(),fxP=D.createBuffer({size:NP*PS*4,usage:BU.VERTEX|BU.COPY_DST}),fxM=D.createBuffer({size:NM*MS*4,usage:BU.VERTEX|BU.COPY_DST});
   // a body for each build (own.js, Closet), and his movements for each (moves.js), reckoned once: the places and folds are fetched when somebody first wears it. those who sit here have theirs from the start, and strong, which most others are, comes behind it. wears: whose body each one has in this picture
@@ -248,7 +247,7 @@ async function boot(){
   for(const k of['taa','tile','near','blur','blur2','still'])pp(k,hdrF);if(!LITE||Q.get('out')||Q.get('scale'))pp('low',hdrF),jobs.push(pipe({layout:pl(pbgl),vertex:{module:pM,entryPoint:'vs'},fragment:{module:pM,entryPoint:'both',targets:[{format:hdrF}]},primitive:{topology:'triangle-list'},depthStencil:ds('always')},p=>X.both=p));pp('down',glowF);pp('up',glowF);pp('comp',fmt,'vsC');if(bright())pp('comp',hdrF,'vsC','compH');pp('adapt',hdrF);say('Preparing the picture');mark('Preparing the picture');await Promise.all(jobs.splice(0));outfit(world);rest_();
   // his shirt as a net that moves on the card (drape.js), one for each who is drawn in full. a trial, only with ?cloth=1: else his stored folds alone
   const drape=!LITE&&Q.get('cloth')==='1'?await OWN.drape(D,skin):null;
-  const res=b=>({buffer:b}),bones_=({dyn:dy,pos,prt},{rest,folds,light})=>[0,1].map(k=>D.createBindGroup({layout:kS.getBindGroupLayout(0),entries:[skU,rest,B.bw,folds,B.bL,light,dy,pos[k],prt].map((b,i)=>({binding:i,resource:res(b)}))}));bent=skin.map(edges);const dressed=(nr,j,k)=>(j?bent[nr]:(wears[nr].on??=[])[nr]??=bones_(skin[nr],wears[nr]))[k];   // dressed: what moves the points of rider nr, in the body he wears
+  const res=b=>({buffer:b}),bones_=({dyn:dy,pos,prt},{rest,folds,light})=>[0,1].map(k=>D.createBindGroup({layout:kS.getBindGroupLayout(0),entries:[skU,rest,B.bw,folds,light,dy,pos[k],prt].map((b,i)=>({binding:i,resource:res(b)}))}));bent=skin.map(edges);const dressed=(nr,j,k)=>(j?bent[nr]:(wears[nr].on??=[])[nr]??=bones_(skin[nr],wears[nr]))[k];   // dressed: what moves the points of rider nr, in the body he wears
   // everything that depends on the picture size: drawn at RW x RH, shown at CW x CH. for falls there is a second set, a little smaller: the camera is low and close there, two riders and their dust fill the picture, and most of it streaks.
   // only where the picture is brought up to a larger one anyway. what has been gathered over the pictures before (his) is as large as the one shown and belongs to both sets, so the change is not seen. made beforehand: making it takes longer than a picture
   let soon=.6;const ease=x=>{soon=EASE=x};   // on a phone everything beside the road gets plainer sooner, and where it is too slow for that sooner still (play.js, LEVELS)
@@ -277,7 +276,7 @@ async function boot(){
   const PAIR=M.bones.map(n=>{const k=/_l$/.test(n)?n.replace(/_l$/,'_r'):/_r$/.test(n)?n.replace(/_r$/,'_l'):/^wheel_.l$/.test(n)?n.slice(0,-1)+'r':/^wheel_.r$/.test(n)?n.slice(0,-1)+'l':n,i=M.bones.indexOf(k);return i<0?M.bones.indexOf(n):i}),turned=Q=>{const o=Q.map(q=>[...q]);Q.forEach((q,b)=>{const p=o[PAIR[b]];q[0]=p[0];q[1]=p[1];q[2]=-p[2];q[3]=-p[3];q[4]=-p[4];q[5]=p[5];q[6]=p[6]})},other_way=r=>({...r,m:r.m.map((x,i)=>i<3?-x:x)});
   let both=false;   // several people ride: none of them is ever just somebody far off
   // nr: whose body it is, 0 for the first rider
-  function pose(v,nr=0){dyn.fill(0);const O=KP+KL,mixed=[],{fig,joints,boneQ:bq,boneT:bt}=rigOf(nr,v.build,v.fall);
+  function pose(v,nr=0){dyn.fill(0);const mixed=[],{fig,joints,boneQ:bq,boneT:bt}=rigOf(nr,v.build,v.fall);
     for(const c of v.cur){const kf=kfOf(c.clip,c.t),i=Math.floor(kf),f=kf-i;mixed.push({i,f,w:c.w})}
     fig.mix(mixed,bq,bt);
     const lane_=v.r.on||path,was_=along(lane_),Qb=fig.pose({...v,...(v.fall&&!v.fall.sim?{fall:null}:{}),...(v.goofy&&v.fall?{r:other_way(v.r)}:{})},lane_);if(v.goofy&&v.fall)turned(Qb);   // the crash begins with the very picture before it, hand on the road and all
@@ -289,7 +288,7 @@ async function boot(){
     window.OWN.seen?.(nr,v,Qb);OWN.folds(dyn,Qb,M.bones,v,wears[nr].name);if(!nr)OWN.clothe(D,wears[0].rest,wears[0].light);
     for(let b=0;b<NB;b++){const[w,x,y,z,t0,t1,t2]=Qb[b];
       dyn.set([x,y,z,w,.5*(t0*w+t1*z-t2*y),.5*(t1*w+t2*x-t0*z),.5*(t2*w+t0*y-t1*x),-.5*(t0*x+t1*y+t2*z)],O+b*8)}
-    drape?.feel(nr,v);D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
+    if(v.fall){dyn[FELL]=1;v.fall.sim?.soils(DUST,dyn)}drape?.feel(nr,v);D.queue.writeBuffer(skin[nr].dyn,0,dyn);soft.body(nr,v,Qb);{const q=xf(Qb[bone('head')],joints.head),m=v.r.m;v.head=[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])}}
   // ---------- one frame
   const HEM=Math.min(...Array.from({length:M.parts[0].n},(_,i)=>bnd[(M.parts[0].off+i)*3+2])),EXPO=+(Q.get('exp')||1)*1.15/(WJ.sunE[1]*sun[2]+WJ.Es[1]);
   const ZERO=new Float32Array(16),fO=new Float32Array(FL),views4=new Float32Array(64),stood=skin.map(()=>({was:null,now:null,last:null}));   // views4: the light's view of each rider, when there are many. stood: where each of the others stands, and stood in the picture before, if he was drawn in it

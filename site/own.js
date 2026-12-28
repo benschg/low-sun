@@ -50,15 +50,18 @@ export const drape=async(D,skins)=>{const{Drape,lay}=await import('./drape.js'),
 // the clothes of this picture, handed in from outside. rest: the buffer of all his points, light: that of how open each of them is
 export const clothe=(D,rest,light)=>{const n=own.ncl,q=own.now?.();if(!q)return;const a=own.a||(own.a=new Float32Array(n*4));for(let i=0;i<n;i++){a[i*4]=q[i*3];a[i*4+1]=q[i*3+1];a[i*4+2]=q[i*3+2];a[i*4+3]=own.pid[i]+100}D.queue.writeBuffer(rest,0,a);if(own.light){D.queue.writeBuffer(light,0,own.light);own.light=null}};
 // bones move the points, except those of clothes that are handed in: they stand where they are already
+// dyn, in numbers: SHARES for the share of each shape, 8 a bone from there, then whether he has fallen, 3 empty ones, and how much dust each bone has picked up. told(): those lists for one rider, their head for the card, and where what stands
+const SHARES=8;export const told=(NV,ncl,NB)=>{const O=SHARES,FELL=O+NB*8;return{O,FELL,DUST:FELL+4,dyn:new Float32Array(FELL+4+Math.ceil(NB/4)*4),head:new Uint32Array([NV,ncl,NB,0])}};
 export const SKIN=/*wgsl*/`
-struct U{n:u32,ncl:u32,kp:u32,kl:u32,kw:u32,oc:u32,ob:u32,on:u32,od:u32,ns:u32,x:u32,y:u32};
-@group(0) @binding(0) var<uniform> U_:U;@group(0) @binding(1) var<storage,read> rest:array<vec4f>;@group(0) @binding(2) var<storage,read> bind_:array<vec4u>;@group(0) @binding(3) var<storage,read> bP:array<u32>;@group(0) @binding(4) var<storage,read> bL:array<u32>;@group(0) @binding(5) var<storage,read> mL:array<vec4f>;@group(0) @binding(6) var<storage,read> dyn:array<vec4f>;@group(0) @binding(7) var<storage,read_write> pos:array<vec4f>;@group(0) @binding(8) var<storage,read_write> prt:array<vec4f>;
+struct U{n:u32,ncl:u32,nb:u32,x:u32};
+@group(0) @binding(0) var<uniform> U_:U;@group(0) @binding(1) var<storage,read> rest:array<vec4f>;@group(0) @binding(2) var<storage,read> bind_:array<vec4u>;@group(0) @binding(3) var<storage,read> bP:array<u32>;@group(0) @binding(4) var<storage,read> mL:array<vec4f>;@group(0) @binding(5) var<storage,read> dyn:array<vec4f>;@group(0) @binding(6) var<storage,read_write> pos:array<vec4f>;@group(0) @binding(7) var<storage,read_write> prt:array<vec4f>;
 fn rq(q:vec4f,v:vec3f)->vec3f{return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=U_.n){return;}var v=rest[i];var l=mL[i];if(i<U_.ncl){prt[U_.n+i]=vec4f(0.);prt[U_.n+U_.ncl+i]=vec4f(0.);}
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g:vec3u){let i=g.x;if(i>=U_.n){return;}var v=rest[i];var l=mL[i];
  if(v.w>99.){pos[i]=vec4f(v.xyz,0.);prt[i]=vec4f(l.yzw,l.x);return;}
  if(i<U_.ncl){var d=vec3f(0.);var a=0.;for(var k=0u;k<5u;k++){let g=dyn[k/4u][k%4u];if(g<.002){continue;}let x=bP[i*12u+k*2u];let y=bP[i*12u+k*2u+1u];let p=vec4f(unpack2x16snorm(x),unpack2x16snorm(y));d+=p.xyz*g;a+=p.w*g;}v=vec4f(v.xyz+d*(32767./2e4),v.w);l.x=max(a,l.x);}
- let o=U_.kp/4u+U_.kl/4u;let bi=unpack4xU8(bind_[i].x);let bw=unpack4x8unorm(bind_[i].y);let q0=dyn[o+bi.x*2u];var r=vec4f(0.);var d=vec4f(0.);for(var k=0u;k<4u;k++){if(bw[k]==0.){continue;}let q=dyn[o+bi[k]*2u];let w=select(-bw[k],bw[k],dot(q,q0)>=0.);r+=q*w;d+=dyn[o+bi[k]*2u+1u]*w;}
- let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);pos[i]=vec4f(rq(r,v.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz)),0.);prt[i]=vec4f(rq(r,l.yzw),l.x);if(U_.y==77u){prt[i].x=f32(bP[0]+bL[0]);}}`;
+ // a turn has two signs that mean the same for one bone, but not for skin that hangs between two. on the board the nearer one is right, in a fall the one they come with (main.js)
+ let o=${SHARES/4}u;let fell=dyn[o+U_.nb*2u].x>0.;let bi=unpack4xU8(bind_[i].x);let bw=unpack4x8unorm(bind_[i].y);let q0=dyn[o+bi.x*2u];var r=vec4f(0.);var d=vec4f(0.);var dust=0.;for(var k=0u;k<4u;k++){if(bw[k]==0.){continue;}let b=bi[k];let q=dyn[o+b*2u];let w=select(-bw[k],bw[k],dot(q,q0)>=0.||fell);r+=q*w;d+=dyn[o+b*2u+1u]*w;if(fell){dust+=bw[k]*dyn[o+U_.nb*2u+1u+b/4u][b%4u];}}
+ let n=1./length(r);r*=n;d*=n;d-=r*dot(r,d);pos[i]=vec4f(rq(r,v.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz)),dust);prt[i]=vec4f(rq(r,l.yzw),l.x);}`;
 // what everything is made of. r: the place on him at rest, in metres
 const MATERIAL=/*wgsl*/`
 const SL_S=vec3f(.19839,-.01765,1.38684);const SL_V=vec3f(.65656,.0064,-.75421);const NK=vec3f(0.,-.026,1.478);const NT=vec3f(0.,-.5,.866);
@@ -81,7 +84,7 @@ fn material(o:VO,N0:ptr<function,vec3f>,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m
   let kn=(.5+.5*sin(su*3600.)*sin(sv*3000.))*smoothstep(.0007,.0003,px);let slub=(vn2(vec2f(su*120.,sv*420.))+vn2(vec2f(su*420.,sv*90.))-1.)*smoothstep(.0036,.0014,px);m.alb*=1.+.09*slub+.10*(kn-.5);
   let s2=max(stitch(h-.0205,su,px),stitch(h-.0262,su+.0017,px))*(1.-col);var seam=line(al+.004,.0011,px)*step(.12,ax)*step(1.22,r.z);seam=max(seam,line(r.y+.020,.0010,px)*step(r.z,1.25)*step(.10,ax));seam=max(seam,line(nk+.0225,.0011,px)*step(1.40,r.z)*step(ax,.13));seam=max(seam,line(r.y+.012,.0010,px)*step(1.38,r.z)*step(ax,.20)*(1.-sl)*(1.-col));
   let rib=ribs(vec2f(r.x,-(r.y+.03)),230.);m.alb*=(1.-.22*seam)*(1.-.30*s2)*(1.+.10*rib*col);hgt=.0007*smoothstep(.0215,.0195,h)*(1.-col)-.0009*seam*smoothstep(.003,.001,px)-.0004*s2+(.0011+.00035*rib)*col+.00012*slub;
-  m.rough=.93;m.f0=vec3f(.028);m.sheen=c*.030+.002;m.sr=.42;m.tr=c*.14;band_=col;loose_=smoothstep(.012,.055,h);thin_=smoothstep(.060,.0,h);
+  m.rough=.93;m.f0=vec3f(.028);m.sheen=c*.030+.002;m.sr=.42;m.tr=c*.14;thin_=smoothstep(.060,.0,h);
   // the wardrobe (looks.js): shirt 0 is our own with the print, the others take its colours and patterns
   if(worn(1)>0){let k=shirtAt(r,vec2f(su,sv),sl,px);let l=lumW(k);m.alb=k*lumW(m.alb)/lumW(c);m.sheen=k*.028+.002;m.tr=k*mix(.36,.10,sat(l/.45));}cot_=m.alb;
   if(r.y>.0&&sl<.5&&worn(1)==0){let mr=select(1.,-1.,F.free[1].y>.5);let uv=vec2f(.5-mr*(r.x+.022)/.305,(1.393-r.z)/.305);if(all(uv>vec2f(0.))&&all(uv<vec2f(1.))){let k=textureSampleGrad(tArt,sW,uv,0,dX.xz*vec2f(mr,1.)/-.305,dY.xz*vec2f(mr,1.)/-.305);let cr=fb2(r.xz*vec2f(190.,170.));let old=fb2(r.xz*11.);let ink=k.a*mix(.62,1.,smoothstep(.16+.16*old,.36+.16*old,cr+.10))*(1.-.88*inside_);m.alb=mix(m.alb,pow(k.rgb/max(k.a,.02),vec3f(2.2))*(.86+.2*mt),ink*.95);m.tr*=1.-.8*ink;m.rough=mix(m.rough,.62,ink);m.sheen*=1.-.7*ink;ink_=ink;}}}
