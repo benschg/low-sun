@@ -16,7 +16,7 @@ const MOUNTAINS=[
     roads:[{name:'kueblis',level:3,from:'site/'},{name:'schiers',level:3,from:'site/'},{name:'rueti',level:3,from:'site/'}]},
   {name:'heuberge',title:'Fideriser Heuberge',say:'From an open alp at 2000 metres down into the valley, on concrete, gravel and asphalt',real:true,picture:'start_heuberg.webp',frame:heu,box:[-2600,-9300,2800,-600],cell:8,
     roads:[{name:'heuberg',level:3,from:'site/'}]},
-  {name:'albula',title:'Albulapass',say:'From the pass down either side: south into the Engadin, north beside the railway to Filisur',real:true,picture:'start_lapunt.webp',frame:laPunt,box:[-3492,-41004,15900,-29100],cell:16,photo:4,
+  {name:'albula',title:'Albulapass',say:'From the pass down either side: south into the Engadin, north beside the railway to Filisur',real:true,picture:'start_filisur.webp',frame:laPunt,box:[-3492,-41004,15900,-29100],cell:16,photo:4,
     roads:[{name:'lapunt',level:2,from:'site/'},{name:'filisur',level:3,from:'site/',frame:filisur}]}];
 
 const r=(x,n=0)=>+x.toFixed(n);

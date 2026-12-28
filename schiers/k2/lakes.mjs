@@ -1,0 +1,9 @@
+// the lakes beside a road, as they were measured (albula/real/lakes.py): how deep they are, and how far a place on land lies from the water. for a road with LAKES in place.mjs, and nothing at all for the others
+import fs from 'fs';import {DIR,ROAD} from './place.mjs';
+export const ON=!!ROAD.LAKES,list=ON?JSON.parse(fs.readFileSync(DIR+'lakes.json')).filter(l=>l.d<(ROAD.LAKES===true?1e9:ROAD.LAKES)):[];
+const V=ON?(b=>new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)))(fs.readFileSync(DIR+'lakes.i16')):null,CELLS=new Map(),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+for(const l of list){l.z=l.level-690;for(let j=Math.floor((l.n-l.h)/64);j<=Math.floor(l.n/64);j++)for(let i=Math.floor(l.e/64);i<=Math.floor((l.e+l.w)/64);i++){const k=i*1e5+j;CELLS.has(k)?CELLS.get(k).push(l):CELLS.set(k,[l])}}
+// at a place in the Swiss grid: [which lake, v] or null. v below zero: metres of water. above zero: metres to the shore, sixty at most
+export const at=(e,n)=>{const c=CELLS.get(Math.floor(e/64)*1e5+Math.floor(n/64));if(!c)return null;let b=null;for(const l of c){const f=e-l.e-.5,g=l.n-n-.5;if(f<0||g<0||f>=l.w-1||g>=l.h-1)continue;const i=Math.floor(f),j=Math.floor(g),u=f-i,v=g-j,q=l.at+j*l.w+i,d=mix(mix(V[q],V[q+1],u),mix(V[q+l.w],V[q+l.w+1],u),v)/100;if(!b||d<b[1])b=[l,d]}return b};
+// the ground there. z: how high the land lies by the survey, which knows only the top of the water. below the water the bed, a flat shore of a hand's breadth beside it, and from there up or down to the land as it is
+export const bed=(e,n,z,bump=0)=>{const q=at(e,n);if(!q||q[1]>10)return z;const[l,v]=q;if(v<=0)return l.z+v+bump*sst(.15,.9,-v);const b=l.z+.10*v+.04*sst(0,.4,v);return mix(Math.max(b,mix(b,z,sst(.6,5,v))),z,sst(4.5,10,v))};

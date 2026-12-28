@@ -13,12 +13,12 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
 | A second way from the needle curve down through Buchen and Lunden to Schiers; the first rider chooses, the others follow | **online.** Can be chosen on the start screen, or by turning right at the fork | sections 7 and 8, `schiers/HANDOFF.md` |
 | A road down from the Fideriser Heuberge, on the other side of the valley, "in the same quality" | **online.** 12.8 km, a mountain of its own on the start screen, three lights | `heuberg/HANDOFF.md` |
-| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Not yet ridden by hand | `albula/HANDOFF.md` |
+| The Albula pass road, both sides | **online.** South to La Punt (6.5 km) and north by Bergün to Filisur (20 km, with the railway and its viaducts), one mountain, three lights each. Since 28 December with snow patches, some 80,000 blocks and a clear Lai da Palpuogna (its section 9). Not yet ridden by hand | `albula/HANDOFF.md` |
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
-| A rider of our own in three builds, in place of the original author's, with 15 shoes, long sleeve, shorts and plain trousers | **goes to `main` on 28 December 2026 with the owner's yes.** Tank top, button shirt and hoodie are being made on branch `own-clothes` | "The rider" below, sections 9, 19, 20, `rider/` |
+| A rider of our own in three builds, in place of the original author's, with 15 shoes, long sleeve, shorts and plain trousers | **goes to `main` on 28 December 2026 with the owner's yes.** Tank top and button shirt are in the game on branch `own-clothes`, not merged yet; the hoodie is to follow there | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -38,7 +38,7 @@ Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` 
 
 ### The rider
 
-He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/wind.js` how they wave in the air of the ride, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
+He is ours: figure, clothes, pictures and movements. Files in `site/assets/own/`, without them no road starts; `site/own.js` loads and draws him, `site/pictures.js` puts the pictures on him, `site/moves.js` reckons how he moves, `site/wear.js` how his clothes fold, `site/wind.js` how they wave in the air of the ride, `site/garments.js` what he wears in the place of T-shirt and jeans (long sleeve, tank top, button shirt, shorts, chinos: a piece is fetched when somebody first wears it). Where each part comes from, with licences: `rider/SOURCES.md` (all MIT, CC0 or our own; `LICENSE-rocketbox.txt` has to stay beside the files). What a figure must bring: `rider/FORM.md`. How he is made: `figure/README.md`.
 
 The original author's rider (`rider.json`, `rider_0..2.png`, his recorded movements, the pictures of his clothes, `cloth.js`, 16.5 MB) is out of the game since 28 December 2026, and with him the switches `?rider=`, `?moves=` and `?builds=`. The last state with him is commit 11769b8; he is still in the history on GitHub and in the artifact. The credit "Created by @brandongalang" stays.
 
@@ -201,7 +201,7 @@ Built. `schiers/HANDOFF.md` has the details. The road exists and is official: Nu
 ## 9. Order of work
 
 1. Done and online: `mend`, `light`, `rueti`, `heuberg`, `houses`, `finish`, the end screen on phones.
-2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top, button shirt and hoodie are to follow (`figure/README.md`).
+2. A rider of our own: done, on branch `own-live`. More shirts and trousers as pieces of their own: long sleeve, shorts and chinos are in the game on branch `own-pieces` (`rider/FORM.md`, "Clothes as pieces"); tank top and button shirt on branch `own-clothes`; a hoodie is to follow (`figure/README.md`).
 3. Small things: gardens along the road to Schiers.
 4. The Heuberge's list of houses for the camera lacks some 16 (`albula/HANDOFF.md`, section 5).
 5. Publish the artifact (section 10), only when the owner asks for it. Pictures in several calls.
@@ -250,6 +250,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | | |
 |---|---|
 | `changed.mjs` | what differs from online, and `TOTAL` |
+| `total.py <road>` | what `TOTAL` has to say for a road and its lights, measured in the browser |
+| `fallblock.py . <road> 60 <out>` | throws riders at the blocks beside a road (`fallhouse.py`: at its houses) |
 | `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
 | `fork.mjs <riders> right\|left [gap in m]`, `fork.mjs all`, `fork.mjs again` | the fork: one case; all cases in one go (`TIGHT=1`: the others overtake at the fork); several rides one after another. `LOG=1` prints the leader's way, `ROOT=` takes another folder |

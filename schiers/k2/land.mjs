@@ -1,6 +1,6 @@
 // the real terrain round the road, and the light on it. heights, woods, houses and streams come from real/ (swisstopo, land register)
 import fs from 'fs';import * as W from '/home/claude/schiers/site/world.js';import {LT,lift} from './lights.mjs';import {rays} from './rays.mjs';import {run,first,second,third,DIR,REAL,NEAR as N_,MAP,NEW,FORK,FORKED,OFF,ROAD} from './place.mjs';import {line} from './pair.mjs';const TURN=ROAD.TURN,HALF=run.HALF;
-W.use(first);export const PATH0=new W.Path();W.use(second);export const PATH1=new W.Path();W.use(third);const PATH2=new W.Path();W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/schiers/site/lane.js';import {Mouth,MOUTH,MOUTHS} from '/home/claude/schiers/site/mouth.js';import * as SD from './sides.mjs';export {W,run,HALF,SD};const BASE=690;
+W.use(first);export const PATH0=new W.Path();W.use(second);export const PATH1=new W.Path();W.use(third);const PATH2=new W.Path();W.use(run);const{clamp,mix,sst,fbm,noise,RHW}=W;import {laneOf,project} from '/home/claude/schiers/site/lane.js';import {Mouth,MOUTH,MOUTHS} from '/home/claude/schiers/site/mouth.js';import * as SD from './sides.mjs';import * as LK from './lakes.mjs';export {W,run,HALF,SD};const BASE=690;
 export const path=line(W),FIN=W.FINISH,
  // the lane beside the road to Küblis, through Luzein. arm: from the fork on, the other one of the two roads, as far as one sees it from there
  lane=NEW?null:laneOf(path),ARM=NEW?PATH0:PATH1,armW=(NEW?first:second).HALF,arm=FORKED?{a:FORK+2,L:328,len:ARM.len,at:s=>ARM.at(s)}:null;
@@ -72,10 +72,11 @@ SD.lay({toEN,toXY,foot:rim,HALF,top:roadTop,mouth,own:(x,y)=>{if(!inside(x,y)||g
 // how the land meets the asphalt at metre s, d metres from its middle: level with its edge, and from there up or down to its natural height b
 const meet=(b,d,s,x,y)=>{const w=edge(s),zr=roadZ(x,y,s);return d<w?zr-.07:mix(zr-.07-.10*Math.exp(-(((d-w-1.2)/.5)**2))+.06*sst(w,w+.5,d),b,sst(w+.9,w+6.2,d))};
 // how high the ground lies. d: how far from the middle of the road, s: which metre of it. both are looked up when left out
-export function ground(x,y,d,s){if(!inside(x,y))return macro(...toEN(x,y));if(d===undefined){d=grid(dist,x,y);if(d<16){const q=foot(x,y);d=q.d;s=q.s}}
+export function ground(x,y,d,s){if(!inside(x,y)){const p=toEN(x,y),z=macro(...p);return LK.ON?LK.bed(...p,z):z}if(d===undefined){d=grid(dist,x,y);if(d<16){const q=foot(x,y);d=q.d;s=q.s}}
   const b=cub(H,x,y)+fbm(x*.085,y*.085,3)*.28*sst(6,16,d);let z=b;if(d<=13){const w=edge(s),br=over(s);if(d<w&&!br)return roadZ(x,y,s)-.07;z=meet(b,d,s,x,y);
     if(NEW){const q=clamp(Math.round((y-GY)/CELL),0,NY-1)*NX+clamp(Math.round((x-GX)/CELL),0,NX-1);if(far2[q]<15){const s2=Math.abs(near2[q]-s)>25?near2[q]:near[q],f=Math.abs(s2-s)>25?foot(x,y,s2):null;if(f&&f.d<15&&Math.abs(f.s-s)>20){const m=clamp(d+f.d-2*Math.max(w,edge(f.s))-1.2,.3,8);z=mix(meet(b,f.d,f.s,x,y),z,sst(-m,m,f.d-d))}}
       const k=mix(br,bank(s),sst(w+.36,w+.56,d));if(k)z=mix(z,Math.min(b,mix(path.at(s).z-.85,b,sst(w+.55,w+1.7,d))),k)}}
+  if(LK.ON&&d>6)z=LK.bed(...toEN(x,y),z,fbm(x*.31,y*.31,3)*.16);
   // below the paving of a side street, and beside it up or down to the land. a steep bank begins a step farther out, or the coarse net of the ground would lie over the last half metre of the asphalt
   const q=SD.by(x,y);if(q>-3.9){const zp=SD.high(x,y);if(zp!==null)z=q>-.35?zp-.13:mix(zp-.10,z,z>zp?sst(.85,3.8,-q):sst(.35,2.95,-q))}
   const l=onLane(x,y);if(l){const w=laneW(l.s,l.u)+.35,zl=laneZ(l.s,l.u);z=l.d<w?zl-.13:mix(zl-.10,z,sst(w,w+2.6,l.d))}const a=onArm(x,y);if(a){const w=armW(a.s)+.35,za=armTop(a.s,clamp(a.u,-w,w));z=a.d<w?Math.min(z,za-.13):mix(za-.10,z,Math.max(sst(w,w+2.6,a.d),sst(-1.8,-.35,q)))}return z}   // but where other paving lies beside the arm, the ground stays below that
@@ -85,12 +86,36 @@ export const known=(e,n)=>NEW?(i=>i>=0&&CVR[i]<255)(e>MAP.e&&e<MAP.e+MAP.w-1&&n<
 export function wood(x,y){const[e,n]=toEN(x,y),i=Math.floor(e-MAP.e),j=Math.floor(MAP.n-n);let c=known(e,n)?CVR[j*MAP.w+i]/(NEW?254:255):null;const lim=c===null?1:0;if(!lim)return c;
   const h=macro(e,n)+BASE,E=60,gx=(macro(e+E,n)-macro(e-E,n))/(2*E),gy=(macro(e,n+E)-macro(e,n-E))/(2*E),sl=Math.hypot(gx,gy),north=clamp(gy/Math.max(.05,sl),-1,1),p=fbm(e/420+5,n/420+2,4)+.4*fbm(e/110,n/110,2);
   return sst(-.10,.25,p+.62*north+.9*(sl-.42))*sst(...ROAD.TREES,h+190*p)*sst(.10,.24,sl)}
+// ---------- snow that is left in summer (SNOW in place.mjs: how much of it, 1 for a twelfth of the ground at 2300 m): in hollows, below steps, on slopes that look north, never on the road. a number for every place, above a half it lies there: hills and hollows of the land say where, and how high a place lies says how much of all the land is white
+const SNOW=ROAD.SNOW||0,line_=(P,h)=>{if(h<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(h<P[i][0])return mix(P[i-1][1],P[i][1],(h-P[i-1][0])/(P[i][0]-P[i-1][0]));return P.at(-1)[1]},SHARE=[[2010,0],[2080,.006],[2150,.024],[2300,.085],[2450,.15],[2600,.24]],WIDE=[[2050,0],[2150,.01],[2300,.05],[2500,.14],[2700,.26],[2900,.38]],cl=v=>clamp(v,-1.5,2);
+export const SNW=SNOW?new Float32Array(NX*NY):null;let faint=()=>0;
+if(SNOW){const blur=(A,r)=>{for(let t=0;t<2;t++){const B=new Float32Array(A.length),C=new Float32Array(A.length),k=2*r+1;for(let j=0;j<NY;j++){let v=0;for(let i=-r;i<=r;i++)v+=A[j*NX+clamp(i,0,NX-1)];for(let i=0;i<NX;i++){B[j*NX+i]=v/k;v+=A[j*NX+Math.min(NX-1,i+r+1)]-A[j*NX+Math.max(0,i-r)]}}for(let i=0;i<NX;i++){let v=0;for(let j=-r;j<=r;j++)v+=B[clamp(j,0,NY-1)*NX+i];for(let j=0;j<NY;j++){C[j*NX+i]=v/k;v+=B[Math.min(NY-1,j+r+1)*NX+i]-B[Math.max(0,j-r)*NX+i]}}A=C}return A},A3=blur(H,2),A9=blur(H,7),S=new Float32Array(NX*NY).fill(-9),all=[];
+ for(let j=2;j<NY-2;j++)for(let i=2;i<NX-2;i++){const q=j*NX+i;if(H[q]<1300)continue;const gx=(A3[q+2]-A3[q-2])/(4*CELL),gy=(A3[q+2*NX]-A3[q-2*NX])/(4*CELL),sl=Math.hypot(gx,gy),up=-(gx*sT+gy*cT)/Math.max(.08,sl),x=GX+i*CELL,y=GY+j*CELL;S[q]=.85*cl((A3[q]-H[q])/.22)+.95*cl((A9[q]-H[q])/.9)+.85*up*sst(.08,.45,sl)-2.4*sst(.72,1.05,sl)+1.1*fbm(x/38+3,y/38,3)+.5*fbm(x/9,y/9+7,2);if((i+j*3)%11===0)all.push(S[q])}
+ const T=Float32Array.from(all).sort(),lim=(A,f)=>A[clamp(Math.floor((1-f)*A.length),0,A.length-1)];
+ // farther off than the near net the same from heights 30 m apart, for what one sees of the mountains
+ const far_=(e,n)=>{const h=macro(e,n);if(h<1360)return-9;const E=30,o=[[E,0],[-E,0],[0,E],[0,-E]].map(([a,b])=>macro(e+a,n+b)),gx=(o[0]-o[1])/(2*E),gy=(o[2]-o[3])/(2*E),sl=Math.hypot(gx,gy);return .95*cl(((o[0]+o[1]+o[2]+o[3])/4-h)/1.6)-.85*gy/Math.max(.08,sl)*sst(.08,.45,sl)-2.0*sst(.85,1.3,sl)+1.1*fbm(e/150+3,n/150,3)},r=rng(5),F_=[];while(F_.length<9000){const v=far_(OE+(r()-.5)*9000,ON+(r()-.5)*9000);if(v>-8)F_.push(v);else if(r()<1e-6)break}const T2=Float32Array.from(F_).sort(),most=(A,W,s,h)=>{const f=SNOW*line_(W,h+BASE);return f>0&&s>-8?clamp(.5+(s-lim(A,f))*.42,0,1.4):0};
+ faint=(x,y)=>{const[e,n]=toEN(x,y);return most(T2,WIDE,far_(e,n),macro(e,n))};
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const q=j*NX+i,k=clamp(Math.min(i,j,NX-1-i,NY-1-j)/28,0,1);if(H[q]>1300)SNW[q]=k<1?mix(faint(GX+i*CELL,GY+j*CELL),most(T,SHARE,S[q],H[q]),k):most(T,SHARE,S[q],H[q])}
+ let w=0,c=0,near_=0;for(let q=0;q<SNW.length;q+=3)if(H[q]>1560){c++;if(SNW[q]>.5){w++;if(dist[q]<60)near_++}}console.log('snow: above 2250 m',(w/c*100).toFixed(1)+' % of the ground, of it nearer than 60 m to the road, ha',(near_*3*CELL*CELL/1e4).toFixed(2))}
+// what the plough left beside the road in spring: low walls, some ten metres long, a good metre off its edge, on ground where nothing stands. [from, to, which side, how high, how wide]
+export const BANKS=[];if(SNOW){const r=rng(77),ON_=new Set(),k=(x,y)=>Math.round(x/2)*1e5+Math.round(y/2);for(const t of JSON.parse(fs.readFileSync(DIR+'things.json')))for(const p of t.p){const[x,y]=toXY(...p);for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)ON_.add(k(x+a*2,y+b*2))}
+ for(let s=30;s<path.len-30;){const h=path.at(s).z+BASE,o=r()<.5?1:-1,L=10+34*r()**1.5,want=SNOW*4.5*line_(SHARE,h);if(h<2040&&s>4000)break;let free=0;const at=(m,u)=>{const p=path.at(m);return[p.x+Math.cos(p.h)*u*o,p.y-Math.sin(p.h)*u*o]};if(r()<want)for(free=0;free<L;free++){const m=s+free,w=edge(m),a=at(m,w+1.4),b=at(m,w+3.2),z=ground(...b,w+3.2,m)-path.at(m).z;if([a,b].some(p=>ON_.has(k(...p))||roadAt(...p)>0||beside(...p)<3)||z<-.9||z>1.9||over(m)>0)break}if(free>8)BANKS.push([s,s+free,o,.34+.42*r(),1.9+1.6*r()]);s+=free>8?free+6+30*r():9+14*r()}console.log('walls of snow beside the road',BANKS.length,'in all',Math.round(BANKS.reduce((a,b)=>a+b[1]-b[0],0)),'m')}
+// at a place: [the number, how thick it lies]. d, s as in ground()
+const NONE=[0,0];export const snow=(x,y,d,s)=>{if(!SNOW)return NONE;if(!inside(x,y))return[faint(x,y),0];if(d===undefined){d=grid(dist,x,y);if(d<16){const q=foot(x,y);d=q.d;s=q.s}}let q=grid(SNW,x,y),t=0;if(q>.2)q+=.13*fbm(x*.33,y*.33,2);if(d<14){const e=d-edge(s),n=noise(s*.23,3)*.5+.5;q*=sst(.8+.7*n,2.5+1.2*n,e)}
+  t=.03*sst(.47,.53,q)+.52*sst(.48,1.2,q);if(d<14)for(const[a,b,o,h,w]of BANKS)if(s>a&&s<b){const p=path.at(s);if(((x-p.x)*Math.cos(p.h)-(y-p.y)*Math.sin(p.h))*o<0)continue;const e=d-edge(s)-.25*noise(s*.31+o,7),k=sst(1.05,1.55,e)*(1-.93*sst(1.45,1.1+w,e))*sst(0,3.5,s-a)*sst(0,3.5,b-s)*(.72+.38*noise(s*.47+9,1));t=Math.max(t,h*k);q=Math.max(q,Math.min(1.3,k*3.2))}
+  if(q>.3&&(roadAt(x,y)>0||beside(x,y)<1.2)){q=Math.min(q,.3);t=0}return[q,t]};
+// the ground with what lies on it, and what the shaders are told of it: how much wood, or, below zero, that number of the snow
+export const surf=(x,y,d,s)=>SNOW?ground(x,y,d,s)+snow(x,y,d,s)[1]:ground(x,y,d,s),cov=(x,y,d,s)=>{const c=inside(x,y)?grid(COV,x,y):wood(x,y);if(!SNOW||c>.25)return c;const q=snow(x,y,d,s)[0];return q>.05?-q:c};
+// how deep the water stands over a place, metres below zero, or how far off its shore is, up to .4: the shaders draw the bed of a lake and its wet rim by it
+export const shoal=(x,y)=>{const q=LK.at(...toEN(x,y));return q?clamp(q[1],-8,.4):.4};
+// whether nothing grows at a place: there is water, or snow
+export const bald=(x,y)=>{if(LK.ON){const q=LK.at(...toEN(x,y));if(q&&q[1]<.35)return true}return SNOW?snow(x,y)[0]>.44:false};
 // ---------- light. sunE: the sun, sky(d): the evening sky without it
 export const sun=LT?LT.sun:[.5114150437472745,.8511375642739817,.11840396830650095],sunE=LT?LT.sunE:[12.890317735892717,6.66041619334272,2.1780894764591467],ES=LT?LT.Es:[.585,.72,.965];
 // two nets to look along: the near one and the whole valley. in memory that helpers can share (many.mjs)
 const shared=n=>new Float32Array(new SharedArrayBuffer(n*4));
 export const FC=40,FN=ROAD.FN||440,FX=MX-FN*FC/2,FY=MY-FN*FC/2,FH=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FH[j*FN+i]=macro(...toEN(FX+i*FC,FY+j*FC));
-export const G2=shared(NX*NY),TREE=shared(NX*NY),COV=shared(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=ground(x,y);COV[q]=wood(x,y)}
+export const G2=shared(NX*NY),TREE=shared(NX*NY),COV=shared(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const x=GX+i*CELL,y=GY+j*CELL,q=j*NX+i;G2[q]=surf(x,y);COV[q]=wood(x,y)}
 const FCOV=shared(FN*FN);for(let j=0;j<FN;j++)for(let i=0;i<FN;i++)FCOV[j*FN+i]=wood(FX+i*FC,FY+j*FC);
 // slabs in the air, such as a railway bridge: x, y the middle, d along, e across, hl, hw half as long and wide, z its underside
 export const decks=[];const DECK={n:0};

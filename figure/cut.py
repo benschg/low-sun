@@ -43,6 +43,37 @@ from mathutils.kdtree import KDTree
 kd=KDTree(len(P));[kd.insert(p,i) for i,p in enumerate(P)];kd.balance();one=np.array([min(j for _,j,_ in kd.find_range(p,4e-4)) for p in P]);T=one[T];use=np.unique(T);to=np.zeros(len(P),int)-1;to[use]=np.arange(len(use));T=to[T];P=P[use];W=W[use];g=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,2]!=T[:,0]);T=T[g];uv=uv[g];tri=tri[g]
 # ---------- round it off, three times finer
 for _ in range(3):P,T,(W,),(uv,)=f.loop(P,T,[W],[uv]);tri=np.repeat(tri,4)
+if 'lines' in G:                                                    # cut along lines of our own: how far inside the cloth each point is (dots), one number a point, then every triangle on the line is divided there
+    L=G['lines'];g=np.array(L.get('arm',[(9e3,0),(9e3,1),(9e3,2)]),float)
+    for _ in range(4):g=np.concatenate([g[:1],np.stack([.75*g[:-1]+.25*g[1:],.25*g[:-1]+.75*g[1:]],1).reshape(-1,2),g[-1:]])
+    a,ym,yb,yf=L['neck'][:4];o=np.linspace(0,2*np.pi,241)[:-1];sq=lambda c:np.sign(c)*np.abs(c)**(2/2.5);eg=np.stack([a*sq(np.cos(o)),ym+sq(np.sin(o))*np.where(np.sin(o)>0,yf,yb)],1)   # rounder than an ellipse
+    if len(L['neck'])>4:eg=np.array(L['neck'][4],float)              # or a line of its own, all the way round
+    def to(q,g,shut):
+        A=g;B=np.roll(g,-1,0) if shut else g[1:];A=A if shut else g[:-1];d=np.full(len(q),1e9)
+        for p,r in zip(A,B):e=r-p;t=np.clip(((q-p)@e)/(e@e),0,1);d=np.minimum(d,np.linalg.norm(q-p-t[:,None]*e,axis=1))
+        return d
+    k=tri==0;keep=None if 'arm' in L else (T[~k],uv[~k],tri[~k]);T=T[k];uv=uv[k];tri=tri[k];q=np.stack([uv[...,0]*2048-1024,(1-uv[...,1])*2048],2).reshape(-1,2);h_=np.abs(q)*[1,1];y=q[:,1];arm=(y>g[:,1].min())&(y<g[:,1].max())&(h_[:,0]>np.interp(y,g[:,1],g[:,0]));dn=to(q,eg,True);inn=np.zeros(len(q),bool)
+    for p,r in zip(eg,np.roll(eg,-1,0)):inn^=((p[1]>y)!=(r[1]>y))&(q[:,0]<(r[0]-p[0])*(y-p[1])/(r[1]-p[1]+1e-30)+p[0])
+    s=np.minimum(to(h_,g,False)*np.where(arm,-1,1),dn*np.where(inn,-1,1));D_=np.bincount(T.ravel(),s,len(P))/np.maximum(np.bincount(T.ravel(),minlength=len(P)),1);D_[np.abs(D_)<.15]=0;P=list(P);W=list(W);mid={};T2=[];U2=[]
+    def on(i,j):
+        k=(min(i,j),max(i,j))
+        if k not in mid:t=D_[k[0]]/(D_[k[0]]-D_[k[1]]);mid[k]=(len(P),t);P.append(P[k[0]]*(1-t)+P[k[1]]*t);W.append(W[k[0]]*(1-t)+W[k[1]]*t)
+        n,t=mid[k];return n,(t if i==k[0] else 1-t)
+    for t,u in zip(T,uv):
+        d=D_[t];
+        if (d>=0).all():
+            if d.max()>0:T2.append(t);U2.append(u)
+            continue
+        if (d<=0).all():continue
+        r=[];ru=[]
+        for x in range(3):
+            i,j=x,(x+1)%3
+            if d[i]>=0:r.append(t[i]);ru.append(u[i])
+            if d[i]*d[j]<0:n_,w=on(int(t[i]),int(t[j]));r.append(n_);ru.append(u[i]*(1-w)+u[j]*w)
+        for x in range(1,len(r)-1):T2.append([r[0],r[x],r[x+1]]);U2.append([ru[0],ru[x],ru[x+1]])
+    P=np.array(P);W=np.array(W);T=np.array(T2);uv=np.array(U2,float);tri=np.zeros(len(T),int)
+    if keep:T=np.concatenate([T,keep[0]]);uv=np.concatenate([uv,keep[1]]);tri=np.concatenate([tri,keep[2]])
+    use=np.unique(T);to_=np.zeros(len(P),int)-1;to_[use]=np.arange(len(use));T=to_[T];P=P[use];W=W[use]
 e,_,c=f.edges(T);print('open edges of the source',(c==1).sum(),'with more than two sides',(c>2).sum())
 print(name,'source, finer:',len(P),'points');area=lambda A:np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1)/2
 # ---------- the edges of each piece, as loops of (point, corner in the picture)
@@ -66,6 +97,7 @@ def kind(e):
     q=partner[e]
     if q is None:
         v=(e[4]+e[6])/2;i=e[2];U=uv[tri==i][...,1];lo,hi=U.min(),U.max()
+        if 'lines' in G and v>lo+.05 and v<hi-.05 and abs((e[3]+e[5])/2-.5)*2048>G['lines']['neck'][0]+12:return ('rim',i,'side_r' if (e[3]+e[5])/2<.5 else 'side_l')
         if G['peel'][i] and v>lo+.05 and v<hi-.05:return ('rim',i,'hole')
         return ('rim',i,'low' if v<(lo+hi)/2 else 'high')
     return ('seam',q[2])
@@ -100,7 +132,7 @@ def sample(run):                                                    # one run of
         n,s=chains[rk];return n[::-1],1-s[::-1]
     X=P[ids];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))];n=max(1,round(l[-1]/h));s=np.linspace(0,1,n+1);k=kind(run[0]);r=-1
     if k[0]=='rim':
-        nm=G['rims'][(k[1],k[2])]
+        nm=G['rims'][(k[1],k[2])] if not k[2].startswith('side') else G['rims'][(k[1],'side')]+k[2][4:]
         if nm not in rimname:rimname.append(nm)
         r=rimname.index(nm)
     new=[]
