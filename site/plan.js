@@ -1,6 +1,6 @@
 // The second page of the start screen: the mountain as a model on the table, a cut block with its real relief and its photograph, every road down it as a rope, and the chosen road from the side below. While the game loads the model is a still picture, and the rope fills from the start to the finish.
 // World: metres, x east, y north, z up. A heading h looks along (sin h, cos h). What a mountain and a road consist of stands in mountains.js
-import {points} from './mountains.js';import {best,goal} from './roads.js';import {times} from './board.js';
+import {points} from './mountains.js';import {best,goal,tooBig} from './roads.js';import {times} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>a-Math.round(a/(2*Math.PI))*2*Math.PI,n0=x=>Math.round(x).toLocaleString('en');
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},svg=(t,a,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;return e};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],media=q=>matchMedia(q),COARSE=media('(pointer:coarse)'),CALM=media('(prefers-reduced-motion:reduce)');
@@ -136,7 +136,7 @@ export class Plan{
   // ---------- the list. the chosen road says more about itself
   rows(){times(this.R[this.at].name);$('p_list').replaceChildren(...this.R.map((r,i)=>{const on=i===this.at,b=el('button'),t=el('span','p_t'),f=el('span','p_facts'),add=(x,c)=>f.append(el('span',c,x)),q=best(r.name);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;t.append(el('b','',r.title));if(on)t.append(el('span','p_say',r.say));
       add(`${r.km.toFixed(1)} km`);add(`${n0(r.down)} m down`);if(r.level)add(LEVEL[r.level]||r.level,'lv');if(on){if(r.hairpins)add(`${r.hairpins} ${r.hairpins>1?'hairpins':'hairpin'}`,'more');if(r.longest)add(`longest straight ${n0(r.longest)} m`,'more');const g=goal(r.name);if(this.can(r)&&(g||r.nico))add(`Nico takes ${g&&q?g.toFixed(1):Math.round(g||r.nico)} s`,'more');if(this.can(r)&&q)add(`your best ${q.toFixed(1)} s`,'p_best')}t.append(f);
-      if(!this.can(r))t.append(el('span','p_best','Still being built'));b.append(el('i','',i+1),t);b.onclick=()=>this.set(i);b.onmouseenter=()=>this.hover(i);b.onmouseleave=()=>this.hover(-1);return b}))}
+      if(!this.can(r))t.append(el('span','p_best',tooBig(r.name)?'Only on a computer: too large for a phone':'Still being built'));b.append(el('i','',i+1),t);b.onclick=()=>this.set(i);b.onmouseenter=()=>this.hover(i);b.onmouseleave=()=>this.hover(-1);return b}))}
   hover(i){if(i===this.over||this.busy)return;this.over=i;$('p_model').style.cursor=i>=0?'pointer':'';this.tint()}
   set(i){if(this.busy||i===this.at||!this.R[i])return;const had=$('p_list').contains(document.activeElement),f=this.faces;if(f&&this.made&&f[i]!==f[this.at]){this.yaw0+=this.yaw;this.yaw=0}this.at=i;this.t0=performance.now();this.point=null;this.rows();if(had)$('p_list').children[i].focus();this.tint();this.side();this.fit();this.told(i)}
   step(d){this.set(clamp(this.at+d,0,this.R.length-1))}

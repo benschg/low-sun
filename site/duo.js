@@ -95,10 +95,10 @@ export async function duo({people,party,frame,stats,D,cv,say,Q,setSize,cut,light
       if(!fresh&&!p.watch&&q.crash&&(q.crash>(p.hurry?.8:q.gone?2.2:4.6)||q.fall?.still>.5))p.to=1;
       p.fade+=(p.to-p.fade)*(1-Math.exp(-dt*(p.to?11:4.5)));if(p.to&&p.fade>.97&&!fresh){race.up(q);cut(p.i);p.to=0;p.hurry=false}p.veil.style.opacity=p.fade<.004?0:p.fade}
     if(fresh&&P.every(p=>p.fade>.97))begin();
-    // of three or four one may have gone away: two minutes after the first one is down the race is over
+    // of three or four one may have gone away: two minutes after the first one is down the race is over. on a long road later (LATE in the run file, seconds)
     if(race.winner)late+=dt;
     // over the network somebody may only have looked away: he gets three seconds. and as long as somebody here is on his way the list waits, for it lies over his picture and his buttons
-    if(party)gone=race.over?gone+dt:0;if(party?gone>3||race.all.every(q=>q.end)||late>120&&!P.some(p=>!p.watch&&race.all.includes(p.q)&&!p.q.end):race.over||crowd&&late>120){if(!over)result();over+=dt}
+    if(party)gone=race.over?gone+dt:0;if(party?gone>3||race.all.every(q=>q.end)||late>(RUN.LATE||120)&&!P.some(p=>!p.watch&&race.all.includes(p.q)&&!p.q.end):race.over||crowd&&late>(RUN.LATE||120)){if(!over)result();over+=dt}
     const v=race.views().map((q,i)=>i<N?P[i].eyes.turn(q,P[i].was?.lx||0,P[i].was?.ly||0,dt):q);frame(v[0],dt,race.a.time,v,N);line++;{const done=()=>{line--};D.queue.onSubmittedWorkDone().then(done,done)}
     P.forEach(p=>{p.snd.set(alone(p.q.heard),dt,1);names(p,v[p.i],v);if(!p.q.crash&&!p.q.done)p.map.set(p.q)});
     if(++shown%4===0){const order=race.order;order.forEach((q,i)=>{const p=partOf(q),pl=ORD[i],o=order[i?0:1]||q,d=Math.abs(q.way-o.way);if(!p)return;if(pl!==p.place)p.pl.textContent=p.place=pl;p.tm.textContent=(q.done?q.done.t:Math.max(0,q.time)).toFixed(1)+(d>3&&!q.done?`   ${i?'−':'+'}${Math.round(d)} m`:'');p.mph.textContent=Math.round(q.heard.v*3.6);p.mph.parentNode.style.visibility=q.rest&&!q.rest.rolls?'hidden':'';p.lee.classList.toggle('on',!q.crash&&!q.done&&q.draft>.3);

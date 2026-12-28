@@ -96,6 +96,7 @@ for b in B:
 mv=np.array([b['move'] for b in seen]);sm=np.array([b['s'] for b in seen]);print('register off by, median',np.median(mv,0),'worst',mv[np.hypot(*mv.T).argmax()])
 # ---------- what stands there and the register does not have: smooth and high in the surface model, and not green. not the decks of bridges, nor a meadow where nothing is any more
 OVER=[tuple(q) for q in eye('decks')]+[tuple(WAY[int((a+b)/2)]) for a,b in BRIDGES+RAILS];BM=np.zeros((H,W),np.uint8);NEW=[]
+RL=cKDTree(np.concatenate([even(l,1.) for _,_,l in tm('rail') if len(l)>1] or [np.full((1,2),1e9)]))
 for b in B:cv2.fillPoly(BM,[np.int32(np.c_[(b['P'][:,0]-E0)*2,(TOP-b['P'][:,1])*2].round())],1)
 BM=cv2.dilate(BM,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)));N=1000;M=40
 for ty in range(0,H,N):
@@ -108,6 +109,8 @@ for ty in range(0,H,N):
         for i in range(1,n):
             cx,cy=ce[i][0]+x0,ce[i][1]+y0;q=np.array([E0+(cx+.5)/2,TOP-(cy+.5)/2])
             if st[i,4]<22 or not(tx<=cx<tx+N and ty<=cy<ty+N) or any(np.hypot(*(q-o))<12 for o in OVER):continue
+            j_,i_=np.nonzero(lab==i);e_=np.c_[E0+(i_+x0+.5)/2,TOP-(j_+y0+.5)/2][::3]
+            if (RL.query(e_)[0]<2.5).mean()>.1 or (TW.query(e_)[0]<2.5).mean()>.1:continue          # what lies over the railway or the road itself is a bridge
             d,s=TW.query(q);a,b,w,h=st[i,:4];a-=5;b-=5;w+=10;h+=10
             if d>SEE or a<0 or b<0 or a+w>z.shape[1] or b+h>z.shape[0]:continue
             core=(lab[b:b+h,a:a+w]==i).astype(np.uint8);c=np.median(np.array(A2[y0+b:y0+b+h,x0+a:x0+a+w])[core>0],0);wide=(cv2.dilate(core,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)))>0)&(u[b:b+h,a:a+w]>1.6);wide=cv2.morphologyEx(wide.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8));r=boxes(wide,(E0+(a+x0)/2,TOP-(b+y0)/2))
