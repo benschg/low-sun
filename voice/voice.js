@@ -48,6 +48,9 @@ async function finish(all=touched){let n=0;const l=wanted();for(const[f,t]of l)i
   for(const f of[...ours])if(!wanted().has(f)){await send(`game/${f}.wav`,'DELETE');delete S.made[f];disk.delete(f);ours.delete(f);n++}return n}
 const touched=new Set();   // takes changed here since the page was opened
 function behind(){const l=[...wanted()].filter(([f,t])=>!disk.has(f)||S.made[f]!==sign(t)),n=dirty?0:l.length;$('#behind').hidden=!n;$('#behind span').textContent=n===1?'One finished file is missing in this copy of the game.':`${n} finished files are missing in this copy of the game.`}
+// lines that are recorded and that the game does not have yet
+const missing=()=>S.cast.flatMap(w=>w.cues).filter(c=>c.takes.length&&!c.takes.some(t=>t.game));
+$('#allin').onclick=()=>change(()=>{for(const c of missing()){const t=c.takes.at(-1);t.game=true;touched.add(t.id)}});
 $('#behind button').onclick=()=>{for(const t of wanted().values())touched.add(t.id);save()};
 addEventListener('beforeunload',e=>{if(dirty||busy||tape)e.preventDefault()});
 // ---------- undo: the whole list as it was before each step
@@ -147,7 +150,7 @@ function draw(){const n=$('#cast'),y=n.scrollTop,on=!!tape,focus=document.active
   const p=el('button','bare',n,'Add somebody');p.style.marginTop='14px';p.disabled=on;p.onclick=async()=>{const r=await ask('Who is new?',[['Name',''],['When is the first line said?',''],['What is said?','']]);if(r)change(()=>{const w={id:slug(r[0],S.cast.map(q=>q.id)),name:r[0],cues:[{id:slug(r[1],[]),name:r[1],say:r[2],takes:[]}]};S.cast.push(w);pick(w.id,w.cues[0].id)})};
   n.scrollTop=y;if(focus)n.querySelector(`[data-key="${focus}"]`)?.focus();
   const c=C(),t=T();for(const q of['#when','#say','#rec','#bring'])$(q).hidden=!c;$('#when span').textContent=c?`${W().name}: ${c.name}`:'';if(c&&$('#say').value!==c.say)$('#say').value=c.say;$('#say').disabled=on;
-  $('#rec').textContent=on?'Stop':starting?'Cancel':'Record';$('#rec').classList.toggle('on',on);for(const q of['#recue','#uncue','#bring','#mic','#quiet'])$(q).disabled=on;$('#undo').disabled=on||!past.length;$('#redo').disabled=on||!next.length;
+  $('#rec').textContent=on?'Stop':starting?'Cancel':'Record';$('#rec').classList.toggle('on',on);for(const q of['#recue','#uncue','#bring','#mic','#quiet'])$(q).disabled=on;$('#undo').disabled=on||!past.length;{const n=missing().length;$('#allin').hidden=!n;$('#allin').disabled=on;$('#allin').textContent=n===1?'Put the new line in the game':`Put all ${n} new lines in the game`}$('#redo').disabled=on||!next.length;
   const l=$('#takes');l.replaceChildren();for(const q of c?.takes||[]){const d=el('div','take',l),b=el('button','',d,`Take ${q.n}, ${lengthOf(q.e).toFixed(1)} s`);if(q.id===take)d.setAttribute('aria-current',true);b.disabled=on;b.onclick=()=>{take=q.id;sel=null;draw();play()};const k=el('label','',d),i=el('input','',k);i.type='checkbox';i.checked=q.game;i.disabled=on;k.append('in the game');i.onchange=()=>change(()=>{q.game=i.checked;touched.add(q.id)})}
   $('#empty').hidden=!c||c.takes.length>0||on;$('#edit').hidden=!(t||on);$('#edit').classList.toggle('on',on);for(const q of $('#edit').querySelectorAll('button,input,select'))q.disabled=on;
   if(t){for(const[k,,,,,f]of KNOBS){knobs[k].i.value=t.e[k];knobs[k].o.textContent=f(t.e[k])}knobs.level.i.checked=t.e.level;if(!on)buttons()}paint()}

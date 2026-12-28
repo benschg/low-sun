@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as d:
             g.locator('.take input').first.uncheck();saved();ok('out of the game again',game()==[] and json.loads((d/'game/voices.json').read_text())=={});ok('the recording was never changed',(d/'takes'/(t['raw']+'.wav')).read_bytes()==first)
             # new people and lines
             g.click('text=Add somebody');[g.locator('dialog input').nth(i).fill(v) for i,v in enumerate(['Bäuerin','Cows on the road','Hü!'])];g.click('#askok');g.wait_for_function("document.querySelector('#say').value==='Hü!'",timeout=5000);saved();ok('somebody new',L()['cast'][-1]['id']=='bauerin' and g.input_value('#say')=='Hü!',L()['cast'][-1]['id'])
+            g.set_input_files('#file',str(d/'mic.wav'));g.wait_for_selector('.take');saved();g.click('#allin');saved();ok('all lines put in the game at once, the newest take of each',game()==['bauerin-cows_on_the_road-1.wav','rider-start-2.wav'] and g.is_hidden('#allin'),str(game()))
             # a second window that is behind may not write over the first
             h=b.new_page();h.goto(URL);h.wait_for_selector('.cue');g.fill('#say','Hüü!');saved();h.fill('#say','old');h.wait_for_selector('#state.bad');ok('two windows',L()['cast'][-1]['cues'][0]['say']=='Hüü!',h.inner_text('#state'));ok('no errors on the page',not err,str(err));g.set_viewport_size({'width':700,'height':900});shot('narrow');b.close()
         for path,head,want in(('list',{'Origin':'http://evil.example'},403),('takes/../../x.wav',{},404),('game/a-b.wav',{},404)):
