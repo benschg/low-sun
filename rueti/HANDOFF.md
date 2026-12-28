@@ -2,7 +2,7 @@
 
 The owner's words: "add the short Rüti version as third road". State of 27 December 2026.
 
-**Built.** Rüti stands on the start screen as the third road of the Prättigau, and below Buchen (s 7790) the road forks a second time: right to Schiers, straight on to Rüti. Both roads lie in one world, that of Schiers. Nobody has ridden it by hand yet. Not online.
+**Built.** Rüti stands on the start screen as the third road of Pany, and below Buchen (s 7790) the road forks a second time: right to Schiers, straight on to Rüti. Both roads lie in one world, that of Schiers. Nobody has ridden it by hand yet. Not online.
 
 | | State |
 |---|---|
