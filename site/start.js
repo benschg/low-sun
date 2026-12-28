@@ -2,7 +2,7 @@
 // What mountains and roads there are stands in mountains.js. A road can be ridden when roads.js has it and does not hide it; ?roads=all also shows those that are still being built
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
-import {Plan,files} from './plan.js';
+import {Plan,files,half,at_} from './plan.js';
 import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
@@ -23,7 +23,7 @@ const look=v=>{const last=to=>views.forEach(o=>o.className=o.className==='on'?to
   if(v.complete&&v.naturalWidth)go();else{last('off');v.addEventListener('load',go,{once:true})}};
 // how far down it goes: along all roads if one follows on the other, else as far as the one that falls the most
 const sums=()=>{const{R:all,deep}=here(),R=whole_(all),short=all.length-R.length,r=road(),t=best(r.name),most=Math.max(...R.map(r=>r.down)),up=most>Math.round(deep)&&R.length>1;$('s_sums').replaceChildren(...[R.length>1?`${R.length} roads`:'one road',...short?[short>1?`${short} short rides`:'one short ride']:[],`${up?'up to ':''}${Math.round(Math.max(deep,most)).toLocaleString('en')} m down`,...t?[`your best${all.length>1?' on '+r.title:''} ${t.toFixed(1)} s`]:[]].map(x=>{const e=document.createElement('span');e.textContent=x;return e}))};
-const set=i=>{at=i;const{m}=here();$('s_name').textContent=m.title;$('s_say').textContent=m.say;$('s_next').textContent=here().R.length>1?'Choose a ride':'See the road';sums();look(views[i]);rows.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1})};
+let soon=0;const set=i=>{at=i;const{m}=here();clearTimeout(soon);if(mode==='pick')soon=setTimeout(()=>mode==='pick'&&files(here().m),250);$('s_name').textContent=m.title;$('s_say').textContent=m.say;$('s_next').textContent=here().R.length>1?'Choose a ride':'See the road';sums();look(views[i]);rows.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1})};
 const step=d=>{if(page==='plan')return plan.step(d);const i=clamp(at+d,0,M.length-1);if(i===at)return;const had=$('s_side').contains(document.activeElement);set(i);if(had)rows[i].focus()};
 // ---------- from one page to the other. players and style go along
 const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_style'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
@@ -61,20 +61,21 @@ let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
   if(dress){dress.turn(p.lx||0);const x=p.x<-.55?-1:p.x>.55?1:0,y=p.y<-.55?-1:p.y>.55?1:0,now=performance.now(),any=x||y||p.slide||p.leave||p.again||p.jab;if(any&&(!held||(x||y)&&now>again)){again=now+(held?150:380);if(p.slide||p.leave)dress.close();else if(p.again)dress.mix();else if(p.jab)dress.flip();else dress.step(x,x?0:y)}held=!!any;requestAnimationFrame(pads);return}
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(p.light)next(1);else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab||p.light);requestAnimationFrame(pads)};
 
-// name: the road that is chosen at first. asked: it is shown even if it is not finished
-const open=(name,asked)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name),R=l.filter(r=>!r.of).flatMap(r=>[r,...l.filter(q=>q.of===r.name)]);if(!R.length)return null;const S=from_side(whole_(R));S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
+// name: the road that is chosen at first. asked: it is shown even if it is not finished. only: there is nothing to choose, so the pictures of the other mountains are not fetched
+const open=(name,asked,only)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name),R=l.filter(r=>!r.of).flatMap(r=>[r,...l.filter(q=>q.of===r.name)]);if(!R.length)return null;const S=from_side(whole_(R));S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
   at=Math.max(0,M.findIndex(q=>q.R[q.i].name===name));plan=new Plan({can,told:i=>{here().i=i;ready()}});
-  views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
+  views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';if(!only||i===at)e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
   list();hide($('msg'));show($('start'));set(at)};
 
-export const start={on:false,picked:false,players:1,party:null,seen:null,   // seen: the pictures and the models are there, the one of the lit mountain first, or they have taken too long
-  get road(){return M.length?road().name:''},get light(){return lamp},get close(){return page==='plan'},   // the one that is chosen, and whether somebody is looking at it from close by, on the second page
+export const start={on:false,picked:false,players:1,party:null,seen:null,   // seen: picture and model of the mountain that is lit at first are there, or they have taken too long
+  get road(){return M.length?road().name:''},get light(){return lamp},get crew(){return many()},get close(){return page==='plan'},   // the one that is chosen, and whether somebody is looking at it from close by, on the second page
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
     if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;pads();if(look||rides(Q.get('pick')))on();
-    const all=l=>Promise.allSettled(l.flatMap(q=>Object.values(files(q.m))));start.seen=Promise.race([Promise.all([...views.map(v=>v.decode().catch(()=>{})),all([here()]).then(()=>mode==='pick'&&all(M))]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
+    const all=l=>Promise.allSettled(l.flatMap(q=>Object.values(files(q.m))));start.seen=Promise.race([Promise.all([views[at].decode().catch(()=>{}),all([here()])]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
+  get others(){return M.filter((_,i)=>i!==at).flatMap(q=>[at_(q.m.model.heights),half(q.m)])},   // the models of the mountains that are not lit, for when there is time for them (early in main.js). one that gets lit is fetched at once
   // the same without a choice, for an address that names the road
-  only(name){open(name,true);mode='pick';on();wait()},
+  only(name){open(name,true,true);mode='pick';on();wait()},
   fill(x){if(mode==='load')this.share(clamp(x,0,1)*FILES)},
   share(x){this.party?.loaded(Math.min(x,.98));if(!(x>plan.share))return;plan.share=x;$('p_load').setAttribute('aria-valuenow',Math.round(x*100))},
   tell(t){if(!t)return this.close();if(LATE[t]&&plan)this.share(LATE[t])},
