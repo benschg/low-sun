@@ -26,9 +26,11 @@ class Cloth:
         s.Tf=np.concatenate([s.T,np.array(T2)]);uvt=s.uv[s.T]
         def uvat(F,B,own):                                          # the picture of the inside is that of the outside, turned over the edge
             return (uvt[F]*B[...,None]).sum(1)
-        u1,u2=(uvat(F,B,s.r) for F,B in s.at);far=np.abs(u2-s.uv[s.r]).max(1)>.08;u1[far]=s.uv[s.r][far];u2[far]=s.uv[s.r][far];s.uvf=np.concatenate([s.uv,s.uv[s.r],s.uv[s.r],u1,u2]);Wa=[(s.W[T[F]]*B[...,None]).sum(1) for F,B in s.at];s.Wf=np.concatenate([s.W[s.v],s.W[s.rv],s.W[s.rv],*Wa]);s.th=.0021 if name=='shirt' else .0026
+        u1,u2=(uvat(F,B,s.r) for F,B in s.at);far=np.abs(u2-s.uv[s.r]).max(1)>.08;u1[far]=s.uv[s.r][far];u2[far]=s.uv[s.r][far];s.uvf=np.concatenate([s.uv,s.uv[s.r],s.uv[s.r],u1,u2]);Wa=[(s.W[T[F]]*B[...,None]).sum(1) for F,B in s.at];s.Wf=np.concatenate([s.W[s.v],s.W[s.rv],s.W[s.rv],*Wa]);s.th=.0021 if name=='shirt' else .0026;s.rise=np.zeros(len(P));s.thr=np.full(len(s.rv),s.th)
+        if 'neck' in s.rims:                                        # the collar: a band 19 mm wide of doubled cloth, it stands out a little and has an edge one can see
+            nk=np.where(s.rim==s.rims.index('neck'))[0];q=np.sqrt(((P[:,None]-P[nk][None])**2).sum(2).min(1));s.rise=.0016*f.sst(.0235,.0165,q);s.thr[np.isin(s.rv,nk)]=.0042
     def full(s,P):                                                  # the points of the whole piece, from those of its outer side
-        N=f.normals(P,s.TV);R=P[s.rv];n=N[s.rv];a=[];
+        N=f.normals(P,s.TV);P=P+N*s.rise[:,None];R=P[s.rv];n=N[s.rv];a=[];
         for F,B in s.at:q=s.TV[F];a.append(((P[q]*B[...,None]).sum(1),f.unit((N[q]*B[...,None]).sum(1))))
-        t=f.unit(a[0][0]-R);h=s.th;return np.concatenate([P[s.v],R-t*h*.55-n*h*.42,R-t*h*.25-n*h*1.05,a[0][0]-a[0][1]*h*1.25,a[1][0]-a[1][1]*h*1.2])
+        t=f.unit(a[0][0]-R);h=s.thr[:,None];return np.concatenate([P[s.v],R-t*h*.55-n*h*.42,R-t*h*.25-n*h*1.05,a[0][0]-a[0][1]*h*1.25,a[1][0]-a[1][1]*h*1.2])
 fits={b:f.load('fit_'+b) for b in('strong','slim','heavy')};shirt=Cloth('shirt',fits['strong']['shirt'],dict(hem=.022,neck=.014,sleeve_l=.020,sleeve_r=.020),fits['strong']['Ws']);pants=Cloth('pants',fits['strong']['pants'],dict(cuff_l=.022,cuff_r=.022,waist=.012))

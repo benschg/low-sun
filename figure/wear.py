@@ -59,7 +59,7 @@ def curtain():
 E_=curtain();r=f.Around(len(P),SH['T'],False);sgn=np.sign(P[:,0]);u=np.stack([.657*sgn,0*sgn,-.754*np.ones(len(P))],1);S0=np.stack([.198*sgn,-.018+0*sgn,1.387+0*sgn],1);al0=((P-S0)*u).sum(1);D=np.zeros_like(P)
 if b=='strong':                                                     # (slim and heavy start from it and have this already)
     way=.030*np.clip(1-al0/.165,0,1)*sst(-.13,-.01,al0)*np.where(up0>.02,1,sst(.10,.17,np.abs(P[:,0])))*sst(1.18,1.27,P[:,2]);D+=r.smooth(u*way[:,None],6);P=P+D
-    al1=((P-S0)*u).sum(1);R_=P-S0-u*al1[:,None];dn=f.unit(np.array([0,0,-1.])-u*(np.array([0,0,-1.])*u).sum(1)[:,None]);k=np.clip(up0*1.6,0,1)*sst(.0,.14,al1);P=P+r.smooth((R_*.16+dn*.010)*k[:,None],4)
+    al1=((P-S0)*u).sum(1);R_=P-S0-u*al1[:,None];dn=f.unit(np.array([0,0,-1.])-u*(np.array([0,0,-1.])*u).sum(1)[:,None]);k=np.clip(up0*1.6,0,1)*sst(.0,.14,al1);P=P+r.smooth((R_*.075+dn*.006)*k[:,None],4)
 P0=P.copy();ra=np.hypot(P[:,0],P[:,1]-YC);wide=.010+.010*sst(1.22,.95,P[:,2])+(.004 if b=='heavy' else 0);k=(1-np.clip(up0*2.5,0,1))*sst(1.335,1.235,P[:,2]);fine=ra-r.smooth(ra[:,None],30)[:,0];new=E_(P)+wide+.7*fine;dr=r.smooth(((new-ra)*k)[:,None],10)[:,0];th=np.arctan2(P[:,0],-(P[:,1]-YC));P=P+np.stack([np.sin(th)*dr,-np.cos(th)*dr,0*dr],1);print('   sides moved out, mm at most',round(float(dr.max()*1e3)))
 under=f.Surface(*f.join(trunk,(pants,PT)));up=SH['Wg'][:,[f.bone('upperarm_l'),f.bone('upperarm_r'),f.bone('lowerarm_l'),f.bone('lowerarm_r')]].sum(1);z=P[:,2]
 al=(np.abs(P[:,0])-.198)*.657-(z-1.387)*.754                        # metres down the sleeve

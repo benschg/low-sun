@@ -2,7 +2,7 @@
 # blender ... -P drape.py -- <build> <posture: ward stand tuck toe heel loose> [mass=.15 bend=.06 ...]    WORK/fit_<build>, body_<build>, pose_*  -> WORK/drape_<build>_<posture>.npz (X: where the points of rest_shirt end, D: the same as a way from the place at rest)
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,json,bpy,time
-A=f.args();b,pose=A[:2];O=dict(mass=.15,tension=40,shear=8,bend=.12,air=1.,quality=12,move=36,settle=54,friction=8,pressure=0,gravity=1.,self=1);O.update({k:float(v) for k,v in(a.split('=') for a in A[2:])})
+A=f.args();b,pose=A[:2];O=dict(mass=.15,tension=40,shear=8,bend=.12,air=1.,quality=12,move=36,settle=54,friction=8,pressure=0,hold=0,hem=.35,sleeve=.15,gravity=1.,self=1);O.update({k:float(v) for k,v in(a.split('=') for a in A[2:])})
 F=f.load('fit_'+b);S,Q=F['shirt'],F['pants'];R=f.load('rest_shirt');RP=f.load('rest_pants');B=f.load('body_'+b);n=f.BONES;W=B['Wg'];T=R['T']
 su=lambda W,*q:W[:,[i for i,x in enumerate(n) if any(k in x for k in q)]].sum(1)
 ws,wp,wb=f.four(F['Ws']),f.four(RP['Wg']),f.four(W)
@@ -32,24 +32,31 @@ K=14;path=[rest]+[way(a,c,f.sst(0,1,(i+1)/K)) for a,c in zip(steps,steps[1:]) fo
 err=max(np.abs(f.skin(B['P'],*wb,path[-1])-f.skin(B['P'],*wb,end))[hand<.05].max(),0) if len(steps)>1 else 0;print(b,pose,'end of the way off by mm',round(float(err)*1e3,1))
 # ---------- into Blender
 bpy.ops.wm.read_factory_settings(use_empty=True);C=bpy.context.scene;C.render.fps=25;C.gravity=(0,0,-9.81*O['gravity']);move=int(O['move'])*max(len(steps)-1,1);last=1+move+int(O['settle']);C.frame_start=1;C.frame_end=last
-def ob(name,P,T,w):
-    used=np.unique(T);to=np.zeros(len(P),int);to[used]=np.arange(len(used));w=(w[0][used],w[1][used]);P=P[used];m=bpy.data.meshes.new(name);m.from_pydata(P.tolist(),[],to[T].tolist());o=bpy.data.objects.new(name,m);C.collection.objects.link(o)
+def ob(name,P,T,w,G=None):                                      # G: the way from the place at rest it has taken when it gets there (settle.py base)
+    used=np.unique(T);G=np.zeros_like(P) if G is None else G;G=G[used];to=np.zeros(len(P),int);to[used]=np.arange(len(used));w=(w[0][used],w[1][used]);P=P[used];m=bpy.data.meshes.new(name);m.from_pydata(P.tolist(),[],to[T].tolist());o=bpy.data.objects.new(name,m);C.collection.objects.link(o)
     if len(path)>1:
         o.shape_key_add(name='b');fr=np.linspace(1,1+move,len(path))
         for i,q in enumerate(path[1:],1):
-            k=o.shape_key_add(name=str(i));k.data.foreach_set('co',f.skin(P,*w,q).ravel())
+            k=o.shape_key_add(name=str(i));k.data.foreach_set('co',f.skin(P+G*f.sst(0,1,max(0,i-(len(path)-1-K))/K),*w,q).ravel())
             for j,v in((i-1,0),(i,1),(i+1,0)):
                 if j<len(path):k.value=v;k.keyframe_insert('value',frame=fr[j])
         act=o.data.shape_keys.animation_data.action;cs=act.layers[0].strips[0].channelbag(act.slots[0]).fcurves if hasattr(act,'layers') and len(act.layers) else act.fcurves
         for c in cs:
             for p in c.keyframe_points:p.interpolation='LINEAR'
     return o
-ok=(su(W,'head')<.3)&(hand<.05)&(su(W,'calf','foot','ball')<.01)&(B['P'][:,2]>.78);body=ob('body',B['P'],B['T'][ok[B['T']].all(1)],wb);keep=(Q[RP['T']][:,:,2]>.35).all(1);legs=ob('legs',Q,RP['T'][keep],wp);sh=ob('shirt',S,T,ws)
+def clash(P,T,part,X,TX,room=.022):                                 # triangles of a part of the body that lie in or close to another part at the end of the way: nobody sees them, and cloth caught between the two would be torn
+    c=P[T].mean(1);sf=f.Surface(X,TX);d,_,_=sf.front(c);return part[T].all(1)&(d<room)&(d>-.12)
+ok=(su(W,'head')<.3)&(hand<.05)&(su(W,'calf','foot','ball')<.01)&(B['P'][:,2]>.78);BT=B['T'][ok[B['T']].all(1)];keep=(Q[RP['T']][:,:,2]>.35).all(1)
+if pose not in('ward','stand','loose'):
+    E_=f.skin(B['P'],*wb,end);QE=f.skin(Q,*wp,end);arm=su(W,'arm')>.5;tr=su(W,'arm','clav')<.3;tt=BT[tr[BT].all(1)];ex=clash(E_,BT,tr&(B['P'][:,1]<.0),QE,RP['T'][keep]);sf=f.Surface(E_,tt);c=E_[BT].mean(1);d,_,_=sf.front(c);ex2=arm[BT].all(1)&(d<.022)&(np.abs(B['P'][BT].mean(1)[:,0])>.17);print('left out of the way:',ex.sum(),'of the belly,',ex2.sum(),'of the arms');BT=BT[~(ex|ex2)]
+body=ob('body',B['P'],BT,wb);legs=ob('legs',Q,RP['T'][keep],wp);p_=f'{f.WORK}base_{b}.npz';BD=np.load(p_)[pose].astype(float) if os.path.exists(p_) and pose!='loose' else S*0;sh=ob('shirt',S,T,ws,BD)
 for o in(body,legs):
     c=o.modifiers.new('c','COLLISION').id_data.collision;c.thickness_outer=.0035;c.thickness_inner=.02;c.cloth_friction=O['friction'];c.damping=.3
 neck=np.isin(np.arange(len(S)),np.where(R['rim']==[str(x) for x in R['rims']].index('neck'))[0]).astype(float);r=f.Around(len(S),T,False);g=neck.copy()
 for _ in range(3):g=np.maximum(g,.72*r.mean(g)*1.6*(g<.99)+g*(g>=.99))
-g=np.clip(g,0,1)*.8;vg=sh.vertex_groups.new(name='pin')
+g=np.maximum(np.clip(g,0,1)*.8,O['hold']);rm=lambda *q:np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith(q)]))[0];far=lambda I:np.sqrt(((S[:,None]-S[I][None])**2).sum(2).min(1))
+if pose not in('ward','stand'):g=np.maximum(g,O['hem']*f.sst(.12,.0,far(rm('hem'))));g=np.maximum(g,O['sleeve']*f.sst(.07,.0,far(rm('sleeve'))))   # in a crouch it would ride up and bare his back: the hem is held where it belongs, softly
+vg=sh.vertex_groups.new(name='pin')
 for i in np.where(g>.02)[0]:vg.add([int(i)],float(g[i]),'REPLACE')
 m=sh.modifiers.new('cloth','CLOTH');s=m.settings;s.quality=int(O['quality']);s.mass=O['mass'];s.air_damping=O['air'];s.bending_model='ANGULAR';s.tension_stiffness=s.compression_stiffness=O['tension'];s.shear_stiffness=O['shear'];s.bending_stiffness=O['bend'];s.tension_damping=s.compression_damping=5;s.shear_damping=5;s.bending_damping=.3;s.vertex_group_mass='pin';s.pin_stiffness=1.;s.use_dynamic_mesh=False
 if O['pressure']:s.use_pressure=True;s.uniform_pressure_force=O['pressure']
@@ -60,6 +67,6 @@ for k in range(1,last+1):
     C.frame_set(k)
     if k>last-8:
         e=sh.evaluated_get(bpy.context.evaluated_depsgraph_get());X=np.empty(len(S)*3,np.float32);e.data.vertices.foreach_get('co',X);acc.append(X.reshape(-1,3).astype(float))
-X=np.mean(acc,0);still=np.linalg.norm(acc[-1]-acc[0],axis=1).max();e,_,_=f.edges(T);l0=np.linalg.norm(S[e[:,0]]-S[e[:,1]],axis=1);l1=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);q=l1/l0
+X=np.mean(acc,0);still=np.linalg.norm(acc[-1]-acc[0],axis=1).max();e,_,_=f.edges(T);X=X.copy();l0=np.linalg.norm(S[e[:,0]]-S[e[:,1]],axis=1);l1=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);q=l1/l0
 D=f.unskin(X,*ws,end)-S;print(f'{time.time()-t0:.0f} s, {last} pictures. still moving by mm {still*1e3:.1f}. threads longer or shorter by %: median {np.median(np.abs(q-1))*100:.1f}, 99 of 100 below {np.percentile(np.abs(q-1),99)*100:.0f}. way from the rest shape, cm: mean {np.linalg.norm(D,axis=1).mean()*100:.1f}, most {np.linalg.norm(D,axis=1).max()*100:.1f}')
 f.save(f'drape_{b}_{pose}',X=X,D=D,BX=f.skin(B['P'],*wb,end),PX=f.skin(Q,*wp,end),T=T,BT=B['T'],PT=RP['T'])

@@ -83,6 +83,8 @@ P={b:np.concatenate(PP[b]) for b in BU};T=np.concatenate(TT).astype(np.uint32);b
 # points doubled along the picture's seams: the first one that stands in the same place
 q,first,ix=np.unique(np.c_[P['strong'].round(5),pid],axis=0,return_index=True,return_inverse=True);same=first[ix.ravel()].astype(np.uint32);same[NCL:]=np.arange(NCL,len(same))
 sk=np.where(pid==5)[0];same[sk]=first[ix.ravel()][sk]
+# where seams and prints sit on this cut (site/pictures.js, MARKS). relief.skin: how strong the relief of the skin is on each build: fat lies over veins
+MARKS=dict(collar=[1.466,.095],band=[1.165,.088],cuff=.092,sleeve=[.21,1.15,-.02],hem=.85,end=.137)
 # ---------- how big he is, for those who move him
 def measures(b):
     B=f.load('body_'+b);X=B['P'];W=B['Wg'];n=f.BONES;tr=W[:,[i for i,x in enumerate(n) if x in('pelvis','spine_01','spine_02','spine_03')]].sum(1)>.5;ta=W[:,[i for i,x in enumerate(n) if x in('pelvis','spine_01','spine_02','spine_03','clavicle_l','clavicle_r','thigh_l','thigh_r')]].sum(1)>.6
@@ -93,7 +95,7 @@ def measures(b):
     return dict(build=b,litres=round(vol*1e3,1),kg=round(vol*1010,1),belly=pick(.96,1.14,lambda l:max(l,key=lambda q:q[1][0]*q[1][1])),waist=pick(1.02,1.18,lambda l:min(l,key=lambda q:q[1][0])),chest=pick(1.20,1.34,lambda l:max(l,key=lambda q:q[1][0]*q[1][1])),thigh=limb('thigh','calf',.55),calf=limb('calf','foot',.35),upperarm=limb('upperarm','lowerarm',.6),how='belly, waist and chest: height, half width, half depth, where the middle lies front to back; thigh, calf, upperarm: radius. metres')
 M={b:measures(b) for b in BU}
 for b in BU:print(json.dumps(M[b])[:330])
-lists=dict(P=P['strong'],T=T,bi=bi,bw=bw,pid=pid,uv=uv,same=same);ty={'float32':'f32','uint32':'u32','uint8':'u8','uint16':'u16'};H={'meta':dict(parts=parts,ncl=NCL,build='strong',joints=f.RJ['joints'],measures=M['strong'],pictures=dict(colour='body_c.webp',relief='body_n.webp',size=2048))};blob=b''
+lists=dict(P=P['strong'],T=T,bi=bi,bw=bw,pid=pid,uv=uv,same=same);ty={'float32':'f32','uint32':'u32','uint8':'u8','uint16':'u16'};H={'meta':dict(parts=parts,ncl=NCL,build='strong',joints=f.RJ['joints'],measures=M['strong'],pictures=dict(colour='body_c.webp',relief='body_n.webp',size=2048),marks=MARKS,relief=dict(skin=dict(strong=1,slim=.8,heavy=.3)))};blob=b''
 for n_,a in lists.items():a=np.ascontiguousarray(a);H[n_]=dict(off=len(blob),len=a.nbytes,type=ty[a.dtype.name]);blob+=a.tobytes();blob+=b'\0'*(-len(blob)%4)
 os.makedirs(out,exist_ok=True);open(out+'rider.bin','wb').write(blob);json.dump(H,open(out+'rider.json','w'))
 for b in('slim','heavy'):
