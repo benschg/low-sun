@@ -3,11 +3,11 @@
 import {RUN,FINISH,clamp,mix,halfAt,crown} from './world.js';import * as W from './world.js';
 import {dice} from './rocks.js';import VERGES,{EVERY} from './verges.js';
 const {abs,min,max,sin,cos,PI,hypot,floor,round,sign,exp}=Math;
-// who there is. the numbers are the order of the files (beasts.js). wide, long: half of what it takes up, metres. bell: which one it wears
+// who there is. the numbers are the order of the files (beings.js). wide, long: half of what it takes up, metres. bell: which one it wears
 export const WHO=['hiker_a','hiker_b','hiker_c','hiker_d','cow','sheep'],COW=4,SHEEP=5,BODY={cow:{wide:.36,long:1.12,high:1.4},sheep:{wide:.24,long:.52,high:.8}};
 const NEAR=260;            // farther than this from everybody they wait
 const STEP=1/60;
-// how fast each clip goes ahead, metres a second, at its own speed. the files say the same (stride), and beasts.js plays a clip as fast as somebody really moves
+// how fast each clip goes ahead, metres a second, at its own speed. the files say the same (stride), and beings.js plays a clip as fast as somebody really moves
 export const PACE={hiker:{walk:1.25},cow:{walk:.95,trot:2.2},sheep:{walk:.8,run:4.6}};
 const HOP=.8;              // how long the clip lasts in which somebody jumps aside, seconds
 // ---------- the verge, as it was measured in the finished world (verges.js)
@@ -56,11 +56,11 @@ export class Life{
       // who comes: seconds until he is there, how far that is, and whether it is a rider
       const come=[];folk.forEach((r,i)=>{if(!r.done&&!r.aside_&&!r.absent)come.push({s:at[i],u:r.u,v:r.crash?0:r.v,dir:1,r,lies:!!r.crash})});for(const c of cars)if(!c.parked&&abs(c.s-g.at)<120)come.push({s:c.s,u:c.u,v:c.v,dir:c.dir,car:c});
       for(const q of g.list){let t=99,by=null,close=99;for(const c of come){const d=(q.s-c.s)*c.dir;if(d<-3)continue;if(c.lies){close=min(close,abs(d));continue}const w=d<(c.car?13:8)?min(d/max(c.v,1),1):d/max(c.v,2);if(w<t){t=w;by=c}}
-        if(g.kind==='walk')this.walk(g,q,t,by,dt);else this.graze(g,q,t,by,dt,g.list);q.t+=dt;q.mix=min(1,q.mix+dt*(q.do==='aside'?9:4.5));if(g.kind!=='walk'&&q.v>.05){for(const o of g.list)if(o!==q){const a=o.s-q.s,b=o.u-q.u,m=q.k===COW?1.25:.62,l=hypot(a,b);if(l<m){const k=(m-l)*min(1,dt*5)/max(l,.05);q.s-=a*k;q.u-=b*k;if(abs(o.u)>halfAt(o.s)+.3)o.u+=o.side*abs(b)*k*.5}}}
+        if(q.was)q.was.t+=dt;if(g.kind==='walk')this.walk(g,q,t,by,dt);else this.graze(g,q,t,by,dt);q.t+=dt;q.way=(q.way||0)+q.v*dt;q.mix=min(1,q.mix+dt*(q.do==='aside'?9:4.5));if(g.kind!=='walk'&&q.v>.05){for(const o of g.list)if(o!==q){const a=o.s-q.s,b=o.u-q.u,m=q.k===COW?1.25:.62,l=hypot(a,b);if(l<m){const k=(m-l)*min(1,dt*5)/max(l,.05);q.s-=a*k;q.u-=b*k;if(abs(o.u)>halfAt(o.s)+.3)o.u+=o.side*abs(b)*k*.5}}}
         if(g.kind!=='walk'){const B=q.k===COW?BODY.cow:BODY.sheep,e=abs(sin(q.h))*B.long+abs(cos(q.h))*B.wide;if(q.u*q.side-e<halfAt(q.s)-.15)blocks.push({s:q.s,u:q.u,wide:e,long:abs(cos(q.h))*B.long+abs(sin(q.h))*B.wide,g})}}}
     this.blocks=blocks}
   // another clip from now on, blended in
-  play(q,what){if(q.do===what)return;q.was={do:q.do,t:q.t};q.do=what;q.t=what==='shout'||what==='aside'?0:q.t%7;q.mix=0}
+  play(q,what){if(q.do===what)return;q.was={do:q.do,t:q.t,way:q.way};q.do=what;q.t=what==='shout'||what==='aside'?0:q.t%7;q.mix=0}
   // somebody who walks. t: in how many seconds the next one is here, by: who that is
   walk(g,q,t,by,dt){const h=halfAt(q.s),line=q.side*(h-q.edge),out=q.side*(h+.74),behind=by&&by.dir===q.dir,soon=t<(behind?1.35:1.75)+q.wait*.6;
     if(q.do==='walk'||q.do==='stand'){const ahead=q.s+q.dir*6,on=roomAt(ahead,q.side)>=1&&ahead>RUN.START[0]+60&&ahead<FINISH-40;q.v+=((on?q.pace:0)-q.v)*min(1,dt*4);if(!on&&q.v<.25)this.play(q,'stand');else if(on)this.play(q,'walk');
@@ -94,5 +94,5 @@ export class Life{
   // as they stand in the world, those within reach of the metre s. P: the place, h: which way it looks, clockwise from +y, up: how the ground rises that way and to its right
   view(s,back=30,ahead=230){const l=[];for(const g of this.groups){if(g.at<s-back-40||g.at>s+ahead+40)continue;for(const q of g.list){if(q.s<s-back||q.s>s+ahead)continue;const p=this.path.at(q.s),high=(s,u)=>this.path.at(s).z+(abs(u)<halfAt(s)?crown(u):W.profile(s,u)),z=high(q.s,q.u),c=cos(q.h),n=sin(q.h);let up=[0,0];
         if(q.k>=COW){const e=q.k===COW?.75:.35,a=(high(q.s+e*c,q.u+e*n)-high(q.s-e*c,q.u-e*n))/(2*e),b=(high(q.s-.25*n,q.u+.25*c)-high(q.s+.25*n,q.u-.25*c))/.5;up=[clamp(a,-.35,.35),clamp(b,-.3,.3)*.6]}
-        const N=x=>x==='stand2'?'stand':x;l.push({k:q.k,o:q,P:[p.x+cos(p.h)*q.u,p.y-sin(p.h)*q.u,z],h:p.h+q.h,up,s:q.s,u:q.u,do:N(q.do),t:q.t,was:q.was&&q.mix<1?{do:N(q.was.do),t:q.was.t}:null,mix:q.mix,v:q.v,scale:q.scale,flip:q.flip,tint:q.tint})}}return l}
+        const N=x=>x==='stand2'?'stand':x;l.push({k:q.k,o:q,P:[p.x+cos(p.h)*q.u,p.y-sin(p.h)*q.u,z],h:p.h+q.h,up,s:q.s,u:q.u,do:N(q.do),t:q.t,way:(q.way||0)+q.voice*3,was:q.was&&q.mix<1?{do:N(q.was.do),t:q.was.t,way:(q.way||0)+q.voice*3}:null,g,ahead:q.s>s-6,mix:q.mix,v:q.v,scale:q.scale,flip:q.flip,tint:q.tint})}}return l}
 }
