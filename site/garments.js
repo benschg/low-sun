@@ -62,8 +62,10 @@ const under=(s,P,a,b)=>{const{n,T,same}=s,N=new Float32Array(n*3),o=P.slice(),c=
 const bare=l=>l.some(q=>q?.bare),some=l=>l.some(Boolean),name=(l,b)=>[...[0,1,2,3].map(i=>l[i]?.file||'-'),b].join(' ');
 // only trousers bare his ankles. how open his shoes lie then. he goes out without it as well
 const ankle=l=>!!l[1]?.bare,shoes=()=>ankles().catch(e=>console.warn(e.message));
-// the files alone, before there is anything to put them on. l: [top, legs, knees, elbows], entries of looks.js or nothing, b: the build
-export const ahead=(l,b,rest)=>Promise.all([...[...l.filter(Boolean).map(q=>q.file),...bare(l)?['skin']:[]].map(x=>net(x,rest).then(s=>body(s,b))),...ankle(l)?[shoes()]:[]]);
+// the two pictures of a piece, by their own name: what goes over the knees and what goes over the elbows share theirs
+const shown=(x,m)=>[m.pictures.colour,m.pictures.relief].map(n=>x.replace(/[^/]*$/,'')+n);
+// the files alone, before there is anything to put them on. l: [top, legs, knees, elbows], entries of looks.js or nothing, b: the build. tell: hears which files will be wanted after that, as soon as it is known, so that they need not wait for each other
+export const ahead=(l,b,rest,tell=()=>{})=>Promise.all([...[...l.filter(Boolean).map(q=>q.file),...bare(l)?['skin']:[]].map(x=>{if(!had.has(`${x} ${b}`))tell([`${x}_${b}.bin`]);return net(x,rest).then(s=>{tell(shown(x,s.m));return body(s,b)})}),...ankle(l)?[shoes()]:[]]);
 // ---------- for one graphics card
 export class Garments{
   // D: the card. put(list), index(list): make a buffer of it. move, ring: what moves the points and what finds which way they face, both as they come (SKIN in own.js, NORM in shaders.js). layout: group 1 of the rider's shader. M: his header, own: his own pictures on the card, or a promise of them, print(name): a picture below assets/own as a blob, half: 1 where pictures come at half their size (lite.js). rest: see slowly(). still: one picture at a time and none before it, so nothing has to know where it was (the wardrobe)
@@ -72,7 +74,7 @@ export class Garments{
   card(k,f){let p=this.got.get(k);if(!p)this.got.set(k,p=f().catch(e=>{this.got.delete(k);throw e}));return p}
   shared(x,q){return this.card(x,async()=>{const s=await net(x,this.rest),{D,M}=this,U=GPUBufferUsage;const says=D.createBuffer({size:96,usage:U.UNIFORM|U.COPY_DST}),head=D.createBuffer({size:16,usage:U.UNIFORM|U.COPY_DST});D.queue.writeBuffer(says,0,cut({shirt:s.shirt,cloth:s.n,canvas:q?.canvas?1:0,marks:{...M.marks,...s.m.marks}}));D.queue.writeBuffer(head,0,new Uint32Array([s.n,s.ncl,M.NB,s.edge|s.still<<16]));
     return{s,says,head,isl:null,...Object.fromEntries(['uv','hang','off','adj'].map(n=>[n,this.put(s[n])])),bind:this.put(rested(s.P,s.pid).map(beside(s.m.hood)))}})}
-  pictures(x,m){/* by their own name: what goes over the knees and what goes over the elbows share theirs */const[c,r]=[m.pictures.colour,m.pictures.relief].map(n=>x.replace(/[^/]*$/,'')+n);return this.card('pictures '+c,async()=>upload(this.D,await Promise.all([c,r].map(n=>this.print(n))),m.size>>(this.half?1:0)))}
+  pictures(x,m){const[c,r]=shown(x,m);return this.card('pictures '+c,async()=>upload(this.D,await Promise.all([c,r].map(n=>this.print(n))),m.size>>(this.half?1:0)))}
   // the two lists of triangles, near and far, one behind the other in one buffer. on: a list for each pair of pictures, isl: which piece of the picture each point belongs to, whole: 1 for a point that stays from afar
   drawn(P,on,isl,whole){const l=[];let n=0;const at=[on,on.map(t=>coarse(P,t,.018,isl,i=>whole[i]))].map(q=>q.map(t=>{l.push(t);n+=t.length;return[n-t.length,t.length]})),a=new Uint16Array(n+(n&1));let o=0;for(const t of l){a.set(t,o);o+=t.length}return{ib:this.index(a),at}}
   // one piece on one build

@@ -4,7 +4,7 @@ import {Sound} from './sound.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';
-import {Glass} from './touch.js';import {HARD,settled} from './hard.js';
+import {Glass} from './touch.js';import {HARD,settled,glance} from './hard.js';
 import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
 
@@ -26,14 +26,14 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
   // ---------- how long a picture takes on this card, timed at the start of the road behind the loading text. how much longer the slowest place takes is known (hard.js), and nothing stalls where a place is seen for the first time: the pipelines are ready before that
   let period=refresh()||1/60;   // how often the screen is refreshed. it is measured on while one rides (pace)
   say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);
-  const warm=+(Q.get('warm')??1),hard=HARD[RUN.name+'/'+lamp]||1.3,time=async()=>{g.reset(...START);cut();const go=async n=>{for(let k=0;k<n;k++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(warm?LITE?2:4:1);const t0=performance.now(),n=warm?LITE?5:7:1;await go(n);return(performance.now()-t0)/n};
-  const survey=()=>quiet(async()=>await settled(time,warm)*hard);
+  const warm=+(Q.get('warm')??1),hard=HARD[RUN.name+'/'+lamp]||1.3,time=async brief=>{g.reset(...START);cut();const go=async n=>{for(let k=0;k<n;k++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(brief?2:warm?LITE?2:4:1);const t0=performance.now(),n=brief?4:warm?LITE?5:7:1;await go(n);return(performance.now()-t0)/n};
+  const survey=(how=settled)=>quiet(async()=>await how(time,warm)*hard);
   let cost=await survey();
   // how the page starts when nothing is regulated: full size at an even 30, or 60 where every place allows it, and at 40 on a 120 Hz screen once a whole ride has shown that there is room
   const plainly={scale,cost,out};aim??=LITE?(cost<10?60:30):0;
-  if(warm&&!LITE&&!aim&&!Q.get('scale')){const full=cost,to=async(ms,low)=>{let k=1,c=full;for(let i=0;i<3&&c>ms*1.04&&k>low;i++){k=i?Math.max(low,k*.94):clamp(Math.sqrt(Math.max(.1,(ms/full-.39)/.61)),low,1);scale=k;fit();c=await survey()}return{scale:k,cost:c}};   // about .39 of the time does not depend on the size
+  if(warm&&!LITE&&!aim&&!Q.get('scale')){const full=cost,to=async(ms,low)=>{let k=1,c=full;for(let i=0;i<3&&c>ms*1.04&&k>low;i++){k=i?Math.max(low,k*.94):clamp(Math.sqrt(Math.max(.1,(ms/full-.39)/.61)),low,1);scale=k;fit();c=await survey(glance)}return{scale:k,cost:c}};   // about .39 of the time does not depend on the size
     // too much for this card: first fewer pixels on the screen, only then fewer that are drawn
-    if(full>27.5){for(const o of[4.5e6,3.7e6,0])if(cost>27.5&&out>o){out=o;fit();cost=await survey()}if(cost>27.5){let w=await to(28,.8);if(w.cost>33)w=await to(28,.6);({scale,cost}=w)}Object.assign(plainly,{scale,cost,out});fit()}}
+    if(full>27.5){for(const o of[4.5e6,3.7e6,0])if(cost>27.5&&out>o){out=o;fit();cost=await survey(glance)}if(cost>27.5){let w=await to(28,.8);if(w.cost>33)w=await to(28,.6);({scale,cost}=w)}Object.assign(plainly,{scale,cost,out});fit()}}
   // ---------- keys, gamepad, touch
   const down=new Set(),K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',Space:'s',ArrowDown:'s',KeyS:'s',ShiftLeft:'s',ShiftRight:'s'};let mine=false,steer=0,paused=false,rides=0,downs=0;   // rides: how often the person has already come to the end of one, down or in the gravel. downs: how often down
   // hurry: a fall is over at .9 s. the jump keys ask for that from the moment the fall can be seen, a steering key only later, since most of those are still an answer to the bend
