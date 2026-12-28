@@ -1,7 +1,7 @@
 // The end of a ride. Behind the line a rider comes up, his arms sink, he rolls to a place of his own at the right side of the road and brakes there with a foot. He steps off, kicks the tail down so that the nose tips up into his hand, turns round with the board at his side and looks back up the road for the others. There he waits: weight from one leg to the other, breath, a look aside, and his eyes go with whoever comes in.
 // The ride itself (game.js) goes on underneath exactly as it always did, for the cars and the clock depend on it. What is seen behind the line is this: Rest keeps a place, a speed and a body of its own, stand() puts that on the bones, and lens() is the camera that goes with it.
 // Everything of the body is kept in the frame of the board: x to the side his toes point to while he rides, y ahead, z straight up. Once the board stands still that frame does too, and it stays the measure for every step after it. Knows nothing of the graphics card and runs in Node (k2/rest.mjs)
-import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
+import {kindOf} from './drive.js';import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
 import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';
 const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
@@ -266,7 +266,7 @@ export class Rest{
 }
 
 // a car that comes by goes round those who stand or roll out at the right side, over the middle of the road. only the picture of it does: where a car really is stays the business of the ride
-export const around=(q,rests)=>{if(q.parked||q.dir<0)return q.u;let w=0;for(const r of rests)w=max(w,sst(30,9,abs(r.s-q.s))*sst(0,1.2,r.t));return mix(q.u,min(q.u,-.6),w)};
+export const around=(q,rests)=>{if(q.parked||q.dir<0)return q.u;let w=0;for(const r of rests)w=max(w,sst(30,9,abs(r.s-q.s))*sst(0,1.2,r.t));return mix(q.u,min(q.u,.26-kindOf(q).half),w)};
 // and when everybody is there, no more of them come from up the road: whoever looks at the picture for long stands on it. those that are still out of sight then are neither seen nor heard (off), and come back with the next ride
 export const leave=(tr,rests)=>{if(!rests.length)tr.off=null;else if(rests.every(r=>r.all)){tr.off??=new Set();const s=min(...rests.map(r=>r.s))-22;for(const q of tr.list)if(!q.parked&&q.dir>0&&q.s<s)tr.off.add(q)}return tr.off?tr.list.filter(q=>!tr.off.has(q)):tr.list};
 

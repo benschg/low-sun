@@ -1,0 +1,15 @@
+// throws the rider at every kind of car, head-on and against its flank, and says how he comes off it (all simulated): hitcar.mjs [luck per case] [seconds until the driver brakes] [kinds: wagon,pickup,...]
+import{fileURLToPath}from'url';const SITE=process.env.SITE||fileURLToPath(new URL('../site',import.meta.url));process.env.SITE=SITE;
+const{Fall}=await import(SITE+'/body.js'),mo=await import(SITE+'/motion.js'),{KINDS}=await import(SITE+'/kinds.js'),L=await import('./limits.mjs'),W=await import(SITE+'/world.js');
+const run=(await import(SITE+'/run-kueblis.js')).default;W.use(run);(await import(SITE+'/game.js')).begin(run);
+const{qm,rotv,xf,arc,about}=mo,M=L.M,bone=n=>M.bones.indexOf(n),road={at:s=>({x:0,y:s,z:0,h:0,k:0,g:0}),len:1e6},N=+process.argv[2]||6,LATE=(+process.argv[3]||.35)*60;
+const{rig}=await import(SITE+'/moves.js'),{fig,joints,boneQ,boneT}=rig({...M},L.spots,'strong'),still={d:[0,0,0],hip:[0,0,0],body:[0,0,0],head:[0,0,0],deck:0,one:1,knee:[0,0],low:.104,touch:0,side:1,hand:[0,0],arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],hang:0,sway:[0,0,0,0],rest:0};
+fig.mix([{i:30,f:0,w:1}],boneQ,boneT);const base=fig.pose({lean:0,life:still,r:{m:[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],floor:()=>0}},null).map(q=>Array.from(q));
+const I=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+const only=process.argv[4]?.split(',');for(let k=0;k<KINDS.length;k++){if(only&&!only.includes(KINDS[k].name))continue;const K=KINDS[k],out=[];
+  for(const[name,u,dir,v,V,ds]of[['head-on',0,-1,14,15,K.long+.12],['corner',K.half-.1,-1,14,15,K.long+.12],['from behind',0,1,8,17,K.long+.12],['flank',K.half+.18,-1,12,15,0]])for(let n=0;n<N;n++){
+    const by={kind:k,s:ds,u:-u,dir,v},f=new Fall(base,I,joints,bone,L.spots.slice(0,4).map(q=>({...q,p:xf(base[q.b],q.c)})),road,{by,s:0,u:0,seed:n,v:[name==='flank'?-2:0,V,0],out:[1,0,0],car:[0,v*dir,0]},{qm,rotv,xf,arc,about,names:M.bones,wall:null,walls:null,land:null,things:[]});
+    let hit=0,over=0,top=0,fast=0,deep=0,bad=0,still=0;for(let i=1;i<=60*6;i++){by.s+=by.dir*by.v/60;if(i>LATE)by.v=Math.max(0,by.v-7.5/60);f.to(i/60);const P=f.parts.pelvis;if(![...P.x,...P.v].every(Number.isFinite)){bad=1;break}
+      hit+=f.C.some(c=>c.what==='car');if(f.parts.pelvis.x[2]>K.bonnet&&Math.abs(f.parts.pelvis.x[0]-by.u)<K.half&&Math.abs(f.parts.pelvis.x[1]-by.s)<K.long)over=1;top=Math.max(top,f.parts.head.x[2]);fast=Math.max(fast,Math.hypot(...P.v));const a=(P.x[1]-by.s)*by.dir,s=Math.abs(P.x[0]-by.u);if(i>18&&P.x[2]<K.bonnet-.1)deep=Math.max(deep,Math.min(K.half-s,K.long-Math.abs(a)));still=Math.hypot(...P.v)}
+    out.push([name,top,fast,deep,still,bad,hit,over])}
+  for(const name of['head-on','corner','from behind','flank']){const l=out.filter(q=>q[0]===name),m=i=>Math.max(...l.map(q=>q[i]));console.log(`${K.name.padEnd(8)} ${name.padEnd(12)} head up to ${m(1).toFixed(1)} m, fastest ${m(2).toFixed(1)} m/s, on top of it ${l.filter(q=>q[7]).length}/${N}, touching ${l.filter(q=>q[6]).length}/${N}, pelvis inside the car ${(100*m(3)).toFixed(0)} cm, after 6 s ${m(4).toFixed(2)} m/s${m(5)?'  NOT A NUMBER':''}`)}}

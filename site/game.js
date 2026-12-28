@@ -2,7 +2,7 @@
 import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
-import {Rocks,Cones,dice} from './rocks.js';
+import {Rocks,Cones,dice} from './rocks.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
 import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
@@ -91,41 +91,43 @@ const LANE=1.88,laneAt=s=>RUN.HALF?halfAt(s)*.5:LANE;
 const PAINT=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,.025],[.050,.10,.050],[.09,.10,.12],[.42,.30,.10],[.16,.035,.05]];
 // what else a ride holds: one of these, with calm road around it. rocks: falls worth having, found by build/falls.mjs: where, which throw of the dice, after how many seconds everything lies, between which places across the road one gets past, and how fast riders usually come up to it. the best places are the outer side of a left bend: there one looks straight at the slope.
 // works: cones close the right lane, with a car standing behind them and another coming the other way. slow: somebody creeps through the bend ahead of you. queue: two cars going your way, and mostly somebody coming up the other lane who gets there just as you reach the second one
-// somebody in a hurry who drives up the valley (RUN.WILD): keeps to his side on the straights, hugs his own edge in bends that turn that way and cuts the others over the middle line. WHOOSH: how many seconds before he is there he sounds his horn
-const WHOOSH=2.4,bent=(path,s)=>{let k=0;for(let a=-14;a<=14;a+=4)k+=path.at(clamp(s+a,0,path.len-1)).k;return k/8},cuts=(path,s)=>{const k=bent(path,s),l=laneAt(s);return k>0?mix(-l,l*.62,sst(.0035,.0085,k)):mix(-l,-l*1.22,sst(.0035,.012,-k))};
+// somebody in a hurry who drives up the valley (RUN.WILD): keeps to his side on the straights, cuts the bends over the middle line where they turn away from him, and gets past slower cars where there is room (drive.js). WHOOSH: how many seconds before he is there he sounds his horn
+const WHOOSH=2.4;
 // where across the road such a car will be when it meets g, and so which side of the road any car takes from g, -1 the left
-const meetsAt=(q,g)=>{const d=q.s-g.s;return d<-3?q.u:cuts(g.path,(g.way??g.s)+max(0,d)*g.v/max(1,g.v+q.v))},sideOf=(q,g)=>q.wild?(meetsAt(q,g)>.2?1:-1):q.dir;
+const meetsAt=(q,g)=>{const d=q.s-g.s;return d<-3||q.dir>0||q.w>.3&&d<1.5*(g.v+q.v)?q.u:cutAt(g.traffic?.path||g.path,(g.way??g.s)+max(0,d)*g.v/max(1,g.v+q.v),q.bid)},sideOf=(q,g)=>q.wild?(meetsAt(q,g)>.2?1:-1):q.dir;
 // PAINTS: what such cars are painted
 const PAINTS=[[.008,.045,.34],[.008,.045,.34],[.36,.37,.38],[.05,.10,.05],[.30,.03,.025]];
 export class Traffic{
   constructor(path){this.path=path;this.list=[];this.cars=CARS}
   clear(){this.list.length=0}
   // he sounds his horn when he is about to be on the wrong side
-  heed(q,g){if(!q.wild)return;const d=q.s-g.s;if(!q['horn'+(g.no||0)]&&d>4&&d/(g.v+q.v)<WHOOSH&&!g.crash&&!g.done&&cuts(this.path,g.s+d*g.v/max(1,g.v+q.v))>-.35){q['horn'+(g.no||0)]=1;g.events?.push(['wild',q])}}
-  // where across the road a car drives that comes up
-  lineOf(q){return q.wild?cuts(this.path,q.s):RUN.HALF?-laneAt(q.s):-LANE}
+  heed(q,g){if(!q.wild||q.dir>0)return;const d=q.s-g.s;if(!q['horn'+(g.no||0)]&&d>4&&d/(g.v+q.v)<WHOOSH&&!g.crash&&!g.done&&(q.w>.4||cutAt(this.path,g.s+d*g.v/max(1,g.v+q.v),q.bid)>-.35)){q['horn'+(g.no||0)]=1;g.events?.push(['wild',q])}}
+  // where across the road a car drives if nobody is in its way
+  lineOf(q){return lineAt(this.path,q)}
   // where the last of the two is: what lies between them stays on the road for him
   last(g){const r=g.mate?.r;return g.tail??(r&&!r.done&&r.s>g.s-260?min(g.s,r.s):g.s)}
-  // six at a time. one that has gone by makes way as soon as the next is due
-  room(g){if(this.list.length<(this.most||6))return true;const i=g.crash?-1:this.list.findIndex(q=>!q.parked&&q.s<this.last(g)-14);if(i<0)return false;this.list.splice(i,1);return true}
-  step(dt,g){for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
+  // eight at a time. one that has gone by makes way as soon as the next is due
+  room(g){if(this.list.length<(this.most||8))return true;const i=g.crash?-1:this.list.findIndex(q=>!q.parked&&q.s<this.last(g)-14);if(i<0)return false;this.list.splice(i,1);return true}
+  step(dt,g){const folk=g.folk||[g,g.mate?.r].filter(Boolean),T=g=>max(g.v,14);for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
       // one that stands behind cones is there from afar
-      if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1});if(!q)continue}
-      if(!q){if(ahead<135+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;let s=c.at-c.dir*ahead*c.v/max(g.v,14);if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
-        this.list.push({id,s,v:c.v,u:LANE*c.dir,dir:c.dir,wild:c.wild,col:c.col,seen:0})}continue}
-      // speed that brings both to the meeting place together, within what a car would do
-      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const want=q.set||(c.stand?0:ahead>4?clamp(g.v*(c.at-q.s)*c.dir/ahead,c.v*.62,c.v*1.25):c.v),b=q.s;if(!q.stop)q.v+=clamp(want-q.v,-6*dt,6*dt);q.s+=q.v*q.dir*dt;if(q.wild){q.u=cuts(this.path,q.s);this.heed(q,g)}else if(RUN.HALF)q.u=(c.stand?1.12:1)*laneAt(q.s)*q.dir;
-      const d0=b-g.ps,d1=q.s-g.s,du=abs(q.u-g.u)+(g.aside_?99:0);if(!g.crash&&abs(d1)<2.55&&du<1.13)g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
+      if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1,stood:1});if(!q)continue}
+      if(!q){const prey=c.hunt&&this.list.find(o=>o.dir>0&&!o.wild&&this.cars[o.id]?.at===c.hunt);if(c.hunt&&!prey)continue;if(ahead<135+(c.far||0)+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;q={id,v:c.v,dir:c.dir,wild:c.wild,kind:c.kind||0,col:c.col,seen:0};let s=whence(this.path,q,c.at,c.v,ahead/T(g));if(prey){s=prey.s-38;q.v=22}if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
+        // nor into another car: behind it, and as fast as that one
+        for(let i=0;i<4;i++){const o=this.list.find(o=>o.dir===c.dir&&!o.parked&&!o.stood&&abs(o.s-s)<kindOf(o).long+kindOf(q).long+7);if(!o)break;s=o.s-c.dir*(kindOf(o).long+kindOf(q).long+8);q.v=min(q.v,o.v)}
+        if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)&&!this.list.some(o=>o.past&&o.dir!==c.dir&&(o.s-s)*c.dir>-12&&(o.s-s)*c.dir<190)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
+      // speed that brings both to the meeting place together, within what a car would do, and what the bends and the others leave of it
+      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk);this.heed(q,g)}
+      const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&hits(this.path,q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
       const v0=q.v,far=(g.s-q.s)*q.dir;if(g.fall&&(g.fall.by===q||far>-2&&far<60)){q.v=max(0,q.v-(g.fall.by===q?11:8)*dt);q.stop=1}q.dip=ease(q.dip||0,clamp((v0-q.v)/dt,0,10)*.0036,q.v>0?9:6,dt);
-      if(!q.seen&&d0>0&&d1<=0){q.seen=1;if(!g.crash&&du<2.45){const pts=round((2.6-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-1.13),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
+      if(!q.seen&&d0>0&&d1<=0){q.seen=1;if(!g.crash&&du<K.half+1.59){const pts=round((K.half+1.74-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-K.half-.27),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
       if(q.s<this.last(g)-45||q.s>this.path.len-6||q.s<6)this.list.splice(this.list.indexOf(q),1)}
     // whoever came to fetch the rider stands past the line. it moves for nobody and pays nothing. its number lies above those of the road's own cars: a long road has more than nine, and drove it out into the lane as one of them
-    if(g.s>FINISH-150&&this.list.length<(this.most||6)&&!this.list.some(q=>q.parked))this.list.push({id:999,s:PARK[0],u:PARK[1],v:0,dir:1,col:[.42,.40,.34],parked:1,stop:1})}
+    if(g.s>FINISH-150&&this.list.length<(this.most||8)&&!this.list.some(q=>q.parked))this.list.push({id:999,s:PARK[0],u:PARK[1],v:0,dir:1,col:[.42,.40,.34],parked:1,stop:1})}
   // the road forks at F and goes on another way: what was to come up beyond it comes no more, what comes up on the new way does. whoever drives on this side of it drives on
   over(path,cars,F){this.path=path;this.cars=this.cars.map(c=>c.at>F?{...c,at:-1e5,stand:0}:c).concat(cars.filter(c=>c.at>F+60));for(let i=this.list.length;i--;)if(this.list[i].s>F)this.list.splice(i,1)}
   // where each one stands in the world
   // rests: riders who stand behind the line. a car is drawn going round them
-  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.wild?atan2(cuts(this.path,q.s+2)-cuts(this.path,q.s-2),4)-.13*clamp(bent(this.path,q.s)*75,-1,1)*min(1,q.v/14):0),wild:q.wild?1:0,g:p.g*q.dir+(q.dip||0),col:q.col,stop:q.stop?1:0,v:q.v}})}
+  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.yaw||0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.kind===5?colour(5,q.dir<0?1:0):q.col,stop:q.stop||q.lit>0?1:0,v:q.v}})}
 }
 // where the camera flies while the rider is tucked, by place on the road: metres to the rider's right, height, metres behind. it glides from one to the next.
 // from the right the whole tuck shows against the sun and the sea; from behind the road rushes at you, which is best with traffic
@@ -152,7 +154,7 @@ const tail=q=>{const d=q.slideW,o=q.moves.clip?-1:1;return abs(q.u+.12*o*d)+abs(
 const CARRY=.06;export const carried=(r,fold,line,v,n,left=1,right=1)=>{let{u,vu,s,tuck}=r,m=0;for(let i=0;i<n&&m<4;i++){const k=r.path.at(s).k,o=sign(u),need=v*v*k,to=clamp((line-u)*1.18-vu*.43,-1,1),g=holds(tuck,need,s);tuck=ease(tuck,fold?1:0,fold?4.5:3.4,CARRY);let a=clamp(need*mix(.82,.70,tuck)+to*mix(9.4,6.2,tuck)-vu*1.5,-g,g);if(vu*o>-.4&&to*o<-.2)a-=o*bites(tuck,s)*sst(1.5,3.3,abs(u));vu+=(a-need)*CARRY;u+=vu*CARRY;v+=(fold?.4:-1)*CARRY;s+=v*CARRY;m=max(m,u<0?-u/left:u/right)}return m};
 const nico=(r,z,dt)=>{const q=r.pose||(r.pose={go:2,tuck:false,t:0,slide:true,st:0});r.wide=WIDE_;r.room=.4;r.small=SMALL;const{fear:FE,brake:BR,up:UP}=RUN.NICO.NERVE||NERVE;r.brake=[99,99,...BR];const a=autopilot(r),top=mix(TOPS[0],TOPS[1],z),v=r.v;q.t+=dt;q.st+=dt;
   // about to touch a car: he throws the board away from it, which pulls him over and brakes
-  const risk=r.traffic.list.find(c=>{const d=c.s-r.s-2.5,w=v-c.v*c.dir;return !c.parked&&d>-1&&w>1&&d/w<1.3&&abs(r.u+r.vu*min(d/w,.8)*.8-c.u)<1.35&&abs(a.line-c.u)>1.3});if(risk){const o=sign(a.line-risk.u);if(!q.slide){q.slide=true;q.st=0;q.tuck=false;q.t=0;q.side=o}q.go=2;return{steer:max(o*a.to,-.2)*o,slide:true,tuck:false,side:q.side,line:a.line,risk}}
+  const risk=r.traffic.list.find(c=>{const d=c.s-r.s-kindOf(c).long-.2,w=v-c.v*c.dir;return !c.parked&&d>-1&&w>1&&d/w<1.3&&abs(r.u+r.vu*min(d/w,.8)*.8-c.u)<kindOf(c).half+.49&&abs(a.line-c.u)>kindOf(c).half+.44});if(risk){const o=sign(a.line-risk.u);if(!q.slide){q.slide=true;q.st=0;q.tuck=false;q.t=0;q.side=o}q.go=2;return{steer:max(o*a.to,-.2)*o,slide:true,tuck:false,side:q.side,line:a.line,risk}}
   // folded up if that holds him on the road, else upright, else a slide. the less he hurries, the faster he takes himself to be, and the sooner he brakes
   const kn=[3,19,38,57].map(b=>r.path.at(r.s+b).k).reduce((a,b)=>abs(b)>abs(a)?b:a),fear=v*(1+mix(FE[0],FE[1],z)),
     care=abs(a.line-r.u)>(q.tuck?1.2:.7)&&r.traffic.list.some(c=>!c.parked&&c.s-r.s>-3&&c.s-r.s<120&&(sideOf(c,r)<0?r.u<.1:r.u>-.3)),   // folded up he can't lean much: with a car ahead and far from his line he gets up at once
@@ -288,6 +290,8 @@ export class Ride{
       if(CARS[0]&&CARS[0].at<START[0]+90&&r()<.6)cars.push(CARS[0]);const wilds=[];if(RUN.WILD){const[a,b]=RUN.WILDS;let m=a+r()*(b-a+.99)|0;for(const p of RUN.WILD.map(p=>[r(),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1])){if(!m)break;if(!free(p)||cars.some(c=>Math.abs(c.at-p)<150))continue;cars.push({at:p+(r()-.5)*8,dir:-1,v:21.5+3*r(),wild:1,col:any(PAINTS)});m--}}const want=(RUN.BUSY?RUN.BUSY[0]+r()*(RUN.BUSY[1]-RUN.BUSY[0]+.99):5+r()*2.99)|0,l2=MEET.filter(p=>free(p)&&p!==two).map(p=>[r(),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(two)l2.unshift(two);
       for(const p of l2){if(cars.length>=want+(two?1:0))break;const at=p+(r()-.5)*(p===two?14:36);if(cars.some(c=>Math.abs(c.at-at)<(c.wild?95:46))||!free(at))continue;cars.push({at,dir:-1,v:13.5+2.5*r(),col:any(PAINT)});if(p===two)cars.push({at,dir:1,v:12+r(),col:any(PAINT)})}
       cars.sort((a,b)=>a.at-b.at)}
+    // others who drive down, somebody slow before one in a hurry, and what kind of car each of them is: by numbers of its own, so that the rest of the ride is the same as without them
+    {const l=dice(n*7907+this.salt*104729+11);l();const busy=site?kind==='slow'?[site.at-110,site.at+90]:[site.at-85,site.at+(site.len||0)+85]:[0,0];cars=kindsOf(this.path,more(this.path,cars,l,MEET,p=>p<busy[0]||p>busy[1]),l)}
     const f=n<=1?FLOCKS[0]:r()<.7?any(FLOCKS):0;this.birds=f?{s:f,age:-1,list:Array.from({length:7+r()*2.9|0},()=>{const s=f+(r()-.5)*13,u=-(3.05+1.45*r()**.7),p=this.path.at(s),q=place(this.path,s,u,crown(u));return{x:[q[0],q[1],q[2]],h:p.h-.42+(r()-.5)*1.1,k:.95+.2*r(),r:r(),wait:.45*r()*r()}})}:null;   // they go up when somebody comes near, and are out over the water before anyone is where they stood
     this.now={kind,site,cars};this.parts=site?[{kind,site,past:kind==='slow'||kind==='queue'}]:[];this.traffic.cars=cars;this.rocks.clear(kind==='rocks'?[{...site}]:[]);this.cones.set(kind==='works'?site:null)}
   // on the first road, for a person: where one car is to be overtaken just as another comes the other way, only the first of them is there
@@ -561,7 +565,7 @@ export class Glance{
 }
 // ---------- a rider that plays by itself: used before anyone takes over, and for test pictures
 // slim and heavy look farther back than the strong one always did, for they are slower in one place or another and are caught up there. and they leave more room for whoever cuts a bend: a slide may still pull them over that way
-const dodge=(g,u)=>{let lo=-9,hi=9;const own=g.build!==STRONG,back=own?16:3;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<(q.dir>0&&q.v>g.v?-back:-3)||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5+(own?.5:0);if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else if(q.dir<0)lo=max(lo,.05+(g.room||0),RUN.HALF?1.38-laneAt(q.s):-9);else hi=min(hi,-.36-(g.room||0))}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
+const dodge=(g,u)=>{let lo=-9,hi=9;const own=g.build!==STRONG,back=own?16:3;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<(q.dir>0&&q.v>g.v?-back:-3)||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5+(own?.5:0);if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else{const w=max(0,kindOf(q).half-.80)*(kindOf(q).half>.87?1.4:0);if(q.dir<0)lo=max(lo,.05+w+(g.room||0),RUN.HALF?1.38+w-abs(q.u):-9);else hi=min(hi,-.36-w-(g.room||0))}}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
   // stones or cones ahead leave one way past. with a car coming as well it goes between the two
   const w=g.rocks?.way(g.s,g.v)||g.cones?.way(g.s,g.v);if(w){g.duck=true;return clamp(u,lo>-9?-.60:w[0]+.75,w[1]-(lo>-9?.35:.75))}
   g.duck=false;return u};

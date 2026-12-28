@@ -1,21 +1,21 @@
 // Two to four people on one road: riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';import {build} from './looks.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 export class Cars extends Traffic{
   constructor(path){super(path);this.most=12;this.n=0}
-  step(dt,g){for(const q of this.list){if(q.was===undefined)continue;const n=g.no,d0=q.was-g.ps,d1=q.s-g.s,du=abs(q.u-g.u)+(g.aside_?99:0);this.heed(q,g);if(!g.crash&&abs(d1)<2.55&&du<1.13)g.tumble(q);
+  step(dt,g){for(const q of this.list){if(q.was===undefined)continue;const n=g.no,d0=q.was-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);this.heed(q,g);if(!g.crash&&!g.aside_&&hits(this.path,q,g))g.tumble(q);
       // whoever lies in the road ahead makes a car stop
       const far=(g.s-q.s)*q.dir,own=g.fall?.by===q;if(g.fall&&(own||far>-2&&far<60)){q.v=max(0,q.v-(own?11:8)*dt);q.stop=1}
-      if(!q['by'+n]&&d0>0&&d1<=0){q['by'+n]=1;if(!g.crash&&du<2.45&&!g.done){g.near={t:g.time,gap:max(0,du-1.13),pts:round(60*clamp((2.6-du)/1.4,.4,1))};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}}}
-  move(dt,all){const f=all.reduce((a,b)=>b.way>a.way?b:a),l=all.reduce((a,b)=>b.way<a.way?b:a);for(const q of this.list)q.was=q.s;super.step(dt,{s:f.way,ps:f.way,u:99,v:max(f.v,8),time:max(...all.map(q=>q.time)),tail:l.way,crash:0,fall:null,mate:null,no:9,tumble(){}});for(const q of[...this.list])if(q.id>=1000){q.s-=q.v*dt;q.u=this.lineOf(q);if(q.s<l.way-45||q.s<6)this.list.splice(this.list.indexOf(q),1)}const[lo,hi]=RUN.WIDE||[-1e9,1e9];for(const q of[...this.list])if(!q.parked&&(q.s<lo||q.s>hi+60)&&all.every(r=>abs(r.way-q.s)>150))this.list.splice(this.list.indexOf(q),1);this.between(all.map(q=>q.way),min(...all.map(q=>q.time)))}
+      if(!q['by'+n]&&d0>0&&d1<=0){q['by'+n]=1;if(!g.crash&&du<K.half+1.59&&!g.done){g.near={t:g.time,gap:max(0,du-K.half-.27),pts:round(60*clamp((K.half+1.74-du)/1.4,.4,1))};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}}}
+  move(dt,all){const f=all.reduce((a,b)=>b.way>a.way?b:a),l=all.reduce((a,b)=>b.way<a.way?b:a);for(const q of this.list)q.was=q.s;super.step(dt,{s:f.way,ps:f.way,u:99,v:max(f.v,8),time:max(...all.map(q=>q.time)),tail:l.way,crash:0,fall:null,mate:null,folk:all.map(q=>q.way===q.s?q:{s:q.way,u:q.u,v:q.v,crash:q.crash,done:q.done,aside_:q.aside_,rest:q.rest}),no:9,tumble(){}});for(const q of[...this.list])if(q.id>=1000){go(this.path,q,q.set,dt,this.list,all);if(q.s<l.way-45||q.s<6)this.list.splice(this.list.indexOf(q),1)}const[lo,hi]=RUN.WIDE||[-1e9,1e9];for(const q of[...this.list])if(!q.parked&&(q.s<lo||q.s>hi+60)&&all.every(r=>abs(r.way-q.s)>150))this.list.splice(this.list.indexOf(q),1);this.between(all.map(q=>q.way),min(...all.map(q=>q.time)))}
   // the road between the riders is never empty: where there is a long stretch without a car another one turns in there, out of sight of everybody, and comes up toward the one behind. only where two get past each other (WIDE, from where to where, in the file of the road): on one lane nobody could make room, and a car that comes up there is gone as soon as nobody is near enough to see it. way: where each of them is
   between(way,t){const lo=min(...way),hi=max(...way);if(hi-lo<300||RUN.WIDE&&lo<RUN.WIDE[0]-60||t<8||this.list.length>=this.most-3)return;const P=[...way.map(s=>[s,1]),...this.list.filter(q=>q.s>lo&&q.s<hi).map(q=>[q.s,0])].sort((x,y)=>x[0]-y[0]);
     for(let i=1;i<P.length;i++){const near=P[i-1][1]?185:220,far=P[i][1]?105:220,s=P[i][0]-far-Math.random()*20;if(P[i][0]-P[i-1][0]<near+far+20||s>this.path.len-60||RUN.WIDE&&s>RUN.WIDE[1])continue;
-      const wild=!!RUN.WILD&&Math.random()<.22,v=wild?21+2*Math.random():11.5+2.5*Math.random(),tint=wild?-1:Math.random()*COLS.length|0;this.list.push({id:1000+this.n++,s,v,set:v,u:-halfAt(s)*.5,dir:-1,wild:wild?1:0,tint,col:paint(wild,tint),seen:0});return}}
+      const wild=!!RUN.WILD&&Math.random()<.22,v=wild?21+2*Math.random():11.5+2.5*Math.random(),kind=wild?1:kindsOf(this.path,[{at:s-60,v}],Math.random)[0].kind,tint=wild?-1:Math.random()*COLS.length|0,q={id:1000+this.n++,s,v,set:v,dir:-1,wild:wild?1:0,kind,tint,col:paint(wild,tint,kind),seen:0};q.u=this.lineOf(q);this.list.push(q);return}}
 }
-export const paint=(wild,i)=>wild?[.008,.045,.34]:COLS[i%COLS.length];
+export const paint=(wild,i,kind=0)=>wild?[.008,.045,.34]:colour(kind,i)||COLS[i%COLS.length];
 const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,.025],[.050,.10,.050],[.09,.10,.12],[.42,.30,.10],[.16,.035,.05]];
 const RUBS=Mate.prototype.touch;
 export class Race{
