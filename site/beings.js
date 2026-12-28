@@ -1,7 +1,7 @@
 // How people on foot, cows and sheep are drawn (what they do: life.js, their files: life/pack.py). All of a kind in one go, each with bones of its own, worked out here for every picture. They have a shade map of their own, laid tightly round the group that is nearest, and lay it on road, verge and themselves.
 import {WHO,COW,SHEEP,GONE} from './life.js';import {stored} from './twin.js';import {RUN,cross,nrm,dot,clamp} from './world.js';
 const {sin,cos,min,max,hypot,floor,abs}=Math;
-const MOST=44,SHELLS=14,FURRY=11,INST=16,BLOBS=16,REACH=230,TALL=[1.9,1.9,1.9,1.9,1.7,1.0];
+const MOST=44,SHELLS=12,FURRY=9,WOOLLY=5,INST=16,BLOBS=16,REACH=230,TALL=[1.9,1.9,1.9,1.9,1.7,1.0];
 // the numbers of one picture: the light's view of the group, a ball round it (radius 0: nobody), a dot of the map in the light's frame, how deep the map is, how many soft spots; then the soft spots under them: where and how much, which way and how long
 const DATA=/*wgsl*/`
 struct Beings{sun:mat4x4f,ball:vec4f,info:vec4f,spot:array<vec4f,${BLOBS*2}>};
@@ -28,7 +28,7 @@ struct BI{@location(0) p:vec3f,@location(1) n:vec4f,@location(2) uv:vec2f,@locat
 struct BO{@builtin(position) p:vec4f,@location(0) w:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) c:vec4f,@location(4) q:vec4f,@location(5) r:vec3f,@location(6) @interpolate(flat) i:u32,@location(7) bell:f32,@location(8) t:f32};
 struct FO{@location(0) c:vec4f,@location(1) v:vec4f};
 fn put(a:u32,b:vec4u,w:vec4f,p:vec4f)->vec3f{var o=vec3f(0.);for(var k=0u;k<4u;k++){if(w[k]<=0.){continue;}let i=a+b[k]*3u;o+=w[k]*vec3f(dot(bones[i],p),dot(bones[i+1u],p),dot(bones[i+2u],p));}return o;}
-@vertex fn vsBe(v:BI,@builtin(instance_index) ii:u32)->BO{var o:BO;let i=select(ii,ii/SH,FUR);let a=all[i];o.t=0.;var rest=v.p;if(FUR){o.t=(f32(ii%SH)+1.)/f32(SH);let len=sat((1.-textureSampleLevel(pics,sP,v.uv,i32(a.at.z)*2,0.).a)*2.);rest+=(normalize(v.n.xyz)-vec3f(0.,.25,.55)*o.t*o.t)*o.t*len*LONG;}
+@vertex fn vsBe(v:BI,@builtin(instance_index) ii:u32)->BO{var o:BO;let i=select(ii,ii/SH,FUR);let a=all[i];o.t=0.;var rest=v.p;if(FUR){o.t=1.-f32(ii%SH)/f32(SH);let len=sat((1.-textureSampleLevel(pics,sP,v.uv,i32(a.at.z)*2,0.).a)*2.);rest+=(normalize(v.n.xyz)-vec3f(0.,.25,.55)*o.t*o.t)*o.t*len*LONG;}
  let P=vec4f(put(u32(a.at.x),v.b,v.w,vec4f(rest,1.)),1.);o.w=P.xyz;o.p=F.vp*P;o.c=F.vpN*P;o.q=F.vpP*vec4f(put(u32(a.at.y),v.b,v.w,vec4f(rest,1.)),1.);o.n=put(u32(a.at.x),v.b,v.w,vec4f(v.n.xyz,0.));o.uv=v.uv;o.r=v.p;o.i=i;o.bell=select(0.,1.,f32(v.b.x)==a.ex.y&&v.w.x>.6);return o;}
 @vertex fn vsBeS(v:BI,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return S_.sun*vec4f(put(u32(all[i].at.x),v.b,v.w,vec4f(v.p,1.)),1.);}
 fn around(i:u32,P:vec3f,n:vec3f)->vec3f{let q=n*n;let x=select(1u,0u,n.x>0.);let y=select(3u,2u,n.y>0.);let z=select(5u,4u,n.z>0.);let h=sat((P.z-all[i].prb[0].w)*all[i].prb[1].w);
@@ -37,7 +37,7 @@ fn around(i:u32,P:vec3f,n:vec3f)->vec3f{let q=n*n;let x=select(1u,0u,n.x>0.);let
  var G=normalize(o.n);if(dot(G,V)<-.2){G=-G;}let e1=dpdx(o.w);let e2=dpdy(o.w);let u1=dpdx(o.uv);let u2=dpdy(o.uv);let c1=cross(e2,G);let c2=cross(G,e1);let T=c1*u1.x+c2*u2.x;let B=-(c1*u1.y+c2*u2.y);let im=1./sqrt(max(max(dot(T,T),dot(B,B)),1e-12));
  let N=normalize(T*im*m.x+B*im*m.y+G*sqrt(max(1.-dot(m,m),.05)));near_(F.brd.x,.5);let nl=dot(N,L);let nv=max(dot(N,V),.03);
  let wool=kind==2;let hide=kind==1;let metal=o.bell>.5;let wrap_=select(select(.10,.06,hide),.28,wool);
- let sun_=shadowW(o.w,G,noiseT(o.p.xy),6,all[o.i].ex.x)*carS(o.w)*beingS(o.w,G,noiseT(o.p.xy+vec2f(11.,5.)))*shadowR(o.w,G,o.p.xy).x;
+ var sun_=1.;if(FUR){sun_=shadowW(o.w,G,noiseT(o.p.xy),2,all[o.i].ex.x);if(B_.ball.w>0.){let q=B_.sun*vec4f(o.w+G*.03,1.);if(max(abs(q.x),abs(q.y))<.99){sun_*=textureSampleCompareLevel(shB,sC,q.xy*vec2f(.5,-.5)+.5+(vec2f(noiseT(o.p.xy),noiseT(o.p.xy+vec2f(9.,4.)))-.5)*.02*B_.info.x,min(q.z,.9999)-.0003);}}}else{sun_=shadowW(o.w,G,noiseT(o.p.xy),6,all[o.i].ex.x)*carS(o.w)*beingS(o.w,G,noiseT(o.p.xy+vec2f(11.,5.)))*shadowR(o.w,G,o.p.xy).x;}
  // under the belly and between the legs less gets in
  let low=select(1.,mix(.42,1.,sat(max(smoothstep(.15,.42,abs(o.r.x)),max(smoothstep(select(.80,.42,wool),select(1.05,.60,wool),o.r.z),smoothstep(0.,-.25,N.z)*.0)))),kind>0);
  let foot=mix(.55,1.,smoothstep(0.,.22,o.r.z));let am=around(o.i,o.w,N)*low*foot*thin;let lum=dot(am,vec3f(.2126,.7152,.0722));
@@ -83,19 +83,22 @@ export class Beings{
         if(!o.at_||hypot(o.at_[0]-q.P[0],o.at_[1]-q.P[1])>.02){const z=road.land?.high(q.P[0],q.P[1],q.P[2]+.8);o.dz=z!==null&&z!==undefined&&abs(z-q.P[2])<.9?z-q.P[2]:0;o.at_=[q.P[0],q.P[1]]}o.dz_=o.dz_===undefined?o.dz:o.dz_+(o.dz-o.dz_)*.35;q.P[2]+=o.dz_;q.d=hypot(q.P[0]-cam[0],q.P[1]-cam[1],q.P[2]-cam[2]);if(q.d<REACH)near.push(q)}
     // the group whose shade is drawn: the nearest that is not behind
     let G=null,best=1e9;for(const q of near){const d=q.d+(q.ahead?0:60);if(d<best){best=d;G=q.g}}
-    const seen=near.filter(q=>q.g===G||sees(q.P[0],q.P[1],q.P[2]+.7,1.6)).sort((a,b)=>a.d-b.d).slice(0,MOST),far=this.lite?13:24;for(const q of seen)q.l=q.d<far*(q.k===SHEEP?.75:1)?0:1;seen.sort((a,b)=>a.k-b.k||a.l-b.l);
+    const seen=near.filter(q=>q.g===G||sees(q.P[0],q.P[1],q.P[2]+.7,1.6)).sort((a,b)=>a.d-b.d).slice(0,MOST),far=this.lite?6:10;for(const q of seen){const d=q.d/(q.k===SHEEP?.75:1);q.l=min(this.packs[q.k].lods.length-1,d<far?0:d<far*4?1:2)}{let n=0;for(const q of seen)q.furry=!!(this.packs[q.k].fur&&this.PF&&q.d<FURRY&&n<WOOLLY&&++n)}seen.sort((a,b)=>a.k-b.k||a.l-b.l||b.furry-a.furry);
     const B=this.bones,O=this.ones,F32=O;let nb=0;for(const[i,q]of seen.entries()){const p=this.packs[q.k],o=q.o,s=q.scale,f=nrm([sin(q.h),cos(q.h),q.up[0]]),r0=[cos(q.h),-sin(q.h),q.up[1]],k=dot(r0,f),r=nrm(r0.map((x,j)=>x-f[j]*k)),u=cross(r,f),e=q.flip?-s:s,R=[r[0]*e,r[1]*e,r[2]*e,f[0]*s,f[1]*s,f[2]*s,u[0]*s,u[1]*s,u[2]*s,q.P[0],q.P[1],q.P[2]],size=p.nb*12,at=nb;this.pose(p,q,B,at,R);nb+=size;
         const mine=B.slice(at,at+size),was=!cut&&old.get(o);now.set(o,mine);B.set(was||mine,nb);const w=i*INST*4;O[w]=at/4;O[w+1]=nb/4;nb+=size;O[w+2]=q.k;O[w+3]=q.k===COW?.80+.42*q.tint:q.k===SHEEP?.86+.22*q.tint:1;
         if(!o.sun_||hypot(o.sun_[0]-q.P[0],o.sun_[1]-q.P[1])>.4){o.sun_=[q.P[0],q.P[1]];o.lit_=road.lit(q.s,q.u);const l=Object.create(road.soft,{a:{value:o.soft_||(o.soft_=new Float32Array(48))}});l.at(q.P[0],q.P[1],q.s,0);o.soft_[3]=q.P[2]+road.soft.head.h[0]}
-        O[w+4]=o.lit_;O[w+5]=p.bell>=0?p.bell:-1;O[w+6]=q.k===COW?1:q.k===SHEEP?2:0;const furry=p.fur&&this.PF&&q.d<FURRY;O[w+7]=furry?1:0;O.set(o.soft_,w+16);const run=this.runs.at(-1);if(run&&run.k===q.k&&run.l===q.l&&run.furry===furry)run.n++;else this.runs.push({k:q.k,l:q.l,at:i,n:1,furry})}
+        O[w+4]=o.lit_;O[w+5]=p.bell>=0?p.bell:-1;O[w+6]=q.k===COW?1:q.k===SHEEP?2:0;const furry=!!q.furry;O[w+7]=furry?1:0;O.set(o.soft_,w+16);const run=this.runs.at(-1);if(run&&run.k===q.k&&run.l===q.l&&run.furry===furry)run.n++;else this.runs.push({k:q.k,l:q.l,at:i,n:1,furry})}
     this.n=seen.length;if(!this.n){this.D.queue.writeBuffer(this.nums,0,this.num);return}
     // the light's view of the group, and the soft spots
     const mine=seen.filter(q=>q.g===G),N=this.num,c=[0,1,2].map(i=>mine.reduce((a,q)=>a+q.P[i]+(i===2?TALL[q.k]*.5:0),0)/mine.length);let rad=0;for(const q of mine)rad=max(rad,hypot(q.P[0]-c[0],q.P[1]-c[1],q.P[2]+TALL[q.k]*.5-c[2])+(q.k===COW?1.5:q.k===SHEEP?.85:1.25));rad=min(rad,17);
     const Z=sun.map(x=>-x),X=nrm(cross(Z,abs(Z[2])>.95?[1,0,0]:[0,0,1])),Y=cross(X,Z),back=rad+1,deep=back+rad+70,col=[[...X.map(x=>x/rad),-dot(X,c)/rad],[...Y.map(x=>x/rad),-dot(Y,c)/rad],[...Z.map(x=>x/deep),(back-dot(Z,c))/deep],[0,0,0,1]];for(let a=0;a<4;a++)for(let b=0;b<4;b++)N[a*4+b]=col[b][a];
     N.set([...c,rad],16);const spots=mine.sort((a,b)=>a.d-b.d).slice(0,BLOBS);N.set([.5/rad,deep,spots.length,0],20);spots.forEach((q,i)=>{const cow=q.k===COW,sheep=q.k===SHEEP;N.set([q.P[0],q.P[1],q.P[2],cow?.62:sheep?.66:.55,sin(q.h),cos(q.h),(cow?1.0:sheep?.50:.26)*q.scale,(cow?.42:sheep?.27:.24)*q.scale],24+i*8)});
     const S=N.subarray(0);this.D.queue.writeBuffer(this.nums,0,S);this.D.queue.writeBuffer(this.boneB,0,B,0,nb);this.D.queue.writeBuffer(this.oneB,0,F32,0,this.n*INST*4)}
-  all(k,own){for(const q of this.runs){const p=this.packs[q.k],[a,n]=p.lods[q.l];k.setVertexBuffer(0,p.vb);k.setIndexBuffer(p.ib,'uint32');k.drawIndexed(n,q.n,a,0,q.at);if(own)own(n/3*q.n)}}
-  shade(e){if(!this.n)return;const k=e.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:this.view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});k.setPipeline(this.PS);k.setBindGroup(0,this.groupL);k.setBindGroup(1,this.groupS);this.all(k);k.end()}
+  // plainer: with one step fewer triangles, for their shade
+  all(k,own,plainer=0){for(const q of this.runs){const p=this.packs[q.k],[a,n]=p.lods[min(p.lods.length-1,max(q.l,plainer))];k.setVertexBuffer(0,p.vb);k.setIndexBuffer(p.ib,'uint32');k.drawIndexed(n,q.n,a,0,q.at);if(own)own(n/3*q.n)}}
+  shade(e){if(!this.n)return;const k=e.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:this.view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});k.setPipeline(this.PS);k.setBindGroup(0,this.groupL);k.setBindGroup(1,this.groupS);this.all(k,null,1);k.end()}
   // tris: is told how many triangles
-  draw(k,frame,tris){if(!this.n)return;k.setPipeline(this.P);k.setBindGroup(0,frame);k.setBindGroup(1,this.group);this.all(k,tris);if(!this.PF||!this.runs.some(q=>q.furry))return;k.setPipeline(this.PF);for(const q of this.runs)if(q.furry){const p=this.packs[q.k],[a,n]=p.lods[q.l];k.setVertexBuffer(0,p.vb);k.setIndexBuffer(p.ib,'uint32');k.drawIndexed(n,q.n*SHELLS,a,0,q.at*SHELLS);tris?.(n/3*q.n*SHELLS)}}
+  draw(k,frame,tris){if(!this.n)return;k.setBindGroup(0,frame);k.setBindGroup(1,this.group);
+    if(this.PF&&this.runs.some(q=>q.furry)){k.setPipeline(this.PF);for(const q of this.runs)if(q.furry){const p=this.packs[q.k],[a,n]=p.lods[1];k.setVertexBuffer(0,p.vb);k.setIndexBuffer(p.ib,'uint32');k.drawIndexed(n,q.n*SHELLS,a,0,q.at*SHELLS);tris?.(n/3*q.n*SHELLS)}}   // the strands before the bodies, and of those the outermost first: most of what lies beneath is hidden by then
+    k.setPipeline(this.P);this.all(k,tris)}
 }
