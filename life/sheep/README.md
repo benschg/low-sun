@@ -1,6 +1,6 @@
 # The sheep
 
-A white Alpine sheep for the road, made here from numbers: no model, scan or photograph went into it. Output: `site/assets/life/sheep.{bin,json}`, `sheep_c.webp` (colour; alpha = length of the wool strands), `sheep_n.webp` (relief). The format is in `life/pack.py`.
+A white Alpine sheep for the road, made here from numbers: no model, scan or photograph went into it. Output: `site/assets/life/sheep.{bin,json}`, `sheep_c.webp` (colour; alpha = length of the wool strands), `sheep_c2.webp` (the black one of the flock, same layout, same alpha), `sheep_n.webp` (relief). The format is in `life/pack.py`.
 
     BL=<Blender 5.2>; PY=<python with numpy and Pillow>; W=<a folder for work files>
     for s in shape wool low; do $BL -b --factory-startup -Y -P $s.py -- $W; done    # low.py takes about 2 minutes

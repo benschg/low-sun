@@ -1,2 +1,2 @@
-sheep.bin, sheep.json, sheep_c.webp, sheep_n.webp
+sheep.bin, sheep.json, sheep_c.webp, sheep_c2.webp, sheep_n.webp
   Own work of the Low Sun project, made by the scripts in life/sheep/. No third-party model, picture or motion data in it.

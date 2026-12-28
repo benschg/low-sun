@@ -68,12 +68,12 @@ def hi(n,p,q,rest=None,a=None):
     a=np.zeros((len(p),3)) if a is None else a;c=o.data.color_attributes.new('wool','FLOAT_COLOR','POINT');c.data.foreach_set('color',np.concatenate([a,np.ones((len(p),1))],1).astype(np.float32).ravel());HI[n]=o;return o
 # wool of body and tail
 rng=np.random.default_rng(3).random(9000)
-for n,want,k in(('fleece',1240,55),('tail',80,30)):
+for n,want,k in(('fleece',1230,55),('tail',84,30)):
     P=Y[n+'_p'].astype(float);Q=Y[n+'_q'];hi(n,P,Q,Y[n+'_rest'],np.stack([Y[n+'_depth'],Y[n+'_tip'],rng[Y[n+'_lock']%9000]],1));B=Z[n+'_q'];p=smooth(P,Q,k)[:len(Z[n+'_p'])];o=obj(n,p,B)
     NRM[n]=(p,normals(obj(n+'_soft',smooth(p,B,40),B).data));bpy.data.objects[n+'_soft'].hide_render=True;keep=None
     if n=='fleece':keep=np.clip(.30*ss(.42,.32,p[:,2])+.35*ss(-.03,.02,S.tohead(p)[:,1])*(p[:,2]>.7),0,.5)
     if n=='fleece':   # what is deep inside the head nobody sees
-        l=S.tohead(p).astype(np.float32);p,B=trim(p,B,(p[:,2]<.70)|(l[:,1]<-.02)|(S.headform(l)>-.007));o=obj(n,p,B);keep=np.clip(.30*ss(.42,.32,p[:,2])+.35*ss(-.03,.02,S.tohead(p)[:,1])*(p[:,2]>.7),0,.5)
+        l=S.tohead(p).astype(np.float32);p,B=trim(p,B,(p[:,2]<.70)|(l[:,1]<-.02)|(S.headform(l)>-.007));o=obj(n,p,B);keep=np.clip(.30*ss(.42,.32,p[:,2])+.60*ss(-.05,.0,S.tohead(p)[:,1])*(p[:,2]>.7),0,.65)
     reduce(o,want,keep);LOW[n]=o;f,c=fnorm(o)
     if n=='fleece':
         sx=np.sign(c[:,0]);under=ss(.12,.75,-f[:,2])*1.5*(c[:,2]<.50)+1.6*np.clip(-f[:,0]*sx,0,1)*(np.abs(c[:,0])>.02)*(c[:,2]<.45)+1.3*np.clip(-f[:,2]-.25,0,1)*(np.abs(c[:,0])<.05)*(c[:,2]<.75);seam_classes(o,np.stack([np.full(len(c),.62),under],1),4)   # back and sides in one piece, belly and the insides of the legs in another
@@ -85,7 +85,7 @@ p=Z['head_p'];p,q=trim(p,Z['head_q'],(p[:,1]>-.030)&(np.linalg.norm(np.abs(p)*[1
 reduce(o,1500,keep);LOW['head']=o;l=S.tohead(verts(o.data));seam_path(o,int(np.argmin(l[:,1]*2+l[:,2]+3*np.abs(l[:,0]))),int(np.argmin(np.linalg.norm(l-np.array([0,.2525,-.0300]),axis=1))),lambda c:1+120*abs(c[0])+(20 if S.tohead(c)[2]>-.02 else 0));unwrap(o,2.0,'ANGLE_BASED',2)   # unfolded while it is fine, then made plainer
 o.vertex_groups.clear();reduce(o,690);say('head',len(o.data.polygons))
 # legs
-for n,cut in(('front',.37),('hind',.39)):
+for n,cut in(('front',.47),('hind',.47)):
     p,q=trim(Z[n+'_p'],Z[n+'_q'],Z[n+'_p'][:,2]<cut)
     for s,t in((1,'R'),(-1,'L')):
         pp=p*[s,1,1];qq=q if s>0 else q[:,::-1];hi(n+t,pp,qq);o=obj(n+t,pp,qq);reduce(o,150,np.clip(.45*ss(.060,.045,pp[:,2])+.25*ss(.33,.24,pp[:,2]),0,.8));LOW[n+t]=o;f,c=fnorm(o);x=(c[:,0]-s*S.J['ffet' if n=='front' else 'hfet'][0])*ss(.045,.075,c[:,2])
@@ -147,7 +147,7 @@ for n in LOW:
     if n in NRM:soften(n,LOW[n],.35)
     else:NRM[n]=(verts(LOW[n].data),normals(LOW[n].data))
 O=list(LOW.values())
-only(*O);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(rotate=True,rotate_method='ANY',scale=True,margin_method='FRACTION',margin=.0032,shape_method='CONCAVE');bpy.ops.object.mode_set(mode='OBJECT')
+only(*O);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(rotate=True,rotate_method='ANY',scale=True,margin_method='FRACTION',margin=.0050,shape_method='CONCAVE');bpy.ops.object.mode_set(mode='OBJECT')
 if len(A)>2:np.savez(W+'/uvonly.npz',**{k:np.concatenate([np.array([d.uv for d in LOW[k].data.uv_layers.active.data]).reshape(-1,3,2),np.array([[LOW[k].data.vertices[LOW[k].data.loops[l].vertex_index].co for l in f.loop_indices] for f in LOW[k].data.polygons])],2) for k in LOW if k!='tag'});sys.exit()
 # the picture of the painter: relief, place, wool, darkness in folds
 im={k:bpy.data.images.new(k,PX,PX,float_buffer=True,is_data=True) for k in('normal','rest','wool','fold','hit')}
@@ -181,7 +181,7 @@ def weld(p,n,uv,t):
 out=dict(maps);names=list(LOW)
 for k,o in enumerate(names):out.update({f'full_{o}_{a}':x for a,x in zip('pnut',weld(*get(LOW[o])))})
 # the plainer steps, made from the full one with its place in the picture; the third without bell, collar and tag
-FEW=dict(mid=dict(fleece=490,tail=40,head=196,frontR=46,frontL=46,hindR=46,hindL=46,earR=8,earL=8,eyeR=8,eyeL=8,strap=28,bell=26,tag=4),far=dict(fleece=145,tail=10,head=54,frontR=18,frontL=18,hindR=18,hindL=18,earR=4,earL=4))
+FEW=dict(mid=dict(fleece=500,tail=60,head=192,frontR=40,frontL=40,hindR=40,hindL=40,earR=8,earL=8,eyeR=8,eyeL=8,strap=28,bell=26,tag=4),far=dict(fleece=145,tail=10,head=54,frontR=18,frontL=18,hindR=18,hindL=18,earR=4,earL=4))
 def tris(o):o.data.calc_loop_triangles();return np.array([l.vertices for l in o.data.loop_triangles])
 def samples(p,t,n=3):return np.concatenate([p[t[:,0]]*a+p[t[:,1]]*b+p[t[:,2]]*(1-a-b) for a in np.linspace(0,1,n+1) for b in np.linspace(0,1,n+1) if a+b<=1.001])
 def off(p,o):
@@ -192,21 +192,27 @@ def settle(o,p,rounds=12):
     """moves the corners of the plain mesh so that it lies on the fine one, half outside and half inside"""
     for _ in range(rounds):
         k,w,d=off(p,o);v=verts(o.data);g=np.zeros_like(v);s=np.zeros(len(v));[np.add.at(g,k[:,i],w[:,i,None]*d) for i in range(3)];[np.add.at(s,k[:,i],w[:,i]**2) for i in range(3)];o.data.vertices.foreach_set('co',(v+.7*g/(s+1.)[:,None]).ravel());o.data.update()
-def islands(o):
-    """the first step's place in the picture, one search tree for each island"""
-    p,_,u,t=get(o);p,u=p[t],u[t];k=np.round(np.concatenate([p,u],2).reshape(-1,5)*2e4).astype(np.int64);_,i=np.unique(k,axis=0,return_inverse=True);i=i.reshape(-1,3);c=np.arange(i.max()+1)
-    while True:
-        m=c[i].min(1);d=c.copy();np.minimum.at(d,i.ravel(),np.repeat(m,3))
-        if (d==c).all():break
-        c=d
-    g=c[i[:,0]];tree=lambda p:BVHTree.FromPolygons(p.reshape(-1,3).tolist(),np.arange(3*len(p)).reshape(-1,3).tolist());return p,u,g,tree(p),{x:(np.where(g==x)[0],tree(p[g==x])) for x in np.unique(g)}
-def place(o,ref):
-    """every triangle of a plainer step belongs to the island below its middle, so that none reaches over a cut"""
-    p,u,g,T,I=ref;m=o.data;v=verts(m)
+def ground(o):
+    """the first step as the plainer ones see it: corners, their place in the picture, and which triangles hang together there"""
+    p,_,u,t=get(o);p,u=p[t],u[t];k=np.round(np.concatenate([p,u],2).reshape(-1,5)*2e4).astype(np.int64);_,i=np.unique(k,axis=0,return_inverse=True);i=i.reshape(-1,3);at={}
+    for f,c in enumerate(i):[at.setdefault(int(x),set()).add(f) for x in c]
+    return p,u,[set().union(*(at[int(x)] for x in c)) for c in i],BVHTree.FromPolygons(p.reshape(-1,3).tolist(),np.arange(3*len(p)).reshape(-1,3).tolist())
+def place(o,ref,over=5/1024):
+    """every triangle of a plainer step takes its place from the patch around its middle that hangs together in the picture, so that none reaches over a cut"""
+    p,u,nb,T=ref;m=o.data;v=verts(m);mid=p.mean(1)
     for f in m.polygons:
-        idx,B_=I[g[T.find_nearest(Vector(v[list(f.vertices)].mean(0)))[2]]]
-        for l,i in zip(f.loop_indices,f.vertices):
-            h,_,k,_=B_.find_nearest(Vector(v[i]));k=idx[k];a,b,c=p[k];n=np.cross(b-a,c-a);d=n@n+1e-20;h=v[i];wb=np.clip(np.cross(h-a,c-a)@n/d,-.25,1.25);wc=np.clip(np.cross(b-a,h-a)@n/d,-.25,1.25);m.uv_layers.active.data[l].uv=(u[k][0]*(1-wb-wc)+u[k][1]*wb+u[k][2]*wc).tolist()
+        q=v[list(f.vertices)];c=q.mean(0);R=np.linalg.norm(q-c,axis=1).max()*1.25+.03;s=int(T.find_nearest(Vector(c))[2]);S_={s};new=[s]
+        while new:
+            x=new.pop()
+            for y in nb[x]:
+                if y not in S_ and np.linalg.norm(mid[y]-c)<R:S_.add(y);new.append(y)
+        idx=np.array(sorted(S_));P,U=p[idx],u[idx];B_=BVHTree.FromPolygons(P.reshape(-1,3).tolist(),np.arange(3*len(P)).reshape(-1,3).tolist())
+        n=np.cross(q[1]-q[0],q[2]-q[0]);n=n/(np.linalg.norm(n)+1e-12);e1=q[1]-q[0];e1=e1/(np.linalg.norm(e1)+1e-12);E=np.stack([e1,np.cross(n,e1)],1);X=np.c_[(P.reshape(-1,3)-c)@E,np.ones(3*len(P))];w=1/(np.linalg.norm(P.reshape(-1,3)-c,axis=1)+.01)
+        fit=np.linalg.lstsq(X*w[:,None],U.reshape(-1,2)*w[:,None],rcond=1e-3)[0]
+        for l,x in zip(f.loop_indices,q):
+            h,_,k,d=B_.find_nearest(Vector(x));h=np.array(h);a,b,e=P[k];N_=np.cross(b-a,e-a);D=N_@N_+1e-20;wb=np.cross(h-a,e-a)@N_/D;wc=np.cross(b-a,h-a)@N_/D;y=np.clip([1-wb-wc,wb,wc],0,1);uv=y/y.sum()@U[k]
+            if d>.006:g=np.r_[(x-h)@E,0]@fit;uv=uv+g*min(1,over/(np.linalg.norm(g)+1e-9))   # past the edge of the patch: a little way on
+            m.uv_layers.active.data[l].uv=uv.tolist()
 def stick(o):
     """a leg for far away: a tube of three sides through four heights, with one point of the picture for each height"""
     p,n,u,t=get(o);a=p[t].reshape(-1,3);w=np.asarray(u)[t].reshape(-1,2);a=np.concatenate([a,samples(p,t,4)]);P,N,U=[],[],[]
@@ -221,7 +227,7 @@ def flap(o):
     p,n,u,t=get(o);p,n,u=p[t].reshape(-1,3),n[t].reshape(-1,3),u[t].reshape(-1,2);m=S.head([[0,-.005,.045]])[0];g=int(np.argmax(np.linalg.norm(p-m,axis=1)));e=int(np.argmin(np.linalg.norm(p-m,axis=1)));ax=unit((p[g]-p[e])[None])[0];mid=np.abs((p-p[e])@ax/np.linalg.norm(p[g]-p[e])-.45)<.22;c=p[mid].mean(0);w=np.linalg.svd(p[mid]-c)[2];w=unit((w[0]-ax*(w[0]@ax))[None])[0];s=(p-c)@w;a,b=[int(np.where(mid)[0][k(s[mid])]) for k in(np.argmin,np.argmax)]
     Q=p[[e,a,g,b]];f=unit(np.cross(Q[2]-Q[0],Q[3]-Q[1])[None])[0];P=np.concatenate([Q,Q]);N=np.concatenate([np.tile(f,(4,1)),np.tile(-f,(4,1))]);U=np.concatenate([np.tile(u[mid&(n@h>.5)].mean(0) if (mid&(n@h>.5)).any() else u[mid][0],(4,1)) for h in(f,-f)])
     return P,N,U,np.array([[0,1,2],[0,2,3],[4,6,5],[4,7,6]])
-REF={k:islands(LOW[k]) for k in names if k in('fleece','tail','head') or k[:-1] in('front','hind')}
+REF={k:ground(LOW[k]) for k in names if k in('fleece','tail','head') or k[:-1] in('front','hind')}
 for pre,few in FEW.items():
     for k in names:
         if k not in few:continue
@@ -230,7 +236,7 @@ for pre,few in FEW.items():
         if k in('fleece','tail'):
             settle(o,a)
             if pre=='mid':   # the strands grow from here: a little outside the first step, so that it never shows through where the neck bends
-                v=verts(o.data);q,g=NRM[k];g=np.array([g[np.argmin(((q-x)**2).sum(1))] for x in v]);o.data.vertices.foreach_set('co',(v+g*(.012 if k=='tail' else .005*np.clip((S.woollen(v)-9)/8,0,1)[:,None])).ravel());o.data.update()
+                v=verts(o.data);q,g=NRM[k];g=np.array([g[np.argmin(((q-x)**2).sum(1))] for x in v]);o.data.vertices.foreach_set('co',(v+g*(.004*ss(.67,.62,v[:,2])[:,None] if k=='tail' else .005*np.clip((S.woollen(v)-9)/8,0,1)[:,None])).ravel());o.data.update()
             d=np.linalg.norm(off(a,o)[2],axis=1);print('LOW %s %s off the step before by %.1f mm on average, 95%% below %.1f, at most %.1f'%(pre,k,1000*d.mean(),1000*np.quantile(d,.95),1000*d.max()))
         if k in REF:place(o,REF[k])
         if k!='tag':soften(k,o)

@@ -81,11 +81,11 @@ def step(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def woollen(p,tail=False):
     """how long the strands are that the game draws on the wool, in mm"""
     p=np.asarray(p,np.float32);x,y,z=p.T
-    if tail:return 21-7*step(.55,.36,z)
-    h=tohead(p);leg=step(.47,.35,z)*np.maximum(step(.10,.16,y)*step(.33,.27,y),step(-.15,-.24,y));L=24-10*leg-6*step(.335,.285,z)*(leg>0);on=1-step(.0,.03,onhead(h));L=L+(13-L)*on*step(-.045,.030,h[:,1]);L=L-6*on*step(.035,.085,h[:,1])
+    if tail:return 22-7*step(.55,.36,z)
+    h=tohead(p);leg=step(.47,.35,z)*np.maximum(step(.10,.16,y)*step(.33,.27,y),step(-.15,-.24,y));L=24-10*leg-6*step(.335,.285,z)*(leg>0);on=1-step(.0,.03,onhead(h));L=L+(18-L)*on*step(-.045,.030,h[:,1]);L=L-10*on*step(.045,.088,h[:,1])
     return L-13*np.exp(-(((p-STRAP)@SN)/.013)**2)*(y>.1)*(h[:,1]<.035)*(L>12)
 def tail(P):
-    d=cone(P,(0,-.440,.700),(0,-.490,.640),.036,.042);d=smin(d,cone(P,(0,-.490,.640),(0,-.508,.500),.042,.037),.02);return smin(d,cone(P,(0,-.508,.500),(0,-.502,.345),.037,.017),.02)
+    d=cone(P,(0,-.418,.690),(0,-.480,.625),.028,.038);d=smin(d,cone(P,(0,-.480,.625),(0,-.505,.500),.038,.036),.02);return smin(d,cone(P,(0,-.508,.500),(0,-.502,.345),.037,.017),.02)
 
 def headform(p):
     """the bare head, level"""
@@ -119,10 +119,10 @@ def headform(p):
 def leg(P,front):
     """bare leg from inside the wool to the hoof, right side"""
     if front:
-        k,f=J['knee'],J['ffet'];d=cone(P,(.084,.190,.42),k+V(.0,-.002,.035),.034,.0230,.90);d=smin(d,cone(P,k+V(0,.003,.022),k+V(0,.003,-.018),.0238,.0215),.012);d=smin(d,ell(P,k+V(0,-.020,.010),(.008,.010,.014)),.010)
+        k,f=J['knee'],J['ffet'];d=cone(P,(.084,.190,.42),k+V(.0,-.002,.035),.028,.0230,.90);d=smin(d,cone(P,k+V(0,.003,.022),k+V(0,.003,-.018),.0238,.0215),.012);d=smin(d,ell(P,k+V(0,-.020,.010),(.008,.010,.014)),.010)
         d=smin(d,cone(P,k+V(0,.002,-.02),f+V(0,.003,.02),.0158,.0146,.98),.012);d=smin(d,cone(P,k+V(0,-.012,-.02),f+V(0,-.012,.02),.0095,.0095,.85),.006)
     else:
-        k,f=J['hock'],J['hfet'];d=cone(P,(.092,-.290,.420),k+V(0,.004,.030),.044,.0215,.84);d=smin(d,cone(P,(.088,-.345,.390),k+V(0,-.030,.030),.012,.0095,.75),.010)   # shank and the great sinew
+        k,f=J['hock'],J['hfet'];d=cone(P,(.092,-.290,.420),k+V(0,.004,.030),.038,.0215,.84);d=smin(d,cone(P,(.088,-.345,.390),k+V(0,-.030,.030),.012,.0095,.75),.010)   # shank and the great sinew
         d=smin(d,cone(P,k+V(0,.002,.022),k+V(0,.002,-.018),.0222,.0198,1.05),.012);d=smin(d,cone(P,k+V(0,-.029,.026),k+V(0,-.020,-.020),.0098,.0095,.85),.010)
         d=smin(d,cone(P,k+V(0,.002,-.02),f+V(0,.003,.02),.0162,.0148,.98),.012);d=smin(d,cone(P,k+V(0,-.014,-.02),f+V(0,-.012,.02),.0100,.0092,.85),.006)
     d=smin(d,cone(P,f+V(0,.000,.008),f+V(0,-.002,-.006),.0200,.0200,1.02),.012)               # fetlock

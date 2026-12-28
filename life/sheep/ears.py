@@ -3,7 +3,7 @@ import numpy as np
 L=.128
 def leaf(u,v):
     """u 0..1 root to tip, v -1..1 across. the hollow side looks ahead and down"""
-    w=.0305*np.interp(u,[0,.10,.25,.45,.65,.82,.93,1],[.52,.62,.88,1.0,.93,.66,.38,.06]);roll=np.interp(u,[0,.15,.4,.7,1],[2.35,1.95,1.25,.80,.45]);a=v*roll;r=w/np.maximum(np.sin(np.minimum(roll,1.5)),.3)/1.05
+    w=.0305*np.interp(u,[0,.10,.25,.45,.65,.82,.93,1],[.52,.62,.88,1.0,.97,.80,.58,.20]);roll=np.interp(u,[0,.15,.4,.7,1],[2.35,1.95,1.25,.80,.45]);a=v*roll;r=w/np.maximum(np.sin(np.minimum(roll,1.5)),.3)/1.05
     y=r*np.sin(a);z=r*(1-np.cos(a));x=L*u
     droop=-.022*u**1.7;return np.stack([x,y,z-.004],-1),droop
 def grid(nu,nv,thick=.0022):

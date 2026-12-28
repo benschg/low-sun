@@ -33,7 +33,8 @@ def weigh(name,p,tri):
         for b,v in w.items():Wt[:,I[b+t]]+=v*k
     x=np.abs(p[:,0]);y,z=p[:,1],p[:,2]
     if name=='fleece':
-        f=ss(.60,.44,z)*ss(.018,.052,x)*ss(.07,.13,y)*ss(.335,.28,y);h=ss(.62,.45,z)*ss(.012,.050,x)*ss(-.12,-.225,y);sc=.60*ss(.045,.085,x)*ss(.47,.60,z)*ss(.76,.68,z)*ss(.06,.14,y)*ss(.34,.26,y)*(1-f)
+        g=ss(.50,.42,z);inner=ss(.018-.008*g,.052-.018*g,x)   # low down the wool belongs to the leg nearly to the middle
+        f=ss(.60,.44,z)*inner*ss(.07,.13,y)*ss(.335+.12*ss(.50,.42,z),.28+.12*ss(.50,.42,z),y);h=ss(.62,.45,z)*ss(.012,.050,x)*ss(-.12,-.225,y);sc=.60*ss(.045,.085,x)*ss(.47,.60,z)*ss(.76,.68,z)*ss(.06,.14,y)*ss(.34,.26,y)*(1-f)
         tr=trunk(p);k=1-f-h-sc;add(tr,k)
         for s,t in((-1,'L'),(1,'R')):
             o=p[:,0]*s>0;add(limb(p,1),f*o,t);add(limb(p,0),h*o,t);Wt[:,I['scap'+t]]+=sc*o
@@ -191,7 +192,13 @@ def run():
         # gathered in the air at .93, stretched out at .42
         g=c(t,.93);pitch=7.5*c(t,.36);P.move('pelvis',(0,-.012*c(t,.2),-.058+.030*c(t,.95)+.016*c(t,.92,2)));P.turn('pelvis',x=pitch*.75+10.5*g,y=1.5*c(t,.1));P.turn('loin',x=-9.0*g-1.0);P.turn('chest',x=-8.0*g+pitch*.15,y=-1.2*c(t,.1))
         w=pitch*.9-6.5*g;P.turn('neck1',x=-14-.50*w+4*c(t,.62));P.turn('neck2',x=-9-.25*w);P.turn('head',x=16-.18*w-3*c(t,.66))
-    return gait(12,1.90,{('L',0):0.,('R',0):.075,('L',1):.44,('R',1):.53},{1:.235,0:.245},{1:.060,0:.035},{1:.135,0:.150},.022,body,92,17,{1:(.55,-55,-95,8),0:(.55,-50,-85,6)},{1:20,0:18},dict(hz=4.6,damp=.24,k=.62,ear=330,back=-24,tail=150,tup=(-14,-10,-6),ts=2,bell=420,bs=4))
+    return gait(12,1.90,{('L',0):0.,('R',0):.075,('L',1):.44,('R',1):.53},{1:.235,0:.245},{1:.060,0:.035},{1:.115,0:.135},.022,body,100,17,{1:(.55,-55,-95,8),0:(.55,-50,-85,6)},{1:20,0:18},dict(hz=4.6,damp=.24,k=.62,ear=330,back=-24,tail=150,tup=(-14,-10,-6),ts=2,bell=420,bs=4))
+def buckle(F,p,b,w):
+    """lays the collar on the wool as it bends: in every frame the best place for the ring of points under it, and the bell goes along"""
+    qr=lambda q,v:v+2*np.cross(q[...,1:4],np.cross(q[...,1:4],v)+q[...,:1]*v);c,l=B.index('collar'),B.index('bell')
+    for f in F:
+        u=(1+7*ss(.0,.10,(p-S.STRAP)@np.cross(S.SN,[1,0,0])*-1))[:,None];u=u/u.sum();x=(w[...,None]*(qr(f[b][...,:4],p[:,None])+f[b][...,4:7])).sum(1);a,m=(u*p).sum(0),(u*x).sum(0);U,_,V=np.linalg.svd((u*(p-a)).T@(x-m));R=(V.T*[1,1,np.sign(np.linalg.det(V.T@U.T))])@U.T
+        t=m-R@a;s=np.cross([1,0,0],S.SN);s=s/np.linalg.norm(s);n=(p-S.STRAP)@s>.045;t=t+R@s*(((x[n]-(p[n]@R.T+t))@(R@s)).mean());f[c,:4]=quat(R);f[c,4:7]=t;f[l,4:7]=R@PIV['bell']+f[c,4:7]-qr(f[l,:4],PIV['bell'])
 # ---- all together
 def main(W,OUT):
     Z=np.load(W+'/low.npz');skeleton(Z['bell']);names=[str(n) for n in Z['names']];FIRST={};P=[];N=[];U=[];Bn=[];Wt=[];L=[[],[],[]];k=0
@@ -204,10 +211,10 @@ def main(W,OUT):
                 else:X=np.array([FIRST[n][1][np.argsort(((FIRST[n][0]-x)**2).sum(1))[:3]].mean(0) for x in p])
             b,w=four(X)
             vo=S.volume(p,t);nw=float((nn[t].mean(1)*np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]])).sum());assert nw>0 and(vo>0 or n[:3]=='ear' and pre=='far'),(pre,n,vo,nw);P.append(p);N.append(nn);U.append(np.stack([uv[:,0],1-uv[:,1]],1));Bn.append(b);Wt.append(w);L[l].append(t+k);k+=len(p)
-    P=np.concatenate(P);clips={}
-    for n,f in(('stand',stand),('graze',graze),('walk',walk),('run',run)):MISS.clear();clips[n]=f();print('MOVE',n,'legs too short by at most %.1f mm'%(1000*max(MISS)))
+    P=np.concatenate(P);clips={};ring=np.arange(len(Z['full_fleece_p']));q=P[ring];d=(q-S.STRAP)@S.SN;ring=ring[(np.abs(d)<.045)&(q[:,1]>.1)&(q[:,2]>.6)];RB,RW=np.concatenate(Bn)[ring],np.concatenate(Wt)[ring]
+    for n,f in(('stand',stand),('graze',graze),('walk',walk),('run',run)):MISS.clear();clips[n]=f();buckle(clips[n][0],P[ring],RB,RW);print('MOVE',n,'legs too short by at most %.1f mm'%(1000*max(MISS)))
     print('MOVE muzzle while grazing %.3f to %.3f m up, neck bent %.0f'%(min(MOUTH)[0],max(MOUTH)[0],MOUTH[0][1]));ok=pack.write(OUT,'sheep',P,np.concatenate(N),np.concatenate(U),np.concatenate(Bn),np.concatenate(Wt),[np.concatenate(l) for l in L],clips,B,(np.abs(P[:,0]).max(),np.abs(P[:,1]).max(),P[:,2].max()))
-    j=json.load(open(OUT+'/sheep.json'));j['fur']=1;json.dump(j,open(OUT+'/sheep.json','w'),separators=(',',':'))   # the game draws strands on it, their length stands in the alpha of the picture
+    j=json.load(open(OUT+'/sheep.json'));j['fur']=1;j['coats']=['c','c2'];json.dump(j,open(OUT+'/sheep.json','w'),separators=(',',':'))   # the game draws strands on it, their length stands in the alpha of the picture
     # do the hooves stay where they stand
     h,v,ix,cl=pack.read(OUT+'/sheep.json')
     for c in('walk','run'):
