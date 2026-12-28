@@ -410,7 +410,7 @@ export class Ride{
     if(this.rest&&this.mate&&!this.mates)this.v=min(this.v,max(0,(RUN.STOP-this.s)*.9));if(this.done&&!this.rest&&!this.crash&&this.s>FINISH){this.camera(dt);this.rest=new Rest(this)}
     this.mate?.step(dt);if(this.rest)this.rest.step(dt);else this.camera(dt)}
   // people on foot, cows and sheep. in a race they belong to everybody, and are moved there (race.js)
-  meet_(dt){const L=this.beings;if(!L)return;if(!this.mates){L.step(dt,[this,this.mate?.r].filter(Boolean),this.traffic.list);this.hears(L);const o=!this.crash&&!this.done&&L.past(this);if(o){const pts=150*this.link();this.score+=pts;this.passes+=pts;this.events.push(['clear',o.kind,pts])}}
+  meet_(dt){const L=this.beings;if(!L)return;if(!this.mates&&!this.boss){L.step(dt,[this,this.mate?.r].filter(Boolean),this.traffic.list);this.hears(L);const o=!this.crash&&!this.done&&L.past(this);if(o){const pts=150*this.link();this.score+=pts;this.passes+=pts;this.events.push(['clear',o.kind,pts])}}
     if(this.crash||this.done||this.aside_)return;const q=L.touch(this);if(q&&!q.hit){this.tumble();if(this.crash){q.hit=1;q.goes=q.goes||1;q.wait=0;this.fall.beast=q;this.events.push([q.k===4?'moo':'baa',q])}}}
   hears(L){for(const[what,q]of L.said)if(abs(q.s-this.s)<90)this.events.push([what,q]);if(!this.mates)L.said.length=0}
   // off the board: into the gravel, or into a car. the body then moves by itself (fall.js) and this place on the road follows it
