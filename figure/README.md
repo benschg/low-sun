@@ -2,7 +2,7 @@
 
 How a shirt or trousers from Microsoft Rocketbox (MIT, `LICENSE-rocketbox.txt`) become clothes of all three builds. The files that come out are described in `rider/FORM.md`; each script says in its first lines what it reads and writes.
 
-Done all the way: t-shirt and jeans of `Male_Adult_09` (A09), and as pieces that go with everything the long sleeve (A06's sleeve on A09's trunk) and the shorts (A01). Tried up to `wear.py`: the button shirt A11. A18 and S04 were only seen on a small picture of the whole figure; their files have not been opened. What is said of them below is a plan, not experience.
+Done all the way: t-shirt and jeans of `Male_Adult_09` (A09), and as pieces that go with everything the long sleeve (A06's sleeve on A09's trunk), the shorts (A01) and plain trousers (the cloth of A14 on the net of the jeans). Tried up to `wear.py`: the button shirt A11. A18 and S04 were only seen on a small picture of the whole figure; their files have not been opened. What is said of them below is a plan, not experience.
 
 **New garments are made as pieces** (`rider/FORM.md`, "Clothes as pieces"): see "A piece" below. The steps in the table are those of the first outfit; `get`, `cut`, `pose`, `settle`, `drape` serve both.
 
@@ -42,7 +42,7 @@ A `WORK` of its own for each piece, with links to `body_*`, `scan`, `rest_body`,
 | 1 | `b get`, for a shirt whose trunk is the T-shirt's: `python -I sew.py <WORK> A09 A06 L LONG` | 3 s | all men of the library have the same points round the armholes, so sleeves can change shirts |
 | 2 | `b cut`, `b pose` with an entry in `sets.py` | 5 s | |
 | 3 | `b suit <build> top` or `legs`, strong first; the shorts with `up=.05` | 5 s each | cut and fitted by the measure of T-shirt and jeans: waist, hem and weights are theirs. `up`: that much shorter. With the hem on the knee, as A01 has it, the kneecap came out of a round hole in every crouch and the cloth hung below it like a cuff; 5 cm higher (2 to 4 cm above the joint) it is a pair of shorts |
-| 4 | `python -I paint.py long ...` or `shorts ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
+| 4 | `python -I paint.py long ...`, `shorts ...` or `chino ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
 | 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | `ward` 4 to 6 min, `loose` 2 to 4, crouches 7 to 14. **All 15, three at a time: 39 min**, on a very busy machine | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
 | | trousers: `b drape <build> <posture> legs=1 mass=.22 bend=.7 friction=3` (`tuck`, `toe`, `heel` with `hold=.02 move=45`, `loose` with `gravity=0`); `b legs <build>` | `ward` 1 min, crouches 1.5 to 4. **All 15, one after the other: 33 min**, busy as well; three at a time on a free machine 3.5 min. `legs.py` 16 s for all builds | only below 0.655 m; above, trousers are the jeans. `legs.py` keeps the cloth clear of the leg over a range of knee angles (`OPEN`) and lets no thread stretch by more than 15 %: the game opens the knees up to 10 degrees farther in a long heel slide than the stored posture does. A hem above the knee goes round the thigh alone (the calf is left out in `drape.py` and `legs.py`), and what the calf would cut through is pushed up the thigh into the crease (`crease()`) |
 | 6 | `b piece top <name> <out>` or `b piece legs <name> <out>` | 6 s | socks are made here |
@@ -91,6 +91,8 @@ Trunk and sleeves sit well at once. To do:
 - Armholes: the fourth kind of edge in `cut.py`, two names in `cloth.py`. `drape.py` and `make.py` look for a `sleeve` edge and stop without one.
 - `skin.py` begins 16 % down the upper arm. Shoulders, armpits and the sides of the chest have to come in, in one piece with the neck. The place of the sleeves in the picture is free for them.
 - Bare shoulders are the hardest place to bend: look at them in tuck and toe slide before anything else is done.
+
+**Chinos A14**: done, without cutting or simulating anything. The trousers of A09 and A14 are laid out alike in their pictures (the same dot lies within 25 mm on both men), so `legs/chino` is the net of the jeans, with their folds and light from `rider.bin`, and only the picture is new: `paint.py chino`, then `b piece legs chino`, 15 s together. `WORK`: links to `fit_*`, `body_*`, `rest_*`, `cut_*`, `figure`, `bare`, `parts.json` of `STD`. Two things were learnt: the net is stretched at the inside of the knee, so A14's ladder of stitches along the inner seam became a dark, ribbed patch in the slides (plain cloth with a fine seam there now), and the stitches of the side seam are half as strong as in the photograph. A10 was not taken: white piping and large glossy folds of nylon.
 
 **Shorts A01**: done (`suit.py`, `legs.py`, socks in `piece.py`). The hem is simulated, or the legs are stiff tubes with a hole behind the thigh. The socks keep inside both pairs of shoes and move with the shoe below the ankle.
 
