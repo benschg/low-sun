@@ -1,4 +1,4 @@
-import {BUILDS,STRONG,shown} from './builds.js';
+import {BUILDS,STRONG} from './builds.js';
 // What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the four. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
 // skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. helmet: shell, stripe, line
 export const WARDROBE=[
@@ -14,14 +14,12 @@ export const WARDROBE=[
   {key:'helmet',name:'Helmet',list:[
     {n:'Black',c:[[.0135,.0145,.017],[.44,.41,.35],[.42,.045,.018]]},{n:'Cream',c:[[.50,.475,.42],[.030,.095,.105],[.030,.095,.105]]},{n:'Red',c:[[.40,.016,.016],[.52,.50,.46],[.52,.50,.46]]},{n:'Glacier',c:[[.22,.40,.52],[.55,.55,.53],[.020,.055,.16]]},{n:'Neon',c:[[.50,.62,.030],[.016,.017,.019],[.016,.017,.019]]},{n:'Orange',c:[[.66,.155,.012],[.020,.022,.026],[.52,.50,.46]]}]},
   {key:'stance',name:'Stance',list:[{n:'Regular'},{n:'Goofy'}]},   // regular: the left foot in front
-  {key:'build',name:'Build',list:BUILDS.map(b=>({n:b.name}))}];   // how he is built, and so how he rides (builds.js). shown only once it can be chosen
-// the high-top, for our own rider alone (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs. LOW: how many there are without it. today's rider has none: it is not offered then, and a guest who wears one is seen in the low shoe, in the same colours
+  {key:'build',name:'Build',list:BUILDS.map(b=>({n:b.name}))}];   // how he is built, and so how he rides (builds.js)
+// the high-top (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs. LOW: how many there are without it
 const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-top',high:true,c:[[.80,.44,.006],[.010,.010,.011],[.72,.70,.67],[.80,.44,.006],[.70,.68,.61],[.008,.007,.009]]},...WARDROBE[SHOE].list.map(q=>({n:'High-top, '+q.n.toLowerCase(),high:true,c:q.c})));
-const HIGH=/[?&]rider=own\b/.test(globalThis.location?.search||''),offer=k=>k===SHOE&&!HIGH?LOW:WARDROBE[k].list.length;
-export const ROWS=()=>WARDROBE.filter(w=>shown.on||w.key!=='build').map((w,k)=>({...w,list:w.list.slice(0,offer(k))}));
 const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]],KEY='low-sun-looks';
 // looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears
-export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<offer(k)?v:d}))})();
+export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch(e){}};
 export const plain=i=>{looks[i].splice(0,7,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
@@ -29,8 +27,8 @@ export const plain=i=>{looks[i].splice(0,7,...FIRST[i])};
 // guests: riders of others in a race over the network, each in what he chose himself. they are never kept here
 const guests=[],worn=i=>guests[i]||looks[i]||FIRST[i%4];export const dress=(i,l)=>{guests[i]=l?WARDROBE.slice(0,6).map((w,k)=>Math.abs(l[k]|0)%w.list.length):null};
 export const packed=(i,mirror)=>[...worn(i).slice(0,5),mirror?1:0,0,0],goofy=i=>worn(i)[5]===1,high=i=>worn(i)[SHOE]>=LOW;
-// which build player i at this page has chosen, as long as that can be done (builds.js), and which body stands in front of the mirror: slim, strong or heavy. what is no number of a build is strong. it is asked once, when his ride is made (Ride, Race). after that the ride knows it (ride.build, view().build), and so does that of somebody at another computer
-export const build=i=>{const k=looks[i]?.[6];return shown.on&&Number.isInteger(k)&&BUILDS[k]||STRONG},figure=i=>build(i).key;
+// which build player i at this page has chosen, and which body stands in front of the mirror: slim, strong or heavy. what is no number of a build is strong. it is asked once, when his ride is made (Ride, Race). after that the ride knows it (ride.build, view().build), and so does that of somebody at another computer
+export const build=i=>{const k=looks[i]?.[6];return Number.isInteger(k)&&BUILDS[k]||STRONG},figure=i=>build(i).key;
 const v3=c=>`vec3f(${c.map(x=>x.toFixed(4)).join()})`,table=(name,k)=>`fn ${name}(k:i32)->vec3f{switch(${k<4?`i32(F.free[0].${'xyzw'[k]}+.5)`:'i32(F.free[1].x+.5)'}*8+k){${WARDROBE[k].list.flatMap((q,i)=>q.c.map((c,j)=>`case ${i*8+j}:{return ${v3(c)};}`)).join('')}default:{return vec3f(.2);}}}`;
 export const WEAR=`
 // ---------- the wardrobe (looks.js)

@@ -1,8 +1,5 @@
 // The three builds a rider can have, and all that riding makes of them. Every number stands here and nowhere else: game.js, race.js and body.js take them from the ride (ride.build), the wardrobe its words and bars. How to tune them is told in HANDOFF.md, k2/builds.mjs measures them.
 // Strong is the ride as it always was: each of his numbers is the one that changes nothing (1, 0 or his 80 kg), so it stays the same to the last digit. Nico is always strong.
-// READY: the figures of all three are in the game. until then nobody at this page is asked and all who sit here are strong. ?builds=1 in the address shows the choice before. it decides about the choice alone: a ride goes by its own build, wherever that was chosen
-export const READY=false;
-export const shown={on:READY||/[?&]builds=1\b/.test(globalThis.location?.search||'')};
 // key    the name his body and his movements go by (figure() in looks.js, build in what Ride.view() gives to be drawn)
 // kg     what he weighs. two who touch share the push by it, and a punch moves a light one farther
 // air    how much the wind holds him back, for each kilo: a body grows faster in weight than in the area it shows to the wind, (80 / kg) ** (1/3)

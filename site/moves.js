@@ -1,7 +1,7 @@
 // The rider's movements, reckoned: folded up in the tuck, up on the board, arms wide, carving to both sides, a slide to each side with a hand on the road. Nothing here is recorded.
 // A pose is a set of numbers (below, KEYS): where the hips are, which way hips, chest and head face, where the feet stand on the board, which way each arm goes. Body puts that on the bones: feet stay on the board, knees and elbows bend as far as they have to, a hand that is down lies on the road.
 // A movement is a few such poses with the times they are reached at. In between every number runs along a smooth line, and each part of the body has a start of its own: he looks first, then come the hips, then the chest, the arms last.
-// clips() writes all of it out as pictures, sixty a second, in the form the stored clips have (turn and place of every bone), so that whoever plays them needs to know nothing of this (main.js, fitting.js). ?moves=own in the address switches them on.
+// clips() writes all of it out as pictures, sixty a second, as the turn and place of every bone, so that whoever plays them needs to know nothing of this (main.js, fitting.js).
 // The joints come from the figure's own file: any figure with bones of these names can move this way. Knows nothing of the graphics card and runs in Node (k2/moves.mjs). What the game asks for is written down in rider/MOVES.md
 import {clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {rotv,xf,qm,arc,spin,hinged,between,part,about,len,Figure,MOVES} from './motion.js';
@@ -60,6 +60,8 @@ export class Body{
       const ax=nrm(cross(a.along,a.palm));for(const{w,l}of a.fingers){let r=[1,0,0,0];l.forEach((i,j)=>{r=qm(r,spin(ax,curl*w*[1.05,1.3,.9][j]));hang(i,qm(qh,r))})}{let r=[1,0,0,0];a.thumb.forEach((i,j)=>{r=qm(r,spin(ax,curl*[.1,.35,.4][j]));hang(i,qm(qh,r))})}}
     for(let i=0;i<P.length;i++)if(!P[i])set(i,P[max(0,up[i])]?.slice(0,4)||[1,0,0,0],up[i]>=0?xf(P[up[i]],J[i]):J[i]);return P}
 }
+// how many pictures each movement has
+export const NC=313;
 // ---------- builds
 // how thick he is, in metres, written as the figures' files write it (rider.json, slim.json, heavy.json: measures). belly, waist and chest: height, half width, half depth, where the middle lies front to back. thigh, upper arm: radius. a figure's file can bring its own (rig)
 export const BUILDS={strong:{belly:[.96,.162,.105,-.052],waist:[1.11,.141,.096,-.054],chest:[1.29,.210,.123,-.043],thigh:.086,upperarm:.081},
@@ -87,7 +89,7 @@ const tailored=(B,fig,p00,e)=>{const w=stoutly(e),fat=w&&STOUT.get(p00),p0=fat?O
 // how much room belly and chest need over a thigh, from the middle of one to the middle of the other, and how wide the belly is to both sides. low: a hand is on the road. folded up in the tuck he is pressed together more than that
 const room=(e,low)=>{const w=stoutly(e);return{ra:mix(mix(.134,.15,low)+mix(.50,.34,low)*e.belly+mix(.55,.85,low)*e.thigh,stop(e)-mix(.053,.007,low),w),rc:.165+mix(.5,mix(.1,.5,low),w)*e.chest+mix(1,mix(.1,1,low),w)*e.thigh,h:e.belly>.005?.065:.03}};
 // everything one rider needs to move: his figure and his movements. file: names of the bones, joints, and for each build, if it has any, joints and measures of its own
-export function rig(file,spots,build='strong',NC=313){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),fig=new Figure(file.bones,joints,own?.spots||spots);fig.more=m;return{fig,joints,...clips(file.bones,joints,own?.spots||spots,NC,m)}}
+export function rig(file,spots,build='strong'){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),fig=new Figure(file.bones,joints,own?.spots||spots);fig.more=m;return{fig,joints,...clips(file.bones,joints,own?.spots||spots,m)}}
 // ---------- the poses
 const LOOSE={bladeL:[0,0],bladeR:[0,0],roadL:[0,-.5,0,-60],roadR:[0,.5,0,60],backL:[0,.085,.165,.965],backR:[0,-.085,.165,.965]};
 // folded up: the back flat over the front thigh, the rear knee tucked in behind the front one and that heel up, both hands behind him on the small of the back, chin up
@@ -157,8 +159,8 @@ const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
 // the way up out of the tuck, at an even pace: which second of it belongs to which share of the way that hands, head and hips cover together, a little softer at both ends
 const RISE=[.2,1.1],evenly=(B,at)=>{const N=36,pts=['hand_l','hand_r','head','pelvis','lowerarm_l','lowerarm_r'].map(B.b),P=[];for(let i=0;i<=N;i++){const q=B.pose(at(mix(...RISE,i/N)));P.push(pts.map(b=>xf(q[b],B.J[b])))}const S=[0];for(let i=1;i<=N;i++)S.push(S[i-1]+.004+Math.max(...pts.map((_,k)=>len(sub(P[i][k],P[i-1][k]))*(k===2||k===3?1.6:1))));
   return t=>{if(t<=RISE[0]||t>=RISE[1])return t;const x=(t-RISE[0])/(RISE[1]-RISE[0]),y=mix(x,x*x*(3-2*x),.35)*S[N];let i=0;while(S[i+1]<y)i++;return mix(...RISE,(i+(y-S[i])/(S[i+1]-S[i]))/N)}};
-// all of them written out: 60 pictures a second, NC of each movement, in the order of the stored clips. boneQ: the turns, boneT: the places
-export function clips(names,joints,spots,NC=313,e=NONE){const B=new Body(names,joints,spots),fig=new Figure(names,joints,spots),done=new Map(),fit=Object.values(e).every(x=>abs(x)<.002)?k=>k:k=>k.map(([t,p])=>{if(!done.has(p))done.set(p,tailored(B,fig,p,e));return[t,done.get(p)]}),n=names.length,Q=new Float32Array(TRACKS.length*NC*n*4),T=new Float32Array(TRACKS.length*NC*n*3);
+// all of them written out: 60 pictures a second, NC of each movement: slide on the toes, on the heels, up on the board. boneQ: the turns, boneT: the places
+export function clips(names,joints,spots,e=NONE){const B=new Body(names,joints,spots),fig=new Figure(names,joints,spots),done=new Map(),fit=Object.values(e).every(x=>abs(x)<.002)?k=>k:k=>k.map(([t,p])=>{if(!done.has(p))done.set(p,tailored(B,fig,p,e));return[t,done.get(p)]}),n=names.length,Q=new Float32Array(TRACKS.length*NC*n*4),T=new Float32Array(TRACKS.length*NC*n*3);
   TRACKS.forEach((keys,c)=>{const at=track(fit(keys)),even=c===2?evenly(B,at):t=>t,late=c<2?Array.from({length:NC},(_,f)=>B.short(at(f/60>3.26?back_(f/60):f/60))):null,go=f=>{const o=[0,0,0];if(late)for(let i=-8;i<=8;i++){const q=late[clamp(f+i,0,NC-1)],w=(9-abs(i))/81;for(let k=0;k<3;k++)o[k]+=q[k]*w}return o};for(let f=0;f<NC;f++){const t=f/60,p=at(c<2&&t>3.26?back_(t):even(t)),P=B.pose({...p,hips:add(p.hips,go(f))}),F=(c*NC+f)*n;for(let b=0;b<n;b++){const q=P[b];for(let k=0;k<4;k++)Q[(F+b)*4+k]=q[k];for(let k=0;k<3;k++)T[(F+b)*3+k]=q[4+k]}}});
   return{boneQ:Q,boneT:T}}
 // ---------- as far as a joint goes

@@ -13,14 +13,6 @@ const COMMON=[
   ['looks, wide','fn shadowF(P:vec3f,N:vec3f,j:f32,n:i32,far:f32,h:vec3f)->f32{','fn shadowF(P:vec3f,N:vec3f,j:f32,n_:i32,far:f32,h:vec3f)->f32{const n=3;'],
   // a car's shade: body and cabin, without the light between its wheels
   ['shade of cars',/for\(var k=0;k<4;k\+\+\)\{let s=select\(-1\.,1\.,\(k&1\)==1\);[^\n]*?,e\);\}/,'']];
-const RIDER=[
-  // weave, finer than a dot here
-  ['weave','if(o.id<2u){let q=o.r*vec3f(1.,1.,1.)*44.;','if(false){let q=o.r*vec3f(1.,1.,1.)*44.;'],
-  // one wave a place in the creases, not two
-  ['creases','for(var k=0;k<2;k++){let x=r-(c+.75','for(var k=0;k<1;k++){let x=r-(c+.75'],
-  ['thread of the shirt',/let slub=\(vn2\([^;]*;m\.alb\*=1\.\+\.11\*slub;/,'let slub=0.;'],
-  ['scratches on the helmet',/let ss=smoothstep\(\.972,[^\n]*?m\.alb\+=vec3f\(\.05\)\*scr;/,''],
-  ['underside of the shoes','if(z<-.0045){let q=vec2f(fx+y,fx-y)','if(false){let q=vec2f(fx+y,fx-y)']];
 const WORLD=[
   // the road: the shade is looked up once, not at two places of the way travelled
   ['shade along the way','let n=select(1,2,ml>foot*.6);','const n=1;'],
@@ -41,6 +33,6 @@ const FX=[
   ['corners','var s=0.;const n=14;','var s=0.;const n=7;'],
   ['corners, smoothing','let b=vec2i(floor(q+.5));let mx=vec2i(textureDimensions(aoT))-1;','let b=vec2i(floor(q));let mx=vec2i(textureDimensions(aoT))-1;'],
   ['corners, smoothing 2','for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){let t=textureLoad(aoT,','for(var y=0;y<=1;y++){for(var x=0;x<=1;x++){let t=textureLoad(aoT,']];
-const OF={rider:[COMMON,RIDER],own:[COMMON],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
+const OF={rider:[COMMON],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
 // c: the text of a shader, l: which one it is (mod() in main.js)
 export const plain=(c,l)=>{for(const list of OF[l]||[])for(const[name,a,b]of list){const d=c.replace(a,()=>b);if(d===c)console.error('plain.js: not found in '+l+': '+name);c=d}return c};
