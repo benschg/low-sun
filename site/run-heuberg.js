@@ -4,7 +4,7 @@ import {ROADS} from './roads.js';
 import {STEP,US,TAB} from './run-heuberg-ground.js';
 import {TURN,BASE,START,FINISH,PANZER,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-heuberg-course.js';
 import {alpine,CONC,GRAVEL} from './run-heuberg-look.js';
-import PAVED from './run-heuberg-sides.js';import HOUSES from './run-heuberg-walls.js';
+import PACES from './run-heuberg-paces.js';import PAVED from './run-heuberg-sides.js';import HOUSES from './run-heuberg-walls.js';
 import {Sides,bytes} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180;
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
@@ -44,7 +44,7 @@ NARROW,WIDE:[NARROW,1e9],BUSY:[8,10],WILD:[11780,12425],WILDS:[1,2],PLATES:'GR',
 EVENTS:{rocks:[],works:[],slow:[{at:11905,v:8},{at:12440,v:8}],queue:[{at:11440,len:42}]},
 FLY:[[0,BEHIND],[NARROW,BEHIND],[NARROW+60,RIGHT],[11700,RIGHT],[11745,BEHIND],[11850,BEHIND],[11910,HIGH],[12200,HIGH],[12280,BEHIND],[12390,BEHIND],[12460,RIGHT],[12630,RIGHT],[12680,BEHIND],[12760,BEHIND],[12830,RIGHT]],
 MIDDLE:[0,0],PLACES:[90,240,580,1040,1640,2170,2300,2910,3300,3960,4660,5180,5890,6500,6940,7560,8280,8620,9100,9640,10200,10400,10700,10930,11060,11400,11790,12270,12690,12880],SURVEY:[0,1040,2300,4660,6500,8620,10400,11060],STOP:FINISH+30,PAR:869,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
-NICO:{FIRST:774,FASTEST:624,SLOWEST:862,NEAR:[637,720],TIGHT:[630,706],DEMO:695,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:1040},
+PACES,NICO:{FIRST:774,FASTEST:624,SLOWEST:862,NEAR:[637,720],TIGHT:[630,706],DEMO:695,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:1040},
 BRAKE:[10,6.4,2,.6,.8],shaders:alpine,   // when whoever rides by himself slides (autopilot in game.js): earlier than on the road to Küblis, for bends of nine metres at the foot of steep pieces. as on the road to Schiers. with 2.5 and 1.5 for the third and fourth he is 6 s faster, but of three or four who start together one or two are pushed off the road at 260
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+22,-(HALF(FINISH+22)+1.62)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};

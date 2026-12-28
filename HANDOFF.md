@@ -17,6 +17,8 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
+| Less waiting before a ride: things come in while one rides | **goes to `main` on 28 December 2026.** The ride waits for shape, light and small pictures; the sharp pictures follow while one rides | section 21 |
+| "Partial routes that are more alluring than the full rides", beside the full ones | **goes to `main` on 28 December 2026.** Nine short rides, not yet ridden by hand | section 22 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers | **on `main` since 28 December 2026 with the owner's yes.** Hoodie, long button-up and the new buttons of the short one are on branch `own-clothes`, not merged yet | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
@@ -59,14 +61,14 @@ On 27 December 2026 the owner had the three tracks of the original author taken 
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `sides.js` (paving beside the road), `walls.js` (houses beside it, for the camera), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `board.js` (best times, section 15), `sound.js`.
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `sides.js` (paving beside the road), `walls.js` (houses beside it, for the camera), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `board.js` (best times, section 15), `sound.js`. What comes when: `supply.js`, `stacks.js`, `first.js`, `hard.js` (section 21); the short rides: `parts.js` (section 22).
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
 - Half the width of the asphalt is `RUN.HALF(s)`; more than 0.2 m beyond it he falls, unless a side street (`sides.js`, section 6) or the mouth of the fork (`mouth.js`, section 7) goes on there.
 - **Rider's body:** 64 bones, names in `skeleton.js` (`BONES`), joints in `assets/own/rider.json`. A bone is `[w,x,y,z,t0,t1,t2]`, from the resting pose (which faces −y, left is +x) into the rider's frame (x right, y ahead, z up). `Skeleton` mixes the clips that `moves.js` writes out when a road is loaded, bone by bone; `Figure.pose()` adds lean, then the push, then springs and IK. Goofy is the mirrored matrix.
 - **Küblis' look** is `run-kueblis-look.js`: replacements in the text of the shared shaders. Change a line in `shaders.js` and a replacement may no longer find its place; `wgsl.py` shows that.
-- **World files:** `world_0..3.png` hold packed numbers, three bytes to a pixel, undone by `pixels()` in `main.js` and `unpack.js`. `node k2/build.mjs` writes them (8 to 9 minutes on the old machine, `quick` for a rough one) together with `run-kueblis-ground.js`. Afterwards `TOTAL` in `main.js` must follow: `node k2/changed.mjs` gives the number.
+- **World files:** `world_0..3.png` hold packed numbers, three bytes to a pixel, undone by `pixels()` in `main.js` and `unpack.js`. `node k2/build.mjs` writes them (8 to 9 minutes on the old machine, `quick` for a rough one) together with `run-kueblis-ground.js`. Afterwards `TOTAL` in `main.js` must follow: `k2/total.py write=1` (section 21).
 - Style: compact code, comments in plain full sentences, no libraries.
 
 ## 5. 1 to 4 players and the push (`site/`)
@@ -230,7 +232,7 @@ Since 27 December 2026 the owner wants the game on Vercel as well, brought up to
 
 - `vercel.sh` runs before that and stops where one of the rider's files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
 - Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
-- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"ArrowDown,l" 2`, `"ArrowDown,ArrowDown"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`, for Filisur `ArrowDown 1 ArrowDown,ArrowDown`: from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
+- **Before every push:** `k2/begin.py <folder> <out> "" ` and `"2,l" 2`, `"3"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`, for Filisur `2 1 ArrowDown,ArrowDown` (a digit is a whole road, ArrowDown goes on to the next ride, short ones too): from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
 - Visits are counted with Vercel Web Analytics (owner's wish, 27 December 2026; switched on for the project). `vercel.sh` puts the tag into the page on Vercel only; `site/index.html` here stays without it.
@@ -249,8 +251,9 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 
 | | |
 |---|---|
-| `changed.mjs` | what differs from online, and `TOTAL` |
-| `total.py <road>` | what `TOTAL` has to say for a road and its lights, measured in the browser |
+| `changed.mjs` | what differs from the artifact |
+| `total.py [road] [write=1] [files=1]` | how much a ride has to wait for, road by road and light by light, and which files; `write=1` puts it into `TOTAL` (section 21) |
+| `first.py [check=1]`, `paces.mjs [road] `, `hard.py [road]` | what the game would otherwise work out before a ride: small pictures, Nico's plan, how slow a road gets (section 21) |
 | `fallblock.py . <road> 60 <out>` | throws riders at the blocks beside a road (`fallhouse.py`: at its houses) |
 | `sim.mjs <course>`, `pace.mjs <course>` | autopilot and Nico from top to bottom: times and falls. `SITE=` gives `sim.mjs` another folder |
 | `race4.mjs <course>`, `race.mjs`, `cars2.mjs`, `jab.mjs`, `draft.mjs`, `up.mjs` | several riders; cars; hitting; slipstream; getting up |
@@ -329,6 +332,8 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `k2/model.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
 
 **A further road** (a third way down to Rüti, for example): once its `run-<name>.js` and its entry in `roads.js` are there, add one entry to `roads` of its mountain in `MOUNTAINS` in `k2/model.mjs`: name, level, folder of the run file. Then build. If it leaves the block, widen `box` there. The page needs no change: list, numbers, view and profile follow the data.
+
+**Short rides** (section 22) stand under their road in the list, smaller, with a thin golden line on its rope; the chosen one is gold and the view goes up to it. Digits choose whole roads only. `node k2/model.mjs short`, then `k2/model.py short` measures only them.
 
 **Building:** `node k2/model.mjs`, then `.venv/bin/python k2/model.py` (needs the network the first time, for the maps; keeps them in `k2/model/`). `.venv/bin/python k2/modelsee.py <folder>` reads the files back and draws them from above. The facts of a road are measured on the course from START to FINISH; only `level` is a judgement.
 
@@ -412,7 +417,7 @@ The three lights of Schiers and Rüti in the folders belong to the shape with th
 
 **All of it with one command:** `node schiers/k2/full.mjs` builds Schiers with the lane to Rüti (shape and evening, then morning and low, side by side where the Mac has room), checks every light, puts it in place of the old one and runs `join.mjs`. It took 11.4 minutes on the owner's Mac (M1 Pro) with other work going on, evening 5.2, the two others about 6 side by side; one after the other it is about 16. `kueblis` builds that road (then Schiers has to follow), `quick` a rough one, `one` never two at once, `stay` leaves the game alone. Until everything is there and right the old world stays where it is.
 
-`far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. `join.mjs` also writes the sizes into `TOTAL` in `main.js`.
+`far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. After `join.mjs`, `k2/total.py write=1` (section 21).
 
 **The Heuberge** have three lights of the same names but with suns of their own (`HEU` in `site/lights.js`; why: `heuberg/HANDOFF.md`, section 7). The builder reads `lights.js` from the folder of the road's own `SITE`, so the entry of the Heuberge stands in `site/`, and `TURN` comes from the table in `place.mjs`. Their far pictures come from `heuberg/real/far.py`.
 
@@ -560,3 +565,65 @@ That the levels are there at all costs 1.2 ms (phone 0.8), about 100 MB on the c
 **Not tried:** by hand, with friends at other places, on a real phone, with gamepads.
 
 `fork.mjs all` says "1 WRONG" (Küblis, four riders, gap 10). It did so before these changes as well.
+
+## 21. Loading: what a ride waits for, and what comes while one rides
+
+The owner's wish of 28 December 2026: things are to stream in, so that loading does not take that long.
+
+**A ride waits for** the shape of the road, its light, the rider, the scripts, and small copies of all pictures of the world: 36 to 43 MB on Küblis, 44 to 52 on Schiers, Rüti and the Heuberge, 32 on La Punt, 67 on Filisur. **While one rides** the sharp pictures come in one by one (55 to 75 MB), cars and stones last. Once all are in, the picture is the same as before, dot by dot.
+
+| File | What | Written by |
+|---|---|---|
+| `site/supply.js` | the one list of all files still to be fetched, the most urgent first: eight at once of those the ride waits for, three of the others | |
+| `site/stacks.js` | the pictures in stacks. Each starts with small copies; a sharp picture takes the place of its copy between two frames. While he falls, or a picture was late, they wait | |
+| `site/first/`, `site/first.js` | the small copies, a quarter of the size, one sheet a stack: about 2 MB a road | `k2/first.py` |
+| `site/run-<road>-paces.js` | Nico's plan: how long he needs from each metre to the line, for five ways of riding. Took 2 to 3 s before every ride | `k2/paces.mjs` |
+| `site/hard.js` | how much slower than at the start the slow places of a road are. The warm-up used to draw some forty places before every ride (3 to 4 s); now it times the start and multiplies | `k2/hard.py` |
+| `TOTAL` in `site/main.js` | how many bytes the ride waits for, for the bar | `k2/total.py write=1` |
+
+**On the start screen** the rider, the stones and the small pictures come first. Whoever looks at a road on page two for more than a second gets its shape and light ahead (`early` in `main.js`); if he goes on to another road they are dropped. Not with the browser's data saver on.
+
+**Measured on the Mac's card** (M1 Pro, headless Chromium, line held to so many MB/s, 28 December), seconds until one rides, before and now:
+
+| | before | now |
+|---|---|---|
+| Küblis, first visit straight to the road, 5 MB/s | 30.1 | 12.6 |
+| Filisur, the same | 38.2 | 18.9 |
+| Küblis, by the start screen with nine seconds of choosing, from pressing Ride, 5 MB/s | 23.3 | 3.7 |
+| the same on 2 MB/s | 56.9 | 20.5 |
+| Filisur (now: The clear lake), the same on 5 MB/s | 30.9 | 12.3 |
+| Küblis, everything on this computer | 10.0 | 3.2 |
+
+The ride stays smooth while the pictures come in: on Küblis at 5 MB/s one late picture of 769 (68 ms), with everything on this computer one or none in 220. Afterwards it ran at an even 60 a second for 75 s without a late one.
+
+**To be run again**
+- a picture in `site/assets*/` has changed, or a road or light is new: `k2/first.py` (`check=1` says what is missing);
+- the line of a road or a rule of riding has changed: `node k2/paces.mjs`. `node k2/paces.mjs check` says how far off it is. A plan that is out of date does not break the game: Nico only misses his times;
+- a road was built anew, or the drawing has changed a lot: `k2/hard.py <road>`, on a real card with nothing else running;
+- anything of all this: `k2/total.py write=1`.
+
+`?slow=1` and the tests with `step=1` wait for all pictures, so what they show is the finished state.
+
+**Trap:** an M1 needs half a second to wake up after loading. Whoever times a picture before that finds it much too slow (`settled()` in `hard.js`).
+
+## 22. Short rides
+
+The owner's wish of 28 December 2026: some pieces of the roads to choose, "more alluring than the full rides", and the full rides stay. Nine of them, chosen by numbers (bends, steepness, speed, and what stands beside the road) and by pictures, not by riding:
+
+| Road | Short ride | From, to (metre of the road) |
+|---|---|---|
+| Küblis | Pany | 3030 to 6540 |
+| Schiers | Nine hairpins | 4813 to 7636 |
+| Rüti | Rüti sprint | 7836 to 8822 |
+| Heuberge | The open alp | 75 to 3860 |
+| | Fideris | 9765 to 12,900 |
+| La Punt | Eight hairpins | 3010 to 6595 |
+| Filisur | The clear lake | 75 to 5462 |
+| | The viaducts | 8606 to 11,150 |
+| | Bergüner Stein | 14,790 to 17,345 |
+
+Each has a start, a finish, traffic, times, best times and races of its own. World, light and line are those of its road, and its metres count on: `of` in the run file and in `roads.js` names the road.
+
+**One more:** `site/run-<name>.js` with `cut()` from `site/parts.js` (its first lines say what it needs: a straight at the start, 60 m of nearly straight road behind the finish). `node albula/k2/nico.mjs <name>` tells what Nico can ride there, for PAR and NICO. An entry in `roads.js` behind the whole roads, then `node k2/model.mjs short`, `k2/model.py short`, `k2/hard.py <road>`. Checks: `albula/k2/pace.mjs <name> 32`, `albula/k2/race4.mjs <name>`, `ROAD=<name> node albula/k2/demo.mjs`, `k2/rest.mjs <name>`, `k2/restcam.mjs <name>`.
+
+**Simulated, 32 rides each** against Nico with all cars: no fall on seven of the nine. On Pany cars in a hurry hit the rider in 7 of 32, far less often than on the whole road. On Nine hairpins the two collide in one bend if Nico rides exactly 186 s. Four riders together arrive on all nine.

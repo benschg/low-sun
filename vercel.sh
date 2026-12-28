@@ -6,6 +6,8 @@ for p in skin tops/long tops/tank tops/button tops/buttonlong tops/hoodie legs/s
 # the pads: the same pictures for knees and elbows
 for f in knees.json knees.bin knees_slim.bin knees_strong.bin knees_heavy.bin elbows.json elbows.bin elbows_slim.bin elbows_strong.bin elbows_heavy.bin pads_c.webp pads_n.webp; do [ -s "site/assets/own/gear/$f" ] || { echo "missing: site/assets/own/gear/$f (figure/pads.py)"; bad=1; }; done
 [ -s site/assets/own/shoes_bare.bin ] || { echo "missing: site/assets/own/shoes_bare.bin (node rider/ankles.mjs)"; bad=1; }
+# the small pictures a ride begins with, and Nico's plan for every road
+for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address

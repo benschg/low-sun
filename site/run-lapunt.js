@@ -3,7 +3,7 @@
 import {STEP,US,TAB} from './run-lapunt-ground.js';
 import {TURN,BASE,START,FINISH,X0,Y0,LEN,HEAD,TOPZ,HW,SEGS} from './run-lapunt-course.js';
 import {ROADS} from './roads.js';import {look} from './run-albula-look.js';
-import PAVED from './run-lapunt-sides.js';import HOUSES from './run-lapunt-walls.js';
+import PACES from './run-lapunt-paces.js';import PAVED from './run-lapunt-sides.js';import HOUSES from './run-lapunt-walls.js';
 import {Sides} from './sides.js';import {Walls} from './walls.js';
 const D=Math.PI/180;
 const COURSE=[[2,0,SEGS[1]/1e4]];for(let i=0;i<SEGS.length;i+=2)COURSE.push([LEN,SEGS[i]/1e5,SEGS[i+1]/1e4]);
@@ -27,7 +27,7 @@ BENDS:WARN.map(p=>({at:Math.round(p.from-45),end:Math.round(p.to-4),v:.92*Math.s
 CARS:[{at:960,dir:-1,v:12.5,col:[.34,.045,.028]},{at:1880,dir:-1,v:13.5,col:[.09,.10,.12]},{at:2700,dir:-1,v:22,col:[.008,.045,.34],wild:1},{at:3500,dir:-1,v:12,col:[.55,.50,.42]},{at:4280,dir:-1,v:13.5,col:[.62,.46,.03]},{at:5160,dir:-1,v:13,col:[.030,.08,.13]},{at:6100,dir:-1,v:12.5,col:[.16,.035,.05]}],
 MEET:[340,460,700,860,960,1160,1260,1360,1480,1605,1800,1880,1980,2100,2380,2600,2700,2840,2920,3080,3280,3360,3500,3800,3880,4060,4140,4280,4560,4810,5160,5380,5580,5650,5800,6100,6275,6340,6540],WIDE:[0,1e9],BUSY:[9,12],WILD:[340,1605,2350,2690,2910,3885,6380],WILDS:[2,4],PLATES:'GR',PAIRS:[],FLOCKS:[],EVENTS:{rocks:[],works:[],slow:[{at:2720,v:8},{at:4560,v:8}],queue:[]},
 FLY:[[0,BEHIND],[560,BEHIND],[640,RIGHT],[880,RIGHT],[960,BEHIND],[1240,BEHIND],[1300,HIGH],[1460,HIGH],[1540,BEHIND],[1780,BEHIND],[1860,RIGHT],[2160,RIGHT],[2240,BEHIND],[2560,BEHIND],[2620,RIGHT],[2950,RIGHT],[3030,BEHIND],[3400,BEHIND],[3470,HIGH],[3720,HIGH],[3800,BEHIND],[4090,BEHIND],[4170,RIGHT],[4340,RIGHT],[4420,BEHIND],[4640,BEHIND],[4690,HIGH],[4850,HIGH],[4930,BEHIND],[5240,BEHIND],[5290,HIGH],[5480,HIGH],[5560,BEHIND],[5760,BEHIND],[5820,RIGHT],[5960,RIGHT],[6040,BEHIND],[6200,BEHIND],[6240,HIGH],[6500,HIGH],[6560,BEHIND]],MIDDLE:[0,0],PLACES:[part(0),part(.5),part(1)],SURVEY:[part(0),part(.5)],STOP:FINISH+30,PAR:390,EVEN:true,LEE:false,SHADE:true,GLOOM:.10,
-NICO:{FIRST:354,FASTEST:304,SLOWEST:387,NEAR:[310,337],TIGHT:[307,333],DEMO:336,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:480},
+PACES,NICO:{FIRST:354,FASTEST:304,SLOWEST:387,NEAR:[310,337],TIGHT:[307,333],DEMO:336,NERVE:{fear:[.85,-.2],brake:[10.5,8,7],up:1.07},OWN:[part(.5),part(.7)],RISE:[part(.0),part(.12)],TIRE:[part(.54),part(.91)],MOST:480},
 BRAKE:[10,6.4,2,.6,.8],shaders:look({name:'lapunt',PICS:[[19,-2600,-1500,3600],[28,900,-1500,3600],[30,-2200,-600,1900],[31,-350,-650,1900]]}),
 make({RHW,clamp,mix}){
 const TOP=0,PARK=[FINISH+22,-(HALF(FINISH+22)+1.62)],JOINT={at:2,x:X0,y:Y0,z:TOPZ-BASE,h:HEAD+TURN*D};

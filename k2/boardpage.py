@@ -11,7 +11,7 @@ file=os.path.join(tempfile.mkdtemp(),'times.db');atexit.register(lambda:(os.path
 def fill(k,road=run):
     with serve.open_(file) as c:
         c.execute('DELETE FROM best')
-        for n,t,d in LINES[:k]:serve.add(c,[road,n,t*float(A('by','1')),0,1,d])
+        for n,t,d in LINES[:k]:serve.add(c,[road,n,t*float(A('by','1')),0,1,d,None])
 srv=serve.server(0,file);threading.Thread(target=srv.serve_forever,daemon=True).start();U=f'http://localhost:{srv.server_port}/index.html'
 kept=lambda:[tuple(r) for r in sqlite3.connect(file).execute('SELECT road,name,time,falls,players,date FROM best ORDER BY time')]
 PADS='''window.PADS=Array.from({length:%d},(_,i)=>({id:"Xbox",index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.PADS;'''%int(A('pads','0'))

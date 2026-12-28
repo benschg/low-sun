@@ -2,15 +2,27 @@
 // own: the files that lie in the road's own folder although a file of that name is in assets/ too, or that are its world
 // hidden: a road whose world is not finished: it can only be looked at on the start screen (?roads=all), and ridden with ?run=<name>. from: the road it forks off from, where back() leads as long as it is hidden
 // heavy: a road too large for a phone or a tablet (lite.js), whose browser would close the page. there it can be looked at on the start screen, and not ridden (k2/phonemem.py)
+// of: a short ride, the best piece of that road (parts.js). it stands behind the roads, has a run file, times and races of its own, and is as heavy as its road, whose world it needs
 // The order is the one a new player should take them in: the first is the one the start screen opens on
 import {LITE} from './lite.js';
-export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2\d|30)\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',from:'kueblis',own:/^(world|probes)/},{name:'rueti',title:'Rüti',say:'The short way down from Tratza: by way of Buchen, then a narrow lane',from:'kueblis',own:/^(world|probes)/},{name:'heuberg',title:'Heuberge',say:'The real road from the Fideriser Heuberge, 2000 m, down through Fideris to its station',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'lapunt',title:'Albula – La Punt',say:'The south side of the Albula pass, 2301 m, down to La Punt in the Engadin',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'filisur',title:'Albula – Filisur',say:'From the pass by Preda and Bergün, under the viaducts of the railway',own:/^(world|probes|p[dn]_(19|[23]\d|4[0-6])\.)/,heavy:true}];
+export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2\d|30)\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',from:'kueblis',own:/^(world|probes)/},{name:'rueti',title:'Rüti',say:'The short way down from Tratza: by way of Buchen, then a narrow lane',from:'kueblis',own:/^(world|probes)/},{name:'heuberg',title:'Heuberge',say:'The real road from the Fideriser Heuberge, 2000 m, down through Fideris to its station',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'lapunt',title:'Albula – La Punt',say:'The south side of the Albula pass, 2301 m, down to La Punt in the Engadin',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'filisur',title:'Albula – Filisur',say:'From the pass by Preda and Bergün, under the viaducts of the railway',own:/^(world|probes|p[dn]_(19|[23]\d|4[0-6])\.)/,heavy:true},
+{name:'pany',of:'kueblis',title:'Pany',say:'Three fast straights, the bends through the village, then a kilometre and a half at 12%'},
+{name:'buchen',of:'schiers',title:'Nine hairpins',say:'One after the other, above and below Buchen'},
+{name:'lane',of:'rueti',title:'Rüti sprint',say:'One kilometre of narrow lane, for a quick race'},
+{name:'alp',of:'heuberg',title:'The open alp',say:'From 2000 metres down over the pastures, on pale concrete'},
+{name:'fideris',of:'heuberg',title:'Fideris',say:'The steepest piece, the village and the loops below it'},
+{name:'hairpins',of:'lapunt',title:'Eight hairpins',say:'Two fast straights, then every hairpin of the south side'},
+{name:'lake',of:'filisur',title:'The clear lake',say:'From the pass past snow and boulders down to Lai da Palpuogna'},
+{name:'viaducts',of:'filisur',title:'The viaducts',say:'Below Preda, four times under the railway'},
+{name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
 // what the browser keeps of a road (told in play.js): every road its own
 export const keyOf=n=>'low-sun-best-2-'+n+(n==='kueblis'?'-3':'');
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
 export const best=n=>read(keyOf(n))?.t;
 // the time Nico rides there now: found anew from the best time whenever he has been beaten (goalFor in game.js), and kept. undefined before the first ride
 export const goal=n=>read(keyOf(n))?.g;
+// the road in whose world a ride lies: itself, or for a short ride the road it is a piece of
+export const whole=n=>ROADS.find(r=>r.name===n)?.of||n;
 // whether a road can be ridden: it is in the list, and neither hidden there because its world is not finished nor too large for this device
 export const rides=n=>ROADS.some(r=>r.name===n&&!r.hidden)&&!tooBig(n);
 export const tooBig=n=>LITE&&ROADS.some(r=>r.name===n&&r.heavy);

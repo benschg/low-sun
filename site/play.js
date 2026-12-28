@@ -4,11 +4,11 @@ import {Sound} from './sound.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';
-import {Glass} from './touch.js';
-import {ROADS,keyOf,back} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
+import {Glass} from './touch.js';import {HARD,settled} from './hard.js';
+import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
 
-export async function play(kit){if(kit.people>1||kit.party)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go,ease,coarser,parts:fx}=kit;
+export async function play(kit){if(kit.people>1||kit.party)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go,ease,coarser,quiet,refresh,lamp,parts:fx}=kit;
   // ---------- picture size: fills the window. about as many pixels as 1080p are drawn, and on a screen that has more of them the steadying pass builds the picture up to out pixels, from many slightly shifted ones
   // how many pictures a second somebody wants: 30, 60 or 120, chosen in the pause or with Q, and kept. then effects go and come back with the speed, one rung of this ladder at a time (ladder.js). 0, off: nothing changes while one rides, as measured at the start. a computer begins with that, a phone with 60 or 30, whichever the first pictures speak for
   // k: how many dots are drawn. e: how near things beside the road get plainer. up: whether the picture is built up to the screen's own dots. less: the plainer shaders (plain.js), which a phone has always. corners: shade in corners. blur: what streaks past. cost: about how long a picture takes, the first rung as 1
@@ -23,18 +23,12 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
   let hdr=Q.get('hdr')!=='0';try{if(localStorage.getItem('low-sun-hdr')==='0')hdr=false}catch(e){}const lit=()=>{$('hx').hidden=!bright();return light(hdr&&!filming)};matchMedia('(dynamic-range: high)').addEventListener?.('change',lit);
   lit();fit();let sized=0;addEventListener('resize',()=>{clearTimeout(sized);sized=setTimeout(()=>{fit();cut()},180)});
   const g=new Ride(),snd=new Sound(),map=new RoadMap($('map'),g.path),fork=RUN.FORK?new Fork({prepare,go}):null;g.reset(...START);
-  // ---------- draw every kind of place once behind the loading text, so nothing stalls later, and time it
-  // how often the screen is refreshed, before anything heavy runs
-  let period=1/60;{const t=[];await Promise.race([(async()=>{while(t.length<26)t.push(await new Promise(requestAnimationFrame))})(),new Promise(f=>setTimeout(f,1500))]);if(t.length>12)period=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b)[t.length>>2]/1000}
-  say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);let cost=0;
-  const warm=+(Q.get('warm')??(LITE?1:6));for(const s of LITE?RUN.PLACES.filter((_,i)=>i%4===0):RUN.PLACES){g.ride=RUN.TWICE?.includes(s)?2:1;g.reset(s,21);for(let k=0;k<warm;k++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()}
-  // then time each place with nothing in the way: the slowest one decides how many pictures a second to promise
-  const time=async s0=>{s0?g.reset(s0,21):g.reset(...START);cut();const go=async n=>{for(let k=0;k<n;k++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(warm?LITE?2:4:1);const t0=performance.now(),n=warm?LITE?5:9:1;await go(n);return(performance.now()-t0)/n};
-  // other programs and a chip that has not sped up yet only ever make a place look slower than it is, so the slowest one is timed again until it stops getting faster, and its best time counts
-  // once all of them have been timed, only the slowest one is timed again at another size
-  let hard=null;const survey=async()=>{if(hard!==null)return Math.min(await time(hard),await time(hard));if(warm)await time(0);const q=warm?RUN.SURVEY||[0,...RUN.PLACES.filter((_,i)=>i%2)]:[0],t=[];for(const s of q)t.push(await time(s));
-    for(let k=0;warm&&k<5;k++){const m=Math.max(...t),i=t.indexOf(m);t[i]=Math.min(m,await time(q[i]));if(t[i]>m*.97)break}hard=q[t.indexOf(Math.max(...t))];return Math.max(...t)};
-  cost=LITE?await time(RUN.PLACES[1]):await survey();
+  // ---------- how long a picture takes on this card, timed at the start of the road behind the loading text. how much longer the slowest place takes is known (hard.js), and nothing stalls where a place is seen for the first time: the pipelines are ready before that
+  let period=refresh()||1/60;   // how often the screen is refreshed. it is measured on while one rides (pace)
+  say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);
+  const warm=+(Q.get('warm')??1),hard=HARD[RUN.name+'/'+lamp]||1.3,time=async()=>{g.reset(...START);cut();const go=async n=>{for(let k=0;k<n;k++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(warm?LITE?2:4:1);const t0=performance.now(),n=warm?LITE?5:7:1;await go(n);return(performance.now()-t0)/n};
+  const survey=()=>quiet(async()=>await settled(time,warm)*hard);
+  let cost=await survey();
   // how the page starts when nothing is regulated: full size at an even 30, or 60 where every place allows it, and at 40 on a 120 Hz screen once a whole ride has shown that there is room
   const plainly={scale,cost,out};aim??=LITE?(cost<10?60:30):0;
   if(warm&&!LITE&&!aim&&!Q.get('scale')){const full=cost,to=async(ms,low)=>{let k=1,c=full;for(let i=0;i<3&&c>ms*1.04&&k>low;i++){k=i?Math.max(low,k*.94):clamp(Math.sqrt(Math.max(.1,(ms/full-.39)/.61)),low,1);scale=k;fit();c=await survey()}return{scale:k,cost:c}};   // about .39 of the time does not depend on the size
@@ -47,8 +41,8 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
     if(!again&&g.crash>(k==='s'||k==='u'?.35:.8))hurry=true;if(!again&&ended&&!early&&panel.shown&&k!=='l'&&k!=='r')restart();if(!mine){mine=true;$('tip').classList.add('off');$('clock').classList.remove('off');if(g.s>START[0]+85||g.ride!==road)restart();else g.ease()}};
   const SIZES={1:[.7,30],2:[.85,30],3:[1,30],4:[.85,40],5:[.7,40]};   // for timing on another machine: with the F display open, 1 to 5 fix the drawing size and the pace, 6 turns building up to the screen's own pixels off and on
   // P or Escape holds the game, and any key goes on: a riding key rides at once, the others only let go
-  // ---------- N, whenever nobody is riding: back to the start screen. whoever has just beaten Nico finds the next road picked there
-  const LIST=ROADS.filter(r=>!r.hidden),NEXT=LIST[LIST.findIndex(r=>r.name===RUN.name)+1||LIST.length]?.name,leave=()=>back(ended&&won&&NEXT||RUN.name);for(const e of document.querySelectorAll('.leave'))e.onclick=leave;
+  // ---------- N, whenever nobody is riding: back to the start screen. whoever has just beaten Nico finds the next road picked there, and after a short ride the next short one
+  const LIST=ROADS.filter(r=>rideable(r.name)&&!r.of===!RUN.of),NEXT=LIST[LIST.findIndex(r=>r.name===RUN.name)+1||LIST.length]?.name,leave=()=>back(ended&&won&&NEXT||RUN.name);for(const e of document.querySelectorAll('.leave'))e.onclick=leave;
   const hold=on=>{paused=on;ladder.rest();shows();$('hold').hidden=!on;snd.rest(on)};
   addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=K[e.code];if(e.code==='KeyN'&&!e.repeat&&!filming&&!prep&&(paused||!mine||ended&&panel.shown)){leave();return}if(paused){if(e.repeat||e.code==='Tab'||H.contains(document.activeElement)&&/^(Enter|Space)$/.test(e.code))return;if(e.code==='KeyQ'){wish(AIMS[(AIMS.indexOf(aim)+1)%AIMS.length]);return}hold(false);if(k){e.preventDefault();down.add(k);take(true,k)}else if(e.code==='KeyR')restart();return}if(k){e.preventDefault();glass.show(false);down.add(k);take(e.repeat,k);return}if(e.repeat)return;
     if(e.code==='KeyE'){jabs=mine}else if(e.code==='KeyR'){restart();snd.wake()}else if(e.code==='KeyH')document.body.classList.toggle('clean');else if(e.code==='KeyF'){tested=false;$('fps').hidden=!$('fps').hidden}else if(e.code==='KeyM'){snd.wake();snd.mute()}else if(e.code==='KeyP'||e.code==='Escape'){if(live&&!testing&&!prep)hold(true)}else if(e.code==='KeyO'){mine=false;snd.wake()}else if(e.code==='KeyT')test();else if(!$('fps').hidden&&SIZES[e.key]&&!filming&&!testing&&!prep){aim=0;rung(FIRST);[scale,rate]=SIZES[e.key];best=rate;tries=9;slow=-1e9;fit();cut()}else if(!$('fps').hidden&&e.key==='6'&&!filming&&!testing&&!prep){out=out?0:5.4e6;fit();cut()}else if(e.code==='KeyQ'&&!filming&&!testing&&!prep){wish(AIMS[(AIMS.indexOf(aim)+1)%AIMS.length]);pop(aim?`${aim} frames a second`:'Fixed quality',aim?`effects come and go to hold it${rate<aim?`\n${rate} is what works here`:''}`:'nothing changes while you ride')}else if(e.code==='KeyK'&&lab)costs();else if(e.code==='KeyC')film();else if(e.code==='KeyX'&&bright()&&!filming){hdr=!hdr;try{localStorage.setItem('low-sun-hdr',hdr?'1':'0')}catch(x){}pop(lit()?'HDR on':'HDR off',hdr?'the sun is brighter than white':'')}else if(e.code==='Enter')ended?restart():document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})});
@@ -157,12 +151,12 @@ export async function play(kit){if(kit.people>1||kit.party)return(await import('
   // after a ride from top to bottom at 30: 19 of 20 pictures done by the graphics card in 20 ms, and the script quick enough, is room for 40
   let load=[],risen=false;const rise=()=>{const l=load;load=[];if(force||aim||filming||risen||rate!==30||period>=.0105||l.length<700)return;l.sort((a,b)=>a-b);if(l[0]>0&&l[Math.floor(l.length*.95)]<20){risen=true;rate=best=40;slow=0;tries=9}}
   const pace=now=>{const d=(now-last)/1000;last=now;if(d>0&&d<.1){times.push(d);if(times.length>40)times.shift();if(times.length>12){const a=[...times].sort((x,y)=>x-y);period=a[a.length>>2];if(!best&&!force&&times.length>20){if(aim)settle();else best=rate=fits();shows()}}}return d};
-  // the first second and a half is drawn behind the loading text, at the real pace, so that the graphics card is up to speed. then the ride opens out of white
+  // the first moments are drawn behind the loading text, at the real pace, so that the graphics card is up to speed. then the ride opens out of white
   let live=Q.has('slow'),born=0,demos=1;const open=()=>{LOAD.push(['done',performance.now()/1e3]);live=true;fork?.load();begin();g.events.length=0;cut();fresh();lastNear=-9;slow=0;seen.length=0;fade=1;fadeTo=0;say('');if(!mine)$('tip').classList.remove('off');if(start.picked)snd.wake()};g.reset(...START);cut();if(live)open();
   // at most three pictures are under way at once, which only acts when the graphics card is really jammed. two cost a frame a second on the M1 Pro and cured no long picture. RIDE.line=0 takes the limit away
   let line=0;let LINE=+(Q.get('line')??3)||99;
   const loop=now=>{requestAnimationFrame(loop);pace(now);poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=LINE)return;   // by the clock, not by counting refreshes: the browser leaves some out while the graphics card is busy
-    const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>1.5)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden){return}
+    const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>.3)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden){return}
     const dt=filming&&now-rolled<1200?1/rate:Math.min(1,Math.max(1,Math.round(real/period))*period);ema+=(real-ema)*.05;if(live){log.push([g.s,real*1e3,work,parts,stats.gpu,stats.parts,now-told[1]<250?told[0]:'']);load.push(stats.gpu)}const begun=performance.now();seen.push(real);if(seen.length>120)seen.shift();
     if(!force&&best&&(filming||!aim)){const l=rates();if(rate>30){slow=real>1/rate+period*.6?slow+1:Math.max(0,slow-.12);if(slow>14){rate=l[Math.min(l.length-1,l.indexOf(rate)+1)]||30;slow=0}}}
     // effects go or come back, one rung. not in a clip, which is always drawn alike, nor behind the loading text
