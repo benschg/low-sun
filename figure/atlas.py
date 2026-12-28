@@ -48,11 +48,18 @@ def strokes(ls,w):                                                  # soft lines
     return np.asarray(i)>0
 odd=strokes([[(776,186),(765,212),(757,282)],[(916,360),(905,420)],[(750,362),(918,388)]],15)   # three crooked lines painted near the hem of the back
 grain-=.8*mblur(grain,m,1.8);edge|=odd
-plain=quilt(grain,free);soft=np.clip(blur(np.maximum(bad,edge).astype(np.float32),5)*1.6,0,1);soft[bad>0]=np.maximum(soft[bad>0],.0);k=np.clip(blur(grow(bad>0,10).astype(np.float32),4),0,1);k[bad>0]=1;k=np.maximum(k,np.clip(blur(edge.astype(np.float32),3)*1.3,0,1))
+# the sleeves: the source has them crumpled below the armhole, painted in light and in relief, and an arm that is lifted squeezes that together. plain cloth instead, and a seam of our own that runs along the armhole
+slv=m&(yy>850)&(yy<1112)&((xx<600)|(xx>1440));isl=shirt&(yy>850)&(yy<1190)&((xx<600)|(xx>1440));top=isl&~np.roll(isl,1,0)&(yy<1090);py,px_=np.where(top);arm=np.full((S,S),99,np.float32);iy,ix=np.where(isl&(yy<1112))
+for a in range(0,len(iy),20000):b_=slice(a,a+20000);arm[iy[b_],ix[b_]]=np.sqrt((iy[b_,None].astype(np.float32)-py[None])**2+(ix[b_,None].astype(np.float32)-px_[None])**2).min(1)
+print('armhole, dots',len(py));low=np.clip((1112-yy)/14,0,1)*slv
+plain=quilt(grain,free);soft=np.clip(blur(np.maximum(bad,edge).astype(np.float32),5)*1.6,0,1);soft[bad>0]=np.maximum(soft[bad>0],.0);k=np.clip(blur(grow(bad>0,10).astype(np.float32),4),0,1);k[bad>0]=1;k=np.maximum(k,np.clip(blur(edge.astype(np.float32),3)*1.3,0,1));k=np.maximum(k,low);hol*=(1-.5)*(1-.8*low)
 gr=grain*(1-k)+plain*k;wide=blur(rng.randn(S,S).astype(np.float32),60);wide/=wide.std();v=np.exp(gr*.62-hol*.13+wide*.012);col[m,:3]=enc(np.clip(v*lin(np.float32(128/255)),0,1))[m][:,None]
 # the crooked seam goes out of the relief too
 nx,ny=nn[...,0].copy(),nn[...,1].copy();ke=np.clip(blur(edge.astype(np.float32),4)*1.3,0,1)
 for a in(nx,ny):s=mblur(a,m&~edge,14);a[:]=a*(1-ke)+np.clip(s,-.3,.3)*ke
+for a in(nx,ny):                                                     # the wide folds of the source go down to a third: the cloth simulation brings its own, and both together were too dark. the sleeves are plain
+    w_=mblur(a,m,4.5);a[m]-=(.67*w_)[m];a*=1-low
+sm=np.exp(-((arm-13)/1.6)**2);ay,ax_=np.gradient(np.minimum(arm,40));gv=(arm-13)/1.6*sm*.30;nx+=gv*ax_;ny-=gv*ay;col[...,:3]*=(1-.10*sm)[...,None]
 # a ribbed collar: fine ribs across, from the edge to the seam round it
 DC=np.load(f'{work}/cut_shirt.npz');nk=[str(x) for x in DC['rims']].index('neck');us=np.unique(DC['tuv'][np.isin(DC['T'],np.where(DC['rim']==nk)[0])]);ring=DC['uv'][us]*[1,-1]*S+[0,S];c=ring.mean(0);ring=ring[np.argsort(np.arctan2(*(ring-c).T[::-1]))];q=np.concatenate([ring,ring[:1]]);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];s=np.linspace(0,t[-1],1600);q=np.stack([np.interp(s,t,q[:,k]) for k in(0,1)],1);x0,y0=(q.min(0)-40).astype(int);x1,y1=(q.max(0)+40).astype(int);gy_,gx_=np.mgrid[y0:y1,x0:x1];g=np.stack([gx_.ravel(),gy_.ravel()],1)+.5;D2=((g[:,None]-q[None])**2).sum(2);i=D2.argmin(1);d=np.sqrt(D2[np.arange(len(g)),i]).reshape(gx_.shape);n=round(t[-1]/5.2);w=np.exp(-((d-9)/7.5)**4)*np.where(d<18,1,0);ph=(i/1600*n*2*np.pi).reshape(gx_.shape);tg=np.gradient(q,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True);sl=.17*np.cos(ph)*w
 nx[y0:y1,x0:x1]+=sl*tg[i,0].reshape(gx_.shape);ny[y0:y1,x0:x1]-=sl*tg[i,1].reshape(gx_.shape);col[y0:y1,x0:x1,:3]*=(1+.028*np.sin(ph)*w-.03*w-.13*np.exp(-((d-18)/1.3)**2))[...,None];print('collar, dots round',round(t[-1]),'ribs',n)
