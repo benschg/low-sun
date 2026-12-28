@@ -10,8 +10,8 @@ const LIMBS=[['upperarm',[.290,-.017,1.281],.068],['lowerarm',[.383,-.016,1.175]
 // how many numbers one rider needs: the way the air goes in his own frame and how strong it is. how many flaps there have been, how upright he stands, chance, 1 for somebody thrown off his board. then the limbs
 export const AIR=8+LIMBS.length*2*4;
 const hash=n=>{const x=sin(n*12.9898+4.1)*43758.5453;return x-floor(x)},chance=x=>{const i=floor(x),f=x-i;return mix(hash(i),hash(i+1),f*f*(3-2*f))};
-// how strong it is at so many metres a second: nothing up to 15 km/h, 0.6 at 50, 1 at 80, and it grows more slowly from there
-export const strength=v=>{const x=max(0,v-4.2)/18,y=x**.9;return 1.25*y/(1+.25*y)};
+// how strong it is at so many metres a second: nothing up to 15 km/h, 0.8 at 50, 1.2 at 80, and it grows more slowly from there. it has to show from the riding camera at 50 already
+export const strength=v=>{const x=max(0,v-4.2)/18,y=x**.65;return 1.35*y/(1+.15*y)};
 // flaps of the hem in a second
 export const beat=v=>1+7*(1-exp(-v/17));
 const had=[];let ids=null,of=null;
@@ -57,7 +57,7 @@ fn blown(r:vec3f,id:u32,edge:f32,q:vec4f,p:vec3f)->vec3f{
   let O=w_turn(q,o);let e=dot(O,A.xyz);let side=dot(O,L);let lee=smoothstep(-.35,.45,e);let loose=mix(.45,1.,B.y);let up=.86-z;let ways=r.x*1.3+r.y*2.1;
   let thigh=smoothstep(.56,.64,z)*smoothstep(.835,.76,z)*loose*smoothstep(-.07,-.03,ax-cx)*(1.-.9*(1.-B.y)*smoothstep(.0,-.05,r.y));let ripple=(.3+.7*lee)*w_flap(up/.17+ways-n*1.2,sd+5.);
   if(edge>.2){let h=smoothstep(edge+.19,edge+.01,z);let y=h*w_flap(up/.30+ways-n*.95,sd);out=lee*(.008*h+.014*y)+.012*thigh*ripple;along=lee*(.006*h+.018*y);over=lee*h*.022*w_swing(up/.6-n*.55,sd,side);}
-  else{let calf=smoothstep(.45,.33,z);let h=smoothstep(.26,.05,z);let y=h*w_flap(up/.42+ways-n*.87,sd);out=.013*(thigh+calf*(1.-.4*h))*ripple+.007*lee*y;along=lee*(calf*.015*(.45+.85*w_c(n*.31+sd))+.028*y);over=lee*(.4*calf+.6*h)*.046*w_swing(up/.9-n*.5,sd,side);}
+  else{let calf=smoothstep(.45,.33,z);let h=smoothstep(.26,.05,z);let y=h*w_flap(up/.42+ways-n*.87,sd);out=(.018*thigh+.023*calf*(1.-.4*h))*ripple+.008*lee*y;along=lee*(calf*.026*(.30+1.05*w_c(n*.31+sd))+.030*y);over=lee*(.6*calf+.4*h)*.056*w_swing(up/.9-n*.5,sd,side);}
   for(var k=2u;k<16u;k+=4u){if((k&7u)==6u&&edge<.2){continue;}let a=${get('2u+k')};let b=${get('3u+k')};room=min(room,w_gap(p,a,b));}}
  let d=(w_turn(q,o)*out+A.xyz*along+L*over)*A.w;let l=length(d);if(l<1e-5||room<=0.){return vec3f(0.);}let x=l/(room*.8);return d/sqrt(sqrt(1.+x*x*x*x));}
 `;

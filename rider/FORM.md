@@ -91,7 +91,7 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - It knows a point by its place at rest (metres, as above) and by `pid`: how far down the back, the sleeve, the leg. So **another figure** needs shoulders, elbows, knees and hems in the same places, or other numbers in `blown()` and `LIMBS`. **Another piece** needs nothing: where its sleeves or legs end is read from its points (`edge` in `garments.js`).
 - The air comes from where he rides to, turned into his own frame: in a slide the side that flaps is another one. In a fall it goes by how his body flies. In a slipstream about half of it is left.
 - Cloth is moved outward or along the air only, on the side the air leaves. Before upper arms, forearms and thighs, for shorts the calves too, it stops. Where it is tight nothing moves: shoulders, knee, seat, and the chest when he crouches.
-- How strong: nothing up to 15 km/h, .6 at 50, 1 at 80, 1.3 at 110, times the gusts (.66 to 1.46).
+- How strong: nothing up to 15 km/h, .8 at 50, 1.2 at 80, 1.45 at 110, times the gusts (.66 to 1.46). Measured on the strong build, upright, as the way of a point between its two farthest places: shirt hem behind 1.8 cm at 20 km/h, 4.5 at 50, 7.5 at 80; end of the trouser leg 1.6, 5.8 and 7.0; calf 1.1, 4.0 and 5.2. It was weaker at first, and at 50 km/h the trousers hardly showed it from the riding camera.
 - The cost on an M1 Pro: 0.04 ms a picture for one rider, 0.1 ms for four.
 - Known: the cloth does not know of its own weight or of how he moves; that would be physics (HANDOFF.md, section 9). A sleeve or a hem that stands open shows a dark inside. On black shirts the waves hardly show, only the outline does. In the heel slide shorts hardly move behind, he sits on them.
 
