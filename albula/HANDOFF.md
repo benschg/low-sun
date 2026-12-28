@@ -111,3 +111,59 @@ What the builder learned for it, all switched on in the entry `filisur` of `plac
 - `ENV` 82 m between two light probes (Heuberge 52), to stay below 256 layers. `site/see.js` sorts nets of more than a million triangles.
 - `COARSE`: farther than 520 m from the road the ground lies in squares of 20 m.
 
+## 9. Snow, stones and clear lakes (28 December 2026)
+
+The owner asked for snow patches at the top, more and much larger stones, and the lake above Bergün (Lai da Palpuogna) as clear as it is. All of it is switched on in the two entries of `place.mjs`; no other road changes.
+
+**Survey,** `ROAD=<name> .venv-geo/bin/python albula/real/<script>.py`, after `prep`:
+
+- `lakes.py`: every lake of the topographic model: its outline to a tenth of a metre, its level, and how deep it is. **The depth is guessed** from the distance to the shore and, for Palpuogna, from how dark the water is in the picture from the air. `lakes.json`, `lakes.i16` (centimetres: below zero depth, above zero the way to the water).
+- `blocks.py`: every single block over about a metre, found as a bump in the ground model with its half metres: place, height, length, width, direction. `blocks.json`; `stones.u8` says how stony the ground is, for everything smaller.
+- `relief.py` as before.
+
+**Builder:** `LAKES` (`lakes.mjs`): the ground goes on below the water as a bed, with nets of its own along the shore, and the water is a net by itself. `SNOW` (`snow` in `land.mjs`): old snow above 2250 m in hollows, below steep walls and on the shady side; 13 stretches with a low wall of snow beside the road. `BLOCKS` (`blocks.mjs`): six bodies with broken edges, laid where they were measured and leaning with the slope; smaller ones between them where the ground is stone. None where it is steeper than loose stones can lie: the ground model has many bumps in rock faces, and blocks there stuck out of the walls like shelves. Their outline stays 30 cm off the asphalt. No tree stands where the ground is steeper than 51° any more. `LEAF`, `BUSH`, `TOP`: up to which height broad leaves, bushes and trees stand. `LOGS`: sunken trunks in Palpuogna.
+
+**Drawing:** `site/run-albula-heights.js` holds the ground, the snow, the beds and the blocks; `run-albula-look.js` puts it into the shaders. `site/water.js` draws the lakes in a pass of its own: it takes the finished picture and its depth, looks through the water with the bend it has, takes away red first and green last, lays the sky and the far shore on it as a mirror, and light nets on the shallow bed. Roads without a lake do not have that pass. Phones get the same water without the mirror (`plain.js`). Streams are clear as well, with a stony bed (`BROOK`), where they were milky with white spots.
+
+`albula/k2/scree.py` makes the ground between the blocks: some 7500 stones with flat faces dropped on one another, seen from above (`site/assets/blockfield_d.jpg`, `_n.jpg`). `SCREE:true` in the run file loads it as an eighth kind of ground, and a ninth with it:
+
+`albula/k2/pasture.py` makes the grass of the heights as it looks from a distance: 62 plain pieces of the pictures from the air near the pass (20 cm a dot), sewn together to 205 x 205 m that repeat without a seam (`pasture_d.jpg`): hummocks, steps of the cattle, single stones. A dot of the pictures that the game loads is one to two metres, and slopes 100 to 500 m away looked smeared like brush strokes. `pasture()` in `run-albula-heights.js` lays it over them as light and dark.
+
+**Riding:** a block with a radius of more than 22 cm stops a falling rider (`TRUNKS` in the run files, `thingsOf` in `site/land.js`); nobody can ride where they lie. The simulated rides did not change.
+
+**How much there is now**
+
+| | La Punt | Filisur |
+|---|---|---|
+| blocks in all / longer than 2 m / longer than 4 m | 15,616 / 3203 / 1026 | 67,501 / 16,122 / 5365 |
+| the largest | 11.5 m long | 12.4 m long |
+| nearest to the asphalt | 0.58 m | 0.47 m |
+| snow above 2250 m | 11.7 % of the ground, 1.8 ha within 60 m of the road | 16.4 %, 1.6 ha |
+| download, shape / one light | 83.2 / 8 to 10 MB (+1.1) | 120.5 / 20 to 21 MB (+3.6) |
+
+**Learned:**
+
+- At the pass, 7 km from the middle of the world, a place has steps of half a millimetre only. The old noise had one or two values left there, and the scans broke into little squares close to the camera. `HASH` and `steps_` in `run-albula-heights.js` cure both, for these two roads. A further road that lies far from its middle needs them too.
+- The number that used to be the length along the slope is the depth of the water now (`a.z` of the strips and nets). `site/main.js` worked it out anew for the first half metre beside the asphalt, and a black band of lake bed lay there.
+- A picture from the air blurs as much across the view as along it when it is asked for with one number (`photo(p, s)`). With both directions (`photoA`) the graphics card keeps it sharp across.
+- `k2/total.py <road>` opens the game and says what `TOTAL` in `site/main.js` has to be.
+
+**Checks of the finished builds**
+
+| Check | Result |
+|---|---|
+| simulated times of all six roads | the same to the last digit |
+| the Heuberge built again | 14 files, byte for byte the same |
+| shaders | all of them compile, six roads, also for phones and four players |
+| start by keys from the start screen | all six roads |
+| holes, gaps, ground over the paving | as before (sections 4 and 8) |
+| slits | La Punt 23, Filisur 199 over 334 m (196 over 331 m before) |
+| blocks in the road (`stones.mjs`) | none |
+| riders thrown at blocks (`k2/fallblock.py . <road> 60 <out>`) | 120 falls, 91 struck one; nobody lies in a stone or gets faster by it |
+| falls against houses | none in a house |
+| La Punt on a simulated phone | 20 of 20 right, 585 MB of graphics memory (606 before) |
+| drawing, 1920 x 1080, everything on | La Punt 17 to 19 ms a picture, Filisur 20 to 25, about as before |
+
+**Seen on the graphics card** (Mac, Chrome): the top of both sides and the lake in all three lights, 14 more places down to Filisur in the morning. **Not seen:** a whole ride by hand, a real phone.
+
+**Known flaws:** at metre 12,600 the corner of a rock wall shows upright stripes from afar. The sheet of a stream lies up to 25 cm above its bed at the near bank, which looks like an undercut one.
