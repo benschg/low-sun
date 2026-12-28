@@ -58,7 +58,7 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 | `<x>_c.webp`, `<x>_n.webp` | colour and relief, 1024 x 1024, channels as in `body_c` and `body_n` |
 
 - `meta`: `name`, `kind` (`top` or `legs`), `parts` (counted from 0, pid 0 shirt, 1 trousers, 11 socks; all with `pic`), `ncl`, `pictures`, `size`, and `marks` for tops (same names as below; what is missing stays as on the T-shirt). Points of a piece are fewer than 65,535.
-- A top takes the place of part `shirt` in `rider.bin`, trousers that of `pants`. Socks come with whatever leaves the ankle bare and replace part `socks`. The shapes are those of `keys.json`, the same for all pieces.
+- A top takes the place of part `shirt` in `rider.bin`, trousers that of `pants`. Socks come with whatever leaves the ankle bare and replace part `socks`. The game must then not push part 11 back in depth (`select(0.,.055,o.id==11u)` in `site/shaders.js`), or the skin shows through their upper edge. The shapes are those of `keys.json`, the same for all pieces.
 
 **Skin** (`skin.json`, `skin.bin`, `skin_<build>.bin`: the same lists, no folds, no `cover`). All that a piece may leave bare: arms and shoulders, neck and upper chest, legs from the middle of the thigh into the shoe. As soon as he wears any piece it takes the place of the parts with pid 5 in `rider.bin`.
 - Each part says in `picture` where its `uv` belong: `body` (`body_c`, `body_n`: arms and neck, dot for dot as today, so the arms look the same whatever he wears) or `skin` (`skin_c.webp`, `skin_n.webp`, 1024 x 1024: shoulders, chest, legs). Those two files are only needed when a part with `skin` is not wholly covered.

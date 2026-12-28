@@ -43,11 +43,11 @@ A `WORK` of its own for each piece, with links to `body_*`, `scan`, `rest_body`,
 | 2 | `b cut`, `b pose` with an entry in `sets.py` | 5 s | |
 | 3 | `b suit <build> top` or `legs`, strong first | 5 s each | cut and fitted by the measure of T-shirt and jeans: waist, hem and weights are theirs |
 | 4 | `python -I paint.py long ...` or `shorts ...` | 10 to 25 s | plain grey, what was painted in as light and shade of another man goes out; writes `lay.json`, where each part of the cloth lies |
-| 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | SIMTOP | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
-| | trousers: `b drape <build> <posture> legs=1 mass=.22 bend=.7 friction=3` (`tuck`, `toe`, `heel` with `hold=.02 move=45`, `loose` with `gravity=0`); `b legs <build>` | SIMLEG | only below 0.655 m; above, trousers are the jeans |
+| 5 | top: `b settle <build> base`; `b drape` as in the table, 15 times; `b settle <build>` | `ward` 4 to 6 min, `loose` 2 to 4, crouches 7 to 14. **All 15, three at a time: 39 min**, on a very busy machine | the cuff of a long sleeve is held, or the sleeve is pushed up over the elbow and bunches there |
+| | trousers: `b drape <build> <posture> legs=1 mass=.22 bend=.7 friction=3` (`tuck`, `toe`, `heel` with `hold=.02 move=45`, `loose` with `gravity=0`); `b legs <build>` | `ward` 1 min, crouches 1.5 to 4. **All 15, one after the other: 33 min**, busy as well. `legs.py` 16 s for all builds | only below 0.655 m; above, trousers are the jeans. `legs.py` keeps the cloth clear of the leg over a range of knee angles (`OPEN`) and lets no thread stretch by more than 15 %: the game opens the knees up to 10 degrees farther in a long heel slide than the stored posture does |
 | 6 | `b piece top <name> <out>` or `b piece legs <name> <out>` | 6 s | socks are made here |
 | 7 | `python -I outfit.py <own> <out> <top> <legs> <outfit>`; `POSES=$STD OUT=<outfit>/w/ node folds.mjs <outfit> <outfit>/w`; `python -I outfit.py light <outfit> <out> top=<name>` or `legs=<name>` | 1 min | the light on it, worked out in one outfit |
-| 8 | look: `b look <jpg> <outfit> ...` in Blender, or the files of an outfit in the place of `site/assets/own/` in a **copy** of the game | | |
+| 8 | look: `b look <jpg> <outfit> ...` in Blender, or the files of an outfit in the place of `site/assets/own/` in a **copy** of the game | | **The game is not optional.** Notches in the hem of the shorts were there only, not in Blender: it rides with other knees than the stored postures. In the vertex shader of `RIDER` (`site/shaders.js`) part 11, the socks, is pushed back by 5.5 cm; for a look at shorts take that out in the copy |
 
 Once for all pieces: `b bare` (the skin in one piece, 15 s), `python -I paint.py skin`, `b piece skin`, and after a change of what shows `outfit.py light ... skin`.
 
