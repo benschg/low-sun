@@ -54,7 +54,7 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 |---|---|
 | `<x>.json` | `off`, `len`, `type` of each list as in `rider.json`; `meta`; `builds`: the same for the lists of each build's file |
 | `<x>.bin` | what all builds share: `P` (f32 x 3, strong, at rest), `T` (**u16** x 3), `bi`, `bw`, `pid` (u8), `uv` (u16 x 2), `same` (**u16**), `cover` (u8, one for each point of `skin.bin`) |
-| `<x>_<build>.bin` | `way` (i16 x 3, from the strong one in steps of `step`; not there for strong), `folds` (i16 x 4 for each of the five shapes, the first `ncl` points only, as in `<build>_folds.bin`), `open` (u8, one a point) |
+| `<x>_<build>.bin` | `way` (i16 x 3, from the strong one in steps of `step`; not there for strong), `folds` (i16 x 4 for each of the five shapes, the first `ncl` points only, as in `<build>_folds.bin`), `open` (u8, one a point); for a top that leaves other skin bare than the T-shirt also `skin_open` (u8, one for each point of `skin.bin`) |
 | `<x>_c.webp`, `<x>_n.webp` | colour and relief, 1024 x 1024, channels as in `body_c` and `body_n` |
 
 - `meta`: `name`, `kind` (`top` or `legs`), `parts` (counted from 0, pid 0 shirt, 1 trousers, 11 socks; all with `pic`), `ncl`, `pictures`, `size`, and `marks` for tops (same names as below; what is missing stays as on the T-shirt). Points of a piece are fewer than 65,535.
@@ -63,14 +63,19 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 **Skin** (`skin.json`, `skin.bin`, `skin_<build>.bin`: the same lists, no folds, no `cover`). All that a piece may leave bare: arms and shoulders, neck and upper chest, legs from the middle of the thigh into the shoe. As soon as he wears any piece it takes the place of the parts with pid 5 in `rider.bin`.
 - Each part says in `picture` where its `uv` belong: `body` (`body_c`, `body_n`: arms and neck, dot for dot as today, so the arms look the same whatever he wears) or `skin` (`skin_c.webp`, `skin_n.webp`, 1024 x 1024: shoulders, chest, legs). Those two files are only needed when a part with `skin` is not wholly covered.
 - `cover` of a piece: 0 bare; 1 to 254: draw the point in along its normal at rest by that many times 0.05 mm, before the bones; 255: under cloth. Of top and trousers the greater one counts. A triangle with three times 255 is left out; in one that stays, 255 counts as 254. The normal is that of the skin's own net, with the points of one `same` taken together. `P` of `skin.bin` is the skin before that, but already drawn into the glove, which he always wears. For the T-shirt and the jeans the two lists stand in `skin.bin`: `cover_shirt`, `cover_pants`.
+- `skin_open` of a top (`tops/tank`, `tops/button`): how open to the light arms, neck, shoulders and chest lie under this top. It takes the place of `open` in `skin_<build>.bin` for the parts `skin`, `arms` and `trunk`; `legs` keep theirs. Without it the shoulders are as dark as they are under a T-shirt. Tops without the list: `open` as it is.
+- `same` goes over the borders of the parts: arms, neck, shoulders and legs are one skin. If the points of each part are taken by themselves, the border between arm and shoulder shows as a jagged line in the light.
 
 **The waist all agree on.** The T-shirt's hem on the jeans is the measure, for each build:
 - A top reaches at least as far down as the T-shirt all round, at rest and in every shape.
 - Trousers never stand out beyond the jeans above z = 0.66 m at rest, and lie 9 mm further in from 5 cm above the hem up. There they have the jeans' weights and no folds. So a top that is clear of the jeans is clear of all of them.
 
-**There now:** `tops/long`; `legs/shorts`; `legs/chino`, plain trousers for the entries of the wardrobe that are not jeans (Tan canvas, Olive cargos, Camouflage, Track pants, Brick). The chino has the net, folds and light of the jeans, so everything that goes by the place at rest (the stripe of the track pants, the camouflage) sits as before; blue, black and ecru stay the jeans of `rider.bin`.
+**There now:** `tops/long`; `tops/tank`, the T-shirt's trunk without sleeves and collar; `tops/button`, a short-sleeved shirt with an open collar, closed in front: the row of buttons is in the picture, the front is one piece of cloth, so nothing can open over a belly; `legs/shorts`; `legs/chino`, plain trousers for the entries of the wardrobe that are not jeans (Tan canvas, Olive cargos, Camouflage, Track pants, Brick). The chino has the net, folds and light of the jeans, so everything that goes by the place at rest (the stripe of the track pants, the camouflage) sits as before; blue, black and ecru stay the jeans of `rider.bin`.
 
 **To do when the game reads them:**
+- `tops/tank` and `tops/button` need the skin from its file (`bare`) and `skin_open`, above.
+- `tops/button` is woven, not jersey, as the canvas of the trousers. Check, edelweiss, stripes and plain colours suit it; raglan runs across its collar. The collar is a piece of cloth of its own in the net (part `shirt`, `pid` 0). In `same` its hidden inner edge is tied to the edge of the neck, or `cloth()` would not know how high in the cloth it lies and it would have no pattern.
+- Marks: `collar` [1.470, -9] on both means no coloured collar; the height stays, for the seam of the raglan begins there.
 - Socks: part 11 must not be pushed back in depth any more once it comes from a piece (`select(0.,.055,o.id==11u)` in the vertex shader of `RIDER`, `site/shaders.js`), or the skin shows through the upper edge of the socks.
 - Shorts: colour and weave of their own. As it is they take both from the number of the trousers, so with a jeans' number they become denim. They are canvas (`canvas` in `case 1u` of `site/pictures.js`), and the wardrobe needs entries for them.
 

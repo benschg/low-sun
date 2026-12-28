@@ -29,6 +29,8 @@ if sys.argv[1]=='light':
             else:
                 f=pc.b[b]['folds'].copy();n=pc.m['ncl'];o0=src['shirt' if k=='top' else 'pants']['off'];f[:,:,3]=S.fo[b][o0:o0+n,:,3];B[h['folds']['off']:h['folds']['off']+h['folds']['len']]=f.tobytes()
                 for p in pc.m['parts']:o1=src[p['name']]['off'];op[p['off']:p['off']+p['n']]=S.op[b][o1:o1+p['n']]
+            if 'skin_open' in h:                                    # a top that leaves more bare than the T-shirt brings the light on it along
+                w=np.load(d+'/skin_at.npy');q=pc.b[b]['skin_open'].copy();q[w[:,0]]=S.op[b][w[:,1]];B[h['skin_open']['off']:h['skin_open']['off']+h['skin_open']['len']]=q.tobytes()
             B[h['open']['off']:h['open']['off']+h['open']['len']]=op.tobytes();open(f'{at}_{b}.bin','wb').write(B)
         print('light into',at)
     sys.exit()
@@ -62,12 +64,20 @@ NCL=n0;done=False
 for p in S.m['parts'][2:]:
     if p['pid']==5 and sk:
         if done:continue
-        done=True;c=np.maximum(tp.o['cover'] if tp else sk.o['cover_shirt'],lg.o['cover'] if lg else sk.o['cover_pants']).astype(int);N={}
+        done=True
+        if tp and 'skin_open' in tp.b['strong']:                    # arms, neck and shoulders lit as this top leaves them; the legs stay
+            lp=next(p for p in sk.m['parts'] if p['name']=='legs')['off']
+            for b in BU:sk.b[b]={**sk.b[b],'open':np.r_[tp.b[b]['skin_open'][:lp],sk.b[b]['open'][lp:]]}
+        c=np.maximum(tp.o['cover'] if tp else sk.o['cover_shirt'],lg.o['cover'] if lg else sk.o['cover_pants']).astype(int);N={}
         for b in BU:
             P=sk.P(b);t=sk.o['T'].astype(int);cr=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]);v=np.zeros_like(P);sm=sk.o['same'].astype(int)
             for k in range(3):np.add.at(v,sm[t[:,k]],cr)
             N[b]=(v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-12))[sm]
+        k0=len(cat['same']);s0=n0
         for q in sk.m['parts']:add(sk,q,q['picture'],(c,N))
+        # arms, neck, shoulders and legs are one skin: points in one place belong together over the borders of the parts too, or each side is lit by a direction of its own and the border shows
+        w=np.concatenate(where);r=sk.o['same'].astype(int)[w[:,0]];o_=np.argsort(w[:,1]);w,r=w[o_],r[o_];first={};one=np.array([first.setdefault(int(x),int(y)) for x,y in zip(r,w[:,1])]);cat['same'][k0:]=[one]
+        assert len(one)==n0-s0
     elif p['pid'] in(2,14) and 'high' in sys.argv[6:]:hi=High(own);add(hi,next(x for x in hi.m['parts'] if x['pid']==p['pid']),'body')
     elif p['pid']==11 and lg and any(x['pid']==11 for x in lg.m['parts']):add(lg,next(x for x in lg.m['parts'] if x['pid']==11),'legs')
     else:add(S,p,'body')

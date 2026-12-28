@@ -19,6 +19,12 @@ def rounded(X,k):                                                   # the hem wi
     D=np.zeros_like(X);D[hem]=E-X[hem]
     for _ in range(90):D=r2.smooth(D,1);D[hem]=E-X[hem]
     return X+D
+EDGE=np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x) in('arm_l','arm_r','neck_open') or (str(x)=='neck' and 'arm_l' in [str(q) for q in R['rims']])]))[0]   # neck and armholes of a tank top, the open neck of a button shirt
+def even(X,k):                                                      # those edges without waves, and the cloth beside them goes along
+    if not len(EDGE):return X
+    E=r.smooth(X,k);D=np.zeros_like(X);D[EDGE]=(E-X)[EDGE]
+    for _ in range(12):D=r2.smooth(D,1);D[EDGE]=(E-X)[EDGE]
+    return X+D
 above=np.sqrt(((S[:,None]-S[hem][None])**2).sum(2).min(1));LIFT=dict(strong=(.06,.01),slim=(.05,0),heavy=(.05,.14))  # metres: all of the front, and more of it in the middle, where the belly sits between the thighs
 def slid(lift,mid):                                                     # the shirt at rest, its front gathered upwards along itself
     front=f.sst(.03,-.07,S[:,1]);h0=S[hem][:,2].mean();t=np.clip((S[:,2]-h0)/max(.34,3.2*(lift+mid)),0,1);dz=(lift+mid*f.sst(.19,.07,np.abs(S[:,0])))*front*(1-t)**2*(1-up).clip(0,1);X=S+np.c_[dz*0,dz*0,dz];sf=f.Surface(S,T);Y=sf.near(X)[0];return S+r2.smooth(Y-S,6)
@@ -35,7 +41,7 @@ for k in('ward','tuck','toe','heel','loose'):
                 m=(f.sst(.30,.16,above)*f.sst(.02,-.06,S[:,1])*(1-up).clip(0,1))[:,None]
                 for _ in range(8):V=V+m*(r2.smooth(V,12)-V);V=f.fit(V,T,under,np.where(up>.4,.004,.006),4,3)
             for i in(30,20,10):V=rounded(f.fit(V,T,under,np.where(up>.4,.004,.006),12,4),i)
-        V=f.fit(V,T,under,np.where(up>.4,.004,.006),8,3);o[k]=(f.unskin(V,*ws,J)-S).astype(np.float32);continue
+        V=f.fit(V,T,under,np.where(up>.4,.004,.006),8,3);V=f.fit(even(V,12),T,under,np.full(len(V),.004),6,3) if len(EDGE) else V;o[k]=(f.unskin(V,*ws,J)-S).astype(np.float32);continue
     more=np.zeros_like(S)
     if b=='heavy':back=f.sst(-.03,.05,S[:,1])*(1-up).clip(0,1);t=np.clip((S[:,2]-S[hem][:,2].mean())/.30,0,1);more[:,2]=-.028*back*(1-t)**2   # his back is long: 28 mm more of the shirt there, or the waistband shows when he bends
     if not os.path.exists(dr):D=old[k]
@@ -48,6 +54,8 @@ for k in('ward','tuck','toe','heel','loose'):
         fo=r2.smooth(g,SOFT[k]);fo=fo+(1.5*r2.smooth(g,4)-fo)*sl-r2.smooth(g,110)*(1+.5*sl);l=np.linalg.norm(fo,axis=1,keepdims=True);h=.014+.004*sl;fo=r2.smooth(fo*np.tanh(l/h)*h/np.maximum(l,1e-6),4);fo=fo*(1+(.35 if b!='slim' else -.45)*sl);print('   folds kept on',round(float(w.mean()*100)),'% of the cloth, mean height mm',round(float((np.linalg.norm(fo,axis=1)*w).mean()*1e3),1));much=min(1,.085/np.linalg.norm(g,axis=1).mean());D=old[k]+fo*w[:,None]*much   # (slim: on a thin arm deep folds would wring the sleeve.) the farther the whole shirt has slipped in the simulation, the less of it
     V=p(S+D+more,ws)
     V=f.fit(V,T,under,np.where(up>.4,.003,.004)+(.009*f.sst(.14,.03,above) if k in('toe','heel') else 0),14,2)   # in the slides he moves on a little while he holds them: more room at the hem, or a thigh cuts through it and leaves a corner
+    if len(EDGE):
+        for q_ in(20,10,5):V=f.fit(even(V,q_),T,under,np.full(len(V),.0032),6,2)
     D=f.unskin(V,*ws,J)-S;print('   farthest from its place at rest, mm',round(float(np.linalg.norm(D,axis=1).max()*1e3)));o[k]=(np.concatenate([shirt.full(S+D),pants.full(Q)])-rest).astype(np.float32)
 if BASE:f.save('base_'+b,**o)
 else:

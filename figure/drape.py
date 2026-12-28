@@ -57,10 +57,11 @@ for o in(body,)if LEGS else(body,legs):
     c=o.modifiers.new('c','COLLISION').id_data.collision;c.thickness_outer=.0035;c.thickness_inner=.02;c.cloth_friction=O['friction'];c.damping=.3
 if LEGS:g=np.maximum(f.sst(.56,.655,S[:,2]),O['hold'])                 # above, the shorts are the jeans and stay where they are
 else:
-    neck=np.isin(np.arange(len(S)),np.where(R['rim']==[str(x) for x in R['rims']].index('neck'))[0]).astype(float);r=f.Around(len(S),T,False);g=neck.copy()
+    neck=np.isin(np.arange(len(S)),np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith('neck')]))[0]).astype(float);r=f.Around(len(S),T,False);g=neck.copy()
     for _ in range(3):g=np.maximum(g,.72*r.mean(g)*1.6*(g<.99)+g*(g>=.99))
-    g=np.maximum(np.clip(g,0,1)*.8,O['hold']);rm=lambda *q:np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith(q)]))[0];far=lambda I:np.sqrt(((S[:,None]-S[I][None])**2).sum(2).min(1))
+    g=np.maximum(np.clip(g,0,1)*.8,O['hold']);rm=lambda *q:np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith(q)]))[0];far=lambda I:np.sqrt(((S[:,None]-S[I][None])**2).sum(2).min(1)) if len(I) else np.full(len(S),9.)
     if pose not in('ward','stand'):g=np.maximum(g,O['hem']*f.sst(.12,.0,far(rm('hem'))));g=np.maximum(g,O['sleeve']*f.sst(.07,.0,far(rm('sleeve'))))   # in a crouch it would ride up and bare his back: the hem is held where it belongs, softly
+    g=np.maximum(g,.55*f.sst(.030,.0,far(rm('arm'))))                 # the armholes of a tank top lie on the skin: they go with it
     cu=rm('sleeve');g=np.maximum(g,(.85*f.sst(.11,.01,far(cu))+.10*f.sst(.30,.12,far(cu))) if len(cu) and np.abs(S[cu,0]).mean()>.40 else 0)          # a long sleeve: its cuff sits at the glove, else it is pushed up over the elbow and bunches there
 vg=sh.vertex_groups.new(name='pin')
 for i in np.where(g>.02)[0]:vg.add([int(i)],float(g[i]),'REPLACE')
