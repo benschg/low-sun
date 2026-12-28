@@ -3,6 +3,7 @@ import sys,json,http.server,threading,functools,base64,numpy as np,os,re,io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);ROOT=args.get('root','/home/claude/site');W,H=map(int,args.get('size','960x540').split('x'));T=args.get('t','');S=args.get('s','');out=args.get('out','/home/claude/k2/shot');run=args.get('run','kueblis')
+if not os.path.exists(ROOT+'/index.html'):sys.exit(f'root= has to be the folder of the game (site), there is no index.html in {ROOT}')
 flat={}
 def pic(n,s,col):
     if n not in flat:b_=io.BytesIO();Image.new('RGB',s,col).save(b_,'JPEG' if n.endswith('jpg') else 'WEBP');flat[n]=b_.getvalue()

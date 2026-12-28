@@ -5,14 +5,14 @@ n_=int(args.get('n','14'));_g=Hd.do_GET
 def marked(p,t):return re.sub(r'\byield(?=[;}])',lambda m:f"yield void(globalThis.AT_='{p}:{m.start()}')",t)
 def g4(s):
     p=s.path.split('?')[0].lstrip('/')
-    if p in('main.js','see.js','land.js','game.js','unpack.js','world.js') or p=='run-schiers.js':
+    if p in('main.js','see.js','land.js','game.js','unpack.js','world.js','scene.js','rocks.js','light.js') or p=='run-schiers.js':
         if p=='run-schiers.js':t="import k from './run-kueblis.js';export default{...k,name:'schiers'};"
         else:
             t=marked(p,open(ROOT+'/'+p).read())
             if p=='main.js':
-                a='do r=g.next();while(!r.done&&performance.now()-t<BIT)';assert t.count(a)==1;t=t.replace(a,"do{const t0=performance.now(),from=globalThis.AT_;r=g.next();const d=performance.now()-t0;if(globalThis.PIECES)PIECES.push([d,'next',from,r.done?'end':globalThis.AT_])}while(!r.done&&performance.now()-t<BIT)")
-                i=t.index('const prepare=async');j=t.index('\n',i);L=t[i:j]
-                for f in('equip(o.world)','outfit(o.world)'):
+                a='do r=g.next();while(!r.done&&(!riding||performance.now()-t<(rush?20:BIT)))';assert t.count(a)==1;t=t.replace(a,"do{const t0=performance.now(),from=globalThis.AT_;r=g.next();const d=performance.now()-t0;if(globalThis.PIECES)PIECES.push([d,'next',from,r.done?'end':globalThis.AT_])}while(!r.done&&(!riding||performance.now()-t<(rush?20:BIT)))")
+                i=t.index('making={},make=async');j=t.index('\n',i);L=t[i:j]
+                for f in('equip(scene.world)','outfit(scene.world)'):
                     if f in L:L=L.replace(f,f"TIMED('{f}',()=>{f})")
                 t=t[:i]+L+t[j:]
                 t="const TIMED=(n,f)=>{const t=performance.now(),r=f();globalThis.PIECES?.push([performance.now()-t,n,'','']);return r};{const J=JSON.parse;JSON.parse=(...a)=>TIMED('JSON '+(a[0].length/1e6).toFixed(1)+' MB',()=>J(...a))}\n"+t
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     g.on('console',lambda m:print('>',m.text[:600]) if m.type in('error','warning') and 'unusual' not in m.text and '404' not in m.text else None);g.on('pageerror',lambda e:print('!',str(e)[:900]))
     g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run=kueblis&w={W}&h={H}');g.wait_for_function('window.GAME||window.GPUERR',timeout=400000);print('err',g.evaluate('window.GPUERR'))
     r=g.evaluate('''async()=>{const run=(await import('./run-schiers.js')).default,G=await import('./game.js');window.PIECES=[];let on=true,last=performance.now(),t0=last,gaps=[],tasks=[];const f=()=>{const n=performance.now();gaps.push([n-last,PIECES.length,n-t0]);last=n;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);
-      const o=new PerformanceObserver(l=>{for(const e of l.getEntries())tasks.push(e.duration)});try{o.observe({entryTypes:['longtask']})}catch(e){}const t=performance.now();await GAME.prepare(run,()=>G.paces());const took=performance.now()-t;await new Promise(f=>setTimeout(f,300));on=false;return{took,pieces:PIECES,gaps:gaps.sort((a,b)=>b[0]-a[0]).slice(0,12),tasks:tasks.sort((a,b)=>b-a).slice(0,12)}}''')
+      const o=new PerformanceObserver(l=>{for(const e of l.getEntries())tasks.push(e.duration)});try{o.observe({entryTypes:['longtask']})}catch(e){}const t=performance.now();await GAME.prepare(run,2204,()=>G.paces());const took=performance.now()-t;await new Promise(f=>setTimeout(f,300));on=false;return{took,pieces:PIECES,gaps:gaps.sort((a,b)=>b[0]-a[0]).slice(0,12),tasks:tasks.sort((a,b)=>b-a).slice(0,12)}}''')
     src={}
     def where(x):
         if not x or ':' not in x:return x or ''

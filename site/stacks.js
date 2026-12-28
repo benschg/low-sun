@@ -5,7 +5,7 @@ import {ROADS} from './roads.js';import {LIGHTS} from './lights.js';
 export const GL=['worn_asphalt','dry_ground_rocks','cliff_side','withered_grass','rock_face_03','rocks_ground_02','asphalt_01'],seq=(p,n,t='jpg')=>Array.from({length:n},(_,i)=>`${p}_${i}.${t}`);
 // where a file of a road lies: what belongs to one road in a folder of its own, and what belongs to one light of it in a folder of its name inside that. WITH: the road whose pictures it shares. without a road, as long as none is chosen: in assets/
 export const litIn=(run,light)=>light&&LIGHTS[run?.of||run?.name]?.[light];
-export const dirOf=(n,run,light)=>{if(litIn(run,light)){if(/^(light|probes)[._]/.test(n))return`${run.dir}${light}/`;if(/^far_/.test(n))return dirOf('pn'+n.slice(3),run,light)+light+'/'}
+export const dirOf=(n,run,light)=>{if(litIn(run,light)){if(/^(light|probes)[-._]/.test(n))return`${run.dir}${light}/`;if(/^far_/.test(n))return dirOf('pn'+n.slice(3),run,light)+light+'/'}
   if(run?.own?.test(n))return run.dir;const w=run&&ROADS.find(r=>r.name===run.WITH);return w?.own.test(n)?`assets-${w.name}/`:'assets/'};
 // the stacks of a road. PJ: assets/props.json, which knows how many there are. srgb: colours. sun: the third colour of these is how much sun gets there, and a light can have its own word on that, a grey picture (far_*) for some of them
 export const stacks=(run,PJ,light)=>{const nS=run.sheets||PJ._sheets,nC=PJ._big.length,nP=run.LAYERS||PJ._layers.length,L=litIn(run,light)||{},S=run.SCREE;return{

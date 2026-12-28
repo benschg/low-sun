@@ -17,8 +17,8 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A third road: the short way down to Rüti, with a second fork below Buchen | **online.** On the start screen, or straight on at the second fork | `rueti/HANDOFF.md` |
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
-| Less waiting before a ride: things come in while one rides | **goes to `main` on 28 December 2026.** The ride waits for shape, light and small pictures; the sharp pictures follow while one rides | section 21 |
-| "Partial routes that are more alluring than the full rides", beside the full ones | **goes to `main` on 28 December 2026.** Nine short rides, not yet ridden by hand | section 22 |
+| Less waiting before a ride: things come in while one rides | **online** since 28 December 2026. A ride waits only for what is seen from its start; the rest of the world and the sharp pictures follow while one rides | section 21 |
+| "Partial routes that are more alluring than the full rides", beside the full ones | **online** since 28 December 2026. Nine short rides, not yet ridden by hand | section 22 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
@@ -69,7 +69,7 @@ Every file starts with a comment that says what it is for. The main ones: `world
 - Half the width of the asphalt is `RUN.HALF(s)`; more than 0.2 m beyond it he falls, unless a side street (`sides.js`, section 6) or the mouth of the fork (`mouth.js`, section 7) goes on there.
 - **Rider's body:** 64 bones, names in `skeleton.js` (`BONES`), joints in `assets/own/rider.json`. A bone is `[w,x,y,z,t0,t1,t2]`, from the resting pose (which faces −y, left is +x) into the rider's frame (x right, y ahead, z up). `Skeleton` mixes the clips that `moves.js` writes out when a road is loaded, bone by bone; `Figure.pose()` adds lean, then the push, then springs and IK. Goofy is the mirrored matrix.
 - **Küblis' look** is `run-kueblis-look.js`: replacements in the text of the shared shaders. Change a line in `shaders.js` and a replacement may no longer find its place; `wgsl.py` shows that.
-- **World files:** `world_0..3.png` hold packed numbers, three bytes to a pixel, undone by `pixels()` in `main.js` and `unpack.js`. `node k2/build.mjs` writes them (8 to 9 minutes on the old machine, `quick` for a rough one) together with `run-kueblis-ground.js`. Afterwards `TOTAL` in `main.js` must follow: `k2/total.py write=1` (section 21).
+- **World files:** a world lies in pieces, `world-<hash>.png`: packed numbers, three bytes to a pixel. `world.json` says what is in each piece and from where on the road it is seen. `inflated()` in `main.js` unpacks a file, `pieces.js` and `unpack.js` undo the packing, `scene.js` puts it on the card. `schiers/k2/build.mjs` writes a world in one piece, `k2/outlook.py` and `schiers/k2/split.mjs` cut it (section 21). Afterwards `TOTAL` in `main.js` must follow: `k2/total.py write=1`.
 - Style: compact code, comments in plain full sentences, no libraries.
 
 ## 5. 1 to 4 players and the push (`site/`)
@@ -151,7 +151,7 @@ The road does not fork if the second world is not ready in time or is missing. T
 **Where it is**
 - `fork.js`: `Fork` with `load()`, `step(all, over)`, `chooser()`, `goes()`, `take()`, `shut()`. Data is `RUN.FORK={AT,TO,NAME,SAY,PAST,SHUT,SLOW}` in `run-kueblis.js` and `run-schiers.js`, explained at the top of `fork.js`.
 - **`mouth.js`: the mouth of the Schiers road, junction 11. The only place that says how far the asphalt reaches there and how high it lies.** `MOUTH.poly` has its corners in the form of `streets/k2/j/contacts.json` ([u,s] along the Küblis road), `Mouth.high(x,y)` the heights, `Mouth.out(x,y)` how far outside a place is. The riding takes its room from there.
-- `main.js`: `scene()` makes everything that belongs to one place, `prepare(run)` a second one in pieces, `go(name)` changes over. `breath()` is for whatever works outside of `scene()`: fetching and unpacking.
+- `scene.js` makes everything that belongs to one place, `prepare(run)` in `main.js` a second one while the first is ridden, `go(name)` changes over. `breath()` is for whatever works outside of `scene()`: fetching and unpacking.
 - `game.js` `Ride.over()`, `setBack()`, `Traffic.over()`, `paces()`; `race.js` `change()`; `rocks.js` the cones; `map.js` `lay()` draws the arm that branches off; `play.js` and `duo.js` the messages, and a best time for each road. `board_()` in `duo.js` makes the overview for three anew.
 
 **With the side streets.** These rules must stay:
@@ -231,8 +231,8 @@ On computers shirt and trousers of every cut have weight as well (`site/drape.js
 
 Since 27 December 2026 the owner wants the game on Vercel as well, brought up to date whenever something new is done: every push to `main` puts it online (project `low-sun`, folder `site/`, settings in `vercel.json`). Other branches put nothing online.
 
-- `vercel.sh` runs before that and stops where one of the rider's files is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
-- Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it is about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026). Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
+- `vercel.sh` runs before that and stops where one of the rider's files or a piece of a world is missing or a file is only a Git LFS pointer. Then the last good version stays online. Git LFS has to be switched on in the settings of the project (Git).
+- Every deployment fetches files from Git LFS at GitHub, and GitHub includes 10 GB a month. `.lfsconfig` leaves out what only the builders need, so it was about 285 MB each time instead of 575 (tried on a fresh copy on 27 December 2026); with the Albula roads it is about 500. Still: push finished pieces, not every commit. **Who clones the repository to build a world** has to fetch the rest once: `git config lfs.fetchexclude nothing && git lfs pull`; on the owner's Mac that is set.
 - **Before every push:** `k2/begin.py <folder> <out> "" ` and `"2,l" 2`, `"3"`, for the Heuberge `"" 1 ArrowDown`, for La Punt `"" 1 ArrowDown,ArrowDown`, for Filisur `2 1 ArrowDown,ArrowDown` (a digit is a whole road, ArrowDown goes on to the next ride, short ones too): from the start screen into a ride by keys (30 s on the card). The tests with `?run=` in the address do not see faults of the start screen. After it: `k2/live.py https://low-sun-rose.vercel.app/ <out>` plays what is online.
 - Best times: on Vercel nothing answers `board/`, so each browser keeps its own list (section 15).
 - It is open to everybody who has the address, unlike the artifact.
@@ -406,7 +406,7 @@ Küblis, Schiers and Rüti can be ridden in three lights, chosen on page two of 
 
 The three lights of Schiers and Rüti in the folders belong to the shape with the real houses, built in full on 27 December 2026 (15.4 minutes). A light fits only the shape it was worked out for; the game refuses any other.
 
-**Shape and light are kept apart.** The folder of a road holds its shape (`world_*.png`, `world.json`) and a folder for each light: `light_*.png` (sky, surroundings, and four half numbers for every point and every plant), `light.json` (sun, its strength, where the numbers belong), `probes.json` (the light on whoever moves), `far_*.jpg` (how much sun reaches the slopes one sees from afar; the evening has that in `pn_*` already). `laying()` in `unpack.js` puts the two together. `id` in both files is a number made from the shape: a light worked out for another shape is refused by the builder and by the game.
+**Shape and light are kept apart.** The folder of a road holds its shape (`world-<hash>.png`, `world.json`) and a folder for each light: `light-<hash>.png` (sky, surroundings, and four half numbers for every point and every plant), `light.json` (sun, its strength, which file belongs to which piece), `probes.json` (the light on whoever moves), `far_*.jpg` (how much sun reaches the slopes one sees from afar; the evening has that in `pn_*` already). All lights of a road are cut into the same pieces as its shape (section 21). `id` in both files is a number made from the shape: a light worked out for another shape is refused by the builder and by the game.
 
 | Light | Sun: compass bearing, height | Sky |
 |---|---|---|
@@ -418,11 +418,11 @@ The three lights of Schiers and Rüti in the folders belong to the shape with th
 
 **Trees round the fork** that stand on both roads are real trees on Küblis and flat pictures on Schiers. In the new lights the flat ones there have the sun the real ones are drawn with (`flat` in `base.mjs`, `build.mjs` 112-113), or a whole wood went dark at the change of worlds. In the evening it was left as it was.
 
-**Where the values stand:** `schiers/site/lights.js`, one entry a road, one line a light, for the builder and the game (`join.mjs` copies it to `site/`). `shade` is how much brighter than calculated the light from the sky is, with what power dark places get more of it, and how many times at most.
+**Where the values stand:** `schiers/site/lights.js`, one entry a road, one line a light, for the builder. The game reads `site/lights.js`, which also has the roads that came later: change a light of Küblis, Schiers or Rüti in both (`join.mjs` no longer copies it). `shade` is how much brighter than calculated the light from the sky is, with what power dark places get more of it, and how many times at most.
 
 **Building:** `cd schiers/k2`, `node --max-old-space-size=6000 build.mjs [schiers] light=morning` writes that light and nothing else, neither the shape nor `run-*-ground.js`, `run-*-sides.js` or `world.bin`. Without `light=` it writes the shape and the evening. **After every change of the shape all lights have to be built again**, Küblis before Schiers, for Schiers takes the shared stretch from it in the same light.
 
-**All of it with one command:** `node schiers/k2/full.mjs` builds Schiers with the lane to Rüti (shape and evening, then morning and low, side by side where the Mac has room), checks every light, puts it in place of the old one and runs `join.mjs`. It took 11.4 minutes on the owner's Mac (M1 Pro) with other work going on, evening 5.2, the two others about 6 side by side; one after the other it is about 16. `kueblis` builds that road (then Schiers has to follow), `quick` a rough one, `one` never two at once, `stay` leaves the game alone. Until everything is there and right the old world stays where it is.
+**All of it with one command:** `node schiers/k2/full.mjs` builds Schiers with the lane to Rüti (shape and evening, then morning and low, side by side where the Mac has room), checks every light, puts it in place of the old one, cuts it into pieces (which needs the graphics card and a python with playwright, `PYTHON=<path>`) and runs `join.mjs`. It took 11.4 minutes on the owner's Mac (M1 Pro) with other work going on, evening 5.2, the two others about 6 side by side; one after the other it is about 16. `kueblis` builds that road (then Schiers has to follow), `quick` a rough one, `one` never two at once, `stay` leaves the game alone. Until everything is there and right the old world stays where it is.
 
 `far.py` makes the far pictures (only when a sun or the relief changes), `sun.py` tells how much of a road a sun reaches. After `join.mjs`, `k2/total.py write=1` (section 21).
 
@@ -577,41 +577,56 @@ That the levels are there at all costs 1.2 ms (phone 0.8), about 100 MB on the c
 
 The owner's wish of 28 December 2026: things are to stream in, so that loading does not take that long.
 
-**A ride waits for** the shape of the road, its light, the rider, the scripts, and small copies of all pictures of the world: 36 to 43 MB on Küblis, 44 to 52 on Schiers, Rüti and the Heuberge, 32 on La Punt, 67 on Filisur. **While one rides** the sharp pictures come in one by one (55 to 75 MB), cars and stones last. Once all are in, the picture is the same as before, dot by dot.
+**A ride waits for** the pieces of its world that are seen from the start, with their light, the rider, the scripts, and small copies of all pictures: 15 to 16 MB on each of the six roads, 17 to 23 on the short rides (between two bends more is seen). **While one rides** the other pieces of the world come in, what is seen first comes first; after those of the next 1200 m the sharp pictures (55 to 75 MB), cars and stones last.
 
 | File | What | Written by |
 |---|---|---|
+| `world.json`, `world-<hash>.png`, `<light>/light.json`, `light-<hash>.png` in `site/assets-<road>/` | the world in 23 to 57 pieces of 0.2 to 2 MB. `see` says from which stretches of the road a piece is seen | `schiers/k2/split.mjs`, from what `k2/outlook.py` saw |
+| `site/pieces.js` | what lies where in the pieces. For the game and for the tools | |
+| `site/arrivals.js` | which piece comes when; whether everything is there that is seen from a place (`has`) | |
+| `site/scene.js` | the still world as it is drawn: made empty at once, then each piece is laid in its place, in small steps | |
 | `site/supply.js` | the one list of all files still to be fetched, the most urgent first: eight at once of those the ride waits for, three of the others | |
 | `site/stacks.js` | the pictures in stacks. Each starts with small copies; a sharp picture takes the place of its copy between two frames. While he falls, or a picture was late, they wait | |
 | `site/first/`, `site/first.js` | the small copies, a quarter of the size, one sheet a stack: about 2 MB a road | `k2/first.py` |
 | `site/run-<road>-paces.js` | Nico's plan: how long he needs from each metre to the line, for five ways of riding. Took 2 to 3 s before every ride | `k2/paces.mjs` |
 | `site/hard.js` | how much slower than at the start the slow places of a road are. The warm-up used to draw some forty places before every ride (3 to 4 s); now it times the start and multiplies | `k2/hard.py` |
-| `TOTAL` in `site/main.js` | how many bytes the ride waits for, for the bar | `k2/total.py write=1` |
+| `TOTAL` in `site/main.js` | how many bytes each ride waits for, for the bar | `k2/total.py write=1` |
 
-**On the start screen** the rider, the stones and the small pictures come first. Whoever looks at a road on page two for more than a second gets its shape and light ahead (`early` in `main.js`); if he goes on to another road they are dropped. Not with the browser's data saver on.
+**Nothing is built up before the rider's eyes.** `outlook.py` looks on the graphics card from five places every ten metres of road, all round, and writes down which triangle, plant and strip of road is seen from where. It also looks from the suns of all lights, for something out of sight can throw a shade that is seen, and once more through the water of the lakes. The game has every piece in its place 50 m before it is seen first (`HEAD` in `pieces.js`).
 
-**Measured on the Mac's card** (M1 Pro, headless Chromium, line held to so many MB/s, 28 December), seconds until one rides, before and now:
+**On a very slow line** the ride waits until the next piece is there, says "The road ahead is still loading" and goes quiet meanwhile (`reach` in `main.js`, `far` in `play.js` and `duo.js`). A race over the network cannot wait: there something may turn up late. With the line held to 1 MB/s nobody had to wait on the way on Küblis and Pany, nor with 0.6 MB/s on La Punt.
 
-| | before | now |
-|---|---|---|
-| Küblis, first visit straight to the road, 5 MB/s | 30.1 | 12.6 |
-| Filisur, the same | 38.2 | 18.9 |
-| Küblis, by the start screen with nine seconds of choosing, from pressing Ride, 5 MB/s | 23.3 | 3.7 |
-| the same on 2 MB/s | 56.9 | 20.5 |
-| Filisur (now: The clear lake), the same on 5 MB/s | 30.9 | 12.3 |
-| Küblis, everything on this computer | 10.0 | 3.2 |
+**The asphalt mirrors the surroundings of its own place** since then, from about 100 m behind the rider to 300 m and more ahead (`alongside` in `shaders.js`). Before, the whole road mirrored what was round the rider.
 
-The ride stays smooth while the pictures come in: on Küblis at 5 MB/s one late picture of 769 (68 ms), with everything on this computer one or none in 220. Afterwards it ran at an even 60 a second for 75 s without a late one.
+**On the start screen** the rider, the stones and the small pictures come first. Whoever looks at a road on page two for more than a second gets what it needs at the start ahead (`early` in `main.js`); if he goes on to another road they are dropped. Not with the browser's data saver on.
+
+**Measured on the Mac's card** (M1 Pro, headless Chromium, line held to so many MB/s, 28 December, with the new cars and the moving clothes), seconds until one rides. First step: small pictures first, whole worlds. Now: worlds in pieces as well:
+
+| | before | first step | now |
+|---|---|---|---|
+| Küblis, first visit straight to the road, 5 MB/s | 30.1 | 12.6 | 7.8 |
+| Filisur, the same | 38.2 | 18.9 | 8.1 |
+| Küblis and Filisur, second visit, everything still in the browser | | 5.7 and 16.1 | 2.7 |
+| Küblis, by the start screen with nine seconds of choosing, from pressing Ride, 5 MB/s | 23.3 | 3.7 | 3.2 |
+| the same on 2 MB/s | 56.9 | 20.5 | 6.9 |
+| Filisur, the same on 5 MB/s | 30.9 | 12.3 | 2.9 |
+| Küblis, the same with everything on this computer | 10.0 | 3.2 | 2.6 |
+
+**Seen on that card:** at more than 1100 places on all fifteen rides the picture with only the needed pieces is the same as with the whole world (`enough.py`; the largest difference 0.019 % of the dots). Pictures come as evenly as before while the pieces arrive; a piece takes about 0.1 s, in steps of 5.5 ms at most. **Only reckoned:** shape and light read back from the pieces are the same numbers as before, but for the evening of Küblis and Schiers, which is stored a little coarser (at most 0.39 % a number). **Not tried:** a real phone, a real slow line.
 
 **To be run again**
+- the shape of a world was built anew, or a light has another sun: `python k2/outlook.py <road> <folder>` (0.5 to 2 minutes, needs the card), then `node --max-old-space-size=8000 schiers/k2/split.mjs <road> <folder>`, then `python k2/enough.py` for its rides: none may differ. `schiers/k2/full.mjs` does the first two by itself (written, not run since: the survey of Rüti is not on this Mac). Until then the world is one large piece: it works, but every ride waits for all of it. Tried with La Punt: stored in one piece, looked at and cut again, the very same files came out;
 - a picture in `site/assets*/` has changed, or a road or light is new: `k2/first.py` (`check=1` says what is missing);
 - the line of a road or a rule of riding has changed: `node k2/paces.mjs`. `node k2/paces.mjs check` says how far off it is. A plan that is out of date does not break the game: Nico only misses his times;
 - a road was built anew, or the drawing has changed a lot: `k2/hard.py <road>`, on a real card with nothing else running;
 - anything of all this: `k2/total.py write=1`.
 
-`?slow=1` and the tests with `step=1` wait for all pictures, so what they show is the finished state.
+`?slow=1` and the tests with `step=1` wait for all pieces and pictures, so what they show is the finished state. `step=1&need=1` has only what the start needs. The builder reads its own copies of the worlds in `schiers/site/assets-*`; they are no longer in git, `setup.mjs` fills them in from `site/`.
 
-**Trap:** an M1 needs half a second to wake up after loading. Whoever times a picture before that finds it much too slow (`settled()` in `hard.js`).
+**Traps**
+- An M1 needs half a second to wake up after loading. Whoever times a picture before that finds it much too slow (`settled()` in `hard.js`).
+- A shade map is kept as long as the rider stands still. Whoever compares pictures of one place with and without a piece has to jump away and back in between.
+- A Mac on battery goes to sleep in the middle of a long test, and the test then says that the game did not start: `caffeinate -i` before it.
 
 ## 22. Short rides
 
