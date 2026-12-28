@@ -19,6 +19,9 @@ const BLOWS={trunk:{road:['fall_a','fall_b','fall_c'],earth:['dirt_a','dirt_b','
 const BREAK=['bone_a','bone_b','bone_c'],CRACK=['snap_a','snap_b','snap_c','snap_d'];for(const f of[...BREAK,...CRACK])FILES[f]={f:f+'.mp3',peak:.9,hit:1};
 // horns: what most cars have, each its own, and what those in a hurry do with theirs
 const HORNS=['horn_c','horn_d','horn_e','horn_a'],HASTY=['horn_b','horn_a'];
+// people on foot, cows and sheep (life.js): what each of them has to say, by the number of who it is, and the bells
+const CRY={shout:[['shout_a','shout_b','shout_c'],['shout_b','shout_c','shout_a'],['shout_d','shout_e','shout_f'],['shout_e','shout_f','shout_d']],moo:['moo_a','moo_b','moo_c'],baa:['baa_a','baa_b','baa_c','baa_d']},BELLS=['bell_a','bell_b','bell_c'],MOVES={graze:.6,walk:.9,trot:1.35,run:1.35};   // MOVES: how loud a bell is by what she does. one who only stands is heard now and then
+for(const f of[...CRY.shout[0],...CRY.shout[2],...CRY.moo,...CRY.baa,...BELLS,'bell_s'])FILES[f]={f:f+'.mp3',peak:.7};FILES.bells_far={f:'bells_far.mp3',loop:1,x:2,rms:.08};
 // what else is struck on a ride, a file for each blow as well: stones on earth and on asphalt, a cone, a pebble under a wheel, a wheel over a joint in the road
 const KNOCKS={earth:['stone_a','stone_b'],road:['stone_c','stone_d'],cone:['cone_a','cone_b'],pebble:['pebble_a','pebble_b'],joint:['joint_a','joint_b']};
 for(const f of new Set([...Object.values(KNOCKS).flat(),...Object.values(BLOWS).flatMap(q=>Object.values(q).flat())]))FILES[f]={f:f+'.mp3',peak:.8,hit:1};
@@ -84,6 +87,7 @@ export class Sound{
     const glue=a.createDynamicsCompressor(),lim=a.createDynamicsCompressor(),up=G(1);Object.entries({threshold:-14,knee:10,ratio:1.8,attack:.03,release:.3}).forEach(([k,v])=>glue[k].value=v);Object.entries({threshold:-5,knee:0,ratio:20,attack:.002,release:.09}).forEach(([k,v])=>lim[k].value=v);
     this.sum=G(1);line(this.sum,glue,up,lim,G(.5),this.master);this.bed=G(1);this.bed.connect(this.sum);
     const loop=(k,to,...via)=>{const r=R[k];if(!r)return null;const s=a.createBufferSource(),g=G(0);s.buffer=r.b;s.loop=true;s.start(0,Math.random()*r.len);line(s,...via,g,to);return{s,g:g.gain,r:s.playbackRate}};
+    this.loopOf=k=>{const p=a.createStereoPanner(),q=loop(k,p);p.connect(this.bed);return{...q,p:p.pan}};this.rung=new Map();this.herd=null;
     this.rollF=F('lowpass',4000,.5);this.rollA=loop('roll_a',this.bed,this.rollF);this.rollB=loop('roll_b',this.bed);
     this.windF=F('lowpass',2500,.4);this.windA=loop('wind_a',this.bed,this.windF);this.windB=loop('wind_b',this.bed);this.cloth=loop('cloth',this.bed);this.sea=loop('sea',this.bed,F('lowpass',2200,.5));
     this.slideBus=G(1);line(this.slideBus,F('highpass',140,.7),this.sum);this.slA=loop('slide_a',this.slideBus);this.slB=loop('slide_b',this.slideBus);this.puck=loop('puck',this.slideBus,F('highpass',500,.7));this.skipG=G(0);this.skipG.connect(this.slideBus);this.skipR=loop('slide_b',this.skipG,F('highpass',320,.7));
@@ -110,6 +114,16 @@ export class Sound{
   honk(q,warn=0){const a=this.a;if(!a)return;if(!this.on)return this.syn?.horn(q.u<0?-1:1,warn?1.4:.8);const t=a.currentTime;if(!warn&&this.horns&&t-this.horns<(q.wild?1.1:3))return;this.horns=t;
     const l=(q.wild?HASTY:HORNS).filter(k=>this.rec[k]);if(!l.length)return this.spare().horn(q.u<0?-1:1,.8);q.tone??=Math.random()*l.length|0;const k=q.wild?l[warn?0:l.length-1]:l[q.tone%l.length];
     this.honks=(this.honks||[]).filter(h=>{if(h.q!==q)return t<h.end;h.g.setTargetAtTime(0,t,.02);h.s.stop(t+.15);return false});const h=this.shot(k,this.sum,0,1,0);h.g.value=0;h.s.connect(this.echo);this.honks.push(Object.assign(h,{q,end:t+this.rec[k].len/.86,k:q.wild?1.25:.95}))}
+  // somebody on foot shouts, a cow lows, a sheep bleats: from where they stand, louder and higher as one comes, lower behind. shouts come back from the other side of the valley
+  cry(what,q){const a=this.a;if(!a||!this.on)return;const t=a.currentTime,l=(what==='shout'?CRY.shout[q.k]||[]:CRY[what]).filter(k=>this.rec[k]);if(!l.length)return;this.honks=(this.honks||[]).filter(h=>t<h.end);if(this.honks.filter(h=>h.cry===what).length>(what==='shout'?2:1))return;
+    const n='cry_'+what;this.turn[n]=(this.turn[n]??(q.voice*l.length|0))+1;const k=l[this.turn[n]%l.length],tone=(what==='shout'?.95:.90)+(what==='shout'?.10:.20)*q.voice,h=this.shot(k,this.sum,0,tone,0);h.g.value=0;if(what==='shout')h.s.connect(this.echo);this.honks.push(Object.assign(h,{q,cry:what,tone,far:what==='shout'?16:20,end:t+this.rec[k].len/.8,k:what==='shout'?1.9:1.6}))}
+  // the bells of a herd: near by every one for itself, louder as she moves, from afar all of them together
+  bells(g,t,v,low,S){const L=g.beings,R=this.rec;if(!this.herd){if(!R.bells_far)return;this.herd=this.loopOf('bells_far')}let all=0,pan=0;for(const o of L?.groups||[]){if(o.kind==='walk')continue;const d=Math.abs(o.at-g.s);if(d>260)continue;const w=(o.kind==='cow'?1:.35)/(1+(d/55)**2);if(w>all){all=w;pan=(o.side*4-g.u)/(3+d*.3)}
+      if(d<75)for(const q of o.list){if(!q.bell)continue;let c=this.rung.get(q);const D=Math.hypot(q.s-g.s,q.u-g.u,1.2);if(!c||t>c.next){const n=o.kind==='sheep'?'bell_s':BELLS[Math.floor(q.voice*2.999)],r=R[n];if(!r||D>45||[...this.rung.values()].filter(x=>t<x.end).length>4)continue;const from=c?0:Math.random()*r.len*.5,tone=(n==='bell_c'?.70:.92)+.16*q.voice;
+          c=Object.assign(this.shot(n,this.sum,0,tone,0,from),{tone,end:t+(r.len-from)/tone,small:o.kind==='sheep'});c.next=c.end+(MOVES[q.do]?0:.5+4*Math.random());this.rung.set(q,c)}
+        if(t>c.end)continue;const cl=v*(q.s-g.s)/D;S(c.g,(c.small?1.1:.95)*(MOVES[q.do]||.42)/(1+Math.pow(D/10,1.5)),.08);S(c.r,c.tone*Math.min(1.2,Math.max(.84,343/(343-cl)))*(q.do==='trot'||q.do==='run'?1.12:1)*low,.05);S(c.p,Math.max(-.8,Math.min(.8,(q.u-g.u)/(2+Math.abs(q.s-g.s)*.3))),.05)}}
+    for(const[q,c]of this.rung)if(t<c.end&&Math.abs(q.s-g.s)>80){c.g.setTargetAtTime(0,t,.1);c.s.stop(t+.6);c.end=t;c.next=t}
+    S(this.herd.g,.75*all,.25);S(this.herd.p,Math.max(-.7,Math.min(.7,pan)),.2);S(this.herd.r,low,.2)}
   // the recordings of one kind take turns
   next(kind){const l=(KNOCKS[kind]||[]).filter(q=>this.rec[q]);this.turn[kind]=(this.turn[kind]??(Math.random()*l.length|0))+1;return l[this.turn[kind]%l.length]}
   // a pebble under a wheel: v is how hard
@@ -185,7 +199,8 @@ export class Sound{
     // a car that brakes because somebody lies in the road: its tyres, as long as it moves
     {let m=0,c=null;if(!on)for(const q of g.traffic?.list||[])if(q.stop&&!q.parked&&q.v>.1){const l=sst(0,5,q.v)*Math.pow(clamp(q.v/18,0,1.2),.6)/(1+((q.s-g.s)/12)**2);if(l>m){m=l;c=q}}S(this.skid?.g,.5*m*(1-.6*(this.dip||0)),g.crash<.4?.12:.04);if(c){S(this.skid?.r,.72+.36*clamp(c.v/20,0,1.2),.06);S(this.skidP.pan,clamp((c.u-g.u)/(2+Math.abs(c.s-g.s)*.3),-.8,.8),.05)}}
     // horns: near or far, coming or going
-    if(this.honks?.length)this.honks=this.honks.filter(h=>{const q=h.q,ds=q.s-g.s,du=q.u-g.u,D=Math.hypot(ds,du,1.2),c=(v-q.v*q.dir)*ds/D;S(h.g,h.k/(1+Math.pow(D/42,1.5)),.03);S(h.r,clamp(343/(343-c),.84,1.2)*low,.03);S(h.p,clamp(du/(2+Math.abs(ds)*.3),-.8,.8),.05);return t<h.end});
+    if(this.honks?.length)this.honks=this.honks.filter(h=>{const q=h.q,ds=q.s-g.s,du=q.u-g.u,D=Math.hypot(ds,du,1.2),c=(v-q.v*(q.dir||0))*ds/D;S(h.g,h.k/(1+Math.pow(D/(h.far||42),1.5)),.03);S(h.r,clamp(343/(343-c),.84,1.2)*low*(h.tone||1),.03);S(h.p,clamp(du/(2+Math.abs(ds)*.3),-.8,.8),.05);return t<h.end});
+    this.bells(g,t,v,low,S);
     // the sea and gulls are always there but only heard when little else is going on
     const calm=1-Math.max(d,near);S(this.sea?.g,.20+.25*calm*(1-.5*k),.4);if((this.gullIn-=dt)<0&&calm>.8){this.gullIn=5+7*Math.random();const l=['gull_a','gull_b'].filter(q=>this.rec[q]);if(l.length)this.shot(l[Math.random()*l.length|0],this.sum,.05+.05*Math.random(),.92+.14*Math.random(),1.4*Math.random()-.7)}
     // room for what matters

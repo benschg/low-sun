@@ -44,19 +44,21 @@ export const whence=(path,q,at,v,t)=>{const R=road(path);let x=0;while(t>0&&x<90
 const GAP=[4,.95,3.5,.55];   // how far behind the car ahead it stays: metres, and seconds of its own speed. the same in a hurry
 const STICK=3;
 const SWING=1.7;             // seconds from one side of the road to the other
-export const go=(path,q,want,dt,list,folk)=>{const R=road(path),me=kindOf(q),A=q.wild?HURRY:EASY,past=q.past&&list.includes(q.past)?q.past:null;if(!past)q.past=null;
+// beasts: cows and sheep that stand on the road (life.js): nobody drives into them, nor overtakes where they are
+export const go=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),me=kindOf(q),A=q.wild?HURRY:EASY,past=q.past&&list.includes(q.past)?q.past:null;if(!past)q.past=null;
   if(!(want>=0))want=q.set=q.v;   // a car that was put on the road without a speed of its own keeps the one it has
   want=min(want,most(R,q,q.s)*(q.past?1.12:1));
   // who drives ahead of it on the same side. cars that stand behind cones or past the line are no part of this
   let first=null,gap=1e9;for(const o of list){if(o===q||o===past||o.dir!==q.dir||o.parked||o.stood)continue;const d=(o.s-q.s)*q.dir;if(d<0||d===0&&o.id<q.id)continue;const g=d-kindOf(o).long-me.long;if(g<gap&&!(past&&(q.w||0)>.5&&g<0)){gap=g;first=o}}
   let hold=1e9;const keep=(g,v)=>{const w=q.wild?GAP[2]+GAP[3]*q.v:GAP[0]+GAP[1]*q.v;if(g<w+25)hold=min(hold,max(0,v+(g-w)*(g<w?1.1:.55)))};
   if(first)keep(gap,first.v);
+  if(beasts?.length)for(const b of beasts){const d=(b.s-q.s)*q.dir-me.long-b.long;if(d>-1.5&&d<60&&(abs(b.u-q.u)<me.half+b.wide+.3||abs(b.u-lineAt(path,q,b.s))<me.half+b.wide+.2))keep(d-1.6+(q.wild?GAP[2]:GAP[0]),0)}
   // nobody who drives down runs into a rider who is slower
   if(q.dir>0)for(const r of folk){const d=r.s-q.s;if(!r.done&&!r.aside_&&d>0&&d<70&&abs(r.u-q.u)<me.half+.75)keep(d-me.long-1.2,r.v)}
   // and whoever is over the line and still on the road, rolling out or walking off it, is waited for
   if(q.dir>0)for(const r of folk)if(r.rest?.at_){const[s,u]=r.rest.at_,d=s-q.s;if(d>0&&d<60&&abs(u-min(q.u,.26-me.half))<me.half+1&&u<get(R.half,s)+.2)keep(d-me.long-1.5,r.rest.rolls?r.rest.v:0)}
   // somebody in a hurry looks whether he gets past: how long it takes, whether the road is wide and straight enough for so long, and whether anybody comes
-  const free=(o,g,spare,on)=>{const top=min(HURRY.top,max(q.v,o.v+(q.dir<0?7:11))),t=(g+2*(kindOf(o).long+me.long)+7)/max(3,top-o.v)+spare,far=top*t;
+  const free=(o,g,spare,on)=>{const top=min(HURRY.top,max(q.v,o.v+(q.dir<0?7:11))),t=(g+2*(kindOf(o).long+me.long)+7)/max(3,top-o.v)+spare,far=top*t;if(beasts?.some(b=>(b.s-q.s)*q.dir>-3&&(b.s-q.s)*q.dir<far+20))return false;
     for(let x=0;x<far;x+=6){const s=q.s+q.dir*x;if(s<8||s>path.len-8||!on&&abs(get(R.k,s))>.020||RUN.HALF&&get(R.half,s)<kindOf(o).half+me.half+.42)return false}
     for(const r of folk){if(r.done||r.aside_)continue;const d=(r.s-q.s)*q.dir;
       // on the way down nobody blocks both sides before a rider who comes up from behind, nor goes over while one is ahead there
