@@ -17,7 +17,7 @@ def islands(T,uv,use):
     return g[K[:,0]]
 ok=D['mat']==0;lab=islands(T,uv,ok);lab[~ok]=-1;tri=np.zeros(len(T),int)-1
 def inside(p,U):                                                    # which triangle of the picture holds p
-    a,b,c=U[:,0],U[:,1],U[:,2];B=f.bary(np.array(p,float),a,b,c);return np.where((B>=-1e-6).all(1))[0]
+    a,b,c=U[:,0],U[:,1],U[:,2];B=f.bary(np.array(p,float),a,b,c);return np.where((B>=-1e-6).all(1)&(np.abs((b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]))>1e-9))[0]   # some have no area there
 for i,p in enumerate(G['islands']):
     k=[t for t in inside(p,uv) if ok[t]];tri[lab==lab[k[0]]]=i
 # cut off what the source folds inwards

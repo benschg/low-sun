@@ -44,6 +44,38 @@ One net for all builds: same points, same order, same triangles, same weights. A
 
 **Folds from Blender**: play the bones of `rec.py` (`own_<moment>_<build>.json`, 60 pictures a second) on the body, let the cloth settle, take the mean of the last pictures. The clothes then go back into the rest pose through the skinning turned round (`back()` in `levels.mjs`) and are stored as the way from the rest. The net of the cloth must be the one in `rider.bin`.
 
+## Clothes as pieces
+
+Every top goes with every pair of trousers, on all three builds. The T-shirt and the jeans stay in `rider.bin` and are what he wears without any piece; then nothing of this is fetched. **Not read by the game yet.**
+
+In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
+
+| file | |
+|---|---|
+| `<x>.json` | `off`, `len`, `type` of each list as in `rider.json`; `meta`; `builds`: the same for the lists of each build's file |
+| `<x>.bin` | what all builds share: `P` (f32 x 3, strong, at rest), `T` (**u16** x 3), `bi`, `bw`, `pid` (u8), `uv` (u16 x 2), `same` (**u16**), `cover` (u8, one for each point of `skin.bin`) |
+| `<x>_<build>.bin` | `way` (i16 x 3, from the strong one in steps of `step`; not there for strong), `folds` (i16 x 4 for each of the five shapes, the first `ncl` points only, as in `<build>_folds.bin`), `open` (u8, one a point) |
+| `<x>_c.webp`, `<x>_n.webp` | colour and relief, 1024 x 1024, channels as in `body_c` and `body_n` |
+
+- `meta`: `name`, `kind` (`top` or `legs`), `parts` (counted from 0, pid 0 shirt, 1 trousers, 11 socks; all with `pic`), `ncl`, `pictures`, `size`, and `marks` for tops (same names as below; what is missing stays as on the T-shirt). Points of a piece are fewer than 65,535.
+- A top takes the place of part `shirt` in `rider.bin`, trousers that of `pants`. Socks come with whatever leaves the ankle bare and replace part `socks`. The game must then not push part 11 back in depth (`select(0.,.055,o.id==11u)` in `site/shaders.js`), or the skin shows through their upper edge. The shapes are those of `keys.json`, the same for all pieces.
+
+**Skin** (`skin.json`, `skin.bin`, `skin_<build>.bin`: the same lists, no folds, no `cover`). All that a piece may leave bare: arms and shoulders, neck and upper chest, legs from the middle of the thigh into the shoe. As soon as he wears any piece it takes the place of the parts with pid 5 in `rider.bin`.
+- Each part says in `picture` where its `uv` belong: `body` (`body_c`, `body_n`: arms and neck, dot for dot as today, so the arms look the same whatever he wears) or `skin` (`skin_c.webp`, `skin_n.webp`, 1024 x 1024: shoulders, chest, legs). Those two files are only needed when a part with `skin` is not wholly covered.
+- `cover` of a piece: 0 bare; 1 to 254: draw the point in along its normal at rest by that many times 0.05 mm, before the bones; 255: under cloth. Of top and trousers the greater one counts. A triangle with three times 255 is left out; in one that stays, 255 counts as 254. The normal is that of the skin's own net, with the points of one `same` taken together. `P` of `skin.bin` is the skin before that, but already drawn into the glove, which he always wears. For the T-shirt and the jeans the two lists stand in `skin.bin`: `cover_shirt`, `cover_pants`.
+
+**The waist all agree on.** The T-shirt's hem on the jeans is the measure, for each build:
+- A top reaches at least as far down as the T-shirt all round, at rest and in every shape.
+- Trousers never stand out beyond the jeans above z = 0.66 m at rest, and lie 9 mm further in from 5 cm above the hem up. There they have the jeans' weights and no folds. So a top that is clear of the jeans is clear of all of them.
+
+**Pictures on the card**, a proposal: a second sheet of 2048 x 2048 of four quarters, top, trousers, skin, one free. Then a shader needs one more pair of pictures whatever he wears, and `uv` only a half and an offset. The pictures have 8 dots of margin round every piece of cloth for the smaller steps.
+
+`figure/outfit.py <this folder> <this folder> <top or -> <legs or -> <out>` puts pieces together, from these files alone, into a folder in the form of `rider.bin` (one sheet of 4096 instead of two): to look at an outfit in the game as it is, and as a pattern for reading them. The light (`folds`, fourth number, and `open`) was worked out in one outfit for each piece: tops over the jeans, trousers and the skin under the T-shirt.
+
+**The plainer levels, later** (not built). Same split, so nothing is made for a pairing: `<x>_levels.bin` for each piece, one for the skin, one for the rest (shoes, helmet, gloves, board).
+- `levels.mjs` thins each of them alone for L1, L2, L3 and keeps the points along waist, neck, cuffs and ankles, where they meet. It only takes points out and never moves one, so `cover` holds for the skin's levels as it stands.
+- Each of the four has a fixed quarter of the level's picture, as on the second sheet, and a fixed greatest number of points and triangles for each level. An outfit is then only a list of which four are drawn: one call for each piece that somebody wears, instead of one for everybody.
+
 ## Materials
 
 Parts without `pic`: each one's colour, roughness, seams and relief are worked out in `MATERIAL` (`own.js`) from the place of the point **at rest on the strong build**, by `pid`. So another shape means: seams, collar, hem, visor, stripes sit in the wrong place until the numbers there are changed.

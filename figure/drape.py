@@ -1,11 +1,11 @@
 # Folds from a cloth simulation (Blender): the shirt is worn at rest, then the body goes into a posture of the game under it, and the shirt settles. Cotton jersey of about 170 g/m2; it runs into body, trousers and itself.
-# blender ... -P drape.py -- <build> <posture: ward stand tuck toe heel loose> [mass=.15 bend=.06 ...]    WORK/fit_<build>, body_<build>, pose_*  -> WORK/drape_<build>_<posture>.npz (X: where the points of rest_shirt end, D: the same as a way from the place at rest)
+# blender ... -P drape.py -- <build> <posture: ward stand tuck toe heel loose> [mass=.15 bend=.06 ...] [legs=1: the shorts instead of the shirt, only against the body]    WORK/fit_<build>, body_<build>, pose_*  -> WORK/drape_<build>_<posture>.npz (X: where the points of rest_shirt end, D: the same as a way from the place at rest)
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fig as f,numpy as np,json,bpy,time
-A=f.args();b,pose=A[:2];O=dict(mass=.15,tension=40,shear=8,bend=.12,air=1.,quality=12,move=36,settle=54,friction=8,pressure=0,hold=0,hem=.35,sleeve=.15,gravity=1.,self=1);O.update({k:float(v) for k,v in(a.split('=') for a in A[2:])})
-F=f.load('fit_'+b);S,Q=F['shirt'],F['pants'];R=f.load('rest_shirt');RP=f.load('rest_pants');B=f.load('body_'+b);n=f.BONES;W=B['Wg'];T=R['T']
+A=f.args();b,pose=A[:2];O=dict(mass=.15,tension=40,shear=8,bend=.12,air=1.,quality=12,move=36,settle=54,friction=8,pressure=0,hold=0,hem=.35,sleeve=.15,gravity=1.,self=1,legs=0);O.update({k:float(v) for k,v in(a.split('=') for a in A[2:])})
+F=f.load('fit_'+b);S,Q=F['shirt'],F['pants'];R=f.load('rest_shirt');RP=f.load('rest_pants');B=f.load('body_'+b);n=f.BONES;W=B['Wg'];LEGS=bool(O['legs']);S,R=(Q,RP) if LEGS else (S,R);T=R['T']
 su=lambda W,*q:W[:,[i for i,x in enumerate(n) if any(k in x for k in q)]].sum(1)
-ws,wp,wb=f.four(F['Ws']),f.four(RP['Wg']),f.four(W)
+wp,wb=f.four(F.get('Wp',RP['Wg'])),f.four(W);ws=wp if LEGS else f.four(F['Ws'])
 # ---------- the bones on their way from rest into the posture, each joint staying where it belongs
 side=lambda k:{**{f'clavicle_{k}':'spine_03',f'upperarm_{k}':f'clavicle_{k}',f'upperarm_twist_{k}':f'upperarm_{k}',f'lowerarm_{k}':f'upperarm_{k}',f'lowerarm_twist1_{k}':f'lowerarm_{k}',f'lowerarm_twist2_{k}':f'lowerarm_{k}',f'hand_{k}':f'lowerarm_{k}',f'thigh_{k}':'pelvis',f'calf_{k}':f'thigh_{k}',f'foot_{k}':f'calf_{k}'}}
 UP={'spine_01':'pelvis','spine_02':'spine_01','spine_03':'spine_02','neck_01':'spine_03','head':'neck_01',**side('l'),**side('r')}
@@ -46,16 +46,22 @@ def ob(name,P,T,w,G=None):                                      # G: the way fro
     return o
 def clash(P,T,part,X,TX,room=.022):                                 # triangles of a part of the body that lie in or close to another part at the end of the way: nobody sees them, and cloth caught between the two would be torn
     c=P[T].mean(1);sf=f.Surface(X,TX);d,_,_=sf.front(c);return part[T].all(1)&(d<room)&(d>-.12)
-ok=(su(W,'head')<.3)&(hand<.05)&(su(W,'calf','foot','ball')<.01)&(B['P'][:,2]>.78);BT=B['T'][ok[B['T']].all(1)];keep=(Q[RP['T']][:,:,2]>.35).all(1)
-if pose not in('ward','stand','loose'):
+ok=(B['P'][:,2]>.22)&(B['P'][:,2]<.95)&(hand<.05)&(su(W,'arm')<.05) if LEGS else (su(W,'head')<.3)&(hand<.05)&(su(W,'calf','foot','ball')<.01)&(B['P'][:,2]>.78);BT=B['T'][ok[B['T']].all(1)];keep=(Q[RP['T']][:,:,2]>.35).all(1)
+if LEGS and pose not in('ward','stand','loose'):                    # where calf and thigh lie on each other there is no room for cloth
+    E_=f.skin(B['P'],*wb,end);ca=su(W,'calf','foot','ball')>.6;th=su(W,'calf','foot','ball')<.4;bk=B['P'][:,1]>-.02;ex=clash(E_,BT,ca&bk,E_,BT[th[BT].all(1)],.03);print('left out:',ex.sum(),'of the calves');BT=BT[~ex]
+    if S[:,2].min()>f.JOINT['calf_l'][2]:BT=BT[~ca[BT].all(1)]        # a hem above the knee goes round the thigh alone: pushed out of the calf it would lie across the shin
+if not LEGS and pose not in('ward','stand','loose'):
     E_=f.skin(B['P'],*wb,end);QE=f.skin(Q,*wp,end);arm=su(W,'arm')>.5;tr=su(W,'arm','clav')<.3;tt=BT[tr[BT].all(1)];ex=clash(E_,BT,tr&(B['P'][:,1]<.0),QE,RP['T'][keep]);sf=f.Surface(E_,tt);c=E_[BT].mean(1);d,_,_=sf.front(c);ex2=arm[BT].all(1)&(d<.022)&(np.abs(B['P'][BT].mean(1)[:,0])>.17);print('left out of the way:',ex.sum(),'of the belly,',ex2.sum(),'of the arms');BT=BT[~(ex|ex2)]
-body=ob('body',B['P'],BT,wb);legs=ob('legs',Q,RP['T'][keep],wp);p_=f'{f.WORK}base_{b}.npz';BD=np.load(p_)[pose].astype(float) if os.path.exists(p_) and pose!='loose' else S*0;sh=ob('shirt',S,T,ws,BD)
-for o in(body,legs):
+body=ob('body',B['P'],BT,wb);legs=None if LEGS else ob('legs',Q,RP['T'][keep],wp);p_='-' if LEGS else f'{f.WORK}base_{b}.npz';BD=np.load(p_)[pose].astype(float) if os.path.exists(p_) and pose!='loose' else S*0;sh=ob('shirt',S,T,ws,BD)
+for o in(body,)if LEGS else(body,legs):
     c=o.modifiers.new('c','COLLISION').id_data.collision;c.thickness_outer=.0035;c.thickness_inner=.02;c.cloth_friction=O['friction'];c.damping=.3
-neck=np.isin(np.arange(len(S)),np.where(R['rim']==[str(x) for x in R['rims']].index('neck'))[0]).astype(float);r=f.Around(len(S),T,False);g=neck.copy()
-for _ in range(3):g=np.maximum(g,.72*r.mean(g)*1.6*(g<.99)+g*(g>=.99))
-g=np.maximum(np.clip(g,0,1)*.8,O['hold']);rm=lambda *q:np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith(q)]))[0];far=lambda I:np.sqrt(((S[:,None]-S[I][None])**2).sum(2).min(1))
-if pose not in('ward','stand'):g=np.maximum(g,O['hem']*f.sst(.12,.0,far(rm('hem'))));g=np.maximum(g,O['sleeve']*f.sst(.07,.0,far(rm('sleeve'))))   # in a crouch it would ride up and bare his back: the hem is held where it belongs, softly
+if LEGS:g=np.maximum(f.sst(.56,.655,S[:,2]),O['hold'])                 # above, the shorts are the jeans and stay where they are
+else:
+    neck=np.isin(np.arange(len(S)),np.where(R['rim']==[str(x) for x in R['rims']].index('neck'))[0]).astype(float);r=f.Around(len(S),T,False);g=neck.copy()
+    for _ in range(3):g=np.maximum(g,.72*r.mean(g)*1.6*(g<.99)+g*(g>=.99))
+    g=np.maximum(np.clip(g,0,1)*.8,O['hold']);rm=lambda *q:np.where(np.isin(R['rim'],[i for i,x in enumerate(R['rims']) if str(x).startswith(q)]))[0];far=lambda I:np.sqrt(((S[:,None]-S[I][None])**2).sum(2).min(1))
+    if pose not in('ward','stand'):g=np.maximum(g,O['hem']*f.sst(.12,.0,far(rm('hem'))));g=np.maximum(g,O['sleeve']*f.sst(.07,.0,far(rm('sleeve'))))   # in a crouch it would ride up and bare his back: the hem is held where it belongs, softly
+    cu=rm('sleeve');g=np.maximum(g,(.85*f.sst(.11,.01,far(cu))+.10*f.sst(.30,.12,far(cu))) if len(cu) and np.abs(S[cu,0]).mean()>.40 else 0)          # a long sleeve: its cuff sits at the glove, else it is pushed up over the elbow and bunches there
 vg=sh.vertex_groups.new(name='pin')
 for i in np.where(g>.02)[0]:vg.add([int(i)],float(g[i]),'REPLACE')
 m=sh.modifiers.new('cloth','CLOTH');s=m.settings;s.quality=int(O['quality']);s.mass=O['mass'];s.air_damping=O['air'];s.bending_model='ANGULAR';s.tension_stiffness=s.compression_stiffness=O['tension'];s.shear_stiffness=O['shear'];s.bending_stiffness=O['bend'];s.tension_damping=s.compression_damping=5;s.shear_damping=5;s.bending_damping=.3;s.vertex_group_mass='pin';s.pin_stiffness=1.;s.use_dynamic_mesh=False
@@ -69,4 +75,4 @@ for k in range(1,last+1):
         e=sh.evaluated_get(bpy.context.evaluated_depsgraph_get());X=np.empty(len(S)*3,np.float32);e.data.vertices.foreach_get('co',X);acc.append(X.reshape(-1,3).astype(float))
 X=np.mean(acc,0);still=np.linalg.norm(acc[-1]-acc[0],axis=1).max();e,_,_=f.edges(T);X=X.copy();l0=np.linalg.norm(S[e[:,0]]-S[e[:,1]],axis=1);l1=np.linalg.norm(X[e[:,0]]-X[e[:,1]],axis=1);q=l1/l0
 D=f.unskin(X,*ws,end)-S;print(f'{time.time()-t0:.0f} s, {last} pictures. still moving by mm {still*1e3:.1f}. threads longer or shorter by %: median {np.median(np.abs(q-1))*100:.1f}, 99 of 100 below {np.percentile(np.abs(q-1),99)*100:.0f}. way from the rest shape, cm: mean {np.linalg.norm(D,axis=1).mean()*100:.1f}, most {np.linalg.norm(D,axis=1).max()*100:.1f}')
-f.save(f'drape_{b}_{pose}',X=X,D=D,BX=f.skin(B['P'],*wb,end),PX=f.skin(Q,*wp,end),T=T,BT=B['T'],PT=RP['T'])
+f.save(f'drape_{"legs_" if LEGS else ""}{b}_{pose}',X=X,D=D,BX=f.skin(B['P'],*wb,end),PX=f.skin(Q,*wp,end),T=T,BT=B['T'],PT=RP['T'])
