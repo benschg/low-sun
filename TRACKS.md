@@ -184,7 +184,7 @@ Work with `quick` until everything stands where it should. **After every change 
 - no more than 256 light probes along the road: for a long road put them farther apart (`ENV` in the run file, 52 m on the Heuberge, 82 m on the 20 km to Filisur)
 - over about 15 km: `COARSE` in the table, so that the ground far from the road lies in larger squares, and `MOST` in the run file, or Nico's plan ends before the finish
 
-**What the builder can do beside slopes, woods and houses,** each switched on for one road (`albula/HANDOFF.md`, section 6 and 8): a railway with viaducts and tunnel mouths (`rail.py`), rock that hangs over the road (`rock.py`, `ROOFS`), a village paved up to its walls (`VILLAGE`), boulder fields and lakes (`SCREE`), bare rock from the road's edge on (`CUT`).
+**What the builder can do beside slopes, woods and houses,** each switched on for one road (`albula/HANDOFF.md`, section 6 and 8): a railway with viaducts and tunnel mouths (`rail.py`), rock that hangs over the road (`rock.py`, `ROOFS`), a village paved up to its walls (`VILLAGE`), boulder fields and lakes (`SCREE`), bare rock from the road's edge on (`CUT`). Since 28 December also (`albula/HANDOFF.md`, section 9): lakes one can see into (`lakes.py`, `LAKES`), snow the summer has left (`SNOW`), blocks measured one by one (`blocks.py`, `BLOCKS`), and the heights at which bushes and trees end (`LEAF`, `BUSH`, `TOP`).
 
 **A long road takes long to build:** 16 minutes for each light at 20 km. The lights can be built at the same time, each needs 3 GB. With `OUT=<folder>/` the finished world goes elsewhere; a light alone then needs the shape's `world.json` in that folder.
 
@@ -197,7 +197,7 @@ These files must know the road:
 | `site/roads.js` | name, title and one sentence. `hidden` keeps it off the start screen until it is ready |
 | `site/lights.js` | its lights (stage 5) |
 | `k2/model.mjs` | the road, or a new mountain with its box. Then `node k2/model.mjs` and `.venv/bin/python k2/model.py` |
-| `site/main.js`, `TOTAL` | how many bytes it loads, for the loading bar. A light: its folder plus its sky picture. The shape: add up what the browser loads |
+| `site/main.js`, `TOTAL` | how many bytes it loads, for the loading bar. `k2/total.py <name>` says it for the shape and each light |
 | `k2/wgsl.py`, `rest.mjs`, `restcam.mjs`, `builds.mjs`, `streets/k2/j/samesides.mjs` | its name in their lists of roads |
 | `.lfsconfig` | its survey folder, so that publishing does not download it |
 | `<name>/.gitattributes`, `.gitignore` | copies of those in `heuberg/` |
@@ -226,7 +226,7 @@ Two more things:
 - `k2/wgsl.py`: do all shaders compile?
 - `k2/shot.py run=<name> s=…`: pictures every 150 m in the first light, every 300 m in the others. Look at each one.
 - Every needle curve from above, beside the aerial picture.
-- `k2/fallhouse.py . <name> 60 <out>`: does nobody end up inside a house?
+- `k2/fallhouse.py . <name> 60 <out>`: does nobody end up inside a house? With large blocks beside the road (`BLOCKS`) also `k2/fallblock.py`, and `albula/k2/stones.mjs` for blocks that reach into the road.
 - `k2/begin.py`: does it start from the start screen, by keys? Do this for **every** road, not only the new one.
 - `k2/phone.py road=<name> start=1`: the simulated phone.
 

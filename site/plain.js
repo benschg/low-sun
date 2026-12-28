@@ -33,6 +33,10 @@ const FX=[
   ['corners','var s=0.;const n=14;','var s=0.;const n=7;'],
   ['corners, smoothing','let b=vec2i(floor(q+.5));let mx=vec2i(textureDimensions(aoT))-1;','let b=vec2i(floor(q));let mx=vec2i(textureDimensions(aoT))-1;'],
   ['corners, smoothing 2','for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){let t=textureLoad(aoT,','for(var y=0;y<=1;y++){for(var x=0;x<=1;x++){let t=textureLoad(aoT,']];
-const OF={rider:[COMMON],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
+const LAKE=[
+  // the lakes: what they mirror comes from the light kept for the road, not from the picture itself
+  ['mirror of the lakes','const MIRROR=22;','const MIRROR=0;'],
+  ['bent look into the lakes','for(var i=0;i<2;i++){let Q=P+T*(hq/dn);','for(var i=0;i<1;i++){let Q=P+T*(hq/dn);']];
+const OF={lake:[COMMON,LAKE],rider:[COMMON],world:[COMMON,WORLD],post:[POST],dust:[COMMON,FX]};
 // c: the text of a shader, l: which one it is (mod() in main.js)
 export const plain=(c,l)=>{for(const list of OF[l]||[])for(const[name,a,b]of list){const d=c.replace(a,()=>b);if(d===c)console.error('plain.js: not found in '+l+': '+name);c=d}return c};
