@@ -42,7 +42,7 @@ export class Race{
   stands(i){return(i+this.races)%this.all.length}
   row(k){return(1-k)*5.2}
   // the cars that come on this ride
-  sent(){const p=new Ride(this.path,true);p.ride=2+this.salt%5;p.salt=this.salt;p.noTow=this.noTow;Ride.prototype.plan.call(p);this.about=p.about;return p.traffic.cars.filter(c=>!c.stand&&!c.lock)}
+  sent(){const p=new Ride(this.path,true);p.ride=2+this.salt%5;p.salt=this.salt;p.noTow=this.noTow;p.people=this.all.filter(q=>!q.bot).length;p.race=1;Ride.prototype.plan.call(p);this.about=p.about;return p.traffic.cars.filter(c=>!c.stand&&!c.lock)}
   // from the place F on the road is another one (fork.js)
   change(path,F){this.path=path;const cars=this.sent();for(const q of this.all)q.over(path,F);this.traffic.over(path,cars,F);this.beings.over(path,this.about,F)}
   // the first bend comes a second after the start. until it is behind him he is steered, as somebody alone is, but only as long as he does not steer himself
