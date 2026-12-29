@@ -739,7 +739,8 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Cost** on the owner's Mac at 1920 x 1080: 2.4 to 3.8 ms a picture for a flock that fills the picture, at 4 and at 2 m; next to nothing where nobody is near.
 - **Loading:** behind what is seen within the next few hundred metres (rank 6 in `supply.js`); no ride waits for them. A kind whose files do not arrive is not there at all (`GONE`). The ground may come later than they do, so each asks about every second how high it is.
 - **Whose they are:** `site/assets/life/LICENSE.txt` and `LICENSE-rocketbox.txt`, both of which have to stay online. Hikers: Microsoft Rocketbox, MIT. Cow: after a model by Nyilonelycompany on Sketchfab, CC BY 4.0; where that person has it from could not be proven (`life/SOURCES-cow.md`). Sheep: our own.
-- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade; the shouts are English.
+- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade.
+- **The shouts are Swiss German** (Graubünden), made by the computer: four voices that belong to nobody, one for each hiker, two lines for whoever comes and one after him. They are made and chosen in the voice recorder (button "By computer", once `sh voice/setup.sh`), `life/voices/into_game.py` writes what is ticked there to `site/assets/shout_<who>_<1 to 3>.mp3`. How: `life/voices/README.md`.
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.
 
 ## 25. Gamepads that shake

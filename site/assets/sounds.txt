@@ -14,18 +14,6 @@ bone_a, bone_b, bone_c, snap_a, snap_b, snap_c, snap_d
 People and animals beside the road (life/sound/make.py): cut, freed of rumble, brought to one level and turned into mp3 for this game, all from freesound.org.
 CC BY 3.0: creativecommons.org/licenses/by/3.0, CC BY 4.0: creativecommons.org/licenses/by/4.0
 
-shout_a   "batlle shouts: Come over, this way, hey, over here" by AmeAngelofSin, freesound.org/people/AmeAngelofSin/sounds/362665 - CC BY 4.0
-          a woman, one short sharp "Hey!"; seconds 8.655 to 9.21 of it
-shout_b   "excuse me_woman.wav" by BJP09, freesound.org/people/BJP09/sounds/619918 - CC BY 3.0
-          a woman, annoyed: "Excuse me!"; seconds 0.035 to 1.36 of it
-shout_c   "Hey where you going" by JonathanHoleton, freesound.org/people/JonathanHoleton/sounds/788402 - CC0
-          another woman: "Hey, where are you going?"; seconds 0.205 to 1.5 of it
-shout_d   "hey_give_it_back.wav" by deleted_user_958643, freesound.org/people/deleted_user_958643/sounds/328842 - CC0
-          a man outdoors, "Hey!"; seconds 0.915 to 1.36 of it; steady background noise taken down
-shout_e   "Look out, Tex!" by unfa, freesound.org/people/unfa/sounds/187359 - CC0
-          a man, "Look out!"; seconds 0.415 to 0.885 of it
-shout_f   "Whoa! selection.aif" by bandooga, freesound.org/people/bandooga/sounds/543778 - CC0
-          a man startled, "Whoa!"; seconds 6.615 to 7.25 of it
 moo_a     "Cow mooing in south of France (Limousin)" by felix.blume, freesound.org/people/felix.blume/sounds/163727 - CC0
           a cow close by, one long moo; seconds 0.2 to 2.32 of it
 moo_b     "OWI_Cow Moo" by Cllari, freesound.org/people/Cllari/sounds/445572 - CC BY 3.0
@@ -50,3 +38,6 @@ bell_s    "Goat_Bell.wav" by UncleSigmund, freesound.org/people/UncleSigmund/sou
           a small brass goat bell, five strokes; seconds 9.555 to 13.4 of it
 bells_far "Cowbells" by ferdinand9, freesound.org/people/ferdinand9/sounds/256207 - CC0
           a herd with bells at some distance; seconds 30 to 48 of it
+
+The people on foot (life/voices/): shout_anna_1 to 3, shout_vreni_1 to 3, shout_ueli_1 to 3, shout_reto_1 to 3. Swiss German, made by the computer for this game with Qwen3-TTS 1.7B VoiceDesign
+          (Apache 2.0, huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) from a written description. They are not recordings of anybody and copy nobody's voice

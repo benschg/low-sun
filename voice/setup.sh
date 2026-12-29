@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); T=${1:-$(dirname "$(git -C "$HERE" rev-pars
 mkdir -p "$T"; cd "$T"; export UV_PYTHON_INSTALL_DIR="$T/py" UV_CACHE_DIR="$T/uv" HF_HOME="$T/hf"
 [ -x boot/bin/uv ] || { python3 -m venv boot; boot/bin/pip install -q uv; }
 [ -x env/bin/python ] || boot/bin/uv venv -q --python 3.12 env
-boot/bin/uv pip install -q --python env/bin/python "mlx-audio==0.6.13" "faster-whisper==1.2.1" scipy soundfile
+boot/bin/uv pip install -q --python env/bin/python "mlx-audio==0.6.13" "faster-whisper==1.2.1" scipy soundfile lameenc
 rm -rf uv
 env/bin/python - "$2" <<'P'
 import sys

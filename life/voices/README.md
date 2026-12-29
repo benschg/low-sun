@@ -11,7 +11,7 @@ T=<main folder>/.tools/voice; export WORK=<a folder> HF_HOME=$T/hf HF_HUB_OFFLIN
 $T/env/bin/python life/voices/speak.py anna,ueli 12       # takes of cast.json, to $WORK/row
 cd $WORK && $T/env/bin/python <repo>/life/voices/check.py 'row/ueli_*.wav'   # what is understood, how high, how shouted. THREADS=3: how much of the computer
 $T/env/bin/python life/voices/give.py anna:2,4 ueli:0,3   # into the running recorder, to be listened to
-.venv/bin/python life/voices/into_game.py                 # what is ticked there, as small files for the game
+$T/env/bin/python life/voices/into_game.py               # what is ticked there, as small files for the game
 ```
 
 - The cut between the lines goes by the pauses and by how many letters a line has: 12 of 13 recordings were cut in the right place. A take that is cut wrongly is thrown away by ear.
