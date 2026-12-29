@@ -41,6 +41,6 @@ with sync_playwright() as p:
         else:
             for _ in range(3):go('down')
             for _ in range(3):go('left')
-            t=J("[...document.querySelectorAll('.lit')].map(b=>b.firstChild.textContent)");ok('all at Done',t==['Done']*n,t);go('a')
+            t=J("[...document.querySelectorAll('.lit')].map(b=>b.textContent)");ok('all at Done',t==['Done']*n,t);go('a')
     g.wait_for_timeout(400);ok('closed',not g.query_selector('.wear'));ok('kept',looks()==now());print(f'{n} players, {pads} gamepads, {W}x{H}: {c_[0]-len(bad)} of {c_[0]} right');[print('  ',x) for x in bad];b.close()
 sys.exit(bool(bad))

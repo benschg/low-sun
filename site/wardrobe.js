@@ -29,7 +29,6 @@ export function wardrobe(host,done,rider,players=1){
     const kinds=el('div','w_kinds',P);kinds.setAttribute('role','tablist');kinds.setAttribute('aria-label','What to change');const B=KINDS.map(([n],i)=>{const b=el('button','',kinds,n);b.setAttribute('role','tab');b.onclick=()=>{me.kind=i;me.near=KINDS[i][1][2];show()};return b});
     const box=el('div','w_rows',P),end=el('div','w_end',P);end.dataset.first='';const act=(t,f,c='')=>{const b=el('button',c,end,t);b.onclick=f;return b};
     const changed=()=>{me.ready=false;keep();show()};
-    me.name=()=>{const h=many&&hand(j,players);me.main.textContent=many&&me.ready?'Ready':'Done';if(h&&!h.pad)el('kbd','',me.main,h.press)};
     me.main=act('Done',()=>{me.ready=!me.ready;show();if(men.every(q=>q.ready))close()},'w_done');me.mix=()=>{WARDROBE.forEach((w,k)=>{if(k&&w.key!=='stance')looks[me.who][k]=Math.random()*w.list.length|0});changed()};act('Surprise me',me.mix);act('Reset',()=>{plain(me.who);changed()});
     // the rows of the kind that is open. one is made anew only when there is something else to choose from in it, so that nobody loses his place
     const line=([key,name,near])=>{const q=row(key,looks[me.who]),r=el('div','w_row r_'+key),h=el('div','w_name',r);el('b','',h,name);const says=q.list[0].c&&el('span','',h),g=el('div','w_set',r);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',name);if(key==='stance')g.title=NO;
@@ -37,7 +36,7 @@ export function wardrobe(host,done,rider,players=1){
       // the builds: under the words what the chosen one is good at, three bars
       const s=key==='build'&&el('div','w_says',r),bars=s&&GAINS.map(g=>el('i','',el('span','',s,g)));if(s){s.setAttribute('role','img');if(!many&&me.who===1)el('small','',h,'against you he stays Strong')}
       return{r,key,first:q.list[0],tell(){const q=row(key,looks[me.who]),now=s?BUILDS.indexOf(build(me.who)):q.at();if(says)says.textContent=q.name(now);L.forEach((b,i)=>{b.setAttribute('aria-checked',i===now);b.tabIndex=i===now?0:-1;if(says){b.title=q.name(i);b.setAttribute('aria-label',b.title)}});if(s){const k=BUILDS[now].says;bars.forEach((b,j)=>b.style.setProperty('--k',k[j]/5));s.setAttribute('aria-label',GAINS.map((g,j)=>`${g} ${k[j]} of 5`).join(', '))}}}};
-    let was='',rows=[];const show=()=>{const key=me.who+' '+me.kind,l=KINDS[me.kind].slice(1);P.classList.toggle('ready',me.ready);me.name();me.T?.forEach((b,i)=>b.setAttribute('aria-selected',i===me.who));B.forEach((b,i)=>{b.setAttribute('aria-selected',i===me.kind);b.tabIndex=i===me.kind?0:-1});
+    let was='',rows=[];const show=()=>{const key=me.who+' '+me.kind,l=KINDS[me.kind].slice(1);P.classList.toggle('ready',me.ready);me.main.textContent=many&&me.ready?'Ready':'Done';me.T?.forEach((b,i)=>b.setAttribute('aria-selected',i===me.who));B.forEach((b,i)=>{b.setAttribute('aria-selected',i===me.kind);b.tabIndex=i===me.kind?0:-1});
       if(was!==key){was=key;rows=l.map(line);box.replaceChildren(...rows.map(q=>q.r));box.scrollTop=0}else rows.forEach((q,i)=>{if(row(q.key,looks[me.who]).list[0]!==q.first){const n=rows[i]=line(l[i]);q.r.replaceWith(n.r)}});rows.forEach(q=>q.tell())};
     me.show=show;me.turn=d=>{B[(me.kind+d+B.length)%B.length].click()};show();
     // stick and arrows (menu.js): first the kinds, below them what there is of the one that is open
@@ -46,7 +45,7 @@ export function wardrobe(host,done,rider,players=1){
   const glass=mirror(rider).show(men.map(m=>({cv:m.cv,who:()=>m.who,near:()=>m.near})),()=>{E.classList.add('blind')});
   // while he is on his way it says so, then how to turn him, until somebody has. and who holds what, which can change meanwhile
   const tell=()=>men.forEach((m,j)=>{const on=m.cv.classList.contains('on'),waits=on&&glass.waits(j),t=waits?'Fetching the clothes':on?hand(j,players).pad?'Right stick turns':'Drag to turn':`Loading the rider, ${Math.round(100*rider.come())}%`;if(m.note.textContent!==t){m.note.textContent=t;m.fig.classList.toggle('there',on);m.note.classList.toggle('waits',waits)}if(on)m.since??=performance.now();m.note.classList.toggle('off',on&&(!!m.turned||performance.now()-m.since>6000));
-    if(m.sign){const h=hand(j,players);if(m.sign.title!==h.name){m.sign.title=h.name;m.sign.innerHTML=icon(h);el('b','',m.sign,`Player ${j+1}`);el('span','',m.sign,h.name);m.name()}}}),clock=setInterval(tell,120);tell();
+    if(m.sign){const h=hand(j,players);if(m.sign.title!==h.name){m.sign.title=h.name;m.sign.innerHTML=icon(h);el('b','',m.sign,`Player ${j+1}`);el('span','',m.sign,h.pad?h.name:`${h.name}, press ${h.press}`)}}}),clock=setInterval(tell,120);tell();
   const shut=open(E,{alone:true,scrolls:true,back:close,...many?{hands:men.map(m=>m.hand)}:men[0].hand,roots:[E],keys:e=>{if(e.code==='KeyT'){close();return true}}});
   // the right stick turns whoever holds it, or him who stands there alone. asked for with every picture (start.js)
   return{close,turn(){men.forEach((m,j)=>{const x=(many?one(j):read())?.lx||0;m.turned||=!!x;glass.turn(j,x)})}}}

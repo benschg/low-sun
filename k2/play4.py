@@ -14,7 +14,7 @@ with sync_playwright() as p:
         st(l)
     def pic(n):
         g.evaluate('''async()=>{const u=await GAME.read(.92);let m=document.getElementById('_p');if(!m){m=new Image();m.id='_p';m.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:fill';document.getElementById('c').after(m)}m.src=u;await m.decode()}''');g.screenshot(path=n)
-    until('RIDE.P[0].fade<.1','opened');print(g.evaluate('RIDE.P.map(p=>p.pad+": "+p.tip.innerText)'))
+    until('RIDE.P[0].fade<.1','opened');print(g.evaluate('RIDE.P.map(p=>p.pad+": "+p.tip.innerText)'));print('keys on the road:',g.evaluate("(document.body.innerText.match(/Keys [^\\n]*/g)||[]).join()") or 'none')
     pic(out+'_a.png')
     g.evaluate('at=>{const A=RIDE.race.all;A.forEach((q,i)=>{q.reset(at-i*4.5,14,i%2?.7:-.7);q.mine=true;q.time=20+i*0});window.T0=A[0].time}',at)
     until('RIDE.race.a.time>T0+.25','riding');pic(out+'_b.png')

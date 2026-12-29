@@ -2,8 +2,8 @@
 from man import *
 W,H=map(int,args.get('size','420x560').split('x'));out=args.get('out','/tmp/fit')
 open(ROOT+'/_fit.html','w').write(f'''<!doctype html><body style="margin:0;background:#222"><canvas id=c style="width:{W}px;height:{H}px;display:block"></canvas><script type=module>
-import {{looks}} from './looks.js';import {{fitting}} from './fitting.js';import {{dressed}} from './own.js';window.looks=looks;
-window.run=()=>{{window.F=fitting(document.getElementById('c'),dressed,()=>0,e=>window.BAD=String(e))}};window.READY=1</script>''')
+import {{looks}} from './looks.js';import {{mirror}} from './fitting.js';import {{dressed,known}} from './own.js';window.looks=looks;
+window.run=()=>{{let p;const he=()=>p??=dressed();he.known=known;he.file=n=>fetch(n).then(r=>r.blob());window.F=mirror(he).show([{{cv:document.getElementById('c'),who:()=>0}}],()=>window.BAD='no picture')}};window.READY=1</script>''')
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])

@@ -777,6 +777,16 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 
 **The mirror** (`fitting.js`) is one for the page and draws up to four riders. Before, everything was made anew each time the wardrobe opened: graphics card, programs, lists, one after the other. Now the programs are made while the files are on their way (`known` in `own.js` reads only his header), all files are asked for at once, his pictures are fetched once for wardrobe and ride (`rider.file` in `main.js`), and it stays when the wardrobe closes. It is made ready beforehand 3.5 s after the page opened if one is still on page one, when somebody points at Style, or when the programs of the road that is lit are there (`ready_` in `main.js`). Not sooner: made at once it took about a second from whoever rides in the first three seconds of a first visit. When a ride begins it gives everything back (`shut`).
 
-MEASURED
+**Measured** (`mirror.py`, line of 5 MB/s, 60 ms away, lists sent packed as they are online), seconds from pressing Style until the rider stands there:
 
-**Checked** on the graphics card (Apple M1 Pro, headless Chromium on Metal), with made-up gamepads and simulated touch: CHECKED **Not tried:** a real gamepad, a real phone, by hand.
+| | before | now |
+|---|---|---|
+| first visit (no programs kept), after 2 s on the page | 2.3 | 1.5 |
+| the same, after 5 s | 1.7 | 0.04 |
+| programs kept, after 2 s | 0.9 | 0.4 |
+| simulated phone, programs kept, after 2 s | 0.55 | 0.3 |
+| opened again | 0.3 to 0.4 | 0.01 |
+
+How long until one rides is the same: 4.4 in place of 4.5 for somebody in a hurry on a first visit, 2.6 in place of 2.4 after five seconds. **Trap:** what `his` (in `main.js`) asks for must not come before the lists of the road that is lit, or its programs start half a second later. His pictures have rank 4 for that reason.
+
+**Checked** on the graphics card (Apple M1 Pro, headless Chromium on Metal), with made-up gamepads and simulated touch: every menu by each of the five ways alone (`menus.py`, 267 questions), the wardrobe with one, two and four players, with gamepads, at one keyboard, by touch upright and sideways (`style.py`). Time, way and height on the screen agree with the road. **Not tried:** a real gamepad, a real phone, by hand.
