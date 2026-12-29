@@ -12,7 +12,7 @@ export class Rumble{
   constructor(){this.k=[0,0];this.top=[0,0];this.sent=[0,0];this.at=-1e9;this.s=null;this.d=this.q=this.t=0}
   knock([a,b],k=1){this.k[0]=max(this.k[0],a*k);this.k[1]=max(this.k[1],b*k)}
   // what happens on the ride, as the sound hears it (events in game.js). whatever shakes the camera is not in here, it comes through cam.hit below
-  hear(what,x){if(what==='push')this.knock([.30,.12]);else if(what==='jab')this.knock(PUNCH[x]||PUNCH.swing);else if(what==='cone')this.knock([.35,.50])}
+  hear(what,x){if(what==='push')this.knock([.30,.12]);else if(what==='jab')this.knock(PUNCH[x]||PUNCH.swing);else if(what==='cone')this.knock([.35,.50]);else if(what==='tow'&&x==='on')this.knock([.30,.22])}
   // g: whose ride. i: which pad, nothing for the one that was used last. on: does he ride himself
   set(g,dt,i,on=true){this.t+=dt;const f=exp(-FADE*dt),[a,b]=on?this.feel(g,dt):(this.s=null,this.k=[0,0]),l=[a,b].map((x,j)=>clamp(max(x,this.k[j]),0,1));this.k=this.k.map(x=>x*f);this.send(l,i)}
   feel(g,dt){const s=g.s,s0=this.s??s,d=g.crash||g.rest?0:clamp(g.slideW,0,1),d0=this.d;this.s=s;this.d=d;if(g.rest)return[0,0];   // off the board only his steps are felt

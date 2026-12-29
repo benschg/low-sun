@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';import {Life,company} from './life.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
-import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';
+import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';import {Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -112,14 +112,15 @@ export class Traffic{
   room(g){if(this.list.length<(this.most||8))return true;const i=g.crash?-1:this.list.findIndex(q=>!q.parked&&q.s<this.last(g)-14);if(i<0)return false;this.list.splice(i,1);return true}
   step(dt,g){const folk=g.folk||[g,g.mate?.r].filter(Boolean),T=g=>max(g.v,14);for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
       // one that stands behind cones is there from afar
+      if(c.tow){if(!q&&ahead<270&&ahead>40&&this.room(g))this.list.push(q=waits(id,c));if(!q)continue;q.u??=this.lineOf(q)}   // a pickup that takes somebody along (tow.js)
       if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1,stood:1});if(!q)continue}
       if(!q){const prey=c.hunt&&this.list.find(o=>o.dir>0&&!o.wild&&this.cars[o.id]?.at===c.hunt);if(c.hunt&&!prey)continue;if(ahead<135+(c.far||0)+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;q={id,v:c.v,dir:c.dir,wild:c.wild,kind:c.kind||0,col:c.col,seen:0};let s=whence(this.path,q,c.at,c.v,ahead/T(g));if(prey){s=prey.s-38;q.v=22}if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
         // nor into another car: behind it, and as fast as that one
         for(let i=0;i<4;i++){const o=this.list.find(o=>o.dir===c.dir&&!o.parked&&!o.stood&&abs(o.s-s)<kindOf(o).long+kindOf(q).long+7);if(!o)break;s=o.s-c.dir*(kindOf(o).long+kindOf(q).long+8);q.v=min(q.v,o.v)}
         if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)&&!this.list.some(o=>o.past&&o.dir!==c.dir&&(o.s-s)*c.dir>-12&&(o.s-s)*c.dir<190)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
       // speed that brings both to the meeting place together, within what a car would do, and what the bends and the others leave of it
-      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk,this.beings?.blocks);this.heed(q,g)}
-      const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&hits(this.path,q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
+      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,c.tow?drawn(q,folk,dt):q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk,this.beings?.blocks);if(c.tow)blinks(q,dt);this.heed(q,g)}
+      const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
       const v0=q.v,far=(g.s-q.s)*q.dir;if(g.fall&&(g.fall.by===q||far>-2&&far<60)){q.v=max(0,q.v-(g.fall.by===q?11:8)*dt);q.stop=1}q.dip=ease(q.dip||0,clamp((v0-q.v)/dt,0,10)*.0036,q.v>0?9:6,dt);
       if(!q.seen&&d0>0&&d1<=0){q.seen=1;if(!g.crash&&du<K.half+1.59){const pts=round((K.half+1.74-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-K.half-.27),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
       if(q.s<this.last(g)-45||q.s>this.path.len-6||q.s<6)this.list.splice(this.list.indexOf(q),1)}
@@ -271,7 +272,7 @@ export class Ride{
   get build(){return this.built||STRONG}set build(x){this.built=named(x)}
   constructor(path=new Path(),alone=false){this.path=path;this.alone=alone;this.traffic=new Traffic(this.path);this.rocks=new Rocks(this.path);this.cones=new Cones(this.rocks);this.ride=1;this.salt=0;this.mate=null;this.beings=null;if(!alone){this.beings=this.traffic.beings=new Life(this.path);this.build=build(0);this.mate=new Mate(this)}this.reset(...START)}
   reset(s=START[0],v=START[1],u=START[2],lead=0){if(this.path.main)this.path=this.path.main; // lead: how many seconds before the picture opens to stop
-    Object.assign(this,{s,u,v,vu:0,lean:0,slideW:0,slip:0,tuck:1,flick:0,down:0,thrown:-9,time:0,moves:new Moves(),score:0,slideM:0,slideRun:0,runPts:0,lastRun:null,slides:0,passes:0,mine:false,done:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(this.alone?STYLES.nico:STYLES.rider),ps:s,events:[],chain:0,chainT:-9,close:9,top:0,sway:null,jog:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null});this.traffic.clear();this.wx=this.alone?null:RUN.weather?.(this)||null;this.back=0;if(!this.alone)this.plan();
+    Object.assign(this,{s,u,v,vu:0,lean:0,slideW:0,slip:0,tuck:1,flick:0,down:0,thrown:-9,time:0,moves:new Moves(),score:0,slideM:0,slideRun:0,runPts:0,lastRun:null,slides:0,passes:0,mine:false,done:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(this.alone?STYLES.nico:STYLES.rider),ps:s,events:[],chain:0,chainT:-9,close:9,top:0,sway:null,jog:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.traffic.clear();this.wx=this.alone?null:RUN.weather?.(this)||null;this.back=0;if(!this.alone)this.plan();
     this.cam={s:s-3.1,u:u*.8,up:s===START[0]?OPENING.up:1.04,roll:-.03,fov:64,back:3.1,sh:0,look:0,side:s===START[0]?0:fly(s)[0],lv:s===START[0]?0:1};this.held=0;this.flick=0;this.down=0;
     // a run may begin in the tuck, on a straight, instead of in the middle of a slide
     if(s===START[0]&&RUN.ENTRY==='tuck'){this.cam.lv=1;this.cam.side=fly(s)[0];this.mate?.reset();this.time=-lead;for(let i=0;i<30;i++)this.camera(1/60);this.events.length=0;return}
@@ -293,10 +294,10 @@ export class Ride{
       for(const p of l2){if(cars.length>=want+(two?1:0))break;const at=p+(r()-.5)*(p===two?14:36);if(cars.some(c=>Math.abs(c.at-at)<(c.wild?95:46))||!free(at))continue;cars.push({at,dir:-1,v:13.5+2.5*r(),col:any(PAINT)});if(p===two)cars.push({at,dir:1,v:12+r(),col:any(PAINT)})}
       cars.sort((a,b)=>a.at-b.at)}
     // others who drive down, somebody slow before one in a hurry, and what kind of car each of them is: by numbers of its own, so that the rest of the ride is the same as without them
-    {const l=dice(n*7907+this.salt*104729+11);l();const busy=site?kind==='slow'?[site.at-110,site.at+90]:[site.at-85,site.at+(site.len||0)+85]:[0,0];cars=kindsOf(this.path,more(this.path,cars,l,MEET,p=>p<busy[0]||p>busy[1]),l)}
+    {const l=dice(n*7907+this.salt*104729+11);l();const busy=site?kind==='slow'?[site.at-110,site.at+90]:[site.at-85,site.at+(site.len||0)+85]:[0,0];cars=tows(kindsOf(this.path,more(this.path,cars,l,MEET,p=>p<busy[0]||p>busy[1]),l),!this.noTow)}
     const f=n<=1?FLOCKS[0]:r()<.7?any(FLOCKS):0;this.birds=f?{s:f,age:-1,list:Array.from({length:7+r()*2.9|0},()=>{const s=f+(r()-.5)*13,u=-(3.05+1.45*r()**.7),p=this.path.at(s),q=place(this.path,s,u,crown(u));return{x:[q[0],q[1],q[2]],h:p.h-.42+(r()-.5)*1.1,k:.95+.2*r(),r:r(),wait:.45*r()*r()}})}:null;   // they go up when somebody comes near, and are out over the water before anyone is where they stood
     // people on foot, cows and sheep (life.js), by numbers of their own as well. not where the road forks, nor where something else happens
-    {const l=dice(n*6011+this.salt*99991+5);l();const busy=[...site?[[site.at-110,site.at+(site.len||0)+110]]:[],...f?[[f-40,f+40]]:[],...[RUN.FORK,RUN.FORK2].filter(Boolean).map(q=>[q.AT-90,q.AT+130])];this.about=company(this.path,l,cars,busy,n);this.beings?.set(this.about)}
+    {const l=dice(n*6011+this.salt*99991+5);l();const busy=[...site?[[site.at-110,site.at+(site.len||0)+110]]:[],...f?[[f-40,f+40]]:[],...[RUN.FORK,RUN.FORK2].filter(Boolean).map(q=>[q.AT-90,q.AT+130]),...calm(!this.noTow)];this.about=company(this.path,l,cars,busy,n);this.beings?.set(this.about)}
     this.now={kind,site,cars};this.parts=site?[{kind,site,past:kind==='slow'||kind==='queue'}]:[];this.traffic.cars=cars;this.rocks.clear(kind==='rocks'?[{...site}]:[]);this.cones.set(kind==='works'?site:null)}
   // on the first road, for a person: where one car is to be overtaken just as another comes the other way, only the first of them is there
   ease(){const k=this.now;if(this.ride>1||!k)return;const l=k.cars;k.cars=this.traffic.cars=l.map(c=>c.dir<0&&!c.lock&&l.some(q=>q.dir>0&&q.at===c.at)?{...c,at:-999}:c)}
@@ -361,7 +362,9 @@ export class Ride{
     if(!this.done&&this.s>FINISH){this.done={t:this.time-(this.s-FINISH)/v};this.events.push(['finish'])}
     if(this.done){inp={steer:clamp((-.4-this.u)*.5-this.vu*.5,-.6,.6)}}
     let L=0;if(this.sway){this.sway.t+=dt;L=this.swayed;if(this.sway.t>1.15)this.sway=null;else if(L>.2)inp={...inp,tuck:false}}if(this.jog)this.jog=abs(this.jog)<1e-4?0:ease(this.jog,0,8,dt);
+    if(this.tow||inp.hit||this.asks||this.traffic.list.length)inp=this.lift_(inp);
     if(inp.hit)this.jab(inp.steer);if(this.punch){const q=this.punch;q.t+=dt;if(!q.met&&q.t>=JAB.land)this.strike(q);if(q.t>=JAB.len)this.punch=null;else inp={...inp,tuck:false}}
+    if(this.tow){this.hang(dt,inp);this.after(dt);return}
     // slow and folding up: he pushes. one push is always finished, unless he slides or is struck
     const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
     this.surge=foot;if(K.down)this.events.push(['push',v,K.c]);if(wants||K.mode&&!(K.mode==='out'&&K.o>.5))inp={...inp,tuck:false};
@@ -403,7 +406,9 @@ export class Ride{
     const e=min(abs(this.u)-halfAt(this.s)-this.spare,free?over(this.path,this.s,this.u):9);if(e>-.28&&!(g&&this.v<7))this.hit=max(this.hit||0,.10+.5*(min(e,.3)+.28));if(e>.20&&!(g&&this.v<7)){this.tumble();if(this.crash)return}
     // on the way back, once he is slow, he keeps off the edges of the paving and glides along them
     if(g&&this.v<7&&e>-.4){const f=(s,u)=>over(this.path,s,u),a=(f(this.s+.4,this.u)-f(this.s-.4,this.u))/.8,b=(f(this.s,this.u+.4)-f(this.s,this.u-.4))/.8,q=min(e+.4,6*dt)/max(a*a+b*b,.2);this.s-=a*q;this.u-=b*q}
-    this.traffic.step(dt,this);this.meet_(dt);if(!this.alone){this.rocks.step(dt,this);for(const h of this.rocks.hits)if(!h.told){h.told=1;if(!h.roll)this.events.push(['stone',h])}
+    this.traffic.step(dt,this);this.after(dt)}
+  // what else goes on around him in this step
+  after(dt){this.meet_(dt);if(!this.alone){this.rocks.step(dt,this);for(const h of this.rocks.hits)if(!h.told){h.told=1;if(!h.roll)this.events.push(['stone',h])}
       // a pebble rattles the board and costs a little speed, anything the size of a fist stops it dead
       const q=this.crash?null:this.rocks.touch(this);if(q){q.met=1;if(q.r>.125&&!this.done){this.tumble();this.fall.rock=q;}else{this.v*=.98;this.hit=max(this.hit||0,.5);this.events.push(['knock',.3])}}
       const b=this.birds;if(b){if(b.age>=0)b.age+=dt;else if(b.s-this.s<max(30,this.v*1.95)&&b.s>this.s-20||b.s-this.s<75&&this.traffic.list.some(q=>q.v>1&&abs(q.s-b.s)<20)){b.age=0;if(abs(b.s-this.s)<60)this.events.push(['birds'])}if(b.age>6||this.s>b.s+30)this.birds=null}
@@ -411,20 +416,39 @@ export class Ride{
     // over the line he has a body of his own, which comes to rest there (rest.js). what goes on below it is for the cars and the clock
     if(this.rest&&this.mate&&!this.mates)this.v=min(this.v,max(0,(RUN.STOP-this.s)*.9));if(this.done&&!this.rest&&!this.crash&&this.s>FINISH){this.camera(dt);this.rest=new Rest(this)}
     this.mate?.step(dt);if(this.rest)this.rest.step(dt);else this.camera(dt)}
+  // a pickup that draws him along (tow.js). the key for the punch is the one he takes hold with, and lets go with. pressed too early it counts for a moment. somebody who could be punched goes first, unless the tailgate is right before his hand
+  lift_(inp){if(this.alone||this.bot&&!this.tow)return inp;const T=this.tow;
+    if(T){const gone=T.q.gone||!this.traffic.list.includes(T.q);if(gone||inp.hit&&T.t>.35||inp.slide&&T.t>.6||this.done)this.loose(gone?'end':'off');return{...inp,hit:false,slide:false}}
+    let hit=inp.hit;const f=this.foe,near=f&&abs(f.s-this.s)<3.5&&abs(f.u-this.u)<3.2;let x=null;if(hit){x=within(this);if(x||!near&&hail(this)){hit=false;this.asks=this.time+PATIENT}}
+    if(!x&&this.asks){if(this.time>this.asks)this.asks=0;else x=within(this)}x??=within(this,true);
+    if(x&&this.slideW<.35&&!this.punch){this.tow=new Tow(this,...x);this.asks=0;this.held=this.flick=this.down=0;this.events.push(['tow','on',x[0]])}
+    else{const q=hail(this);if(q&&q!==this.hailed&&!q.wait&&q.s-this.s<30){this.hailed=q;this.events.push(['tow','near',q])}}
+    return hit===inp.hit?inp:{...inp,hit}}
+  // he lets go, and swings out to the left with what speed he has
+  loose(how){const T=this.tow;if(!T)return;this.tow=null;this.v=max(3,this.v);this.vu=min(this.vu,0)-.9;this.slip=atan2(this.vu,this.v);this.events.push(['tow',how,T.q])}
+  // one step behind it. in a race the cars have moved already when he takes hold
+  hang(dt,inp){const T=this.tow,P=this.path,Y=this.build;this.traffic.step(dt,this);if(this.crash||this.tow!==T)return;
+    if(!T.t&&this.mates)T.ds+=T.q.v*dt;const u0=this.u,S=T.step(this,dt,inp.steer),k=P.at(S.s).k,v=S.v,d=(this.moves.step(dt*Y.quick,0,1,false),this.slideW=this.moves.depth);this.kick.step(dt,max(v,3),false,false,false);this.surge=0;this.moves.struck=false;
+    this.s=S.s;this.u=S.u;this.v=v;this.vu=clamp((S.u-u0)/dt,-3,3);this.turns=this.held=this.flick=this.down=this.guide=0;this.tuck=ease(this.tuck,0,3.4,dt);this.draft=ease(this.draft,0,2,dt);
+    const p=P.at(this.s),a=this.acc=v*v*k;this.lean=ease(this.lean,clamp(atan2(a,G)*(1-sst(0,.85,d)),-.4,.4),6,dt);{const h=S.h-p.h;this.slip=ease(this.slip,h-2*PI*round(h/2/PI),7,dt)}
+    this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;if(this.slideRun&&d<.05){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}}
+  // his hand on the tailgate, for his bones: where it lies, and how firmly. let go of, it stays a moment where it was
+  get grip_(){const T=this.tow,G=this.grasp;if(T){const p=inOwn(T.hand(this),this.root(),this.goofy);this.grasp={p,w:T.w,t:this.time,k:T};return this.grasp}
+    if(!G)return null;const w=G.w*(1-sst(0,.35,this.time-G.t));if(w<=.01){this.grasp=null;return null}return{...G,w}}
   // people on foot, cows and sheep. in a race they belong to everybody, and are moved there (race.js)
   meet_(dt){const L=this.beings;if(!L)return;if(!this.mates&&!this.boss){L.step(dt,[this,this.mate?.r].filter(Boolean),this.traffic.list);this.hears(L);const o=!this.crash&&!this.done&&L.past(this);if(o){const pts=150*this.link();this.score+=pts;this.passes+=pts;this.events.push(['clear',o.kind,pts])}}
     if(this.crash||this.done||this.aside_)return;const q=L.touch(this);if(q&&!q.hit){this.tumble();if(this.crash){q.hit=1;q.goes=q.goes||1;q.wait=0;this.fall.beast=q;this.events.push([q.k===4?'moo':'baa',q])}}}
   hears(L){for(const[what,q]of L.said)if(abs(q.s-this.s)<90)this.events.push([what,q]);if(!this.mates)L.said.length=0}
   // off the board: into the gravel, or into a car. the body then moves by itself (fall.js) and this place on the road follows it
   // hit: thrown off by the other rider: o which way, 1 right, push: how much faster that made him, to the right and ahead, m/s
-  tumble(by=null,hit=null){if(this.rest){this.rest.struck(by);return}const p=this.path.at(this.s),h=p.h+this.slip,o=hit?.o||sign(this.u)||1;this.crash=1e-3;this.hit=1;
+  tumble(by=null,hit=null){this.tow=this.grasp=null;if(this.rest){this.rest.struck(by);return}const p=this.path.at(this.s),h=p.h+this.slip,o=hit?.o||sign(this.u)||1;this.crash=1e-3;this.hit=1;
     this.fall={by,s:this.s,u:this.u,v:[sin(h)*this.v,cos(h)*this.v,-p.g*this.v],out:[cos(p.h)*o,-sin(p.h)*o,0],car:by?[sin(p.h)*by.v*by.dir,cos(p.h)*by.v*by.dir,0]:null,root:this.root(true),cur:this.moves.cursors(this.goofy),life:this.life(),lean:this.feel.bank.x,low:this.slideW,slip:this.build.slip,P:null,V:null,...(hit?{mate:1,push:[cos(p.h)*hit.push[0]+sin(p.h)*hit.push[1],-sin(p.h)*hit.push[0]+cos(p.h)*hit.push[1],0]}:{})};
     this.punch=null;this.events.push(['crash',by])}
   // after a fall: up again and back on the board, on the road where he came off it. the clock has run on and so has Nico, that is what a fall costs. points and everything met on the way stay
   getUp(){const was=along(this.path);this.up_();back_(was)}
   up_(){const f=this.fall,s=clamp(f?.s??this.s,START[0]+1,FINISH-6),h=halfAt(s),way=this.rocks?.way(s,6)||this.cones?.way(s,6)||this.beings?.way(s,6),u=way?clamp((way[0]+way[1])/2,-h+.6,h-.6):clamp((f?.u??0)*.35,-h+.8,h-.8);
-    Object.assign(this,{s,u,v:3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null});this.falls=(this.falls||0)+1;
-    this.traffic.list=this.traffic.list.filter(q=>q.parked||!q.stop&&Math.abs(q.s-s)>(q.dir<0?45:12));   // the car he lay under has driven off, and none is right upon him
+    Object.assign(this,{s,u,v:3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.falls=(this.falls||0)+1;
+    this.traffic.list=this.traffic.list.filter(q=>q.parked||q.tow&&q.s>s+4||!q.stop&&Math.abs(q.s-s)>(q.dir<0?45:12));   // the car he lay under has driven off, and none is right upon him
     const m=this.mate;if(m&&!m.pal){m.since=9;m.by=m.o=0;m.past=[];if(m.r.crash){const a=clamp(s+7,s,FINISH-2);m.r.reset(a,4,clamp(-u||.6,-h+.8,h-.8));m.r.pose=null}}
     this.cam={s:s-3.1,u:u*.8,up:1.04,roll:-.03,fov:64,back:3.1,sh:0,look:0,side:fly(s)[0],lv:1};for(let i=0;i<30;i++)this.camera(1/60)}
   // far down the bank, or so deep inside a hairpin that the road is no longer a place to look from
@@ -457,14 +481,14 @@ export class Ride{
       let up=(this.fall.by?1.25:1.02)+.25*clamp(L-2.6,0,2.4);for(const k of[.2,.35,.5,.65,.8]){const g=land(A[0]+lx*k,A[1]+ly*k)[2];up=max(up,(g+.34-(B[2]+.1)*k)/(1-k)-z)}c.up=ease(c.up,min(up,3.6),up>c.up?5:2.4,dt);c.z=ease(c.z??z,z,9,dt);
       const D=Math.hypot(A[0]+c.av[0]-B[0],A[1]+c.av[1]-B[1],c.z+c.up-B[2]);c.fov=ease(c.fov,clamp(114.6*Math.atan(1.5/D),24,54),2.4,dt);
       c.hit=ease(c.hit||0,0,5,dt);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.free(dt);return}
-    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);
-    c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck),.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
+    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck)+.45*(c.tow||0),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);c.tow=ease(c.tow||0,this.tow?1:0,this.tow?1.6:1.1,dt);if(c.tow<1e-4)c.tow=0;
+    c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck)+.62*c.tow,.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
     c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.climb(dt);this.hold(dt);this.free(dt)}
   // what of the camera goes by the line of the road: where it stands along and beside it, how it leans and where it looks
   aim(dt,o){const c=this.cam,d=this.slideW,k=this.path.at(this.s+4).k,side=fly(this.s)[0];
     // how much of a bend is coming up in the next second and a half: the camera then moves in behind the rider and turns to where the road goes, before the rider gets there
     let b=0;for(let a=-3;a<this.v*1.5;a+=3)b=max(b,abs(this.path.at(this.s+a).k)*(a>this.v?1.5-a/this.v/2*1:1));c.bend=ease(c.bend||0,sst(1/150,1/70,b),3.2,dt);
-    c.s=this.s-c.back;c.side=ease(c.side,side*(1-d)*(1-.62*c.bend),2.6,dt);
+    c.s=this.s-c.back;c.side=ease(c.side,mix(side*(1-d)*(1-.62*c.bend),-.75,c.tow||0),2.6,dt);
     if(RUN.SIDES){const x=this.yard(c.s+this.v*.35,this.u,this.yard(c.s,this.u,this.berth-RHW-.3));if(dt>1){c.room=x;c.room_=0}else{const w=3.5;c.room??=0;c.room_=(c.room_||0)+(w*w*(x-c.room)-2*w*(c.room_||0))*dt;c.room+=c.room_*dt}}
     // it keeps up with the rider: aimed a little ahead of the sideways move, so that nothing trails behind
     c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,-.055*k*44-.05*this.lean,3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
@@ -527,7 +551,7 @@ export class Ride{
   // which way round he stands: chosen on the start screen, for each of the two. his movements are worked out as if he stood regular, on a road seen in a mirror, and the picture is turned over (root)
   get goofy(){return goofy(this.no??(this.alone?1:0))}
   get mirrored(){if(!this.goofy)return this;const s=this.sway,m=this.moves;return Object.create(this,{acc:{value:-this.acc},gaze:{value:-this.gaze},moves:{value:Object.create(m,{clip:{value:1-m.clip}})},sway:{value:s&&{...s,o:-s.o}}})}
-  life(){let l=this.feel.life(this.mirrored);const K=this.kick.now;if(K)l={...l,rest:l.rest*(1-shares(K).arms),kick:K};return this.punch?{...l,jab:{t:this.punch.t/JAB.len,o:this.punch.o*(this.goofy?-1:1),q:this.punch}}:l}
+  life(){let l=this.feel.life(this.mirrored);const K=this.kick.now;if(K)l={...l,rest:l.rest*(1-shares(K).arms),kick:K};{const q=this.grip_;if(q)l={...l,rail:q}}return this.punch?{...l,jab:{t:this.punch.t/JAB.len,o:this.punch.o*(this.goofy?-1:1),q:this.punch}}:l}
   // where the rider's own frame sits in the world
   // the three directions stand exactly at right angles. a fall keeps this frame while the body slides on, and half a degree off had put him 30 cm into the bank after 40 m
   // flat: not turned over, for a body that falls
