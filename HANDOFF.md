@@ -291,6 +291,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `onlinepage.py <bots> <riders each> <players here> <seconds>`, `twopages.py`, `bots.mjs CODE <how many>` | races online on the real page with bots; two real pages; bots for any room (section 20) |
 | `hostpage.py [phone]`, `watchpage.py` | the host's page: QR code, bots, watching, riding again; a host who watches a friend on another page (section 20). `BOTS=2 WATCH=1` does the same in `net.mjs` |
 | `builds.mjs given\|feel\|alone\|drop\|cars\|traffic\|mixed [road] [rides]` | the three builds (section 19): where a build comes from, and that a missing or broken one is strong; what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
+| `rumble.mjs [course] [metres]`, `rumblepage.py n=1 at=6510 out=/tmp/x` | what a gamepad is told to shake: in a simulated ride, and on the real page with a made-up pad for each player (section 25) |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
@@ -736,3 +737,15 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Whose they are:** `site/assets/life/LICENSE.txt` and `LICENSE-rocketbox.txt`, both of which have to stay online. Hikers: Microsoft Rocketbox, MIT. Cow: after a model by Nyilonelycompany on Sketchfab, CC BY 4.0; where that person has it from could not be proven (`life/SOURCES-cow.md`). Sheep: our own.
 - **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade; the shouts are English.
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.
+
+## 25. Gamepads that shake
+
+`site/rumble.js`, one `Rumble` for each player, set once a picture from `play.js` and `duo.js`. The strengths are the table at its top, `[heavy motor, light motor]`, 0 to 1.
+
+- **What is felt:** the slide (a jerk as the board comes round, then a buzz by speed and depth), wheels that skip before they let go, the edge of the road, pebbles, cones, bumps and punches, given and taken, pushes with the foot, the joints between the slabs above Küblis, gravel on the Heuberge, a rough spot now and then on asphalt, and in a fall every blow of the body.
+- **Where it comes from:** `cam.hit`, the number that shakes the camera, for all that strikes him; `joint()` in `sound.js` and `rough()` in `game.js` for the road, so that hand, ear and picture agree.
+- **Which pad:** alone the one used last, none after a key was pressed; with several players each his own. Nothing while the ride plays by itself, for bots or for who only watches.
+- A pad is told something every 30 ms at most, for 180 ms: when the game is held or hidden it falls still by itself.
+- Where the browser or the pad cannot do it (`vibrationActuator`), nothing happens.
+
+**Checked** (29 December): simulated on Küblis and the Heuberge; on the real page (Apple M1 Pro) with one and two made-up pads. **Not felt:** a real gamepad in somebody's hands, so the strengths are a first guess.

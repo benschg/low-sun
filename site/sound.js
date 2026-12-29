@@ -55,6 +55,10 @@ const began=(f)=>{if(f.mate)return{on:'mate',fast:clamp(Math.hypot(...f.push)/4,
 const JOINTS='9910770033341188009900990099008800444430880087009900990024221286008800980099006601215620990087009900990024111386228700860098333301107800990098009900990034112487',AXLES=.35;   // AXLES: how far the wheels are from the middle of the board
 const h21=(x,y)=>{const f=Math.fround,p=v=>f(v-Math.floor(v)),a=p(f(f(x)*f(123.34))),b=p(f(f(y)*f(456.21))),d=f(f(a*f(a+f(45.32)))+f(b*f(b+f(45.32))));return p(f(f(a+d)*f(b+d)))};
 const MARKS=[...JOINTS].map((q,i)=>[((i>>1)+.5)*13.7,i&1?0:-4,i&1?4:0,q/9]);for(let i=0;i<58;i++)if(h21(i,3.1)<.55){const m=(i+.32+.36*h21(i,7.7))*19,l=1.6+4.2*h21(i,9.1),u=h21(i,5.3)>.5?1.95:-1.95,w=1.05+.75*h21(i,1.9);for(const q of MARKS.slice(0,JOINTS.length))if(Math.abs(q[0]-m)<l&&q[1]<u&&q[2]>u)q[3]=0;MARKS.push([m-l,u-w,u+w,.8],[m+l,u-w,u+w,.8])}
+// how clearly the front wheels meet a joint on the way from s0 to s, u to the right and v fast: 0 if there is none, else up to 1. the sound and the gamepad (rumble.js) go by it
+export const joint=(s0,s,u,v)=>{const a=s0+AXLES,b=s+AXLES;let seen=.15;if(!(b-a<4))return 0;if(v>4)for(const q of MARKS)if(q[0]>a&&q[0]<=b&&u>q[1]&&u<=q[2])seen=Math.max(seen,q[3]);
+  // slabs of concrete, two metres long, those on the left half a slab further on: every joint is felt (run-kueblis-look.js)
+  if(v>1.5&&b<(RUN.PLATES_TO||0)){seen=.15;for(let n=Math.ceil(a);n<=b;n++)if((n&1?1:-1)===(u>0?1:-1))seen=.55+.35*h21(n,5.7)}return seen>.15?seen:0};
 const RATE=48000,CLOSE=26;   // closing speed, m/s, that the car recordings are taken to be made at
 
 // one file, ready to play: brought to its level, and for a loop with its end faded into its start at equal power
@@ -173,9 +177,7 @@ export class Sound{
     // wheels: pitch and level follow the speed; lifted off a little while they slide
     S(this.rollA.g,on*.80*Math.pow(k,1.5)*(1-.45*d),on?.06:.025);S(this.rollB.g,on*.62*Math.pow(k,2)*(1-.45*d),on?.06:.025);S(this.rollA.r,low*(.62+.5*k),.1);S(this.rollB.r,low*(.55+.55*k),.1);S(this.rollF.frequency,1200+5200*k,.1);
     // joints and repairs in the road, each at its place: first the front wheels, then the back ones, together when the board stands across
-    {const a=this.s0+AXLES,b=g.s+AXLES;this.s0=g.s;let seen=.15;if(on&&v>4&&b-a<4)for(const q of MARKS)if(q[0]>a&&q[0]<=b&&g.u>q[1]&&g.u<=q[2])seen=Math.max(seen,q[3]);
-      // slabs of concrete, two metres long, those on the left half a slab further on: every joint is felt (run-kueblis-look.js)
-      const slabs=on&&v>1.5&&b-a<4&&b<(RUN.PLATES_TO||0);if(slabs){seen=.15;for(let n=Math.ceil(a);n<=b;n++)if((n&1?1:-1)===(g.u>0?1:-1))seen=.55+.35*h21(n,5.7)}const c=seen>.15&&this.next('joint');if(c)for(const i of[0,1])this.shot(c,this.bed,(i?.26:.32)*(.3+.7*seen)*k*(1-.6*d),(i?.9:1)+.1*Math.random(),0,0,i*2*AXLES*(1-d)/v)}
+    {const seen=on&&joint(this.s0,g.s,g.u,v);this.s0=g.s;const c=seen&&this.next('joint');if(c)for(const i of[0,1])this.shot(c,this.bed,(i?.26:.32)*(.3+.7*seen)*k*(1-.6*d),(i?.9:1)+.1*Math.random(),0,0,i*2*AXLES*(1-d)/v)}
     // the slide: bites as the board comes round, then follows how far sideways it is and how fast it still goes
     const hard=clamp(v/24,0,1.15),bite=clamp((d-this.w0)/Math.max(dt,.008)/6,0,1);this.w0=d;const s=Math.pow(d,1.3)*Math.pow(hard,1.7)*(1+.5*bite);
     S(this.slA.g,1.35*s*(1+.18*wave(5.3,8.9)),.03);S(this.slB.g,1.0*s*d*(1+.3*wave(3.7,7.1)),.03);S(this.slA.r,.74+.3*hard+.05*bite,.05);S(this.slB.r,.70+.34*hard,.05);S(this.puck?.g,1.1*sst(.35,.9,d)*hard*(1+.25*wave(6.1,11.3)),.03);S(this.puck?.r,.7+.35*hard,.05);
