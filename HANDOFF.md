@@ -255,6 +255,8 @@ Gamepads · shoes of the rider as the Air Jordan 1 "Pollen" · the Küblis road,
 
 He wants short answers.
 
+**Voices and options (28 December 2026, branch `voice`).** `site/voice.js` says who calls what and when (`Talk`, one for each `Sound`); a line without a recording is left out. Nico only calls where one rides alone. `site/options.js` is the panel that opens from the start screen and the pause (O, a button, or on a pad start and left shoulder); it holds the switch Voices (`low-sun-voices`) and their volume, 50 to 400 %, 200 at first (`low-sun-voice-level`), with a button that plays the lines over wind and wheels at 60 km/h. A further one is a line in `ROWS`. The owner's recordings are the owner's own voice and the repository is public: they are committed only when the owner says so.
+
 ## 12. Tools
 
 All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`, about a minute each on the old machine.
@@ -305,6 +307,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of the rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
+| `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
+| `../voice/serve.py`, `../voice/test.py` | the voice recorder, a tool of its own (`python3 voice/serve.py`, http://localhost:8010): records lines for rider, Nico and car drivers, edits and plays them, also over wind and wheels. Recordings and edits: `voice-takes/` of the main folder, not in Git. What is ticked "in the game": `site/assets/voice/<who>-<line>-<number>.wav` and `voices.json`. `test.py` tries it with a made sound (20 s) |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
