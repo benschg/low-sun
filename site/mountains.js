@@ -22,6 +22,7 @@ export const MOUNTAINS=[
   {name:"hairpins",of:"lapunt",level:2,title:"Eight hairpins",say:"Two fast straights, then every hairpin of the south side",km:3.6,down:335,hairpins:8,longest:198,nico:203,steep:[967,11.7,50],tight:[2026,9],step:4.00112,at:[2935,6520]},
   {name:"lake",of:"filisur",level:2,title:"The clear lake",say:"From the pass past snow and boulders down to Lai da Palpuogna",km:5.4,down:386,hairpins:2,longest:479,nico:304,steep:[3104,9.6,50],tight:[2597,12.1],step:5.00186,at:[0,5387]},
   {name:"viaducts",of:"filisur",level:3,title:"The viaducts",say:"Below Preda, four times under the railway",km:2.5,down:240,hairpins:2,longest:118,nico:154,steep:[160,11.9,50],tight:[222,9],step:4,at:[8531,11075]},
+  {name:"bergun",of:"filisur",level:1,title:"Bergün by pickup",say:"The flat road through the village: twice behind a pickup, holding on to its tailgate",km:2.1,down:43,hairpins:0,longest:211,nico:176,steep:[854,10.6,50],tight:[1088,9],step:4.00187,at:[12525,14670]},
   {name:"rock",of:"filisur",level:3,title:"Bergüner Stein",say:"Along the rock face, through its gallery and round the last hairpins",km:2.6,down:228,hairpins:2,longest:200,nico:140,steep:[564,11.9,50],tight:[1466,9],step:3.99844,at:[14715,17270]}]}];
 // the line of a road as [[x,y,z],...], in metres, a point every step of it
 const line=r=>{const[x,y,z,b]=r.line.split(' '),d=Int8Array.from(atob(b),c=>c.charCodeAt(0)),p=[+x,+y,+z],o=[p.map(v=>v/10)];for(let i=0;i<d.length;i+=3)o.push(p.map((_,k)=>(p[k]+=d[i+k])/10));return o};

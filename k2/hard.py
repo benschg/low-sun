@@ -28,8 +28,6 @@ with sync_playwright() as p:
             for n,(k,most,s,own) in r.items():print(f"{n:9} {light:8} {k:.2f} times its start, which takes {own:.1f} ms. the slowest place {most:.2f}, at {s:.0f} m",flush=True);had[n+'/'+light]=round(max(1,k),2)
             g.close()
     b.close()
-if not check:open(f,'w').write("""// How long a picture takes on this card, for the warm-up before a ride (play.js, duo.js). It is timed at the start of the road only.
-// Other programs, and a chip that is not awake yet after the loading, only ever make a picture look slower than it is. An M1 takes half a second to wake up. So it is timed again until it has not got faster twice, for .6 seconds at least, and the best time counts
-export const settled=async(time,warm)=>{const t0=performance.now();let t=await time(),n=0;if(warm)while(performance.now()-t0<2500){const was=t;t=Math.min(t,await time());n=t<was*.97?0:n+1;if(n>1&&performance.now()-t0>600)break}return t};
-// how much longer a picture takes at the slow places of a road than at its start (nine tenths of the road are no slower), on an Apple M1 Pro. The line below is written by k2/hard.py
-"""+'export const HARD='+json.dumps(dict(sorted(had.items())),separators=(',',':'))+';\n')
+# only the table is written anew, whatever else stands in the file stays
+if not check:
+    old=open(f).read();new,n=re.subn(r'export const HARD=\{.*?\};',lambda _:'export const HARD='+json.dumps(dict(sorted(had.items())),separators=(',',':'))+';',old,flags=re.S);assert n==1;open(f,'w').write(new)
