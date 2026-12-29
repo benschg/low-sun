@@ -14,6 +14,7 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 {name:'hairpins',of:'lapunt',title:'Eight hairpins',say:'Two fast straights, then every hairpin of the south side'},
 {name:'lake',of:'filisur',title:'The clear lake',say:'From the pass past snow and boulders down to Lai da Palpuogna'},
 {name:'viaducts',of:'filisur',title:'The viaducts',say:'Below Preda, four times under the railway'},
+{name:'bergun',of:'filisur',title:'Bergün by pickup',say:'The flat road through the village: twice behind a pickup, holding on to its tailgate'},
 {name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
 // what the browser keeps of a road (told in play.js): every road its own
 export const keyOf=n=>'low-sun-best-2-'+n+(n==='kueblis'?'-3':'');

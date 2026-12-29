@@ -19,7 +19,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | Real houses along the roads to Schiers and Rüti instead of general fronts | **online.** 1520 buildings in their surveyed shape; most fronts follow rules, 22 entries are known houses | `schiers/HANDOFF.md`, section 10 |
 | Choosing a road like in Thin Air: mountains, then a model with its roads | **online** | section 14 |
 | Less waiting before a ride: things come in while one rides | **online** since 28 December 2026. A ride waits only for what is seen from its start; the rest of the world and the sharp pictures follow while one rides, and most of what it waits for comes while one is still choosing | section 21 |
-| "Partial routes that are more alluring than the full rides", beside the full ones | **online** since 28 December 2026. Nine short rides, not yet ridden by hand | section 22 |
+| "Partial routes that are more alluring than the full rides", beside the full ones | **online** since 28 December 2026. Ten short rides, not yet ridden by hand | section 22 |
 | Races over the network: friends join by a link, 1 to 4 at each computer, up to 16 in the end | **online for 4 riders in all**, room server on Cloudflare. Not yet ridden by people. More than 4 need the lighter riders | section 20 |
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
@@ -685,7 +685,7 @@ The writing on the start page stands after 0.3 s instead of 0.9, and the page go
 
 ## 22. Short rides
 
-The owner's wish of 28 December 2026: some pieces of the roads to choose, "more alluring than the full rides", and the full rides stay. Nine of them, chosen by numbers (bends, steepness, speed, and what stands beside the road) and by pictures, not by riding:
+The owner's wish of 28 December 2026: some pieces of the roads to choose, "more alluring than the full rides", and the full rides stay. Nine of them (a tenth came on 29 December: through Bergün, to try the lift of section 26), chosen by numbers (bends, steepness, speed, and what stands beside the road) and by pictures, not by riding:
 
 | Road | Short ride | From, to (metre of the road) |
 |---|---|---|
@@ -697,6 +697,7 @@ The owner's wish of 28 December 2026: some pieces of the roads to choose, "more 
 | La Punt | Eight hairpins | 3010 to 6595 |
 | Filisur | The clear lake | 75 to 5462 |
 | | The viaducts | 8606 to 11,150 |
+| | Bergün by pickup | 12,600 to 14,745 |
 | | Bergüner Stein | 14,790 to 17,345 |
 
 Each has a start, a finish, traffic, times, best times and races of its own. World, light and line are those of its road, and its metres count on: `of` in the run file and in `roads.js` names the road.
@@ -767,7 +768,7 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 
 Where the road climbs or runs flat, a pickup waits at the right edge and blinks. When a rider comes it pulls out and drives a little slower than they do; they take hold of its tailgate and are drawn along at 50 km/h, up to the end of the stretch. The owner asked for it, for Preda.
 
-- **Where**: `TOW` in the run file, `[from, to]` in metres. Filisur: 8275 to 8478 (climb below Preda), 12985 to 13372 (before Bergün), 13880 to 14590 (behind it). Schiers: 8520 to 8885 (not later: at 8580 the road narrows to 4.5 m, and whoever goes past would be caught there). Left out: Küblis 2600 to 2900 (one lane, 3.3 m: nobody gets past the pickup), La Punt 800 to 1500 (folded up one is as fast). A short ride has only those that lie wholly on it.
+- **Where**: `TOW` in the run file, `[from, to]` in metres. Filisur: 8275 to 8478 (climb below Preda), 12985 to 13372 (before Bergün), 13880 to 14590 (behind it). Schiers: 8520 to 8885 (not later: at 8580 the road narrows to 4.5 m, and whoever goes past would be caught there). Left out: Küblis 2600 to 2900 (one lane, 3.3 m: nobody gets past the pickup), La Punt 800 to 1500 (folded up one is as fast). A short ride has only those that lie wholly on it: "Bergün by pickup" (`run-bergun.js`) has two, the first after 25 s, and was made to try them. It begins in the open basin of Bergün, sees 45 pieces of the world at once and so waits for 57 MB instead of 12 to 20; Preda would be the same.
 - **How**: the key for the punch takes hold and lets go (E, the pad's punch button, on the glass the same button, which then says "Hold on" and "Let go"). Slide lets go too, and rolling up to it gently takes hold without a key. Pressed up to 1.6 s too early it still counts. Steering moves the rider along the tailgate.
 - **Two at most** behind one pickup, each has a half of the tailgate. One pickup for each stretch: a second one stood in the way.
 - **When it ends** the pickup first draws away and only then goes to the edge. Whoever rolls against its tailgate no more than 6 m/s faster is not thrown (`leans`), or everybody who keeps "up" pressed would fall there.
