@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';import {Life,company} from './life.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
-import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';import {Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
+import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';import {FREE,leans,Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -120,7 +120,7 @@ export class Traffic{
         if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)&&!this.list.some(o=>o.past&&o.dir!==c.dir&&(o.s-s)*c.dir>-12&&(o.s-s)*c.dir<190)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
       // speed that brings both to the meeting place together, within what a car would do, and what the bends and the others leave of it
       if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,c.tow?drawn(q,folk,dt):q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk,this.beings?.blocks);if(c.tow)blinks(q,dt);this.heed(q,g)}
-      const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
+      const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g)&&!leans(q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
       const v0=q.v,far=(g.s-q.s)*q.dir;if(g.fall&&(g.fall.by===q||far>-2&&far<60)){q.v=max(0,q.v-(g.fall.by===q?11:8)*dt);q.stop=1}q.dip=ease(q.dip||0,clamp((v0-q.v)/dt,0,10)*.0036,q.v>0?9:6,dt);
       if(!q.seen&&d0>0&&d1<=0){q.seen=1;if(!g.crash&&du<K.half+1.59){const pts=round((K.half+1.74-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-K.half-.27),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
       if(q.s<this.last(g)-45||q.s>this.path.len-6||q.s<6)this.list.splice(this.list.indexOf(q),1)}
@@ -425,7 +425,7 @@ export class Ride{
     else{const q=hail(this);if(q&&q!==this.hailed&&!q.wait&&q.s-this.s<30){this.hailed=q;this.events.push(['tow','near',q])}}
     return hit===inp.hit?inp:{...inp,hit}}
   // he lets go, and swings out to the left with what speed he has
-  loose(how){const T=this.tow;if(!T)return;this.tow=null;this.v=max(3,this.v);this.vu=min(this.vu,0)-.9;this.slip=atan2(this.vu,this.v);this.events.push(['tow',how,T.q])}
+  loose(how){const T=this.tow;if(!T)return;T.q.free=FREE;this.tow=null;this.v=max(3,this.v);this.vu=min(this.vu,0)-.9;this.slip=atan2(this.vu,this.v);this.events.push(['tow',how,T.q])}
   // one step behind it. in a race the cars have moved already when he takes hold
   hang(dt,inp){const T=this.tow,P=this.path,Y=this.build;this.traffic.step(dt,this);if(this.crash||this.tow!==T)return;
     if(!T.t&&this.mates)T.ds+=T.q.v*dt;const u0=this.u,S=T.step(this,dt,inp.steer),k=P.at(S.s).k,v=S.v,d=(this.moves.step(dt*Y.quick,0,1,false),this.slideW=this.moves.depth);this.kick.step(dt,max(v,3),false,false,false);this.surge=0;this.moves.struck=false;

@@ -1,10 +1,10 @@
-// A lift behind a pickup (site/tow.js), in numbers: tow.mjs [road] [rides] [who: grab|roll|pass|slow|race2..4] [first ride]
-// grab: presses the key as soon as it is within 25 m, roll: rolls up to it without a key, pass: wants nothing of it, slow: stands all the way and grabs. race: so many people who all want it
+// A lift behind a pickup (site/tow.js), in numbers: tow.mjs [road] [rides] [who: grab|roll|pass|slow|hold|drop|race2..4] [first ride]
+// grab: presses the key as soon as it is within 25 m, roll: rolls up to it without a key, pass: wants nothing of it, slow: stands all the way and grabs. hold: steers to the right all the while and goes on doing so, folded up, when the ride is over. drop: lets go after four seconds and stays behind it. race: so many people who all want it
 // tells for each stretch how fast it was, against the same ride without, and looks for jumps of rider, camera and speed, for falls and for cars that touch the two
 const S=process.env.SITE||new URL('../site',import.meta.url).pathname,W=await import(S+'/world.js'),G=await import(S+'/game.js'),D=await import(S+'/drive.js'),{Race}=await import(S+'/race.js');
 let seed=1;Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646};
 const[,,road='filisur',rides=4,who='grab',first=2]=process.argv,run=(await import(`${S}/run-${road}.js`)).default;W.use(run);G.begin(run);const T=run.TOW,N=who.startsWith('race')?+who[4]:1,{abs,hypot,max}=Math;
-const person=(g,mem)=>{const a=G.autopilot(g),near=T.some(([x,y])=>g.s>x-300&&g.s<y);if(who==='slow')a.tuck=false;if(g.tow)return{...a,tuck:false,slide:false,steer:0,hit:false};if(!near||who==='pass'||g.crash)return a;
+const person=(g,mem)=>{const a=G.autopilot(g),near=T.some(([x,y])=>g.s>x-300&&g.s<y);if(who==='slow')a.tuck=false;if(g.tow)return{...a,tuck:false,slide:false,steer:who==='hold'?.6:0,hit:who==='drop'&&g.tow.t>4};if((who==='hold'||who==='drop')&&g.time-mem.t<2.5&&!g.crash)return{...a,tuck:true,slide:false,hit:false,steer:who==='hold'?.35:0};if(!near||who==='pass'||g.crash)return a;
   const q=g.traffic.list.find(q=>q.tow&&!q.gone&&!q.wait&&q.s-g.s>2.8&&q.s-g.s<60&&(mem.off!==q||g.time-mem.t>4));if(!q)return a;
   if(g.others.filter(o=>o.tow?.q===q).length>1)return a;
   const u=q.u,steer=Math.max(-1,Math.min(1,(u-g.u)*.8-g.vu*.6)),d=q.s-g.s;return{...a,steer:d<45?steer:a.steer,tuck:who!=='slow'&&d>14&&a.tuck,hit:who!=='roll'&&d<(N>1?7.5:25)&&!g.asks}};

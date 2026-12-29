@@ -7,9 +7,11 @@ const {abs,min,max,sin,cos,exp,PI}=Math;
 // SPEED: how fast it goes with somebody behind it, m/s: 50 km/h, as in a village. BACK: how far behind its middle he stands. RAIL: the upper edge of the tailgate, behind its middle and over the road (pickup.js)
 const K=KINDS[2],SPEED=14,BACK=K.long+.54,RAIL=[-2.473,1.118];
 // REACH: from so far behind his place he gets hold of it, that far to the side, and with so much difference in speed at most. SOFT: who rolls up to it no faster than that has hold of it without a key
-const REACH=[4.6,1.5,6.5],SOFT=4.5,SIDE=.40,WIDE=.60;
+const REACH=[4.6,1.5,6.5],SOFT=4.5,BUMP=6,SIDE=.40,WIDE=.60;
 // HAIL: from how far off somebody can say that he wants to, and for how long that holds, s
 const HAIL=[26,1.6];
+// AWAY: how far it draws away from who has let go, how much faster than he is, and how fast at most, m/s. FREE: for how long, if he lets go on the way, s
+const AWAY=[32,3.5,21];export const FREE=5;
 const COL=[.045,.095,.060];
 // a short ride has only those that lie wholly on it (parts.js)
 const all=()=>(RUN.TOW||[]).filter(([a,b])=>a>RUN.START[0]+120&&b<(RUN.STOP??1e9)-120);
@@ -23,17 +25,21 @@ const takes=r=>!r.boss&&!r.bot&&!r.crash&&!r.done&&!r.aside_;
 export const holds=(q,folk)=>folk.filter(r=>r.tow?.q===q);
 // how fast it would like to go. folk: everybody who rides
 export const pace=(q,folk,dt)=>{const c=q.tow,mine=holds(q,folk);
-  let want=0;if(q.s>c.to)q.gone=1;
-  // the ride is over: it goes over to the edge and slows down, but never before the nose of somebody who is still right behind it
-  if(q.gone)want=folk.some(r=>!r.done&&q.s-r.s>0&&q.s-r.s<18&&abs(r.u-q.u)<K.half+.7)?max(q.v,8):6;
+  let want=0,aside=0;if(q.s>c.to)q.gone=1;
+  // who has just let go is right behind its tailgate, and may go on holding the key that makes him fast: it draws away from him first. so it does when the ride is over, and only when there is room between them does it go over to the edge and slow down
+  const after=folk.filter(r=>!r.done&&!r.crash&&q.s-r.s>0&&q.s-r.s<AWAY[0]&&abs(r.u-q.u)<K.half+.9).sort((a,b)=>b.s-a.s)[0];if(q.free>0)q.free-=dt;if(q.gone&&!after)q.off=1;
+  if(q.gone)want=after&&!q.off?clamp(after.v+AWAY[1],SPEED,AWAY[2]):6;
+  else if(q.free>0&&after)want=clamp(after.v+AWAY[1],SPEED,AWAY[2]);
   else if(mine.length){q.wait=0;want=SPEED}
   else{const near=folk.filter(r=>takes(r)&&!r.tow&&q.s-r.s>BACK-.6&&q.s-r.s<170).sort((a,b)=>b.s-a.s)[0];
     if(!near){if(q.wait||!folk.some(r=>takes(r)&&r.s>q.s-BACK))want=0;else want=5;if(q.v<.3&&!want)q.wait=1}
-    else{const d=q.s-near.s-BACK,past=abs(near.u-q.u)>K.half+.35&&d<16;
+    else{const d=q.s-near.s-BACK,past=abs(near.u-q.u)>K.half+.35&&d<16||d<9&&near.vu<-.8;
       if(q.wait&&d>near.v**2/7.4+4)want=0;
-      // who swings out wants to get past, and does
-      else{q.wait=0;want=past?max(2,near.v-4.5):clamp(near.v-clamp(.45*d,1,4.2),2,SPEED+3)}}}
-  const e=q.wait||q.gone?1:0;q.edge=clamp((q.edge||0)+clamp(e-(q.edge||0),-dt/1.8,dt/2.5),0,1);return want};
+      // who swings out wants to get past, and does: it keeps to the edge, or goes back there
+      else{q.wait=0;aside=past;want=past?max(2,near.v-4.5):clamp(near.v-clamp(.45*d,1,4.2),2,SPEED+3)}}}
+  // and while somebody is beside it it does not move over
+  if(!mine.length&&folk.some(r=>!r.done&&!r.crash&&abs(q.s-r.s)<K.long+2.5&&abs(r.u-q.u)>K.half+.2))aside=1;
+  const e=q.wait||q.off||aside?1:0;q.edge=clamp((q.edge||0)+clamp(e-(q.edge||0),-dt/1.8,dt/2.5),0,1);return want};
 // the lamps of one that waits go on and off
 export const blinks=(q,dt)=>{if(!q.wait)return;q.blink=(q.blink+dt)%.9;q.lit=q.blink<.45?.05:0};
 // how far from the middle of the road it drives, where l would be its lane
@@ -65,6 +71,8 @@ export const within=(g,gentle)=>{if(!takes(g)||g.tow)return null;for(const q of 
 export const hail=g=>takes(g)&&!g.tow&&g.traffic.list.find(q=>q.tow&&!q.gone&&q.s-g.s>BACK-.6&&q.s-g.s<BACK+HAIL[0])||null;
 // what the key for the punch does now, for the button on the glass
 export const word=g=>{if(g.tow)return'Let go';const q=hail(g);return q&&!q.wait?'Hold on':'Punch'};
+// who rolls against its tailgate from behind, no faster than that, catches himself with his hands and goes on as fast as it does. faster than that it is a car like any other
+export const leans=(q,g)=>{if(!q.tow||g.v-q.v>BUMP||q.s-g.s<K.long-.5)return false;g.s=min(g.s,q.s-K.long-.27);if(g.v>q.v){if(g.v-q.v>1.5)g.hit=max(g.hit||0,.12);g.v=max(1,q.v)}return true};
 export const PATIENT=HAIL[1];
 // the place of his hand as his own bones know it. r: Ride.root(), turned: goofy, where all is a mirror image
 export const inOwn=(p,r,turned)=>{const d=sub(p,r.P);return[dot(d,r.r)*(turned?-1:1),dot(d,r.f),dot(d,r.up)]};

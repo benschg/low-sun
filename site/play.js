@@ -3,7 +3,7 @@ import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
 import {Sound} from './sound.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
-import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';import {word} from './tow.js';import {Rumble} from './rumble.js';
+import {RoadMap} from './map.js';import {read,spoken,strikes} from './pad.js';import {word as punchWord} from './tow.js';import {Rumble} from './rumble.js';
 import {Glass} from './touch.js';import {HARD,settled,glance} from './hard.js';
 import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
@@ -174,11 +174,11 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(mine&&!downs&&!tucked&&!g.crash){if(glass.on?glass.stand:own.tuck&&g.tuck>.6&&!g.guided)tucked=true;else if(past(RUN.TIPS[0]))glass.on?pop('Hold Stand','to keep your grip in the bends'):pop('Hold up','to tuck and go faster')}
     // slow: how to get going again
     // the first time Nico is within reach: what one can do about him
-    if(mine&&!shown_&&!g.crash&&!ended&&!g.guided&&g.time>4&&g.foe&&Math.abs(g.mate.gap)<3&&Math.abs(g.mate.r.u-g.u)<2.6){shown_=true;pop(glass.on?'Press Punch':`Press ${strikes()}`,'to punch Nico',1800,1)}
+    if(mine&&!shown_&&!g.crash&&punchWord(g)==='Punch'&&!ended&&!g.guided&&g.time>4&&g.foe&&Math.abs(g.mate.gap)<3&&Math.abs(g.mate.r.u-g.u)<2.6){shown_=true;pop(glass.on?'Press Punch':`Press ${strikes()}`,'to punch Nico',1800,1)}
     if(mine&&told_<2&&!g.crash&&!ended&&g.time>2&&g.v<7.5&&!g.guided&&!own.tuck&&!own.slide&&now-toldAt>9e3){told_++;toldAt=now;pop(glass.on?'Let go of Stand':'Hold up','to push with your foot',1700,1)}
     // both hairpins, for whoever has not come down yet, until they are round them, and is too fast for them
     if(mine&&!downs)for(const b of bends){if(g.crash){if(g.s>b.at&&g.s<b.end)b.new=true}else if(g.s>b.end){if(seenAt<=b.end&&!fadeTo)b.new=false}else if(b.new&&past(b.at)&&g.v>b.v)pop('Sharp bend','hold space early to slow down',1700,1)}
-    seenAt=g.s;if(glass.on)glass.names(word(g));
+    seenAt=g.s;if(glass.on)glass.names(punchWord(g));
     if(ended){if(!panel.shown&&ended>.35){panel.shown=true;panel.e.classList.remove('off');document.body.classList.add('over')}
       if(filming?.grab||filming?.stop&&!prep){if(ended>11)filming.stop()}else if(!mine&&ended>12)fadeTo=1}
     fade+=(fadeTo-fade)*(1-Math.exp(-dt*(fadeTo?g.crash||ended?11:5:rides?4.5:2.6)));if(fadeTo&&fade>.97&&!anew&&mine&&g.crash&&!ended&&!filming){g.getUp();cut();fadeTo=0;hurry=false}else if(fadeTo&&fade>.97){anew=false;demos++;begin();cut();fadeTo=0;lastNear=-9;fresh();RIDES.push(log);log=[];rise();if(rate<best&&tries<3){rate=best;tries++;slow=0}}veil.style.opacity=fade<.004?0:fade;
