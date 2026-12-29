@@ -15,7 +15,7 @@ export class Talk{
   // nico: g.mate is Nico. where people ride against each other it is one of them, who calls for himself
   constructor(snd,nico=false){this.snd=snd;this.solo=nico;this.bank=null;this.last={};this.turn={};this.busy={};all.add(this);this.clear();if(options.voices)load().then(b=>this.bank=b)}
   // a new ride
-  clear(){this.later=[];this.said={};this.down=false;this.his=false;this.ahead=0;this.t=-1;this.struck=-9}
+  clear(){this.later=[];this.said={};this.down=false;this.his=false;this.ahead=0;this.t=-1;this.struck=-9;this.since=null}
   hush(){this.later=[];const a=this.snd.a;for(const k in this.busy){const q=this.busy[k];if(a&&q.end>a.currentTime){q.g.setTargetAtTime(0,a.currentTime,.02);q.s.stop(a.currentTime+.15)}}this.busy={}}
   // vol and pan: how loud and from which side. gives back whether it is heard
   say(who,line,vol=1,pan=0){const s=this.snd,a=s.a,l=this.bank?.[who]?.[line];if(!options.voices||!l?.length||!a||!s.on||vol<.06)return false;const t=a.currentTime,k=who+line,n=COUNTS[line]||1,q=this.busy[who];
@@ -40,7 +40,8 @@ export class Talk{
   step(g,mine,dt){const T=g.time;if(T<(this.time??T)-.5){const heard=this.said.start;this.clear();if(heard)this.last={}}this.time=T;this.t=Math.max(0,this.t)+dt;if(!mine||!options.voices){this.later=[];this.down=!!g.crash;return}
     if(this.later.length){const l=this.later.filter(q=>q.at<=this.t);this.later=this.later.filter(q=>q.at>this.t);l.forEach(q=>q.go())}
     const S=this.said,m=this.solo&&g.mate,r=m&&m.r;
-    if(T>.1&&T<3&&!S.start&&this.say('rider','start'))S.start=1;if(m&&T>2&&T<4&&!S.nico){S.nico=1;this.nico(g,'start')}
+    // since: he may take over only after some seconds, until then the board rides by itself (play.js)
+    const A=T-(this.since??=T<.5?0:T);if(A>.1&&A<3&&!S.start&&this.say('rider','start'))S.start=1;if(m&&A>2&&A<4&&!S.nico){S.nico=1;this.nico(g,'start')}
     // the ground, on the first hard blow of a fall (Sound.breaks), but not before the call with which it began is heard. then on his feet again
     if(g.crash){const n=this.snd.broke?.[0]?.n;if(!this.down){this.down=true;S.hurt=0;this.fell=this.t}if(n&&!S.hurt&&this.t-this.fell>.3){S.hurt=1;this.say('rider','hurt')}}else if(this.down){this.down=false;if(!g.done)this.soon(.6,'rider','up')}
     if(r){const d=m.gap,side=d>1.5?1:d<-1.5?-1:0;if(side&&side!==this.ahead){if(side>0&&this.ahead<0&&!g.crash&&!g.done)this.nico(g,'past');this.ahead=side}
