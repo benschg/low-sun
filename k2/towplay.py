@@ -23,7 +23,15 @@ with sync_playwright() as p:
             if abs(d)>.25:g.keyboard.down(k);g.wait_for_timeout(int(min(170,60+90*abs(d))));g.keyboard.up(k)
         if near and n==0:g.screenshot(path=out+'1.png');n=1;print('near',r)
         if near and r[3]<8 and not r[5] and not held:g.touchscreen.tap(*(lambda x:(x['x']+x['width']/2,x['y']+x['height']/2))(g.locator('.g_jab').bounding_box())) if phone else g.keyboard.press('KeyE')
-        if r[5] and not held:held=1;print('holds',r);g.wait_for_timeout(700);g.screenshot(path=out+'2.png');g.wait_for_timeout(3000);r=g.evaluate(look);g.screenshot(path=out+'3.png');print('drawn',r)
+        if r[5] and not held:
+            held=1;print('holds',r);g.wait_for_timeout(700);g.screenshot(path=out+'2.png');g.wait_for_timeout(3000);r=g.evaluate(look);g.screenshot(path=out+'3.png');print('drawn',r)
+            # the same key once more: he is to be free, and to stay it
+            if r[5]:
+                if phone:x=g.locator('.g_jab').bounding_box();g.touchscreen.tap(x['x']+x['width']/2,x['y']+x['height']/2)
+                else:g.keyboard.press('KeyE')
+                l=[]
+                for _ in range(8):g.wait_for_timeout(250);l.append(g.evaluate(look))
+                print('let go' if not any(x[5] for x in l) else 'HE HANGS ON IT AGAIN',l[0],l[-1]);g.screenshot(path=out+'5.png')
         if held and not r[5]:g.wait_for_timeout(300);g.screenshot(path=out+'4.png');print('free',g.evaluate(look));break
     else:print('end',r)
     print(g.evaluate('SAID'),'gpu',g.evaluate('window.GPUERR'),bad[:3]);b.close()
