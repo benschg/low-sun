@@ -762,8 +762,9 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 
 ## 26. A lift behind a pickup
 
-Where the road climbs or runs flat, a pickup waits at the right edge and blinks. When a rider comes it pulls out and drives a little slower than they do; they take hold of its tailgate and are drawn along at 50 km/h, up to the end of the stretch. The owner asked for it, for Preda.
+Where the road climbs or runs flat, a pickup waits at the right edge and blinks. When a rider comes it pulls out and drives a little slower than they do; they take hold of its tailgate and are drawn along, up to the end of the stretch. The owner asked for it, for Preda, and then for up to 80 km/h.
 
+- **How fast**: 80 km/h where the road is straight (`SPEED`), picked up at 2 m/s²; before a bend it brakes like any car (`TOWS` in `drive.js`). So below Preda it gets to 75, before Bergün and behind it to 80, on the way to Schiers to 76.
 - **Where**: `TOW` in the run file, `[from, to]` in metres. Filisur: 8275 to 8478 (climb below Preda), 12985 to 13372 (before Bergün), 13880 to 14590 (behind it). Schiers: 8520 to 8885 (not later: at 8580 the road narrows to 4.5 m, and whoever goes past would be caught there). Left out: Küblis 2600 to 2900 (one lane, 3.3 m: nobody gets past the pickup), La Punt 800 to 1500 (folded up one is as fast). A short ride has only those that lie wholly on it: "Bergün by pickup" (`run-bergun.js`) has two, the first after 25 s, and was made to try them. It begins in the open basin of Bergün, sees 45 pieces of the world at once and so waits for 57 MB instead of 12 to 20; Preda would be the same.
 - **How**: the key for the punch takes hold and lets go (E, the pad's punch button, on the glass the same button, which then says "Hold on" and "Let go"). Slide lets go too, and rolling up to it gently takes hold without a key. Pressed up to 1.6 s too early it still counts. Steering moves the rider along the tailgate.
 - **Two at most** behind one pickup, each has a half of the tailgate. One pickup for each stretch: a second one stood in the way.
@@ -771,4 +772,4 @@ Where the road climbs or runs flat, a pickup waits at the right edge and blinks.
 - **Not**: Nico and the bots never hold on, and races over the network have no such pickups (`noTow`): cars there have to be the same on every computer.
 - **Code**: `site/tow.js` has the rules; `Ride.lift_`, `loose` and `hang` in `game.js` use them; `Figure.rail` in `motion.js` puts the front hand on the steel; the camera goes up and to the left meanwhile (`c.tow`).
 
-Simulated, seconds for the three stretches of Filisur, with the lift and past it: 15.3 / 29.2 / 51.0 against 16.2 / 39.3 / 69.4. Rides on roads without a lift are the same as before to the metre. On the graphics card (M1 Pro) seen: taking hold, the bends, letting go, two at once, Schiers with the buttons of a phone. Not yet ridden by hand, nor on a real phone or with a gamepad.
+Simulated, seconds for the three stretches of Filisur, with the lift and past it: 14.0 / 24.9 / 34.7 against 16.2 / 39.3 / 69.4. Rides on roads without a lift are the same as before to the metre. On the graphics card (M1 Pro) seen: taking hold, the bends, letting go, two at once, Schiers with the buttons of a phone. Not yet ridden by hand, nor on a real phone or with a gamepad.
