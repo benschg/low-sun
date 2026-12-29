@@ -12,7 +12,15 @@ with tempfile.TemporaryDirectory() as d:
     for i in range(4*R):
         t=i/R;on=(.8<t<1.3)or(1.7<t<2.2);s.append(int(random.uniform(-20,20)+(6000*math.sin(2*math.pi*300*t) if on else 0)))
     with wave.open(str(d/'mic.wav'),'wb') as w:w.setnchannels(1);w.setsampwidth(2);w.setframerate(R);w.writeframes(s.tobytes())
-    env={**os.environ,'VOICE_TAKES':str(d/'takes'),'VOICE_GAME':str(d/'game'),'VOICE_QUIET':'1'};srv=subprocess.Popen([sys.executable,str(HERE/'serve.py'),str(PORT)],env=env,stdout=subprocess.DEVNULL)
+    # in place of the model: says nothing usable the first time, then each line as a tone of its own length
+    (d/'maker.py').write_text('''import sys,json,wave,array,math
+for k,l in enumerate(sys.stdin):
+    o=json.loads(l);f=[]
+    for i,t in enumerate(o['lines'] if k else []):
+        f.append(o['to']+f'-{i}.wav');w=wave.open(f[-1],'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(24000);w.writeframes(array.array('h',[int(6000*math.sin(j/10)) for j in range(12000*(i+1))]).tobytes());w.close()
+    print(json.dumps({'error':'no voice like that'} if 'broken' in o['voice'] else {'files':f}),flush=True)
+''')
+    env={**os.environ,'VOICE_TAKES':str(d/'takes'),'VOICE_GAME':str(d/'game'),'VOICE_QUIET':'1','VOICE_MAKER':f'{sys.executable} {d/"maker.py"}'};srv=subprocess.Popen([sys.executable,str(HERE/'serve.py'),str(PORT)],env=env,stdout=subprocess.DEVNULL)
     try:
         for _ in range(50):
             try:urllib.request.urlopen(URL);break
@@ -47,6 +55,12 @@ with tempfile.TemporaryDirectory() as d:
             # new people and lines
             g.click('text=Add somebody');[g.locator('dialog input').nth(i).fill(v) for i,v in enumerate(['Bäuerin','Cows on the road','Hü!'])];g.click('#askok');g.wait_for_function("document.querySelector('#say').value==='Hü!'",timeout=5000);saved();ok('somebody new',L()['cast'][-1]['id']=='bauerin' and g.input_value('#say')=='Hü!',L()['cast'][-1]['id'])
             g.set_input_files('#file',str(d/'mic.wav'));g.wait_for_selector('.take');saved();g.click('#allin');saved();ok('all lines put in the game at once, the newest take of each',game()==['bauerin-cows_on_the_road-1.wav','rider-start-2.wav'] and g.is_hidden('#allin'),str(game()))
+            # voices by the computer: one for all lines of a person, tried again if they could not be told apart, and what is said if it fails
+            N=len(L()['cast'][-1]['cues'][0]['takes']);g.locator('.who',has_text='Bäuerin').locator('button').click();[g.locator('dialog input').nth(i).fill(v) for i,v in enumerate(['Second','Hoi!'])];g.click('#askok');g.wait_for_function("document.querySelector('#say').value==='Hoi!'",timeout=5000);saved()
+            def speak(v):g.click('#speak');g.fill('dialog textarea',v);shot('speak');g.click('#askok')
+            speak('A farmer');g.wait_for_selector('.take');saved();w=L()['cast'][-1];k=[c['takes'][-1] for c in w['cues']];ok('a voice by the computer: every line, the same number, none in the game',len(k)==2 and k[0]['n']==k[1]['n'] and all(t['made']=='computer' and not t['game'] and (d/'takes'/(t['raw']+'.wav')).exists() for t in k) and w['voice']=='A farmer' and abs(k[0]['len']-.5)<.05 and abs(k[1]['len']-1)<.05,str([(t['n'],round(t['len'],2)) for t in k]));shot('spoken')
+            g.keyboard.press('Escape');speak('broken');g.wait_for_function("document.querySelector('#hint').textContent.includes('no voice like that')");ok('says why when it fails',g.is_enabled('#speak'));err[:]=[e for e in err if '500' not in e];g.keyboard.press('ControlOrMeta+z');saved();ok('undone in one step',[len(c['takes']) for c in L()['cast'][-1]['cues']]==[N,0])
+            g.locator('.cue',has_text='Cows on the road').click()
             # a second window that is behind may not write over the first
             h=b.new_page();h.goto(URL);h.wait_for_selector('.cue');g.fill('#say','Hüü!');saved();h.fill('#say','old');h.wait_for_selector('#state.bad');ok('two windows',L()['cast'][-1]['cues'][0]['say']=='Hüü!',h.inner_text('#state'));ok('no errors on the page',not err,str(err));g.set_viewport_size({'width':700,'height':900});shot('narrow');b.close()
         for path,head,want in(('list',{'Origin':'http://evil.example'},403),('takes/../../x.wav',{},404),('game/a-b.wav',{},404)):

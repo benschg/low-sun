@@ -1,7 +1,7 @@
 # the voice recorder: python3 voice/serve.py [port], opens http://localhost:8010. The page is index.html and voice.js beside this file
 # what is recorded stays as it was, with all edits beside it, in voice-takes/ of the main folder, also when this runs in a worktree. Git leaves that folder out (the repository is public)
 # what is ticked "in the game" is written finished to site/assets/voice/<who>-<line>-<number>.wav of the folder this runs in, with a list of them in voices.json
-import http.server,json,os,pathlib,re,subprocess,sys,threading,urllib.parse,webbrowser
+import base64,http.server,json,os,pathlib,re,shlex,subprocess,sys,tempfile,threading,urllib.parse,webbrowser
 HERE=pathlib.Path(__file__).resolve().parent;ROOT=HERE.parent;GAME=pathlib.Path(os.environ.get('VOICE_GAME') or ROOT/'site/assets/voice');BIG=64<<20
 def main_folder():
     try:
@@ -13,6 +13,31 @@ TAKES=pathlib.Path(os.environ.get('VOICE_TAKES') or main_folder()/'voice-takes')
 PAGE={'/':(HERE/'index.html','text/html; charset=utf-8'),'/voice.js':(HERE/'voice.js','text/javascript; charset=utf-8')}
 TAKE=re.compile(r'/takes/([a-z0-9]{6,20})\.wav');MADE=re.compile(r'/game/([a-z0-9_]+-[a-z0-9_]+-\d+)\.wav');LOCK=threading.Lock()
 class Refused(Exception):pass
+# the voices made by the computer (life/voices/speak.py), if voice/setup.sh has been run. the model starts with the first order, takes about 4 GB of memory, and goes again after five minutes without one
+class Maker:
+    tool=pathlib.Path(os.environ.get('VOICE_TOOL') or main_folder()/'.tools/voice');own=shlex.split(os.environ.get('VOICE_MAKER',''));lock=threading.Lock();run=None;rest=None
+    def there(s):return bool(s.own) or (s.tool/'env/bin/python').exists() and (s.tool/'hf').is_dir()
+    def end(s):
+        p,s.run=s.run,None
+        if p:p.kill();p.wait();p.stdin.close();p.stdout.close()
+    def idle(s):
+        if s.lock.acquire(blocking=False):
+            try:s.end()
+            finally:s.lock.release()
+    # one after the other. gives back the pieces as files, or nothing if they could not be told apart
+    def make(s,voice,lines,seed):
+        with s.lock,tempfile.TemporaryDirectory() as d:
+            if s.rest:s.rest.cancel()
+            if not s.run or s.run.poll() is not None:
+                s.end();s.run=subprocess.Popen(s.own or [str(s.tool/'env/bin/python'),str(ROOT/'life/voices/speak.py'),'--serve'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,encoding='utf-8',env={**os.environ,'HF_HOME':str(s.tool/'hf'),'HF_HUB_OFFLINE':'1'})
+            late=threading.Timer(180,s.run.kill);late.start()
+            try:s.run.stdin.write(json.dumps({'voice':voice,'lines':lines,'seed':seed,'to':d+'/v'})+'\n');s.run.stdin.flush();a=json.loads(s.run.stdout.readline() or '{"error":"the voice maker has stopped"}')
+            except OSError:a={'error':'the voice maker has stopped'}
+            finally:late.cancel()
+            s.rest=threading.Timer(300,s.idle);s.rest.daemon=True;s.rest.start()
+            if 'error' in a:raise OSError(a['error'])
+            return[pathlib.Path(f).read_bytes() for f in a['files']]
+MAKER=Maker()
 def write(f,b):
     f.parent.mkdir(parents=True,exist_ok=True);t=f.with_name(f.name+'.part');t.write_bytes(b);os.replace(t,f)
 def ready():
@@ -51,11 +76,20 @@ class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(s):s.handle_(s.get)
     def do_PUT(s):s.handle_(s.put)
     def do_DELETE(s):s.handle_(s.delete)
+    def do_POST(s):s.handle_(s.post)
+    # a voice by the computer: {voice,lines,seed} gives {files}, one a line
+    def post(s,p):
+        if p!='/speak':raise Refused(404)
+        b=s.body()
+        try:o=json.loads(b);v,l,n=o['voice'],o['lines'],o['seed'];assert type(v) is str and 0<len(v)<=1000 and type(n) is int and 0<=n<2**31 and 0<len(l)<=6 and all(type(q) is str and 0<len(q)<=200 for q in l)
+        except(ValueError,KeyError,TypeError,AssertionError):raise Refused(400)
+        if not MAKER.there():raise OSError('it is not set up yet: sh voice/setup.sh')
+        s.send(200,json.dumps({'files':[base64.b64encode(f).decode() for f in MAKER.make(v,l,n)]}).encode())
     def get(s,p):
         if p in PAGE:return s.file(*PAGE[p])
         if p=='/list':
             l=json.loads(LIST.read_text('utf-8')) if LIST.exists() else None
-            return s.send(200,json.dumps({'list':l,'files':files(),'takes':str(TAKES),'game':str(GAME)}).encode())
+            return s.send(200,json.dumps({'list':l,'files':files(),'takes':str(TAKES),'game':str(GAME),'maker':MAKER.there()}).encode())
         if m:=TAKE.fullmatch(p):return s.file(TAKES/(m[1]+'.wav'),'audio/wav')
         if m:=re.fullmatch(r'/ride/([a-z_]+)\.mp3',p):return s.file(ROOT/'site/assets'/(m[1]+'.mp3'),'audio/mpeg')
         s.send(404)
@@ -89,3 +123,4 @@ if __name__=='__main__':
     if not os.environ.get('VOICE_QUIET'):webbrowser.open(url)
     try:srv.serve_forever()
     except KeyboardInterrupt:pass
+    finally:MAKER.end()

@@ -6,7 +6,7 @@ fs=[f for a in sys.argv[1:] for f in sorted(glob.glob(a))];W=None
 if 'NOASR' not in os.environ:
     from faster_whisper import WhisperModel
     from huggingface_hub import snapshot_download as d
-    W=WhisperModel(d('gcoli/whisper-large-v3-turbo-swiss-german-mit',allow_patterns=['ct2/*'])+'/ct2',device='mps' if os.environ.get('MPS') else 'cpu',compute_type='default' if os.environ.get('MPS') else 'int8',cpu_threads=6)
+    W=WhisperModel(d('gcoli/whisper-large-v3-turbo-swiss-german-mit',allow_patterns=['ct2/*'])+'/ct2',device='mps' if os.environ.get('MPS') else 'cpu',compute_type='default' if os.environ.get('MPS') else 'int8',cpu_threads=int(os.environ.get('THREADS',6)))
 def read(f):
     if f.endswith('.mp3'):
         w=os.path.join(os.environ['WORK'],'_c.wav');subprocess.run(['afconvert','-f','WAVE','-d','LEI16@24000','-c','1',f,w],check=True);f=w
