@@ -84,8 +84,10 @@ with sync_playwright() as p:
     if pads:   # one drops out while they ride, and comes back
         g.wait_for_timeout(500);J("window.OLD=PADS.pop();0");g.wait_for_timeout(500);ok('the notice: gone','gone' in note(),note());ok('and the ride is held',paused());pic('gone');J("PADS.push(OLD);0");g.wait_for_timeout(400);ok('and back','connected' in note(),note());do('b');g.wait_for_timeout(200);ok('on it goes',not paused())
     # ---------- the end
+    # the late press comes from inside the page, 200 ms after the end shows: from out here it may take longer than the 1.2 s for which the end does not listen
+    if pads:J('''i=>{window.LATE=new Promise(done=>{const f=()=>new Promise(requestAnimationFrame);(async()=>{while(!document.body.classList.contains('over'))await f();const t=performance.now();while(performance.now()-t<200)await f();const at=performance.now()-t,b=PADS[0].buttons[i];for(const on of[true,false]){b.pressed=on;b.value=+on;for(let k=0;k<4;k++)await f()}done(at)})()});return 0}''',B['a'])
     J('''async()=>{const W=await import('./world.js');if(RIDE.race)RIDE.race.all.forEach((q,i)=>{q.reset(W.FINISH-12-i*4,14,-.4+i);q.time=400});else{RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=400}}''');g.wait_for_function("document.body.classList.contains('over')",timeout=15000);end='#d_go .again' if duo else '#e_do';g.wait_for_timeout(200)
-    if walk:do('a');g.wait_for_timeout(300);ok('a press that still belonged to the ride does nothing',J("document.body.classList.contains('over')"))
+    if walk:late=J('LATE') if pads else do('a');g.wait_for_timeout(300);ok('a press that still belonged to the ride does nothing',J("document.body.classList.contains('over')"),late)
     g.wait_for_timeout(1600);pic('11');ok('the end fits',not fits('#e_go button,#d_go button'),fits('#e_go button,#d_go button'));ok('minutes at the end',bool(re.search(r'6:4\d\.\d',J("document.querySelector(RIDE.race?'.d_end':'#end').innerText"))),J("document.querySelector(RIDE.race?'.d_end':'#end').innerText"))
     if walk:do('right');ok('right: another ride',lit()=='Another ride',lit());do('left')
     use(end);g.wait_for_timeout(1500);ok('the next ride',not J("document.body.classList.contains('over')") and J(R+'.time')<4)
