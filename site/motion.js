@@ -113,6 +113,7 @@ export const hinged=(a,g,b,h)=>{a=nrm(a);b=nrm(b);const q=arc(a,b),c=part(rotv(q
 // how high a point of the rider is over the road, which slopes to both sides
 const aloft=(r,path,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);if(r.floor)return P[2]-r.floor(P[0],P[1]);let s=r.at??r.s,u=r.u;for(let i=0;i<3;i++){const H=path.at(s).h,q=place(path,s,u,0),x=P[0]-q[0],y=P[1]-q[1];s+=(x*sin(H)+y*cos(H))/(abs(u)>4?clamp(1-path.at(s).k*u,.6,3):1);u+=x*cos(H)-y*sin(H)}return P[2]-place(path,s,u,lift(path,s,u))[2]};
 const NEAR=.526; // the shoulder is this far above the road at most while the hand is on it, else the hand comes off
+const GRIP=[.050,.040],HOOK=[.80,1.0,.45]; // on a rail: how far the wrist is behind the place it holds, and above it, and how the fingers bend over it, joint after joint
 const TURN=[.663,.122,.6]; // the back turns freely this far, then ever less, and never by the second number more. what is left over: this share of it the hips turn along, the rest the shoulder blades
 const PV=.118;   // the lean of a carve turns about the travel axis at this height, that of the deck
 export class Figure{
@@ -137,7 +138,9 @@ export class Figure{
       this.live(Q,l)}
     // a hand that the lean brings down to the road anyway stops there
     for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);return Q}
-  live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab}){
+  live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail}){
+    // behind a pickup (tow.js): the truck pulls at his hand and the board at his feet, so he sits back a little, knees soft, and looks past it
+    if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}
     // a punch: he draws back a little, then shoulder, chest and hips go after the fist. go: how far it is out, back: how far it is drawn in, 0 to 1
     const F=jab?{o:jab.o,q:jab.q,w:sst(0,.14,jab.t)*(1-sst(.62,1,jab.t)),go:sst(.14,.34,jab.t)*(1-sst(.50,.86,jab.t)),back:sst(0,.13,jab.t)*(1-sst(.14,.26,jab.t))}:null;
     if(F){const t=-F.o*(F.go*.55-F.back*.30)*mix(.15,1,sst(.1,.8,rotv(Q[this.back[3][0]],UPW)[2]));d=[d[0]+F.o*(.15*F.go-.04*F.back),d[1],d[2]-.03*F.w];hip=[hip[0],hip[1]+F.o*.05*F.go,hip[2]+t*.35];body=[body[0]+.05*F.go,body[1]+F.o*.22*F.go,body[2]+t];head=[head[0],head[1],head[2]-F.o*.45*F.w]}
@@ -168,17 +171,20 @@ export class Figure{
     const N=xf(Q[this.neck],this.J.neck_01),H=xf(Q[this.head],this.J.head),N1=go(3,N),Rn=turnBy((head[0]+body[0])/2,(head[1]+body[1])/2,(head[2]+body[2])/2),H1=add(N1,rotv(Rn,sub(H,N)));
     const lay=rest>.001?this.arms.map(a=>({W:go(1,xf(Q[a.hand],a.W)),q:qm(R[1],Q[a.hand])})):null;
     about(Q[this.root],R[0],at[0],to[0]);this.back.forEach(([b],i)=>about(Q[b],R[i],at[i],to[i]));const cs=this.arms.map(a=>{const C=xf(Q[a.cl],a.C);return[C,go(3,C)]});for(const b of this.upper){const[C,C1]=cs[this.sideOf[b]];about(Q[b],blades,C,C1)}about(Q[this.neck],Rn,N,N1);about(Q[this.head],turnBy(head[0],head[1],head[2]),H,H1);
-    this.arms.forEach((a,i)=>{if(rest<1)this.swing(Q,a,arm[i],1-rest);if(lay){const h=Q[a.hand],W=xf(h,a.W),p=lay[i];this.reach(Q,a,[0,1,2].map(j=>mix(W[j],p.W[j],rest)),between(h,p.q,rest),flare[i]*rest)}});if(F)this.fist(Q,F)}
+    this.arms.forEach((a,i)=>{if(rest<1)this.swing(Q,a,arm[i],1-rest);if(lay){const h=Q[a.hand],W=xf(h,a.W),p=lay[i];this.reach(Q,a,[0,1,2].map(j=>mix(W[j],p.W[j],rest)),between(h,p.q,rest),flare[i]*rest)}});if(F)this.fist(Q,F);if(rail)this.rail(Q,rail)}
   // the arm that strikes: the one whose shoulder is in front, unless that hand is on the road. own: folded up it is the one on that side, not the one across his face, and it stays the same through the whole punch (K). the fist starts at the shoulder and goes straight out to the side
   fist(Q,{o,w,go,back,q:K}){const S=this.arms.map(a=>xf(Q[a.up],a.S)),reach=j=>S[j][1]-this.arms[j].down+.75*o*(S[j][0]-S[1-j][0])/2,j=reach(1)>reach(0)?1:0,i=K?K.arm??=j:j,a=this.arms[i],s=S[i],L=a.A+a.B,h=Q[a.hand],W=xf(h,a.W),n=this.ahead(Q,[o,.10,-.10]),
       k=mix(.40-.10*back,.985,go)*L,T=[s[0]+n[0]*k,s[1]+n[1]*k+.10*(1-go),s[2]+n[2]*k-.10*(1-go)],r=hinged(rotv(h,a.along),rotv(h,a.palm),n,[0,.35*(1-go),-1]),q=qm(r,[h[0],h[1],h[2],h[3]]);this.elbow(Q,a,[0,1,2].map(j=>mix(W[j],T[j],w)),between(h,q,w),sub(s,S[1-i]),w);this.clench(Q,a,w)}
+  // the front hand on the edge of a tailgate at p, how firmly: w. the palm lies on top, the fingers go down on the other side. k: keeps to one hand as long as he holds on
+  rail(Q,{p,w,k}){const S=this.arms.map(a=>xf(Q[a.up],a.S)),i=k.arm??=S[1][1]>S[0][1]?1:0,a=this.arms[i],s=S[i],h=Q[a.hand],W=xf(h,a.W),v=sub(p,s),n=nrm([v[0]*.7,max(.2,v[1]),-.12]),r=hinged(rotv(h,a.along),rotv(h,a.palm),n,[0,-.12,-1]),q=qm(r,[h[0],h[1],h[2],h[3]]),T=add(sub(p,mul(n,GRIP[0])),[0,0,GRIP[1]]);
+    this.elbow(Q,a,[0,1,2].map(j=>mix(W[j],T[j],w)),between(h,q,w),sub(s,S[1-i]),w*.8);this.clench(Q,a,w,HOOK)}
   // own: a fist goes to the side and not behind his back, however he leans
   ahead(Q,n){const b=rotv(Q[this.back[3][0]],[0,1,0]);return nrm(sub(n,mul(b,max(0,dot(n,b)-.02))))}
   // own: the hand comes round the side of him to his chin, not through him, and the elbow points down along his back and a little outward, however he is folded. out: from the other shoulder to this one
   elbow(Q,a,wt,q,out,w){const o=nrm(out),h=Q[a.hand],S=xf(Q[a.up],a.S),E=xf(Q[a.up],a.E),W=xf(h,a.W),A=a.A,B=a.B,T3=Q[this.back[3][0]],lie=1-sst(.1,.8,rotv(T3,UPW)[2]),v=sub(add(add(wt,mul(o,.56*w*(1-w))),mul(rotv(T3,[0,1,0]),.30*lie*w*(1-w)*(1-w))),S),d=clamp(len(v),abs(A-B)+.05,A+B-.0015),n=nrm(v),end=add(S,mul(n,d)),n0=nrm(sub(W,S)),e0=nrm(part(rotv(arc(n0,n),part(sub(E,S),n0)),n)),g=part(add(mul(o,.3),rotv(T3,[0,.45,-1])),n),e=rotv(spin(n,w*atan2(dot(cross(e0,g),n),dot(e0,g))),e0),c=clamp((A*A+d*d-B*B)/(2*A*d),-1,1),E1=add(S,add(mul(n,A*c),mul(e,A*sqrt(1-c*c)))),h0=nrm(cross(sub(E,S),sub(W,E))),h1=nrm(cross(sub(E1,S),sub(end,E1)));
     this.turn(Q,a,S,E,W,hinged(sub(E,S),h0,sub(E1,S),h1),E1,hinged(sub(W,E),h0,sub(end,E1),h1),end,qm(q,[h[0],-h[1],-h[2],-h[3]]))}
   // the fingers close, joint after joint, and each takes the ones after it along
-  clench(Q,a,w){const h=Q[a.hand],along=rotv(h,a.along),palm=rotv(h,a.palm),ax=nrm(cross(along,palm));for(const c of a.chains)c.forEach((b,j)=>{const R=spin(ax,w*[1.05,1.35,.9][j]),p=xf(Q[b],this.skel.J[b]);for(const e of c.slice(j))about(Q[e],R,p,p)})}
+  clench(Q,a,w,bend=[1.05,1.35,.9]){const h=Q[a.hand],along=rotv(h,a.along),palm=rotv(h,a.palm),ax=nrm(cross(along,palm));for(const c of a.chains)c.forEach((b,j)=>{const R=spin(ax,w*bend[j]),p=xf(Q[b],this.skel.J[b]);for(const e of c.slice(j))about(Q[e],R,p,p)})}
   // an arm that is free: up, round (to the left, seen from above), bent at the elbow, and the hand after it. the shoulder blade comes along a little
   swing(Q,a,[up,round,bend,hand],w){const C=xf(Q[a.cl],a.C),S=xf(Q[a.up],a.S),E=xf(Q[a.up],a.E),W=xf(Q[a.hand],a.W),u=sub(E,S),f=sub(W,E),x=cross(u,UPW),ax=mul(x,1/max(len(x),.4*a.A)),k=len(ax),R=qm(spin(UPW,round*w),spin(mul(ax,1/(k||1)),up*w*k)),Rc=qm(spin(UPW,round*w*.18),spin(mul(ax,1/(k||1)),up*w*k*(up>0?.32:.08))),S1=add(C,rotv(Rc,sub(S,C))),E1=add(S1,rotv(R,u));
     const h=cross(u,f),l=len(h),now=atan2(l,dot(u,f)),g=clamp(now+bend*w,.16,2.3)-now,hx=rotv(R,mul(h,1/(l||1))),F=qm(spin(hx,g),R),W1=add(E1,rotv(F,f)),P=qm(spin(hx,clamp(hand*w,-.35,.35)),F);

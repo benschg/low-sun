@@ -1,7 +1,7 @@
 // How cars drive: which line they take, how fast they go through a bend, how they keep their distance, and how somebody in a hurry gets past another car. Knows the road and the cars, nothing of graphics.
 // q is a car in Traffic.list (game.js): s, u, v, dir -1 comes up the road and 1 goes down it, wild: in a hurry, kind: which car (kinds.js)
 import {RUN,FINISH,along,back_,halfAt,clamp,mix,sst} from './world.js';
-import {KINDS,PAINTS} from './kinds.js';
+import {KINDS,PAINTS} from './kinds.js';import {beside} from './tow.js';
 const {abs,min,max,sqrt,atan2,round,floor,sign}=Math;
 export const kindOf=q=>KINDS[q.wild?1:q.kind||0];
 // how hard they go round bends, brake and pick up speed, m/s2, and how fast at most, m/s: everybody, and somebody in a hurry
@@ -33,7 +33,7 @@ const get=(a,s)=>{const f=clamp(s,0,a.length-1.001),i=f|0;return a[i]+(a[i+1]-a[
 // shy: 1 while another car comes toward him, then he stays on his side
 export const cutAt=(path,s,shy=0)=>{const R=road(path),c=get(R.cut,s);return shy?mix(c,min(c,-get(R.lane,s)),shy):c},bendAt=(path,s)=>get(road(path).k,s);
 // where car q drives at s if nobody is in its way. a wide one keeps off the middle line, as far as the road lets it
-export const lineAt=(path,q,s=q.s)=>{const R=road(path);if(q.wild&&q.dir<0)return cutAt(path,s,q.shy);const h=kindOf(q).half,l=get(R.lane,s);return q.dir*(h<.9||!RUN.HALF?l:max(l,min(h+.22,get(R.half,s)-h-.10)))};
+export const lineAt=(path,q,s=q.s)=>{const R=road(path);if(q.wild&&q.dir<0)return cutAt(path,s,q.shy);const h=kindOf(q).half,l=get(R.lane,s);const u=q.dir*(h<.9||!RUN.HALF?l:max(l,min(h+.22,get(R.half,s)-h-.10)));return q.tow?beside(q,u,s):u};
 // how fast car q goes at s at most
 const most=(R,q,s)=>(q.wild?get(R.hurry,s):get(q.dir<0?R.easy:R.down,s)*CALM[q.kind||0]);
 // how many seconds car q needs from where it is to the place at, if it drives v where the road lets it. behind it: 0
