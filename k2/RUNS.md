@@ -18,6 +18,7 @@ A road is one file, `site/run-<name>.js`. It hands the game everything that belo
   STOP                           where a rider who is through the finish has rolled to a stop
   CROWNS                         where along the road trees stand in front of much of the picture, so that cutting their leaves out first saves work [from, to]. left out: everywhere
   BENDS, TIPS                    bends that a newcomer is warned of [at, end, v: fast enough to fall], and where the hints for tucking and sliding come up
+  TOW                            [from, to] in metres: where a pickup waits that draws the rider along, as the road climbs or runs flat there (tow.js). at least 150 m long, on a road with room to get past it
   PACES                          Nico's plan for this road, worked out beforehand: run-<name>-paces.js, written by k2/paces.mjs. left out: worked out before the first ride, which takes two to three seconds
   of                             a short ride: the name of the road it is a piece of. world, light, line and metres are those of that road. never written by hand, cut() in parts.js puts it in
   MILD                           [from, to]: up to the first place the wheels only shake under a rider who stays folded up in a bend, from the second on they let go. left out: they let go everywhere

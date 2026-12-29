@@ -1,11 +1,11 @@
 // Two to four riders on one road, people and bots (bots.js): riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';import {bot,mood,ways} from './bots.js';import {STRONG} from './builds.js';import {Life} from './life.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';import {leans} from './tow.js';import {bot,mood,ways} from './bots.js';import {STRONG} from './builds.js';import {Life} from './life.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 export class Cars extends Traffic{
   constructor(path){super(path);this.most=12;this.n=0}
-  step(dt,g){for(const q of this.list){if(q.was===undefined)continue;const n=g.no,d0=q.was-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);this.heed(q,g);if(!g.crash&&!g.aside_&&hits(this.path,q,g))g.tumble(q);
+  step(dt,g){for(const q of this.list){if(q.was===undefined)continue;const n=g.no,d0=q.was-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);this.heed(q,g);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g)&&!leans(q,g))g.tumble(q);
       // whoever lies in the road ahead makes a car stop
       const far=(g.s-q.s)*q.dir,own=g.fall?.by===q;if(g.fall&&(own||far>-2&&far<60)){q.v=max(0,q.v-(own?11:8)*dt);q.stop=1}
       if(!q['by'+n]&&d0>0&&d1<=0){q['by'+n]=1;if(!g.crash&&du<K.half+1.59&&!g.done){g.near={t:g.time,gap:max(0,du-K.half-.27),pts:round(60*clamp((K.half+1.74-du)/1.4,.4,1))};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}}}
@@ -42,7 +42,7 @@ export class Race{
   stands(i){return(i+this.races)%this.all.length}
   row(k){return(1-k)*5.2}
   // the cars that come on this ride
-  sent(){const p=new Ride(this.path,true);p.ride=2+this.salt%5;p.salt=this.salt;Ride.prototype.plan.call(p);this.about=p.about;return p.traffic.cars.filter(c=>!c.stand&&!c.lock)}
+  sent(){const p=new Ride(this.path,true);p.ride=2+this.salt%5;p.salt=this.salt;p.noTow=this.noTow;Ride.prototype.plan.call(p);this.about=p.about;return p.traffic.cars.filter(c=>!c.stand&&!c.lock)}
   // from the place F on the road is another one (fork.js)
   change(path,F){this.path=path;const cars=this.sent();for(const q of this.all)q.over(path,F);this.traffic.over(path,cars,F);this.beings.over(path,this.about,F)}
   // the first bend comes a second after the start. until it is behind him he is steered, as somebody alone is, but only as long as he does not steer himself
