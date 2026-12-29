@@ -29,7 +29,7 @@ export const pace=(q,folk,dt)=>{const c=q.tow,mine=holds(q,folk);
   // who has just let go is right behind its tailgate, and may go on holding the key that makes him fast: it draws away from him first. so it does when the ride is over, and only when there is room between them does it go over to the edge and slow down
   const after=folk.filter(r=>!r.done&&!r.crash&&q.s-r.s>0&&q.s-r.s<AWAY[0]&&abs(r.u-q.u)<K.half+.9).sort((a,b)=>b.s-a.s)[0];if(q.free>0)q.free-=dt;if(q.gone&&!after)q.off=1;
   if(q.gone)want=after&&!q.off?clamp(after.v+AWAY[1],14,AWAY[2]):6;
-  else if(q.free>0&&after)want=clamp(after.v+AWAY[1],14,AWAY[2]);
+  else if(q.free>0&&after&&!mine.length)want=clamp(after.v+AWAY[1],14,AWAY[2]);
   else if(mine.length){q.wait=0;want=min(SPEED,q.v+PULL*dt)}
   else{const near=folk.filter(r=>takes(r)&&!r.tow&&q.s-r.s>BACK-.6&&q.s-r.s<170).sort((a,b)=>b.s-a.s)[0];
     if(!near){if(q.wait||!folk.some(r=>takes(r)&&r.s>q.s-BACK))want=0;else want=5;if(q.v<.3&&!want)q.wait=1}
@@ -66,7 +66,7 @@ export class Tow{
   hand(g){return at(body(g.path,this.q),clamp(this.x,-.62,.62),...RAIL)}
 }
 // ---------- which one he could take hold of now, and which one he could ask for
-export const within=(g,gentle)=>{if(!takes(g)||g.tow)return null;for(const q of g.traffic.list){if(!q.tow||q.gone)continue;const d=q.s-g.s-BACK,du=abs(q.u-g.u),w=g.v-q.v;
+export const within=(g,gentle)=>{if(!takes(g)||g.tow)return null;for(const q of g.traffic.list){if(!q.tow||q.gone||gentle&&q===g.freed)continue;const d=q.s-g.s-BACK,du=abs(q.u-g.u),w=g.v-q.v;
     if(gentle?d<.30&&d>-.6&&du<K.half+.27&&w>-1&&w<SOFT:d<REACH[0]&&d>-.45&&du<REACH[1]&&abs(w)<REACH[2]){const h=(g.others||[]).filter(r=>r.tow?.q===q);if(h.length<2)return[q,h.length?-Math.sign(h[0].tow.x||-1)*SIDE:clamp(g.u-q.u,-SIDE,SIDE)]}}return null};
 export const hail=g=>takes(g)&&!g.tow&&g.traffic.list.find(q=>q.tow&&!q.gone&&q.s-g.s>BACK-.6&&q.s-g.s<BACK+HAIL[0])||null;
 // what the key for the punch does now, for the button on the glass
