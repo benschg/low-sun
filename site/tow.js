@@ -63,7 +63,7 @@ export const pace=(q,folk,dt,list=[q])=>{const c=q.tow,mine=holds(q,folk);
   else if(q.free>0&&after&&!mine.length)want=clamp(after.v+AWAY[1],14,AWAY[2]);
   else if(mine.length){q.wait=0;q.on=(q.on||0)+dt;const l=late(q,mine,folk);want=min(c.race?mix(LEAD,SPEED,l):SPEED,q.v+PULL*(1+.6*l)*dt);
     // there is a place left, and somebody of the same group is about to take it: it waits for him, but not for longer than WAIT seconds
-    if(c.race&&mine.length<MOST&&q.on<WAIT){const r=folk.filter(r=>takes(r)&&!r.tow&&q.team?.includes(r)&&q.s-r.s>BACK-.6&&q.s-r.s<BACK+LINK+4).sort((a,b)=>a.s-b.s)[0];if(r)want=min(want,max(4,r.v-clamp(.4*(q.s-r.s-BACK),1,4.2)))}}
+    if(c.race&&mine.length<MOST&&q.on<WAIT){const r=folk.filter(r=>takes(r)&&!r.tow&&r.freed!==q&&q.team?.includes(r)&&q.s-r.s>BACK-.6&&q.s-r.s<BACK+LINK+4).sort((a,b)=>a.s-b.s)[0];if(r)want=min(want,max(4,r.v-clamp(.4*(q.s-r.s-BACK),1,4.2)))}}
   else{const team=shares(list,folk).get(q),near=team?.[0];if(team)q.team=team;q.on=0;q.calls=!c.race||!!near;
     if(!near){const by=folk.some(r=>takes(r)&&r.s>q.s-BACK);
       // in a race one that nobody wanted makes room for the next
