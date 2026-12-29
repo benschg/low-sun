@@ -24,7 +24,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 | Pickup, old camper van, small town car, post bus; cars both ways; the rally car calmer, overtaking and never through others | **online**, section 23: each seen on the card from all sides and in a ride, the driving measured in Node | `site/` |
-| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **online** since 28 December 2026, section 24: seen on the card in stills and film strips, the rest measured in Node. Nobody has listened to the sounds yet | `site/`, `life/` |
+| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **online** since 28 December 2026, section 24: seen on the card in stills and film strips, the rest measured in Node. The shouts are Swiss German since 29 December, made by the computer | `site/`, `life/` |
 | "In slow portions such as Preda, that the rider can attach themselves to a pickup truck and ride with it along these parts" | **online** since 29 December 2026: three places on the way to Filisur, one on the way to Schiers. Seen on the card and measured in Node, not yet ridden by hand | section 26 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
@@ -256,6 +256,8 @@ Gamepads · shoes of the rider as the Air Jordan 1 "Pollen" · the Küblis road,
 
 He wants short answers.
 
+**Voices and options (online since 29 December 2026).** `site/voice.js` says who calls what and when (`Talk`, one for each `Sound`); a line without a recording is left out. Nico only calls where one rides alone. `site/options.js` is the panel that opens from the start screen and the pause (O, a button, or on a pad the left shoulder in the pause; on the start screen a pad has no button left for it); it holds the switch Voices (`low-sun-voices`) and their volume, 50 to 400 %, 200 at first (`low-sun-voice-level`), with a button that plays the lines over wind and wheels at 60 km/h. A further one is a line in `ROWS`. The recordings in `site/assets/voice/` are the owner's own voice, published with their consent (29 December 2026). `voice-takes/` with all the other takes stays on this computer.
+
 ## 12. Tools
 
 All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`, about a minute each on the old machine.
@@ -308,6 +310,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of the rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
+| `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
+| `../voice/serve.py`, `../voice/test.py` | the voice recorder, a tool of its own (`python3 voice/serve.py`, http://localhost:8010): records lines for rider, Nico and car drivers, edits and plays them, also over wind and wheels. Recordings and edits: `voice-takes/` of the main folder, not in Git. What is ticked "in the game": `site/assets/voice/<who>-<line>-<number>.wav` and `voices.json`. `test.py` tries it with a made sound (20 s) |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
@@ -738,7 +742,8 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Cost** on the owner's Mac at 1920 x 1080: 2.4 to 3.8 ms a picture for a flock that fills the picture, at 4 and at 2 m; next to nothing where nobody is near.
 - **Loading:** behind what is seen within the next few hundred metres (rank 6 in `supply.js`); no ride waits for them. A kind whose files do not arrive is not there at all (`GONE`). The ground may come later than they do, so each asks about every second how high it is.
 - **Whose they are:** `site/assets/life/LICENSE.txt` and `LICENSE-rocketbox.txt`, both of which have to stay online. Hikers: Microsoft Rocketbox, MIT. Cow: after a model by Nyilonelycompany on Sketchfab, CC BY 4.0; where that person has it from could not be proven (`life/SOURCES-cow.md`). Sheep: our own.
-- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade; the shouts are English.
+- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade.
+- **The shouts are Swiss German** (Graubünden), made by the computer: four voices that belong to nobody, one for each hiker, two lines for whoever comes and one after him. They are made and chosen in the voice recorder (button "By computer", once `sh voice/setup.sh`), `life/voices/into_game.py` writes what is ticked there to `site/assets/shout_<who>_<1 to 3>.mp3`. How: `life/voices/README.md`.
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.
 
 ## 25. Gamepads that shake

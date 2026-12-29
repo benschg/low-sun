@@ -3,7 +3,7 @@
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {options} from './options.js';import './voice.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -26,7 +26,7 @@ const sums=()=>{const{R:all,deep}=here(),R=whole_(all),short=all.length-R.length
 let soon=0;const set=i=>{at=i;const{m}=here();clearTimeout(soon);if(mode==='pick')soon=setTimeout(()=>mode==='pick'&&files(here().m),250);$('s_name').textContent=m.title;$('s_say').textContent=m.say;$('s_next').textContent=here().R.length>1?'Choose a ride':'See the road';sums();look(views[i]);rows.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1})};
 const step=d=>{if(page==='plan')return plan.step(d);const i=clamp(at+d,0,M.length-1);if(i===at)return;const had=$('s_side').contains(document.activeElement);set(i);if(had)rows[i].focus()};
 // ---------- from one page to the other. players and style go along
-const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_bots'),$('s_style'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
+const kit=()=>{const p=page==='plan';(p?$('p_kit'):$('s_kit')).append($('s_crew'),$('s_bots'),$('s_style'),$('s_opts'));(p?$('p_foot'):$('s_road')).insertBefore($('s_with'),p?$('p_kit'):$('s_go'))};
 const ready=()=>{$('s_net').hidden=!rooms();$('s_net').disabled=$('s_ride').disabled=$('p_keys').firstElementChild.hidden=!can(road());lamps()};   // a road that is still being built can only be looked at
 const on=()=>{if(mode!=='pick'||page==='plan')return;page='plan';kit();$('s_page').inert=true;const q=here();ready();$('p_which').hidden=q.R.length<2;plan.show(q.m,q.R,q.i)};
 const back=()=>{if(mode!=='pick'||page!=='plan'||asking)return;page='pick';kit();plan.back();$('s_page').inert=false;$('s_page').focus({preventScroll:true});sums()};
@@ -52,14 +52,16 @@ const KEYS={ArrowUp:-1,KeyW:-1,ArrowDown:1,KeyS:1},MORE={ArrowLeft:-1,KeyA:-1,Ar
 // Q and E turn the model as long as they are held
 const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;if(e.code==='Enter'&&e.target.closest?.('a'))return;const d=KEYS[e.code],m=MORE[e.code],t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
-  if((d||m)&&/^s_(style|bots)$/.test(document.activeElement?.id))document.activeElement.blur();   // or the next Enter would open the wardrobe once more
+  if((d||m)&&/^s_(style|bots|opts)$/.test(document.activeElement?.id))document.activeElement.blur();   // or the next Enter would open the wardrobe once more
   if(d){e.preventDefault();step(d)}else if(m&&document.activeElement?.closest?.('#p_light')){e.preventDefault();next(m)}else if(m){e.preventDefault();people(crew+m);if(document.activeElement?.closest?.('#s_crew'))$('s_crew').querySelectorAll('button')[crew-1].focus()}
   else if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='Escape'){if(page==='plan'){e.preventDefault();back()}}
-  else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(['s_style','s_bots','p_back','s_net'].includes(e.target.id))return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
+  else if((e.code==='Space'||e.code==='Enter')&&!e.repeat){if(['s_style','s_bots','s_opts','p_back','s_net'].includes(e.target.id))return;e.preventDefault();go()}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyO'&&!e.repeat){e.preventDefault();choices()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
 let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;held=true;plan.asleep=false;$('start').classList.remove('styling');goes().focus({preventScroll:true})},start.rider)};
+// the options (options.js) lie over all of it
+const choices=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];options.open(()=>{held=true;goes().focus({preventScroll:true})})};
 // a gamepad: up and down choose, left and right how many ride, the lowest button goes on, the right one back, the left one opens the wardrobe, the left shoulder changes the light, start adds a bot, and the right stick turns the model
-let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();
+let held=true,again=0;const pads=()=>{if(mode!=='pick')return;const p=read();if(options.on){options.pad(p);requestAnimationFrame(pads);return}
   if(dress){dress.turn(p.lx||0);const x=p.x<-.55?-1:p.x>.55?1:0,y=p.y<-.55?-1:p.y>.55?1:0,now=performance.now(),any=x||y||p.slide||p.leave||p.again||p.jab;if(any&&(!held||(x||y)&&now>again)){again=now+(held?150:380);if(p.slide||p.leave)dress.close();else if(p.again)dress.mix();else if(p.jab)dress.flip();else dress.step(x,x?0:y)}held=!!any;requestAnimationFrame(pads);return}
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];const d=p.y<-.55?-1:p.y>.55?1:0,m=d?0:p.x<-.55?-1:p.x>.55?1:0;if(!held){if(p.slide)go();else if(p.leave)back();else if(p.again)people(crew%4+1);else if(p.jab)style();else if(p.light)next(1);else if(p.pause)more();else if(d)step(d);else if(m)people(crew+m)}held=!!(d||m||p.slide||p.again||p.leave||p.jab||p.light||p.pause);requestAnimationFrame(pads)};
 
@@ -73,7 +75,7 @@ export const start={on:false,picked:false,players:1,bots:0,party:null,seen:null,
   get road(){return M.length?road().name:''},get light(){return lamp},get crew(){return many()},get mates(){return with_()},get close(){return page==='plan'},   // the one that is chosen, how many ride and how many bots with them, and whether somebody is looking at it from close by, on the second page
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
-    if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;$('s_bots').onclick=e=>{more();if(e.detail)e.currentTarget.blur()};pads();if(look||rides(Q.get('pick')))on();
+    if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;$('s_opts').onclick=choices;$('s_bots').onclick=e=>{more();if(e.detail)e.currentTarget.blur()};pads();if(look||rides(Q.get('pick')))on();
     const all=l=>Promise.allSettled(l.flatMap(q=>Object.values(files(q.m))));start.seen=Promise.race([Promise.all([views[at].decode().catch(()=>{}),all([here()])]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
   get others(){return M.filter((_,i)=>i!==at).flatMap(q=>[at_(q.m.model.heights),half(q.m)])},   // the models of the mountains that are not lit, for when there is time for them (early in main.js). one that gets lit is fetched at once
   // the same without a choice, for an address that names the road

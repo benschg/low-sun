@@ -1,0 +1,40 @@
+{
+ "driver": {
+  "close": [
+   "driver-close-1.wav"
+  ],
+  "crash": [
+   "driver-crash-1.wav"
+  ],
+  "hurry": [
+   "driver-hurry-1.wav"
+  ]
+ },
+ "rider": {
+  "bump": [
+   "rider-bump-3.wav"
+  ],
+  "close": [
+   "rider-close-1.wav"
+  ],
+  "draft": [
+   "rider-draft-1.wav",
+   "rider-draft-2.wav"
+  ],
+  "fall": [
+   "rider-fall-1.wav"
+  ],
+  "hurt": [
+   "rider-hurt-1.wav"
+  ],
+  "jab": [
+   "rider-jab-1.wav"
+  ],
+  "past": [
+   "rider-past-1.wav"
+  ],
+  "start": [
+   "rider-start-2.wav"
+  ]
+ }
+}
