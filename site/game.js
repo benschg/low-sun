@@ -11,6 +11,8 @@ export const START=[],CARS=[],MEET=[],PAIRS=[],EVENTS={},FLOCKS=[],OPENING={},FL
 export const begin=r=>{for(const[t,n]of[[START,r.START],[CARS,r.CARS],[MEET,r.MEET],[PAIRS,r.PAIRS],[FLOCKS,r.FLOCKS],[FLY,r.FLY]])t.splice(0,t.length,...(n||[]));for(const k of['rocks','works','slow','queue'])EVENTS[k]=r.EVENTS?.[k]||[];Object.assign(OPENING,r.OPENING)};
 if(RUN)begin(RUN);
 export const wob=(t,seed,f)=>{let r=0;for(let k=0;k<4;k++){const a=sin(seed*12.9898+k*78.233)*43758.5453,h=a-Math.floor(a);r+=sin(6.283*(f*(.6+.8*h)*t+h*7.1))*(.5+h)}return r/4};
+// how rough the road is at its step number i, 0 to 1: the knocks in the camera and in the gamepad (rumble.js)
+export const rough=i=>{const a=sin(i*91.7)*43758.5453;return a-Math.floor(a)};
 const ease=(x,to,rate,dt)=>to+(x-to)*Math.exp(-rate*dt);
 
 // ---------- the rider's moves. every clip runs: tuck to 1.15 s, throw the board to 2.30, hold, let go from 3.35, back in the tuck by 4.75
@@ -503,7 +505,7 @@ export class Ride{
     // he gets away while he gains speed and is caught up with while he brakes, both a moment late
     const acc=(v-h.v)/dt;h.v=v;swing('gap',1.9*K*Math.tanh(acc/3.2),.27,.62);kick('gap',.45*K*(this.surge||0)); // with every push of the foot he shoots ahead
     // the road comes through to the hand: a small knock every few metres, a harder one now and then
-    const slab=this.s<(RUN.PLATES_TO||0),i=Math.floor(this.s/(slab?2:5.5));if(i!==h.step){h.step=i;const a=sin(i*91.7)*43758.5453,r=a-Math.floor(a),b=sin(i*47.3)*24634.633,e=b-Math.floor(b),j=Q*q*(r>.86?1:.42*r)*(slab?.8:1);kick('nod',.11*j);kick('z',-.10*j);kick('tip',.13*j*(e-.5));kick('yaw',.06*j*(e-.5))}
+    const slab=this.s<(RUN.PLATES_TO||0),i=Math.floor(this.s/(slab?2:5.5));if(i!==h.step){h.step=i;const r=rough(i),b=sin(i*47.3)*24634.633,e=b-Math.floor(b),j=Q*q*(r>.86?1:.42*r)*(slab?.8:1);kick('nod',.11*j);kick('z',-.10*j);kick('tip',.13*j*(e-.5));kick('yaw',.06*j*(e-.5))}
     // a car that rips past pushes the air before it and drags some behind: away from it, then back
     let w=0;const cs=c.s+h.in*c.back;for(const o of this.traffic.list){const a=(o.s-cs)/3,r=abs(v-o.v*o.dir);if(o.parked||abs(a)>3||r<4)continue;const e=Math.exp(-a*a)*(r/40)**2/max(.8,abs(o.u-c.u)-.6);w+=sign(c.u-o.u)*e*(a>0?1:-.35);h.gust=max(h.gust,min(1,1.5*e))}
     h.gust=ease(h.gust,0,3.2,dt);swing('x',16*K*w,1.1,.42);swing('yaw',-2.8*K*w,1.7,.30);swing('tip',5*K*w,1.5,.32);swing('nod',0,4.6,.26);swing('z',0,3.4,.32);
