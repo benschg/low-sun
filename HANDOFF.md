@@ -745,6 +745,7 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **What is felt:** the slide (a jerk as the board comes round, then a buzz by speed and depth), wheels that skip before they let go, the edge of the road, pebbles, cones, bumps and punches, given and taken, pushes with the foot, the joints between the slabs above Küblis, gravel on the Heuberge, a rough spot now and then on asphalt, and in a fall every blow of the body.
 - **Where it comes from:** `cam.hit`, the number that shakes the camera, for all that strikes him; `joint()` in `sound.js` and `rough()` in `game.js` for the road, so that hand, ear and picture agree.
 - **Which pad:** alone the one used last, none after a key was pressed; with several players each his own. Nothing while the ride plays by itself, for bots or for who only watches.
+- **Crashes** (`CRASH`): both motors at their end, off the edge for a quarter of a second, into a car for .6 s, then dying away more slowly. The owner wanted them much stronger; since a motor cannot do more than 1, it is the length that makes them so. The blows of the body after it are 1.7 times as strong as knocks on the board (`BLOWS`).
 - A pad is told something every 30 ms at most, for 180 ms: when the game is held or hidden it falls still by itself.
 - Where the browser or the pad cannot do it (`vibrationActuator`), nothing happens.
 

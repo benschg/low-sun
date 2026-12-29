@@ -6,18 +6,22 @@ const {max,min,abs,sin,pow,floor,exp}=Math,clamp=(x,a,b)=>min(b,max(a,x));
 const EVERY=30,LAST=180,FADE=13;
 // how strong: a slide at full speed, the board coming round, wheels that skip, gravel, a joint in the road, a rough spot. [low, high]
 const SLIDE=[.26,.62],BITE=[.55,.35],SKIP=[.10,.50],GRAVEL=[.05,.22],JOINT=[.24,.42],SPOT=[.16,.22];
+// a crash: [low, high, for how long at full strength, s, how fast it dies away then, a second]. both motors are at their end here, so what makes it hard is how long it lasts. BLOWS: how much stronger the blows of the body after it are than those on the board
+const CRASH={car:[1,1,.60,2.2],else:[1,.85,.25,4]},BLOWS=1.7;
 const PUNCH={swing:[0,.28],hit:[.45,.45],down:[.75,.60]};
 
 export class Rumble{
-  constructor(){this.k=[0,0];this.top=[0,0];this.sent=[0,0];this.at=-1e9;this.s=null;this.d=this.q=this.t=0}
+  constructor(){this.k=[0,0];this.top=[0,0];this.sent=[0,0];this.at=-1e9;this.s=null;this.d=this.q=this.t=0;this.slam=null}
   knock([a,b],k=1){this.k[0]=max(this.k[0],a*k);this.k[1]=max(this.k[1],b*k)}
   // what happens on the ride, as the sound hears it (events in game.js). whatever shakes the camera is not in here, it comes through cam.hit below
   hear(what,x){if(what==='push')this.knock([.30,.12]);else if(what==='jab')this.knock(PUNCH[x]||PUNCH.swing);else if(what==='cone')this.knock([.35,.50])}
   // g: whose ride. i: which pad, nothing for the one that was used last. on: does he ride himself
   set(g,dt,i,on=true){this.t+=dt;const f=exp(-FADE*dt),[a,b]=on?this.feel(g,dt):(this.s=null,this.k=[0,0]),l=[a,b].map((x,j)=>clamp(max(x,this.k[j]),0,1));this.k=this.k.map(x=>x*f);this.send(l,i)}
-  feel(g,dt){const s=g.s,s0=this.s??s,d=g.crash||g.rest?0:clamp(g.slideW,0,1),d0=this.d;this.s=s;this.d=d;if(g.rest)return[0,0];   // off the board only his steps are felt
+  feel(g,dt){const s=g.s,s0=this.s??s,d=g.crash||g.rest?0:clamp(g.slideW,0,1),d0=this.d;this.s=s;this.d=d;if(g.rest){this.slam=null;return[0,0]}   // off the board only his steps are felt
     // knocks: the edge of the road, stones, shoulders and fists, and in a fall every blow of the body. the camera shivers by the same number when the wheels are about to let go, but that has a beat of its own below
-    const q=g.crash?0:g.strain||0,c=g.cam?.hit||0,x=c>.36*(this.q=max(this.q*exp(-5*dt),q))+.01?c:0,hit=[.92*pow(x,.85),.70*pow(x,.8)];if(g.crash)return hit;
+    const q=g.crash?0:g.strain||0,c=g.cam?.hit||0,x=c>.36*(this.q=max(this.q*exp(-5*dt),q))+.01?c:0,hit=[.92*pow(x,.85),.70*pow(x,.8)];
+    if(g.crash){if(this.slam&&g.crash<this.slam.c)this.slam=null;const F=g.fall,m=this.slam??={t:0,k:F?.by?1:clamp(Math.hypot(...(F?.v||[g.v]))/16,.6,1),w:F?.by?CRASH.car:CRASH.else};const e=m.k*exp(-m.w[3]*max(0,m.t-m.w[2]));m.t+=dt;m.c=g.crash;return[0,1].map(i=>max(m.w[i]*e,min(1,BLOWS*hit[i])))}
+    this.slam=null;
     const v=g.v,k=clamp(v/26,0,1.1),t=this.t,grain=.80+.13*sin(t*41)+.07*sin(t*67);
     // the slide: a jerk as the board comes round, then a rough buzz as strong as he is fast and as far as it stands across
     if(d>d0&&d0<.6)this.knock(BITE,clamp((d-d0)/max(dt,.008)/6,0,1)*clamp(v/18,.25,1));
