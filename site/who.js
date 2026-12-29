@@ -7,8 +7,8 @@ const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=
 const PAD='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M7 1.5h10c3.4 0 5.5 4.6 5.5 9 0 4.7-3.6 5.2-5.6 1.500H7.100C5.1 15.7 1.5 15.2 1.5 10.500c0-4.4 2.1-9 5.5-9Z"/><path d="M8 4.800v4M6 6.800h4M15.5 6.800h.01M18 5.500h.01"/></svg>',BOARD='<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="13" rx="2.5"/><path d="M5.5 5.500h.01M9.8 5.500h.01M14.2 5.500h.01M18.5 5.500h.01M7 10.500h10"/></svg>';
 export const kind=p=>/054c|playstation|dualsense|dualshock/i.test(p.id)?'PlayStation':/057e|nintendo|pro controller|joy-con/i.test(p.id)?'Nintendo':/045e|xbox|xinput/i.test(p.id)?'Xbox':'Gamepad';
 const SHARE=['A D W S','← → ↑ ↓','J L I K','4 6 8 5'];
-// what player i of so many holds. {pad, name}
-export const hand=(i,players)=>{const L=raw(),n=Math.min(players,L.length);return i<n?{pad:L[i],name:kind(L[i])}:{pad:null,name:players-n===1?'Keyboard':`Keys ${SHARE[i-n]}`}};
+// what player i of so many holds. {pad, name, press: the key that presses a button in a menu they use together (KEYS in menu.js)}
+export const hand=(i,players)=>{const L=raw(),n=Math.min(players,L.length);return i<n?{pad:L[i],name:kind(L[i])}:{pad:null,press:players-n===1?'Enter':['E','Enter','O','9'][i-n],name:players-n===1?'Keyboard':`Keys ${SHARE[i-n]}`}};
 export const icon=h=>h.pad?PAD:BOARD;
 const used=p=>p.buttons.some(b=>b.pressed||b.value>.3)||p.axes.some((a,i)=>i<4&&Math.abs(a)>.5);
 // one sign for each player. that of whoever presses something lights up. alone it is there only if there is a gamepad. choosing: somebody can still say how many ride

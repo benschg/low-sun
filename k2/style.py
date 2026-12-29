@@ -1,0 +1,46 @@
+# the wardrobe on the real page: style.py [people=1] [pads=0] [size=1440x810] [phone=1] [out=/tmp/style]
+# goes through the five kinds, chooses in each, and says what is not kept or does not fit on the screen. people=2 pads=2: both choose in the very same moment, each with his own gamepad. people=2 pads=0: both at one keyboard. needs a real graphics card for the pictures
+import sys,os,threading,tempfile,json
+from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
+A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);n=int(A.get('people','1'));pads=int(A.get('pads','0'));phone=A.get('phone')=='1';W,H=map(int,A.get('size','390x844' if phone else '1440x810').split('x'));out=f"{A.get('out','/tmp/style')}_{n}_{pads}_{W}";bad=[];c_=[0]
+s=serve.server(0,tempfile.mktemp('.db'));threading.Thread(target=s.serve_forever,daemon=True).start()
+PADS='''window.PADS=Array.from({length:%d},(_,i)=>({id:i%%2?"054c DualSense":"Xbox",index:i,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.PADS;'''
+def ok(what,yes,more=''):
+    c_[0]+=1
+    if not yes:bad.append(f'{what}: {more}');print('  WRONG:',what,more,flush=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_context(viewport={'width':W,'height':H},has_touch=phone,is_mobile=phone,device_scale_factor=2 if phone else 1).new_page();g.set_default_timeout(20000);J=g.evaluate
+    g.on('pageerror',lambda e:bad.append('! '+(e.stack or str(e))[:500]));g.on('console',lambda m:bad.append('> '+m.text[:400]) if m.type in('error','warning') and '404' not in m.text and 'unusual' not in m.text else None)
+    g.add_init_script((PADS%pads if pads else '')+f"localStorage.setItem('low-sun-players','{n}')");g.goto(f'http://localhost:{s.server_port}/');g.wait_for_selector('#s_style',state='visible');g.wait_for_timeout(2500)
+    press=g.tap if phone else g.click;press('#s_style');g.wait_for_function("document.querySelectorAll('.w_fig canvas.on').length===%d"%n);g.wait_for_timeout(900);g.screenshot(path=out+'_a.png');looks=lambda:json.loads(J("localStorage.getItem('low-sun-looks')||'null'") or 'null')
+    fits=lambda:J("[...document.querySelectorAll('.wear button')].filter(e=>{const r=e.getBoundingClientRect(),q=e.closest('.w_rows')?.getBoundingClientRect();return r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1||q&&(r.bottom>q.bottom+1||r.right>q.right+1)}).map(e=>e.title||e.textContent)");J("window.LOOKS=null;import('./looks.js').then(m=>LOOKS=m.looks)");g.wait_for_timeout(100);now=lambda:J('LOOKS')
+    def do(k,all_=True):   # the same button on every gamepad at once
+        J('''async i=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS){p.buttons[i].pressed=on;p.buttons[i].value=+on}for(let k=0;k<4;k++)await f()}}''',dict(a=0,b=1,rb=5,up=12,down=13,left=14,right=15)[k]);g.wait_for_timeout(50)
+    KB=[dict(left='a',right='d',up='w',down='s',a='e'),dict(left='ArrowLeft',right='ArrowRight',up='ArrowUp',down='ArrowDown',a='Enter')]
+    def keys(k):
+        for q in KB[:n]:g.keyboard.down(q[k])
+        g.wait_for_timeout(40)
+        for q in KB[:n]:g.keyboard.up(q[k])
+        g.wait_for_timeout(40)
+    if n==1 and not pads:
+        for i in range(1,6):
+            press(f'.w_kinds button:nth-child({i})');g.wait_for_timeout(700);ok(f'kind {i} fits',not fits(),fits())
+            for r in range(J("document.querySelectorAll('.w_row').length")):
+                was=now()[0][:];k=J("r=>{const l=[...document.querySelectorAll('.w_row')[r].querySelectorAll('button')];return l.findIndex((b,i)=>i&&b.getAttribute('aria-checked')!=='true')}",r);press(f'.w_row:nth-child({r+1}) .w_set button:nth-child({k+1})');g.wait_for_timeout(60);ok(f'kind {i} row {r}',now()[0]!=was,was)
+            g.wait_for_timeout(900);ok(f'kind {i} fits after',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
+        press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0],now()[1]);press('.w_done')
+    else:
+        go=do if pads else keys;m=range(n);ok('everything fits',not fits(),fits());first=now();go('right');g.wait_for_timeout(100);ok('all at Trousers',J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)")==['Trousers']*n,J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)"))
+        go('down');go('right');ok('all wear shorts',all(now()[i][8]!=first[i][8] for i in m),now());go('down');go('right');ok('all in another colour',all(now()[i][2]!=first[i][2] for i in m),now());ok('nobody else is touched',all(now()[i]==first[i] for i in range(n,4)));g.wait_for_timeout(1500);g.screenshot(path=out+'_b.png');ok('fits',not fits(),fits())
+        if pads>1:
+            J("PADS[0].axes[0]=.9;PADS[1].buttons[13].pressed=true");g.wait_for_timeout(120);J("PADS[0].axes[0]=0;PADS[1].buttons[13].pressed=false");g.wait_for_timeout(100);t=J("[...document.querySelectorAll('.w_man')].map(m=>m.querySelector('.lit')?.textContent||m.querySelector('.lit')?.title)");ok('each where he went himself',t[0]!=t[1],t)
+            ok('one frame for each',J("[...document.querySelectorAll('.w_man')].every(m=>m.querySelectorAll('.lit').length===1)"))
+            J("(async()=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){PADS[0].buttons[1].pressed=on;for(let k=0;k<4;k++)await f()}})()");g.wait_for_timeout(200);ok('the first is ready, the wardrobe stays',J("document.querySelectorAll('.w_man.ready').length")==1);g.screenshot(path=out+'_c.png')
+            J("(async()=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS.slice(1))p.buttons[1].pressed=on;for(let k=0;k<4;k++)await f()}})()")
+        else:
+            for _ in range(3):go('down')
+            for _ in range(3):go('left')
+            t=J("[...document.querySelectorAll('.lit')].map(b=>b.firstChild.textContent)");ok('all at Done',t==['Done']*n,t);go('a')
+    g.wait_for_timeout(400);ok('closed',not g.query_selector('.wear'));ok('kept',looks()==now());print(f'{n} players, {pads} gamepads, {W}x{H}: {c_[0]-len(bad)} of {c_[0]} right');[print('  ',x) for x in bad];b.close()
+sys.exit(bool(bad))

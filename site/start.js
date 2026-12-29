@@ -3,7 +3,7 @@
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import {exact} from './times.js';import {signs,here as here_} from './who.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import {exact} from './times.js';import {signs,here as here_} from './who.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -43,7 +43,8 @@ const tell_=()=>{here_.players=many();here_.choosing=!!$('s_crew').offsetParent;
 const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road())||asking)return;whole();start.players=many();start.bots=with_();const{name}=road();remember(name);wait();start.picked=true;pick(name)};
 // the same road in a race over the network: a room is opened, and while the road loads the others can come (online.js)
 let asking=false;const online=async()=>{if(mode!=='pick'||page!=='plan'||!can(road())||asking)return;whole();asking=true;const b=$('s_net'),n=$('p_note'),{name}=road();b.disabled=true;n.textContent='Opening a race';try{const p=await(await import('./online.js')).host({road:name,light:lightOf(name,lamp),players:many(),bots:with_()});start.party=p;start.players=Math.max(1,p.folk);remember(name);n.textContent='';wait();start.picked=true;pick(name)}catch(e){n.textContent=e.message||'That did not work.';b.disabled=false}asking=false};
-const wait=()=>{mode='load';for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);out?.();plan.spin=[0,0];plan.wait();
+const wait=()=>{mode='load';shut();   // the mirror of the wardrobe gives back what it had on the card
+  for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);out?.();plan.spin=[0,0];plan.wait();
   // while the road loads: what each of them rides with. on the road itself nothing of it is shown
   const h=$('p_how');h.replaceChildren(...brief(start.players,plugged()));show(h)};
 const go=()=>page==='plan'?ride():on();
@@ -58,10 +59,10 @@ const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;const t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
   if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
-let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;plan.asleep=false;$('start').classList.remove('styling')},start.rider)};
+let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;plan.asleep=false;$('start').classList.remove('styling')},start.rider,many())};
 // a gamepad: the right stick turns the model, or the rider in the wardrobe. everything else is in menu.js
 const pads=()=>{if(mode!=='pick')return;const p=read();
-  if(dress){dress.turn(p.lx||0);requestAnimationFrame(pads);return}
+  if(dress){dress.turn();requestAnimationFrame(pads);return}
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];requestAnimationFrame(pads)};
 
 // name: the road that is chosen at first. asked: it is shown even if it is not finished. only: there is nothing to choose, so the pictures of the other mountains are not fetched
@@ -71,7 +72,7 @@ const open=(name,asked,only)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads
   list();hide($('msg'));show($('start'));set(at)};
 
 export const start={on:false,picked:false,players:1,bots:0,party:null,seen:null,   // seen: picture and model of the mountain that is lit at first are there, or they have taken too long
-  get road(){return M.length?road().name:''},get light(){return lamp},get crew(){return many()},get mates(){return with_()},get close(){return page==='plan'},   // the one that is chosen, how many ride and how many bots with them, and whether somebody is looking at it from close by, on the second page
+  get road(){return M.length?road().name:''},get light(){return lamp},get crew(){return many()},get mates(){return with_()},get planning(){return page==='plan'},get dressing(){return!!dress},   // the one that is chosen, how many ride and how many bots with them, whether somebody is looking at it from close by, on the second page, and whether the wardrobe is open
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
   choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
     if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;$('s_opt').onclick=()=>options();ways();$('s_bots').onclick=e=>{more();if(e.detail)e.currentTarget.blur()};pads();if(look||rides(Q.get('pick')))on();
