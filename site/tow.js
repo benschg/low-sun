@@ -4,14 +4,14 @@
 import {RUN,halfAt,clamp,mix,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {project} from './lane.js';import {KINDS} from './kinds.js';
 const {abs,min,max,sin,cos,exp,PI}=Math;
-// SPEED: how fast it goes with somebody behind it, m/s: 50 km/h, as in a village. BACK: how far behind its middle he stands. RAIL: the upper edge of the tailgate, behind its middle and over the road (pickup.js)
-const K=KINDS[2],SPEED=14,BACK=K.long+.54,RAIL=[-2.473,1.118];
+// SPEED: how fast it goes with somebody behind it where the road is open, m/s: 80 km/h. before a bend it slows down like any car (TOWS in drive.js). PULL: how hard it picks up speed with him, m/s2. BACK: how far behind its middle he stands. RAIL: the upper edge of the tailgate, behind its middle and over the road (pickup.js)
+const K=KINDS[2],SPEED=22.3,PULL=2,BACK=K.long+.54,RAIL=[-2.473,1.118];
 // REACH: from so far behind his place he gets hold of it, that far to the side, and with so much difference in speed at most. SOFT: who rolls up to it no faster than that has hold of it without a key
 const REACH=[4.6,1.5,6.5],SOFT=4.5,BUMP=6,SIDE=.40,WIDE=.60;
 // HAIL: from how far off somebody can say that he wants to, and for how long that holds, s
 const HAIL=[26,1.6];
 // AWAY: how far it draws away from who has let go, how much faster than he is, and how fast at most, m/s. FREE: for how long, if he lets go on the way, s
-const AWAY=[32,3.5,21];export const FREE=5;
+const AWAY=[32,3.5,25];export const FREE=5;
 const COL=[.045,.095,.060];
 // a short ride has only those that lie wholly on it (parts.js)
 const all=()=>(RUN.TOW||[]).filter(([a,b])=>a>RUN.START[0]+120&&b<(RUN.STOP??1e9)-120);
@@ -28,9 +28,9 @@ export const pace=(q,folk,dt)=>{const c=q.tow,mine=holds(q,folk);
   let want=0,aside=0;if(q.s>c.to)q.gone=1;
   // who has just let go is right behind its tailgate, and may go on holding the key that makes him fast: it draws away from him first. so it does when the ride is over, and only when there is room between them does it go over to the edge and slow down
   const after=folk.filter(r=>!r.done&&!r.crash&&q.s-r.s>0&&q.s-r.s<AWAY[0]&&abs(r.u-q.u)<K.half+.9).sort((a,b)=>b.s-a.s)[0];if(q.free>0)q.free-=dt;if(q.gone&&!after)q.off=1;
-  if(q.gone)want=after&&!q.off?clamp(after.v+AWAY[1],SPEED,AWAY[2]):6;
-  else if(q.free>0&&after)want=clamp(after.v+AWAY[1],SPEED,AWAY[2]);
-  else if(mine.length){q.wait=0;want=SPEED}
+  if(q.gone)want=after&&!q.off?clamp(after.v+AWAY[1],14,AWAY[2]):6;
+  else if(q.free>0&&after)want=clamp(after.v+AWAY[1],14,AWAY[2]);
+  else if(mine.length){q.wait=0;want=min(SPEED,q.v+PULL*dt)}
   else{const near=folk.filter(r=>takes(r)&&!r.tow&&q.s-r.s>BACK-.6&&q.s-r.s<170).sort((a,b)=>b.s-a.s)[0];
     if(!near){if(q.wait||!folk.some(r=>takes(r)&&r.s>q.s-BACK))want=0;else want=5;if(q.v<.3&&!want)q.wait=1}
     else{const d=q.s-near.s-BACK,past=abs(near.u-q.u)>K.half+.35&&d<16||d<9&&near.vu<-.8;
