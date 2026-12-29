@@ -38,6 +38,8 @@ export class Online extends Race{
   // who is there for whom: those who are away neither, to be hit, nor to hide behind from the wind
   friends(){for(const q of this.all){q.mates=this.all.filter(o=>o!==q&&!o.absent);if(!q.mates.length)q.mate=null;else if(!q.mate)q.mate={pal:1,get r(){return q.mates.reduce((a,b)=>abs(b.way-q.way)<abs(a.way-q.way)?b:a)},seen:false,get gap(){return this.r.way-q.way},step(){},reset(){},view(){return null}}}}
   stands(i){return this.grid?max(0,this.grid.indexOf(this.all[i].nr)):super.stands(i)}
+  // no pickups to hold on to (tow.js): who holds on to a car that is driven at another computer would be drawn to and fro with every message
+  get noTow(){return true}
   row(k){const n=this.grid?.length||0;return n>4?((Math.ceil(n/2)-1)/2-k)*3.5:super.row(k)}
   by(no){return this.all.find(q=>q.nr===no)}
   get there(){return this.all.filter(q=>!q.absent)}

@@ -31,6 +31,8 @@ export class Glass{
   pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=el('button','',r,t);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
   read(){const h=new Set(this.pts.values());this.left=h.has('l');this.right=h.has('r');this.slide=h.has('slide');this.stand=h.has('stand');for(const k in this.b)this.b[k].classList.toggle('on',h.has(k))}
   clear(){this.pts.clear();this.read()}
+  // what the button for the punch is good for at the moment
+  names(t){if(t===this.told)return;this.told=t;this.b.jab.textContent=t;this.b.jab.setAttribute('aria-label',t)}
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
   begin(){awake();this.take('s')}

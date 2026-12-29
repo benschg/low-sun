@@ -16,7 +16,7 @@ with sync_playwright() as p:
     press=g.tap if phone else g.click;press('#s_style');g.wait_for_function("document.querySelectorAll('.w_fig canvas.on').length===%d"%n);g.wait_for_timeout(900);g.screenshot(path=out+'_a.png');looks=lambda:json.loads(J("localStorage.getItem('low-sun-looks')||'null'") or 'null')
     fits=lambda:J("[...document.querySelectorAll('.wear button')].filter(e=>{const r=e.getBoundingClientRect(),q=e.closest('.w_rows')?.getBoundingClientRect();return r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1||q&&(r.bottom>q.bottom+1||r.right>q.right+1)}).map(e=>e.title||e.textContent)");J("window.LOOKS=null;import('./looks.js').then(m=>LOOKS=m.looks)");g.wait_for_timeout(100);now=lambda:J('LOOKS')
     def do(k,all_=True):   # the same button on every gamepad at once
-        J('''async i=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS){p.buttons[i].pressed=on;p.buttons[i].value=+on}for(let k=0;k<4;k++)await f()}}''',dict(a=0,b=1,rb=5,up=12,down=13,left=14,right=15)[k]);g.wait_for_timeout(50)
+        J('''async i=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS){p.buttons[i].pressed=on;p.buttons[i].value=+on}for(let k=0;k<4;k++)await f()}}''',dict(a=0,b=1,rb=5,up=12,down=13,left=14,right=15)[k]);k in('left','right','up','down') and pads<n and g.keyboard.press('Arrow'+k.capitalize());g.wait_for_timeout(50)
     KB=[dict(left='a',right='d',up='w',down='s',a='e'),dict(left='ArrowLeft',right='ArrowRight',up='ArrowUp',down='ArrowDown',a='Enter')]
     def keys(k):
         for q in KB[:n]:g.keyboard.down(q[k])
@@ -37,7 +37,7 @@ with sync_playwright() as p:
             J("PADS[0].axes[0]=.9;PADS[1].buttons[13].pressed=true");g.wait_for_timeout(120);J("PADS[0].axes[0]=0;PADS[1].buttons[13].pressed=false");g.wait_for_timeout(100);t=J("[...document.querySelectorAll('.w_man')].map(m=>m.querySelector('.lit')?.textContent||m.querySelector('.lit')?.title)");ok('each where he went himself',t[0]!=t[1],t)
             ok('one frame for each',J("[...document.querySelectorAll('.w_man')].every(m=>m.querySelectorAll('.lit').length===1)"))
             J("(async()=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){PADS[0].buttons[1].pressed=on;for(let k=0;k<4;k++)await f()}})()");g.wait_for_timeout(200);ok('the first is ready, the wardrobe stays',J("document.querySelectorAll('.w_man.ready').length")==1);g.screenshot(path=out+'_c.png')
-            J("(async()=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS.slice(1))p.buttons[1].pressed=on;for(let k=0;k<4;k++)await f()}})()")
+            J("(async()=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS.slice(1))p.buttons[1].pressed=on;for(let k=0;k<4;k++)await f()}})()");pads<n and (g.wait_for_timeout(200),g.click('.w_man:last-child .w_done, .w_man:nth-of-type(3) .w_done'))
         else:
             for _ in range(3):go('down')
             for _ in range(3):go('left')

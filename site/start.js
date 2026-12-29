@@ -3,7 +3,7 @@
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import {exact} from './times.js';import {signs,here as here_} from './who.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {signs,here as here_} from './who.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -52,12 +52,12 @@ const go=()=>page==='plan'?ride():on();
 let out=null;const chosen=()=>page==='plan'?$('p_list').querySelector('[aria-checked=true]'):rows[at],
   ways=()=>{out?.();out=menu([$('s_opt'),page==='plan'?$('plan'):$('s_page')],{first:chosen,back,enter:e=>e.closest('#s_side,#p_list')&&(go(),true),over:(e,dx)=>{const list=e.closest('#s_side,#p_list');if(!dx)return null;if(!list)return dx>0||page==='plan'?chosen():null;return page==='plan'?['p_light','s_crew','s_bots','s_ride'].map(i=>$(i)).find(e=>e.offsetParent):$('s_next')},
     pad:{again:()=>people(crew%4+1),jab:style,light:()=>next(1),pause:options}})};
-// the keys beside those of menu.js: a figure for a road, T style, B bots, L light, and nobody has to know them
+// the keys beside those of menu.js: a figure for a road, T style, B bots, L light, O options, and nobody has to know them
 const TURN={KeyQ:-1,KeyE:1};
 // Q and E turn the model as long as they are held
 const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;const t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
-  if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
+  if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyO'&&!e.repeat){e.preventDefault();options()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
 let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;plan.asleep=false;$('start').classList.remove('styling')},start.rider,many())};
 // a gamepad: the right stick turns the model, or the rider in the wardrobe. everything else is in menu.js

@@ -24,8 +24,9 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | A rider of our own in three builds, in place of the original author's, with 15 shoes, six tops (T-shirt, long sleeve, tank top, button-up with short and with long sleeves, hoodie), shorts and plain trousers, knee and elbow pads, clothes that move by physics on computers | **on `main` since 28 December 2026 with the owner's yes** | "The rider" below, sections 9, 19, 20, `rider/` |
 | Best times with names for every road, in a small database | **online.** Kept by `k2/serve.py` on this computer | section 15 |
 | Pickup, old camper van, small town car, post bus; cars both ways; the rally car calmer, overtaking and never through others | **online**, section 23: each seen on the card from all sides and in a ride, the driving measured in Node | `site/` |
-| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **online** since 28 December 2026, section 24: seen on the card in stills and film strips, the rest measured in Node. Nobody has listened to the sounds yet | `site/`, `life/` |
-| Menus that work by touch, mouse, keys and gamepad alike, no keys on the screen while riding, time in minutes, way and height to the finish, who holds which gamepad; a simpler wardrobe for all players at once, and the rider there sooner | 29 December 2026, section 26. Tried with made-up gamepads and simulated touch, not yet by hand | section 26 |
+| People who hike up and down the road and shout; cows with bells and sheep, now and then on the road | **online** since 28 December 2026, section 24: seen on the card in stills and film strips, the rest measured in Node. The shouts are Swiss German since 29 December, made by the computer | `site/`, `life/` |
+| "In slow portions such as Preda, that the rider can attach themselves to a pickup truck and ride with it along these parts" | **online** since 29 December 2026: three places on the way to Filisur, one on the way to Schiers. Seen on the card and measured in Node, not yet ridden by hand | section 26 |
+| Menus that work by touch, mouse, keys and gamepad alike, no keys on the screen while riding, time in minutes, way and height to the finish, who holds which gamepad; a simpler wardrobe for all players at once, and the rider there sooner | 29 December 2026, section 27. Tried with made-up gamepads and simulated touch, not yet by hand | section 27 |
 
 Online means https://low-sun-rose.vercel.app: Vercel puts every state of `main` on GitHub online by itself (`vercel.json`, `vercel.sh`). New pieces go there by pull request: tests first, then `k2/begin.py` for every road from the start screen, merge, and afterwards `k2/live.py` plays the online game. The list of best times is not shared there, each browser keeps its own. The claude.ai artifact still has version `1798354968-f4b3`, with the first two of the rows above only (section 10, only when the owner asks).
 
@@ -65,7 +66,7 @@ On 27 December 2026 the owner had the three tracks of the original author taken 
 
 ## 4. How the game is put together
 
-Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `sides.js` (paving beside the road), `walls.js` (houses beside it, for the camera), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `menu.js`, `panels.js`, `who.js`, `clock.js` (menus and what stands on the screen, section 26), `board.js` (best times, section 15), `sound.js`. What comes when: `supply.js`, `stacks.js`, `first.js`, `hard.js` (section 21); the short rides: `parts.js` (section 22).
+Every file starts with a comment that says what it is for. The main ones: `world.js` (the road as a `Path`), `run-<name>.js` (everything that belongs to one course), `game.js` (riding, traffic, camera, Nico, autopilot; knows nothing of graphics), `race.js` (2 to 4 people on one road), `play.js` (one player on screen, against Nico), `duo.js` (2 to 4 players on screen), `main.js` (all drawing), `shaders.js`, `motion.js` and `skeleton.js` (the rider's body), `push.js`, `lane.js` (the shortcut), `sides.js` (paving beside the road), `walls.js` (houses beside it, for the camera), `see.js` (leaving out what is not in the picture), `start.js`, `plan.js`, `mountains.js` and `wardrobe.js` (start screen, section 14), `menu.js`, `panels.js`, `who.js`, `clock.js` (menus and what stands on the screen, section 27), `board.js` (best times, section 15), `sound.js`. What comes when: `supply.js`, `stacks.js`, `first.js`, `hard.js` (section 21); the short rides: `parts.js` (section 22).
 
 - **Places on the road:** `s` metres along it, `u` metres to the right of its middle. World: x, y, z in metres, z up; headings in radians, clockwise from +y. `path.at(s)` gives place, heading `h`, bend `k` (+ to the right), grade `g` (+ downhill).
 - **Which course is on:** `use(run)` in `world.js` sets the live bindings `RUN, FINISH, TOP, profile…`; `begin(run)` in `game.js` sets `START, CARS, MEET…`. Whoever imports them always sees the course in use.
@@ -256,6 +257,8 @@ Gamepads · shoes of the rider as the Air Jordan 1 "Pollen" · the Küblis road,
 
 He wants short answers.
 
+**Voices and options (online since 29 December 2026).** `site/voice.js` says who calls what and when (`Talk`, one for each `Sound`); a line without a recording is left out. Nico only calls where one rides alone. Whether they are heard and how loud is chosen in the options (section 27). The recordings in `site/assets/voice/` are the owner's own voice, published with their consent (29 December 2026). `voice-takes/` with all the other takes stays on this computer.
+
 ## 12. Tools
 
 All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`, about a minute each on the old machine.
@@ -293,9 +296,11 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `hostpage.py [phone]`, `watchpage.py` | the host's page: QR code, bots, watching, riding again; a host who watches a friend on another page (section 20). `BOTS=2 WATCH=1` does the same in `net.mjs` |
 | `builds.mjs given\|feel\|alone\|drop\|cars\|traffic\|mixed [road] [rides]` | the three builds (section 19): where a build comes from, and that a missing or broken one is strong; what each does by itself; whole rides on the empty road and where each is ahead; whether one falls where the strong one does not; with cars and Nico; two to four of them together. A road each, about a minute or less (`mixed` two). `TUNE='{"heavy":{"air":.93}}'` tries other numbers |
 | `rumble.mjs [course] [metres]`, `rumblepage.py n=1 at=6510 out=/tmp/x` | what a gamepad is told to shake: in a simulated ride, and on the real page with a made-up pad for each player (section 25) |
+| `tow.mjs [road] [rides] [grab\|roll\|pass\|slow\|hold\|drop\|race2..4]` | the lift behind a pickup, in numbers: time for each stretch, falls, jumps of rider and camera (section 26) |
+| `towpic.py at=3 view=game,left,hand [two=1] [goofy=1] [strip=1 step=.35 n=9]`, `towplay.py <out> [road] [metre] [phone]`, `towduo.py <out>` | the same on the graphics card: stills and frames in a row; the real page ridden with keys or with fingers; two people behind one pickup |
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
-| `menus.py how=pad\|keys\|mouse\|touch\|duo [size=] [out=]` | every menu by one way of using it alone, from the start screen through a ride to its end and back (section 26) |
+| `menus.py how=pad\|keys\|mouse\|touch\|duo [size=] [out=]` | every menu by one way of using it alone, from the start screen through a ride to its end and back (section 27) |
 | `style.py people=1..4 pads=0..4 [phone=1] [size=]` | the wardrobe: everything in it, several choosing in the same moment |
 | `mirror.py line=5 wait=2 cold=1 [again=1] [people=4] [ride=1]` | seconds until the rider stands in the wardrobe, on a line of so many MB/s; `cold=1` as on a first visit, without programs kept from before; `ride=1`: until one rides instead |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
@@ -309,6 +314,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of the rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
+| `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
+| `../voice/serve.py`, `../voice/test.py` | the voice recorder, a tool of its own (`python3 voice/serve.py`, http://localhost:8010): records lines for rider, Nico and car drivers, edits and plays them, also over wind and wheels. Recordings and edits: `voice-takes/` of the main folder, not in Git. What is ticked "in the game": `site/assets/voice/<who>-<line>-<number>.wav` and `voices.json`. `test.py` tries it with a made sound (20 s) |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
 | `startpic.py at=<place and camera> size=2560x1440` | a picture with the real rider from a free camera: the start picture of a mountain |
 | `model.mjs`, then `model.py`; `modelsee.py <folder>` | the mountains of the start screen: `site/mountains.js` and `site/assets/model_*`; reads them back and draws them from above |
@@ -739,7 +746,8 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **Cost** on the owner's Mac at 1920 x 1080: 2.4 to 3.8 ms a picture for a flock that fills the picture, at 4 and at 2 m; next to nothing where nobody is near.
 - **Loading:** behind what is seen within the next few hundred metres (rank 6 in `supply.js`); no ride waits for them. A kind whose files do not arrive is not there at all (`GONE`). The ground may come later than they do, so each asks about every second how high it is.
 - **Whose they are:** `site/assets/life/LICENSE.txt` and `LICENSE-rocketbox.txt`, both of which have to stay online. Hikers: Microsoft Rocketbox, MIT. Cow: after a model by Nyilonelycompany on Sketchfab, CC BY 4.0; where that person has it from could not be proven (`life/SOURCES-cow.md`). Sheep: our own.
-- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade; the shouts are English.
+- **Known weak spots:** a galloping sheep's hooves float up to 3 cm; the dark cow and the black sheep are nearly black in deep shade.
+- **The shouts are Swiss German** (Graubünden), made by the computer: four voices that belong to nobody, one for each hiker, two lines for whoever comes and one after him. They are made and chosen in the voice recorder (button "By computer", once `sh voice/setup.sh`), `life/voices/into_game.py` writes what is ticked there to `site/assets/shout_<who>_<1 to 3>.mp3`. How: `life/voices/README.md`.
 - **Left out with `?crowd`:** the lighter riders and these together would need 17 pictures at once, and 16 are allowed.
 
 ## 25. Gamepads that shake
@@ -749,12 +757,26 @@ The owner's wish of 28 December 2026: people who hike up or down the road and sh
 - **What is felt:** the slide (a jerk as the board comes round, then a buzz by speed and depth), wheels that skip before they let go, the edge of the road, pebbles, cones, bumps and punches, given and taken, pushes with the foot, the joints between the slabs above Küblis, gravel on the Heuberge, a rough spot now and then on asphalt, and in a fall every blow of the body.
 - **Where it comes from:** `cam.hit`, the number that shakes the camera, for all that strikes him; `joint()` in `sound.js` and `rough()` in `game.js` for the road, so that hand, ear and picture agree.
 - **Which pad:** alone the one used last, none after a key was pressed; with several players each his own. Nothing while the ride plays by itself, for bots or for who only watches.
+- **Crashes** (`CRASH`): both motors at their end, off the edge for a quarter of a second, into a car for .6 s, then dying away more slowly. The owner wanted them much stronger; since a motor cannot do more than 1, it is the length that makes them so. The blows of the body after it are 1.7 times as strong as knocks on the board (`BLOWS`).
 - A pad is told something every 30 ms at most, for 180 ms: when the game is held or hidden it falls still by itself.
 - Where the browser or the pad cannot do it (`vibrationActuator`), nothing happens.
 
 **Checked** (29 December): simulated on Küblis and the Heuberge; on the real page (Apple M1 Pro) with one and two made-up pads. **Not felt:** a real gamepad in somebody's hands, so the strengths are a first guess.
 
-## 26. Menus, the screen while riding, and the wardrobe
+## 26. A lift behind a pickup
+
+Where the road climbs or runs flat, a pickup waits at the right edge and blinks. When a rider comes it pulls out and drives a little slower than they do; they take hold of its tailgate and are drawn along at 50 km/h, up to the end of the stretch. The owner asked for it, for Preda.
+
+- **Where**: `TOW` in the run file, `[from, to]` in metres. Filisur: 8275 to 8478 (climb below Preda), 12985 to 13372 (before Bergün), 13880 to 14590 (behind it). Schiers: 8520 to 8885 (not later: at 8580 the road narrows to 4.5 m, and whoever goes past would be caught there). Left out: Küblis 2600 to 2900 (one lane, 3.3 m: nobody gets past the pickup), La Punt 800 to 1500 (folded up one is as fast). A short ride has only those that lie wholly on it.
+- **How**: the key for the punch takes hold and lets go (E, the pad's punch button, on the glass the same button, which then says "Hold on" and "Let go"). Slide lets go too, and rolling up to it gently takes hold without a key. Pressed up to 1.6 s too early it still counts. Steering moves the rider along the tailgate.
+- **Two at most** behind one pickup, each has a half of the tailgate. One pickup for each stretch: a second one stood in the way.
+- **When it ends** the pickup first draws away and only then goes to the edge. Whoever rolls against its tailgate no more than 6 m/s faster is not thrown (`leans`), or everybody who keeps "up" pressed would fall there.
+- **Not**: Nico and the bots never hold on, and races over the network have no such pickups (`noTow`): cars there have to be the same on every computer.
+- **Code**: `site/tow.js` has the rules; `Ride.lift_`, `loose` and `hang` in `game.js` use them; `Figure.rail` in `motion.js` puts the front hand on the steel; the camera goes up and to the left meanwhile (`c.tow`).
+
+Simulated, seconds for the three stretches of Filisur, with the lift and past it: 15.3 / 29.2 / 51.0 against 16.2 / 39.3 / 69.4. Rides on roads without a lift are the same as before to the metre. On the graphics card (M1 Pro) seen: taking hold, the bends, letting go, two at once, Schiers with the buttons of a phone. Not yet ridden by hand, nor on a real phone or with a gamepad.
+
+## 27. Menus, the screen while riding, and the wardrobe
 
 The owner's wishes of 29 December 2026: every menu easy to use on a phone, a computer and with gamepads, where so far most things needed a key; no keys to be seen while riding; time as minutes and seconds; how far it is to the finish and how much lower it lies; a notice when a gamepad is connected and who has which one; a simpler way to choose the style with all there is to choose, for all players at the same time; the rider there much sooner.
 
@@ -771,7 +793,7 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 - **Gamepads:** a browser shows one only after a button on it was pressed; the notice comes then.
 - **The options** are sound (off, low, middle, full; `low-sun-sound`), steering on phones, frames a second and their counter, brightness (HDR), what is shown, full screen.
 
-**The branch `voice`** (not merged) has a file `options.js` with voices on or off and their volume. When it is merged its lines belong into `ROWS` in `panels.js`.
+**The voices** have a line there too: off, low, middle, full, and whoever changes it hears one of them. `options.js` keeps only what was chosen (`low-sun-voices`, `low-sun-voice-level`, 50 to 400 percent) for `voice.js`; its own panel and the slider are gone, the key O opens the options as before.
 
 **The wardrobe** (`wardrobe.js`) shows one of five kinds at a time: Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
 
