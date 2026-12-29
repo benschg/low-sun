@@ -1,6 +1,6 @@
 // The wardrobe on the start screen: skin, shirt, trousers, shoes, helmet, pads, stance and build for each of the four riders. Beside it stands the rider himself (fitting.js) and wears what is chosen. What there is to choose from stands in looks.js.
 import {WARDROBE,looks,keep,plain,build,cutOf,called} from './looks.js';import {BUILDS,GAINS} from './builds.js';
-import {fitting} from './fitting.js';
+import {fitting} from './fitting.js';import {open} from './menu.js';
 const $=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;p?.append(e);return e};
 const css=(c,k=1.45)=>`rgb(${c.map(v=>Math.round(255*Math.min(1,v*k)**(1/2.2))).join()})`,SKIN=[.330,.200,.132],skin=i=>css(WARDROBE[0].list[i].c[0].map((m,j)=>Math.min(m*SKIN[j],[.72,.60,.52][j])),1.6);
 // ---------- the panel
@@ -17,7 +17,7 @@ export function wardrobe(host,done,rider){const E=$('div','wear',host);E.setAttr
     const says=w.key==='build'&&$('div','w_says',r),bars=says&&GAINS.map(g=>$('i','',$('span','',says,g)));if(says)says.setAttribute('role','img');
     choice(k,{r,v,B,...says&&{at:()=>BUILDS.indexOf(build(who)),tell:i=>{const q=BUILDS[i].says;bars.forEach((b,j)=>b.style.setProperty('--k',q[j]/5));says.setAttribute('aria-label',GAINS.map((g,j)=>`${g} ${q[j]} of 5`).join(', '));v.textContent=who===1?'Nico himself stays Strong':''}}})});
   const end=$('div','w_end',right),act=(t,f,c='')=>{const b=$('button',c,end,t);b.type='button';b.onclick=f;return b};
-  const mix=()=>{WARDROBE.forEach((w,k)=>{if(k&&w.key!=='stance')looks[who][k]=Math.random()*w.list.length|0});keep();show()},over=()=>{plain(who);keep();show()},close=()=>{clearInterval(tell);fit.close();E.remove();removeEventListener('keydown',keys,true);done()};
+  const mix=()=>{WARDROBE.forEach((w,k)=>{if(k&&w.key!=='stance')looks[who][k]=Math.random()*w.list.length|0});keep();show()},over=()=>{plain(who);keep();show()},close=()=>{clearInterval(tell);fit.close();shut();E.remove();done()};
   cv.setAttribute('role','img');cv.setAttribute('aria-label','The rider in the clothes chosen. Drag to turn him');
   // while he is on his way it says so, then how to turn him, until somebody has
   cv.addEventListener('pointerdown',()=>note.classList.toggle('off',cv.classList.contains('on')));
@@ -25,7 +25,8 @@ export function wardrobe(host,done,rider){const E=$('div','wear',host);E.setAttr
   const fit=fitting(cv,rider,()=>who,()=>{clearInterval(tell);left.remove()});
   const main=act('Done',()=>close(),'w_done');act('Surprise me',mix);act('Reset',over);
   const show=()=>{T.forEach((b,i)=>b.setAttribute('aria-selected',i===who));choices.forEach((o,n)=>{const i=o.at(),colours=WARDROBE[o.k].list[i].c;if(o.v)o.v.textContent=colours?called(o.k,i,looks[who]):'';o.r.classList.toggle('on',n===row);o.B.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1;if(colours){b.title=called(o.k,j,looks[who]);b.setAttribute('aria-label',b.title)}});o.tell&&o.tell(i)})};
-  const step=(dx,dy)=>{if(dy){row=(row+dy+choices.length)%choices.length;choices[row].r.scrollIntoView({block:'nearest'})}if(dx){const o=choices[row],n=o.B.length;looks[who][o.k]=(o.at()+dx+n)%n;keep()}show()},flip=()=>{who=(who+1)%T.length;show()};
-  const D={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]};
-  const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.code==='Tab')return;const d=D[e.code],stop=()=>{e.preventDefault();e.stopImmediatePropagation()};if(d){stop();step(...d);if(document.activeElement?.closest?.('.w_set'))choices[row].B[choices[row].at()].focus()}else if(e.code==='Escape'||e.code==='KeyT'){stop();close()}else if(/^Digit[1-4]$/.test(e.code)){stop();who=e.code[5]-1;show()}else if((e.code==='Enter'||e.code==='Space')&&!e.target.closest?.('.wear button')){stop();close()}else e.stopImmediatePropagation()};
-  addEventListener('keydown',keys,true);show();main.focus({preventScroll:true});return{step,flip,mix,close,turn:x=>fit.turn(x)}}
+  const flip=()=>{who=(who+1)%T.length;show()};
+  // stick and arrows (menu.js): up and down from one choice to the next, left and right change it, and the row in use is lit
+  const shut=open(E,{alone:true,scrolls:true,back:close,first:()=>choices[row].B[choices[row].at()],lit:e=>{const i=choices.findIndex(o=>o.B.includes(e));if(i>=0&&i!==row){row=i;show()}},pad:{again:mix,jab:flip},
+    keys:e=>{if(e.code==='KeyT'){close();return true}if(/^Digit[1-4]$/.test(e.code)){who=e.code[5]-1;show();return true}}});
+  show();return{flip,mix,close,turn:x=>fit.turn(x)}}

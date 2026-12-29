@@ -3,7 +3,7 @@
 import {Party} from './netrace.js';
 import {rooms,fresh,people,taken} from './net.js';import {qr} from './qr.js';
 import {sent,build} from './looks.js';import {ROADS,tooBig} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
-import {clean,called,rename} from './board.js';import {bot,MOST} from './bots.js';import {GLASS,awake} from './touch.js';
+import {clean,called,rename} from './board.js';import {bot,MOST} from './bots.js';import {GLASS,awake} from './touch.js';import {open} from './menu.js';import {exact} from './times.js';
 const EACH=MOST,HOST='low-sun-host',KEY='low-sun-seat',CREW='low-sun-players',$=id=>document.getElementById(id),el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 // each rider's colour, in the order in which they stand in the room: the same on every screen
 export const COLOURS=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0','#ff9a5c','#c9a6ff','#5fe0d2','#f2f2ee','#e8e05a','#ff7a7a','#9fb8ff','#c4e86b','#e6b98a','#d68fe0','#7fd0a0','#b8c4d0'];
@@ -37,7 +37,7 @@ export class Lobby{
     this.list=el('ol','',b);this.crew=el('div','m_crew',b);this.crew.setAttribute('role','radiogroup');this.crew.setAttribute('aria-label','Players here');el('span','',this.crew,'Players here');this.n=[0,1,2,3,4].map(n=>{const x=el('button','',this.crew,n||'Watch');x.setAttribute('role','radio');if(!n)x.setAttribute('aria-label','Nobody, only watch');x.onclick=()=>this.seats(n);return x});
     this.more_=el('div','m_crew',b);this.more_.setAttribute('role','radiogroup');this.more_.setAttribute('aria-label','Bots');el('span','',this.more_,'Bots');this.k=[0,1,2,3,4].map(n=>{const x=el('button','',this.more_,n);x.setAttribute('role','radio');x.onclick=()=>this.add(n);return x});
     this.say=el('p','m_say',b);this.say.setAttribute('role','status');const g=el('div','m_go',b);this.start=el('button','m_big',g,'Start the race');this.start.onclick=()=>this.press();const out=el('button','m_out',g,'Leave');out.onclick=()=>this.leave();
-    e.onkeydown=x=>{if(x.target.tagName==='INPUT'){x.stopPropagation();if(x.code==='Enter')x.target.blur()}};document.body.append(e);awake();e.addEventListener('pointerup',awake);this.draw()}
+    e.onkeydown=x=>{if(x.target.tagName==='INPUT'){x.stopPropagation();if(x.code==='Enter')x.target.blur()}};document.body.append(e);awake();this.menu();e.addEventListener('pointerup',awake);this.draw()}
   // the link for the camera of a phone. a tap makes it as large as the screen allows, for those who sit farther away
   code(b,text){const M=qr(text);if(!M)return;const n=M.length+8,q=this.q=el('button','m_qr',b),S=(t,o,p)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in o)x.setAttribute(k,o[k]);p.append(x);return x};q.setAttribute('aria-label','Link as a QR code, larger or smaller');const v=S('svg',{viewBox:`0 0 ${n} ${n}`,'shape-rendering':'crispEdges','aria-hidden':'true'},q);
     S('rect',{width:n,height:n,fill:'#fff'},v);S('path',{fill:'#000',d:M.flatMap((r,y)=>r.map((k,x)=>k?`M${x+4} ${y+4}h1v1h-1z`:'')).join('')},v);q.onclick=()=>{q.classList.toggle('big');q.blur()}}
@@ -56,7 +56,9 @@ export class Lobby{
   name(i,v){const p=this.p,n=clean(v);rename(i,n);p.riders[i].name=n;p.net.send('me',p.riders)}
   // held: it is not over with a few seconds. this page is out of the room, or its line is shut for good
   said(w){const{p}=this;this.word=WHY[w]||'';this.held=w!=='line'&&(p.net.shut||p.room.you<0);this.draw();if(w!=='line'&&!this.held){const x=this.word;setTimeout(()=>{if(this.word!==x||this.held)return;this.word='';this.draw()},4000)}}
-  show(on){this.on=on;this.e.hidden=!on;if(on)this.draw()}
+  show(on){this.on=on;this.e.hidden=!on;if(on)this.draw();this.menu()}
+  // stick and arrows go through it (menu.js). after a race its button waits a moment: somebody may still be sliding
+  menu(){this.shut?.();this.shut=this.on?open(this.e,{first:()=>this.start,scrolls:true,wait:this.after?1200:0}):null}
   draw(){const{p}=this,room=p.room;if(!room)return;const race=room.race,all=this.all;this.gone??=new Map();for(const r of all)this.gone.set(r.no,r);if(p.net.on&&(this.word===WHY.line||this.held&&room.you>=0)){this.word='';this.held=false}this.more?.();if(!this.on)return;
     const men=all.filter(r=>!r.bot),bots=all.filter(r=>r.bot),fit=bots.slice(0,Math.max(0,room.most-men.length)),boss=men.find(r=>r.seat.id===room.boss),ready=men.filter(r=>r.seat.in>=1&&!r.seat.lost&&!r.seat.away),slow=men.filter(r=>r.seat.in<1),R=this.after&&p.race?p.race.order:null;
     this.h.textContent=R?'Result':'Race online';this.e.classList.toggle('after',!!R);
@@ -65,7 +67,7 @@ export class Lobby{
     const there=no=>{const s=all.find(r=>r.no===no)?.seat;return !!s&&!s.lost&&!s.away},rows=R?[...R.map(q=>({r:this.of(q.nr),q})),...[...men,...bots].filter(r=>!R.some(q=>q.nr===r.no)).map(r=>({r}))]:[...men,...bots].map(r=>({r})),typing=this.list.contains(document.activeElement)?document.activeElement.dataset.i:null;
     if(typing===null)this.list.replaceChildren(...rows.map(({r,q},i)=>{const li=el('li',r.mine?'mine':'');li.style.setProperty('--c',r.colour);el('i','',li,q?.end?q.place:'');const s=r.seat;
       if(r.mine&&!r.bot&&!R){const k=all.filter(o=>o.mine).findIndex(o=>o.no===r.no),f=el('input','',li);f.maxLength=12;f.value=clean(p.riders[k]?.name);f.placeholder=`${r.name}: your name`;f.dataset.i=k;f.autocomplete='off';f.spellcheck=false;f.setAttribute('aria-label',`Name of player ${k+1} here`);f.onchange=()=>this.name(k,f.value);f.onblur=()=>setTimeout(()=>this.draw())}else el('b','',li,r.name);
-      const t=q?.end?`${q.end[0].toFixed(1)} s${q.end[1]?`, ${q.end[1]} fall${q.end[1]>1?'s':''}`:''}`:q?!there(q.nr)?'left':q.absent?'no answer':'still on the road':!s?'left':s.lost?'lost the line':s.in<1?`loading ${Math.round(s.in*100)} %`:s.away?'away':r.bot?fit.includes(r)?'bot':'bot, makes room':s.id===room.boss?'starts the races':'ready';el('span','',li,t);return li}));
+      const t=q?.end?`${exact(q.end[0])}${q.end[1]?`, ${q.end[1]} fall${q.end[1]>1?'s':''}`:''}`:q?!there(q.nr)?'left':q.absent?'no answer':'still on the road':!s?'left':s.lost?'lost the line':s.in<1?`loading ${Math.round(s.in*100)} %`:s.away?'away':r.bot?fit.includes(r)?'bot':'bot, makes room':s.id===room.boss?'starts the races':'ready';el('span','',li,t);return li}));
     // only whoever starts the races may watch or bring bots along. with fingers one rides alone
     this.n.forEach((b,i)=>{b.setAttribute('aria-checked',i===p.folk);b.hidden=i>1&&GLASS||!i&&!p.boss&&!p.watch;b.disabled=p.busy});this.crew.hidden=!!R&&!p.boss&&!p.watch||GLASS&&!p.boss&&!p.watch;
     this.k.forEach((b,i)=>{b.setAttribute('aria-checked',i===p.riders.length-p.folk);b.hidden=i>EACH-p.folk||!p.boss&&i>p.riders.length-p.folk;b.disabled=p.busy});this.more_.hidden=!p.boss&&!bots.some(r=>r.mine)||p.folk===EACH;this.l.hidden=!!R&&men.length>=room.most;if(this.q)this.q.hidden=this.l.hidden;

@@ -73,16 +73,21 @@ async function load(k,o){
   let at=0,best=0;if(!o.loop){const w=Math.floor(.08*sr),l=out.getChannelData(0),m=out.getChannelData(1);let p=0;for(let i=0;i<n;i++){p+=l[i]*l[i]+m[i]*m[i];if(i>=w)p-=l[i-w]**2+m[i-w]**2;if(p>best){best=p;at=(i-w/2)/sr}}}
   return[k,{b:out,at:Math.max(0,at),len:n/sr}]}
 
+// how loud everything is, 0 to 1, chosen in the options (panels.js) or with M, and kept in the browser
+const KEPT='low-sun-sound',ears=new Set();let loud=1,last=1;try{const v=localStorage.getItem(KEPT);if(v!==null&&+v>=0&&+v<=1)loud=+v}catch(e){}if(loud)last=loud;
+export const volume=v=>{if(v!==undefined){loud=clamp(v,0,1);if(loud)last=loud;try{localStorage.setItem(KEPT,loud)}catch(e){}for(const s of ears)if(s.a)s.level(.08)}return loud};
+// off, or as loud as before
+export const mute=()=>volume(loud?0:last);
 let recorded=null;   // the recordings, decoded once for everybody who listens
 export class Sound{
   // part: how loud, when several people ride and each has the sound of his own rider
-  constructor(part=1){this.part=part;this.a=null;this.off=false;this.syn=null;this.rec=null;this.on=false;this.wait=null;
+  constructor(part=1){this.part=part;this.a=null;ears.add(this);this.syn=null;this.rec=null;this.on=false;this.wait=null;
     // files are fetched and decoded before the first key, so that nothing arrives late in a clip. makes no sound
     this.ready=(recorded||(recorded=Promise.all(Object.entries(FILES).map(([k,o])=>load(k,o).catch(e=>{if(o.need)throw e;return null}))))).then(l=>{this.rec=Object.fromEntries(l.filter(Boolean));if(this.a)this.swap()},()=>{this.rec=null})}
   get mode(){return this.on?'recordings':this.syn?'synthetic':'silent'}
   wake(){if(this.a){if(this.a.state==='suspended'&&!this.still)this.a.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=this.a=new C();
     this.master=a.createGain();if(this.part===1)this.master.connect(a.destination);else{const g=a.createGain();g.gain.value=this.part;this.master.connect(g);g.connect(a.destination)}
-    if(this.rec){this.master.gain.value=0;this.master.gain.setTargetAtTime(this.off?0:1,a.currentTime,.25);this.build()}else{this.master.gain.value=this.off?0:1;this.syn=new Synth();this.syn.wake(a,this.master)}}
+    if(this.rec){this.master.gain.value=0;this.master.gain.setTargetAtTime(loud,a.currentTime,.25);this.build()}else{this.master.gain.value=loud;this.syn=new Synth();this.syn.wake(a,this.master)}}
   // the recordings came after the first key: change over from the noise
   swap(){this.build();const s=this.syn;if(s){s.out.gain.setTargetAtTime(0,this.a.currentTime,.12);setTimeout(()=>{s.stop();this.syn=null},900)}}
   build(){const a=this.a,R=this.rec,G=v=>{const g=a.createGain();g.gain.value=v;return g},F=(type,f,q=.7)=>{const b=a.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b},line=(...x)=>{for(let i=0;i<x.length-1;i++)x[i].connect(x[i+1])};
@@ -110,9 +115,8 @@ export class Sound{
   rest(on){this.held=on;this.hush()}
   leave(on){this.away=on;this.hush()}
   get still(){return !!(this.held||this.away)}
-  level(s){this.master?.gain.setTargetAtTime(this.off||this.still?0:1,this.a.currentTime,s)}
+  level(s){this.master?.gain.setTargetAtTime(this.still?0:loud,this.a.currentTime,s)}
   hush(){const a=this.a;clearTimeout(this.nap);if(!a)return;if(!this.still)a.resume();this.level(this.still?.02:.07);if(this.still)this.nap=setTimeout(()=>this.still&&a.suspend(),130)}
-  mute(){this.off=!this.off;if(this.a)this.level(.08)}
   shot(k,to,vol,rate=1,pan=0,from=0,wait=0){const a=this.a,s=a.createBufferSource(),g=this.G(vol),p=a.createStereoPanner();s.buffer=this.rec[k].b;s.playbackRate.value=rate;p.pan.value=clamp(pan,-1,1);this.line(s,g,p,to);s.start(a.currentTime+wait,from);return{s,g:g.gain,p:p.pan,r:s.playbackRate}}
   // a car sounds its horn. it stays with that car: louder and higher as it comes, lower once it is past, and the valley answers. every close pass may earn one, but never two within three seconds. warn: it wants to be heard before the bend
   honk(q,warn=0){const a=this.a;if(!a)return;if(!this.on)return this.syn?.horn(q.u<0?-1:1,warn?1.4:.8);const t=a.currentTime;if(!warn&&this.horns&&t-this.horns<(q.wild?1.1:3))return;this.horns=t;
