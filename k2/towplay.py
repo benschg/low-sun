@@ -1,4 +1,4 @@
-# the lift on the page itself, with keys and with fingers: python k2/towplay.py <out> [road] [metre] [phone]. he is put before a pickup, somebody presses the key, and pictures are taken of what the page says
+# the lift on the page itself, with keys and with fingers: python k2/towplay.py <out> [road] [metre] [phone]. he is put before a pickup, somebody presses the key (phone: a real tap on the button, but the steering is set from here), and pictures are taken of what the page says
 import sys,threading,os
 out=sys.argv[1];road=sys.argv[2] if len(sys.argv)>2 else 'filisur';at=float(sys.argv[3]) if len(sys.argv)>3 else 8222;phone='phone' in sys.argv;sys.argv=sys.argv[:1];sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
 from playwright.sync_api import sync_playwright
@@ -17,6 +17,7 @@ with sync_playwright() as p:
     for i in range(340):
         g.wait_for_timeout(70);r=g.evaluate(look);near=r[3] is not None and 3<r[3]<26
         # he steers behind it, as somebody would who looks at the picture
+        if phone and r[4] is not None:g.evaluate('x=>{if(!("SX" in window))Object.defineProperty(RIDE.glass,"x",{get:()=>window.SX,set(){},configurable:true});window.SX=x}',max(-1,min(1,(r[4]-r[2]-r[8]*.7)*.6)) if not r[5] else 0)
         if r[4] is not None and not r[5] and not phone:
             d=r[4]-r[2]-r[8]*.7;k='ArrowRight' if d>0 else 'ArrowLeft'
             if abs(d)>.25:g.keyboard.down(k);g.wait_for_timeout(int(min(170,60+90*abs(d))));g.keyboard.up(k)

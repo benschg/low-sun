@@ -13,7 +13,7 @@ class Hd(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         p=s.path.split('?')[0].lstrip('/')
         body=None
-        if p=='fitting.js':t_=open(ROOT+'/fitting.js').read();a_='D.queue.submit([e.finish()]);n=(n+1)%64};';assert a_ in t_;c_="ctx.configure({device:D,format:fmt,alphaMode:'opaque'})";assert c_ in t_;body=t_.replace(a_,'D.queue.submit([e.finish()]);cv.after?.(D,ctx,fmt);n=(n+1)%64};').replace(c_,"ctx.configure({device:D,format:fmt,alphaMode:'opaque',usage:17})").encode()
+        if p=='fitting.js':t_=open(ROOT+'/fitting.js').read();a_='k.draw(3);k.end()}D.queue.submit([e.finish()])};';assert t_.count(a_)==1;c_="v.ctx.configure({device:D,format:fmt,alphaMode:'opaque'})";assert c_ in t_;body=t_.replace(a_,'k.draw(3);k.end()}D.queue.submit([e.finish()]);v.cv.after?.(D,v.ctx,fmt)};').replace(c_,"v.ctx.configure({device:D,format:fmt,alphaMode:'opaque',usage:17})").encode()
         elif not os.path.exists(ROOT+'/'+p):
             m=os.path.basename(p)
             if re.match(r'(pn|tn)_',m):body=pic(m,(2048,2048) if m[0]=='t' else (1024,1024),(128,128,255))

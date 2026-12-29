@@ -48,8 +48,8 @@ with sync_playwright() as p:
     J('RIDE.go(560)');J("()=>{window.HITS=0;const g=RIDE.g,j=g.jab;g.jab=function(x){HITS++;return j.call(this,x)}}");touch('touchStart',[(3,*mid('.g_jab'))]);g.wait_for_timeout(150);touch('touchEnd',[]);ok('one punch',J('HITS')==1,J('HITS'))
     # the pause, and starting over from it
     g.tap('.g_pause');g.wait_for_timeout(250);s0=G()['s'];g.wait_for_timeout(250);ok('the pause holds him',G()['s']==s0 and J("!document.getElementById('hold').hidden"));pic('pause')
-    ok('the pause fits',J("[...document.querySelectorAll('.g_hold button')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
-    g.tap('.g_hold button:nth-of-type(1)');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('.g_hold button:nth-of-type(2)');g.wait_for_timeout(1500);ok('starts over',G()['s']<J("import('./game.js').then(m=>m.START[0])")+175,G()['s'])
+    ok('the pause fits',J("[...document.querySelectorAll('#hold button:not([hidden])')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
+    g.tap('#h_go');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('#h_again');g.wait_for_timeout(1500);ok('starts over',G()['s']<J("import('./game.js').then(m=>m.START[0])")+175,G()['s'])
     # a fall, and a tap that gets him up
     J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(1200);ok('he is up again',not G()['crash'],G()['crash'])
     # the end: a late thumb does not wipe it away, a later tap begins the next ride
