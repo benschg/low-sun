@@ -6,7 +6,7 @@ const {abs,min,max,sqrt,atan2,round,floor,sign}=Math;
 export const kindOf=q=>KINDS[q.wild?1:q.kind||0];
 // how hard they go round bends, brake and pick up speed, m/s2, and how fast at most, m/s: everybody, and somebody in a hurry
 const EASY={side:4.6,brake:3.6,go:2.2,top:17},HURRY={side:9.5,brake:7,go:4.6,top:26},
-  TOWS={side:4.6,brake:2.6,go:2.2,top:26.5};   // the pickup that draws riders along (tow.js): faster where it is straight, and gentler on the brake, for somebody stands behind it
+  TOWS={side:4.6,brake:2.6,go:2.2,top:26.5},FLEES={side:7.5,brake:5,go:3,top:26.5};   // the pickup that draws riders along (tow.js): faster where it is straight, and gentler on the brake, for somebody stands behind it. flees: when they have let go it has to get away from them
 // how much of that large ones do
 const CALM=[1,1,.95,.80,1,.72];
 const LANE=1.88;
@@ -28,7 +28,7 @@ export const road=path=>{let R=made.get(path);if(R&&R.run===RUN)return R;const w
   const cut=smooth(raw,12),lim=(A,dir)=>{const v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=min(A.top**2,A.side/max(1e-4,abs(k[i])));
     // before the bend he brakes, behind it he picks up speed
     const run=(from,to,st,a)=>{for(let i=from;i!==to;i+=st)v[i]=min(v[i],v[i-st]+2*a)};if(dir<0){run(1,n,1,A.brake);run(n-2,-1,-1,A.go)}else{run(n-2,-1,-1,A.brake);run(1,n,1,A.go)}return v.map(sqrt)};
-  made.set(path,R={run:RUN,n,k,half,lane,cut,easy:lim(EASY,-1),hurry:lim(HURRY,-1),down:lim(EASY,1),tows:lim(TOWS,1)});return R};
+  made.set(path,R={run:RUN,n,k,half,lane,cut,easy:lim(EASY,-1),hurry:lim(HURRY,-1),down:lim(EASY,1),tows:lim(TOWS,1),flees:lim(FLEES,1)});return R};
 const get=(a,s)=>{const f=clamp(s,0,a.length-1.001),i=f|0;return a[i]+(a[i+1]-a[i])*(f-i)};
 // where somebody in a hurry drives at s, and how much the road bends there as he feels it
 // shy: 1 while another car comes toward him, then he stays on his side
@@ -36,7 +36,7 @@ export const cutAt=(path,s,shy=0)=>{const R=road(path),c=get(R.cut,s);return shy
 // where car q drives at s if nobody is in its way. a wide one keeps off the middle line, as far as the road lets it
 export const lineAt=(path,q,s=q.s)=>{const R=road(path);if(q.wild&&q.dir<0)return cutAt(path,s,q.shy);const h=kindOf(q).half,l=get(R.lane,s);const u=q.dir*(h<.9||!RUN.HALF?l:max(l,min(h+.22,get(R.half,s)-h-.10)));return q.tow?beside(q,u,s):u};
 // how fast car q goes at s at most
-const most=(R,q,s)=>(q.wild?get(R.hurry,s):get(q.dir<0?R.easy:q.tow?R.tows:R.down,s)*CALM[q.kind||0]);
+const most=(R,q,s)=>(q.wild?get(R.hurry,s):get(q.dir<0?R.easy:q.tow?q.flees?R.flees:R.tows:R.down,s)*CALM[q.kind||0]);
 // how many seconds car q needs from where it is to the place at, if it drives v where the road lets it. behind it: 0
 export const until=(path,q,at,v)=>{const R=road(path),d=(at-q.s)*q.dir;if(d<=0)return 0;let t=0;for(let x=0;x<d;x+=4)t+=min(4,d-x)/max(1,min(v,most(R,q,q.s+q.dir*(x+2))));return t};
 // and from where it has to start to be there in t seconds
@@ -50,7 +50,7 @@ export const go=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),me=kindOf
   if(!(want>=0))want=q.set=q.v;   // a car that was put on the road without a speed of its own keeps the one it has
   want=min(want,most(R,q,q.s)*(q.past?1.12:1));
   // who drives ahead of it on the same side. cars that stand behind cones or past the line are no part of this
-  let first=null,gap=1e9;for(const o of list){if(o===q||o===past||o.dir!==q.dir||o.parked||o.stood)continue;const d=(o.s-q.s)*q.dir;if(d<0||d===0&&o.id<q.id)continue;const g=d-kindOf(o).long-me.long;if(g<gap&&!(past&&(q.w||0)>.5&&g<0)){gap=g;first=o}}
+  let first=null,gap=1e9;for(const o of list){if(o===q||o===past||o.dir!==q.dir||o.parked||o.stood||o.out&&o.edge>.6)continue;const d=(o.s-q.s)*q.dir;if(d<0||d===0&&o.id<q.id)continue;const g=d-kindOf(o).long-me.long;if(g<gap&&!(past&&(q.w||0)>.5&&g<0)){gap=g;first=o}}
   let hold=1e9;const keep=(g,v)=>{const w=q.wild?GAP[2]+GAP[3]*q.v:GAP[0]+GAP[1]*q.v;if(g<w+25)hold=min(hold,max(0,v+(g-w)*(g<w?1.1:.55)))};
   if(first)keep(gap,first.v);
   if(beasts?.length)for(const b of beasts){const d=(b.s-q.s)*q.dir-me.long-b.long;if(d>-1.5&&d<60&&(abs(b.u-q.u)<me.half+b.wide+.3||abs(b.u-lineAt(path,q,b.s))<me.half+b.wide+.2))keep(d-1.6+(q.wild?GAP[2]:GAP[0]),0)}

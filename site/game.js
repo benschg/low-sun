@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';import {Life,company} from './life.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
-import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';import {FREE,leans,Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
+import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build} from './looks.js';import {STRONG,named} from './builds.js';import {Rest,around,leave} from './rest.js';import {FREE,under,leans,comes,nears,Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -112,14 +112,14 @@ export class Traffic{
   room(g){if(this.list.length<(this.most||8))return true;const i=g.crash?-1:this.list.findIndex(q=>!q.parked&&q.s<this.last(g)-14);if(i<0)return false;this.list.splice(i,1);return true}
   step(dt,g){const folk=g.folk||[g,g.mate?.r].filter(Boolean),T=g=>max(g.v,14);for(let id=0;id<this.cars.length;id++){const c=this.cars[id],ahead=c.at-g.s;let q=this.list.find(x=>x.id===id);
       // one that stands behind cones is there from afar
-      if(c.tow){if(!q&&ahead<270&&ahead>40&&this.room(g))this.list.push(q=waits(id,c));if(!q)continue;q.u??=this.lineOf(q)}   // a pickup that takes somebody along (tow.js)
+      if(c.tow){if(!q){const s=!c.nr&&ahead<270&&ahead>40?c.at:comes(c,folk,this.list);if(s&&this.room(g))this.list.push(q=waits(id,c,s))}if(!q)continue;q.u??=this.lineOf(q)}   // a pickup that takes somebody along (tow.js)
       if(c.stand){if(!q&&ahead<240&&ahead>-20&&this.room(g))this.list.push({id,s:c.at,v:0,u:LANE+.25,dir:1,col:c.col,seen:1,stop:1,stood:1});if(!q)continue}
       if(!q){const prey=c.hunt&&this.list.find(o=>o.dir>0&&!o.wild&&this.cars[o.id]?.at===c.hunt);if(c.hunt&&!prey)continue;if(ahead<135+(c.far||0)+clamp(g.mate?.gap||0,0,c.dir>0?150:1e9)&&ahead>(g.time<.1?40:100)&&this.room(g)){const n=(g.mate?.gap||0)+g.s;q={id,v:c.v,dir:c.dir,wild:c.wild,kind:c.kind||0,col:c.col,seen:0};let s=whence(this.path,q,c.at,c.v,ahead/T(g));if(prey){s=prey.s-38;q.v=22}if(c.dir>0)s=max(s,g.s+45);if(c.dir>0&&n>g.s&&s<n+45&&s>n-30)s=min(c.at,n+45);   // never out of nothing beside Nico
         // nor into another car: behind it, and as fast as that one
         for(let i=0;i<4;i++){const o=this.list.find(o=>o.dir===c.dir&&!o.parked&&!o.stood&&abs(o.s-s)<kindOf(o).long+kindOf(q).long+7);if(!o)break;s=o.s-c.dir*(kindOf(o).long+kindOf(q).long+8);q.v=min(q.v,o.v)}
         if(s>6&&s<this.path.len-6&&!(c.dir>0&&s<g.s+30)&&!this.list.some(o=>o.past&&o.dir!==c.dir&&(o.s-s)*c.dir>-12&&(o.s-s)*c.dir<190)){q.s=s;q.u=this.lineOf(q);this.list.push(q)}}continue}
       // speed that brings both to the meeting place together, within what a car would do, and what the bends and the others leave of it
-      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,c.tow?drawn(q,folk,dt):q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk,this.beings?.blocks);if(c.tow)blinks(q,dt);this.heed(q,g)}
+      if(ahead<(c.lock||c.keep))q.set=q.set||q.v;const b=q.s;if(!c.stand){const left=until(this.path,q,c.at,c.v);go(this.path,q,c.tow?drawn(q,folk,dt,this.list):q.set||(ahead>4&&left>.2?c.v*clamp(left/(ahead/max(g.v,1)),.62,1.25):c.v),dt,this.list,folk,this.beings?.blocks);if(c.tow)blinks(q,dt);this.heed(q,g)}
       const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g)&&!leans(q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
       const v0=q.v,far=(g.s-q.s)*q.dir;if(g.fall&&(g.fall.by===q||far>-2&&far<60)){q.v=max(0,q.v-(g.fall.by===q?11:8)*dt);q.stop=1}q.dip=ease(q.dip||0,clamp((v0-q.v)/dt,0,10)*.0036,q.v>0?9:6,dt);
       if(!q.seen&&d0>0&&d1<=0){q.seen=1;if(!g.crash&&du<K.half+1.59){const pts=round((K.half+1.74-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-K.half-.27),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
@@ -130,7 +130,7 @@ export class Traffic{
   over(path,cars,F){this.path=path;this.cars=this.cars.map(c=>c.at>F?{...c,at:-1e5,stand:0}:c).concat(cars.filter(c=>c.at>F+60));for(let i=this.list.length;i--;)if(this.list[i].s>F)this.list.splice(i,1)}
   // where each one stands in the world
   // rests: riders who stand behind the line. a car is drawn going round them
-  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.yaw||0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.kind===5?colour(5,q.dir<0?1:0):q.col,stop:q.stop||q.lit>0?1:0,v:q.v}})}
+  view(rests=[]){return leave(this,rests).map(q=>{const p=this.path.at(q.s),u=rests.length?around(q,rests):q.u;return{id:q.id,s:q.s,P:place(this.path,q.s,u,q.parked?profile(q.s,q.u):q.tow?under(q):crown(u)),h:p.h+(q.dir<0?PI:0)-(q.parked?.05:0)+(q.yaw||0),wild:q.wild?1:0,kind:q.wild?1:q.kind||0,g:p.g*q.dir+(q.dip||0),col:q.kind===5?colour(5,q.dir<0?1:0):q.col,stop:q.stop||q.lit>0?1:0,v:q.v}})}
 }
 // where the camera flies while the rider is tucked, by place on the road: metres to the rider's right, height, metres behind. it glides from one to the next.
 // from the right the whole tuck shows against the sun and the sea; from behind the road rushes at you, which is best with traffic
@@ -294,7 +294,7 @@ export class Ride{
       for(const p of l2){if(cars.length>=want+(two?1:0))break;const at=p+(r()-.5)*(p===two?14:36);if(cars.some(c=>Math.abs(c.at-at)<(c.wild?95:46))||!free(at))continue;cars.push({at,dir:-1,v:13.5+2.5*r(),col:any(PAINT)});if(p===two)cars.push({at,dir:1,v:12+r(),col:any(PAINT)})}
       cars.sort((a,b)=>a.at-b.at)}
     // others who drive down, somebody slow before one in a hurry, and what kind of car each of them is: by numbers of its own, so that the rest of the ride is the same as without them
-    {const l=dice(n*7907+this.salt*104729+11);l();const busy=site?kind==='slow'?[site.at-110,site.at+90]:[site.at-85,site.at+(site.len||0)+85]:[0,0];cars=tows(kindsOf(this.path,more(this.path,cars,l,MEET,p=>p<busy[0]||p>busy[1]),l),!this.noTow)}
+    {const l=dice(n*7907+this.salt*104729+11);l();const busy=site?kind==='slow'?[site.at-110,site.at+90]:[site.at-85,site.at+(site.len||0)+85]:[0,0];cars=tows(kindsOf(this.path,more(this.path,cars,l,MEET,p=>p<busy[0]||p>busy[1]),l),!this.noTow,this.people,this.race)}
     const f=n<=1?FLOCKS[0]:r()<.7?any(FLOCKS):0;this.birds=f?{s:f,age:-1,list:Array.from({length:7+r()*2.9|0},()=>{const s=f+(r()-.5)*13,u=-(3.05+1.45*r()**.7),p=this.path.at(s),q=place(this.path,s,u,crown(u));return{x:[q[0],q[1],q[2]],h:p.h-.42+(r()-.5)*1.1,k:.95+.2*r(),r:r(),wait:.45*r()*r()}})}:null;   // they go up when somebody comes near, and are out over the water before anyone is where they stood
     // people on foot, cows and sheep (life.js), by numbers of their own as well. not where the road forks, nor where something else happens
     {const l=dice(n*6011+this.salt*99991+5);l();const busy=[...site?[[site.at-110,site.at+(site.len||0)+110]]:[],...f?[[f-40,f+40]]:[],...[RUN.FORK,RUN.FORK2].filter(Boolean).map(q=>[q.AT-90,q.AT+130]),...calm(!this.noTow)];this.about=company(this.path,l,cars,busy,n);this.beings?.set(this.about)}
@@ -416,10 +416,10 @@ export class Ride{
     // over the line he has a body of his own, which comes to rest there (rest.js). what goes on below it is for the cars and the clock
     if(this.rest&&this.mate&&!this.mates)this.v=min(this.v,max(0,(RUN.STOP-this.s)*.9));if(this.done&&!this.rest&&!this.crash&&this.s>FINISH){this.camera(dt);this.rest=new Rest(this)}
     this.mate?.step(dt);if(this.rest)this.rest.step(dt);else this.camera(dt)}
-  // a pickup that draws him along (tow.js). the key for the punch is the one he takes hold with, and lets go with. pressed too early it counts for a moment. somebody who could be punched goes first, unless the tailgate is right before his hand
+  // a pickup that draws him along (tow.js). the key for the punch is the one he takes hold with, and lets go with. pressed too early it counts for a moment. somebody who could be punched goes first, unless a tailgate is close before him
   lift_(inp){if(this.alone||this.bot&&!this.tow)return inp;const T=this.tow;
     if(T){const gone=T.q.gone||!this.traffic.list.includes(T.q);if(gone||inp.hit&&T.t>.35||inp.slide&&T.t>.6||this.done)this.loose(gone?'end':'off');return{...inp,hit:false,slide:false}}
-    let hit=inp.hit;const f=this.foe,near=f&&abs(f.s-this.s)<3.5&&abs(f.u-this.u)<3.2;let x=null;if(hit){x=within(this);if(x||!near&&hail(this)){hit=false;this.asks=this.time+PATIENT}}
+    let hit=inp.hit;const f=this.foe,near=f&&abs(f.s-this.s)<3.5&&abs(f.u-this.u)<3.2;let x=null;if(hit){x=within(this);if(x||!near&&hail(this)||nears(this)){hit=false;this.asks=this.time+PATIENT}}
     if(!x&&this.asks){if(this.time>this.asks)this.asks=0;else x=within(this)}x??=within(this,true);
     if(x&&this.slideW<.35&&!this.punch){this.tow=new Tow(this,...x);this.asks=0;this.held=this.flick=this.down=0;this.events.push(['tow','on',x[0]])}
     else{const q=hail(this);if(q&&q!==this.hailed&&!q.wait&&q.s-this.s<30){this.hailed=q;this.events.push(['tow','near',q])}}

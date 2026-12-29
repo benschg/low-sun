@@ -1,0 +1,19 @@
+// Is the lift behind a pickup fair in a race? towrace.mjs [road] [races] [metres between the riders, e.g. 20 or 0,60,150] [people] [bots]
+// everybody wants it. for each stretch: who got hold of one, how far apart they were before and after (seconds), and how fast each was drawn. falls, jumps of a rider, trucks that touch anything, and trucks that appear within sight of somebody
+const S=process.env.SITE||new URL('../site',import.meta.url).pathname,W=await import(S+'/world.js'),G=await import(S+'/game.js'),D=await import(S+'/drive.js'),{Race}=await import(S+'/race.js');
+let seed=1;Math.random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646};
+const[,,road='filisur',rides=3,gaps='20',people=3,bots=0]=process.argv,run=(await import(`${S}/run-${road}.js`)).default;W.use(run);G.begin(run);const T=run.TOW.filter(([a])=>a>run.START[0]+120&&a<(run.STOP??1e9)-200),N=+people,{abs,hypot}=Math,gap=gaps.split(',').map(Number),back=i=>gap.length>1?gap[i]??gap.at(-1)+40*i:gap[0]*i;
+const want=(g,all)=>{const a=G.autopilot(g);if(g.tow)return{...a,tuck:false,slide:false,steer:0,hit:false};if(g.crash)return a;const q=g.traffic.list.filter(q=>q.tow&&!q.gone&&(!q.wait||q.calls)&&q.s-g.s>2.8&&q.s-g.s<45&&all.filter(o=>o.tow?.q===q).length<4).sort((x,y)=>x.s-y.s)[0];
+  if(!q)return a;const d=q.s-g.s;return{...a,steer:Math.max(-1,Math.min(1,(Math.min(q.u,W.halfAt(g.s)*.5+.1)-g.u)*.8-g.vu*.6)),tuck:d>14&&a.tuck,hit:d<7.5&&!g.asks}};
+let falls=[],jumps=[],pops=[],touch=new Set(),most=0;const sum={};
+for(let n=0;n<+rides;n++)for(const[from,to]of T){const R=new Race(undefined,N,+bots);R.reset(n*31+5);const all=R.all;all.forEach((q,i)=>{q.s=Math.max(run.START[0]+5,from-330-back(i));q.ps=q.s;q.v=13;q.cam.s=q.s-3;q.u=i%2?.8:-.8});const M=all.map(()=>({got:[],top:0})),was=[],known=new Set();
+  for(let i=0;i<60*260&&all.some(g=>g.s<to+60&&!g.bot);i++){R.step(1/60,...all.map(q=>q.bot?null:want(q,all)));const L=R.traffic.list.filter(q=>q.tow);most=Math.max(most,L.filter(q=>all.some(r=>q.s-r.s>-10&&q.s-r.s<120)).length);
+    for(const q of L){if(!known.has(q)){known.add(q);const d=Math.min(...all.filter(r=>r.s<q.s&&!r.done).map(r=>q.s-r.s));if(i>5&&d<100)pops.push(`${n}: ${d.toFixed(0)} m before somebody at ${q.s|0}`)}
+      for(const o of R.traffic.list)if(o!==q&&!o.parked&&abs(o.s-q.s)<D.kindOf(o).long+2.6&&abs(o.u-q.u)<D.kindOf(o).half+.95)touch.add(`${n}: ${D.kindOf(o).name}${o.tow?' (tow)':''} in the one at ${Math.round(q.s/20)*20}`)}
+    all.forEach((g,j)=>{const m=M[j];for(const e of g.events.splice(0)){if(e[0]==='tow'&&e[1]==='on')m.got.push(g.s|0);if(e[0]==='crash')falls.push(`${n}: ${j+1} at ${g.s|0} ${g.fall?.by?D.kindOf(g.fall.by).name+(g.fall.by.tow?' (tow)':''):g.fall?.mate?'rider':'edge'}`)}
+      if(g.crash>1.5)R.up(g);if(g.tow)m.top=Math.max(m.top,g.v*3.6);const w=was[j],P=[g.s,g.u];if(w&&!g.crash&&!w.c){const s=hypot(P[0]-w.P[0],P[1]-w.P[1]);if(w.d&&abs(s-w.d)>.06)jumps.push(`${n}: ${(s-w.d).toFixed(2)} at ${g.s|0} ${g.tow?'on':'free'}`);was[j]={P,d:s}}else was[j]={P,c:g.crash};
+      if(m.in===undefined&&g.s>from-60)m.in=R.T;if(m.out===undefined&&g.s>to)m.out=R.T})}
+  const P=M.slice(0,N),f=l=>l.map(x=>x===undefined?'-':(x-Math.min(...l.filter(y=>y!==undefined))).toFixed(1)).join('/'),A=P.map((m,i)=>[m,i]).sort((a,b)=>a[0].in-b[0].in).map(x=>x[0]);(sum[from]??=[]).push([A.filter(m=>m.got.length).length,f(A.map(m=>m.in)),f(A.map(m=>m.out)),A.map(m=>m.top.toFixed(0)).join('/'),A.map(m=>m.got[0]||'-').join('/')])}
+console.log(`${road}: ${rides} races, ${N} people${+bots?', '+bots+' bots':''}, ${gaps} m apart | falls ${falls.length} | trucks near somebody at once ${most}`);
+for(const k in sum)for(const[g,a,b,v,at]of sum[k])console.log(`  ${k}: ${g} of ${N} got one, at ${at} | seconds behind the first: ${a} -> ${b} | km/h ${v}`);
+for(const[n,l]of[['falls',falls],['jumps',jumps],['appear in sight',pops],['touch',[...touch]]])if(l.length)console.log(' ',n,l.length,l.slice(0,8).join(' | '));
