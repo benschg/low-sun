@@ -1,6 +1,6 @@
 // Draws the ride: rider, road, hillside, sea and sky, then a camera's worth of blur, glow and grain. WebGPU, no libraries.
 import {mirror} from './fitting.js';import {unpacking} from './unpack.js';
-import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {KINDS as CARS} from './kinds.js';
+import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {skibus} from './skibus.js';import {KINDS as CARS} from './kinds.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';
@@ -181,7 +181,7 @@ async function boot(){
   const fS=D.createBuffer({size:FN,usage:BU.UNIFORM|BU.COPY_DST}),[sbg,...sbgO]=[fS,...fSO.slice(1)].map(b=>D.createBindGroup({layout:sbgl,entries:[{binding:0,resource:{buffer:b}}]}));D.queue.writeBuffer(fS,FL*4,NOISE); // the shadow passes have their own copy of the numbers: the map being drawn is not yet the one in use
   const lbg=D.createBindGroup({layout:lgl,entries:[{binding:0,resource:{buffer:fS}},{binding:2,resource:sW},{binding:18,resource:arr(tTree)}]}),pics=await sheets_,says=PICS&&buf(M.cut,BU.UNIFORM),rbgs=skin.map(({pos,nor,prt})=>[0,1].map(k=>D.createBindGroup({layout:rbgl,entries:[...[pos[k],pos[1-k],nor,prt,B.bind,...(PICS?[B.uv]:[])].map((b,i)=>({binding:i,resource:{buffer:b}})),...(PICS?[...laid(pics),{binding:8,resource:{buffer:says}}]:[])]})));
   if(riders)G.jobs.push(riders.make({load:async n=>(await load('assets/own/'+n,'blob')).arrayBuffer(),common:G.code(COMMON,'rider'),rider:CROWD.fading(M.shader(true)),bgl:rgl,cgl,pics,skin:PICS?.skin,frame:b=>his1(b,flat(shW[0]),flat(shN[0])),FN,ds:G.ds,hdr:hdrF}));
-  const fleet=[wagon,RUN.WILD?saloon:wagon,pickup,camper,mini,postbus].map(f=>{const s=f();return{vb:buf(s.v,BU.VERTEX),ib:buf(s.i,BU.INDEX),n:s.i.length}});   // in the order of KINDS (kinds.js)
+  const fleet=[wagon,RUN.WILD?saloon:wagon,pickup,camper,mini,postbus,RUN.RUSH?skibus:wagon].map(f=>{const s=f();return{vb:buf(s.v,BU.VERTEX),ib:buf(s.i,BU.INDEX),n:s.i.length}});   // in the order of KINDS (kinds.js)
   // gulls over the water (RUN.GULLS): for each one its place, circle, speed and size
   const gulls=(()=>{const a=[];for(const[at,l]of RUN.GULLS||[])
       {const{x,y,z}=path.at(at);l.forEach(([az,el,d,r],i)=>{const A=az/57.3,B=el/57.3,j=a.length/8,w=(9+i%3)/r*(i%2?-1:1);a.push(x+Math.sin(A)*Math.cos(B)*d,y+Math.cos(A)*Math.cos(B)*d,z+Math.sin(B)*d,r,j*2.4,w,1.05+.12*(j%3),j*1.7)})}const n=a.length/8;for(let i=0;i<9*8;i++)a.push(0);return{vb:buf(new Float32Array(a),BU.VERTEX|BU.COPY_DST),n,own:0}})(),flock=new Float32Array(72);
