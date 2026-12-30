@@ -3,7 +3,7 @@ import {laneOf,project} from './lane.js';
 import {along,back_,RUN,Path,RHW,halfAt,FINISH,PARK,profile,clamp,mix,sst,place,crown,cross,nrm,sub,add,mul,dot} from './world.js';
 import {over,lift,bound,reach,widthOf,sunk} from './sides.js';import {inWay,open,at} from './walls.js';
 import {Rocks,Cones,dice} from './rocks.js';import {Life,company} from './life.js';import {go,lineAt,cutAt,until,whence,hits,across,kindOf,kinds as kindsOf,more,colour} from './drive.js';
-import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build,vehicle} from './looks.js';import {STRONG,named} from './builds.js';import {BOARD,mount,riding} from './vehicles.js';import {LASTS} from './lasts.js';import {Rest,around,leave} from './rest.js';import {FREE,under,leans,comes,nears,Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
+import {Feel,STYLES,drift} from './motion.js';import {Push,shares} from './push.js';import {goofy,build,vehicle} from './looks.js';import {STRONG,named} from './builds.js';import {BOARD,mount,riding,here} from './vehicles.js';import {LASTS} from './lasts.js';import {Rest,around,leave} from './rest.js';import {FREE,under,leans,comes,nears,Tow,tows,calm,waits,pace as drawn,blinks,within,hail,PATIENT,inOwn} from './tow.js';
 const {sin,cos,abs,sign,min,max,sqrt,atan2,round,PI}=Math;
 const G=9.81;
 // what belongs to one road comes out of its run file (what each of these is for is told in k2/RUNS.md). begin() fills them, and everybody else holds on to them
@@ -426,7 +426,7 @@ export class Ride{
       const b=this.birds;if(b){if(b.age>=0)b.age+=dt;else if(b.s-this.s<max(30,this.v*1.95)&&b.s>this.s-20||b.s-this.s<75&&this.traffic.list.some(q=>q.v>1&&abs(q.s-b.s)<20)){b.age=0;if(abs(b.s-this.s)<60)this.events.push(['birds'])}if(b.age>6||this.s>b.s+30)this.birds=null}
       if(!this.crash){this.cones.step(dt,this);for(const w of this.parts)if(!w.past&&this.s>w.site.at+(w.site.len||9)){w.past=true;const pts=(w.kind==='works'?200:250)*this.link();this.score+=pts;this.passes+=pts;this.events.push(['clear',w.kind,pts])}}else this.cones.step(dt,this)}
     // over the line he has a body of his own, which comes to rest there (rest.js). what goes on below it is for the cars and the clock
-    if(this.rest&&this.mate&&!this.mates)this.v=min(this.v,max(0,(RUN.STOP-this.s)*.9));if(this.done&&!this.rest&&!this.crash&&this.s>FINISH){this.camera(dt);this.rest=new Rest(this)}
+    if(this.rest&&this.mate&&!this.mates)this.v=min(this.v,max(0,(RUN.STOP-this.s)*.9));if(this.done&&!this.rest&&!this.crash&&this.s>FINISH){this.camera(dt);this.rest=new((here(this.vehicle)?.ending?.(Rest))||Rest)(this)}
     this.mate?.step(dt);if(this.rest)this.rest.step(dt);else this.camera(dt)}
   // a pickup that draws him along (tow.js). the key for the punch is the one he takes hold with, and lets go with. pressed too early it counts for a moment. somebody who could be punched goes first, unless a tailgate is close before him
   lift_(inp){if(this.alone||this.bot&&!this.tow)return inp;const T=this.tow;

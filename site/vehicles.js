@@ -5,7 +5,7 @@
 // stiff  how much less it holds in a bend as narrow as a hairpin than in a wide one, because it hardly turns by leaning. 0: as much, 1: not at all
 // says   what it is good at, for the wardrobe: speed, handling, brakes, 1 to 5
 // size   its measures, metres: up: how high the middle of its deck is over the road, half: half as long as the deck, wide: half as wide, axle: how far ahead of the middle and behind it the wheels are, track: how far to the side, hub: how far below, r: a wheel's radius. tail: how much higher the end of its tail is than its middle, because it bends up. shift: how far the deck lies ahead of where the longboard's would, under the same feet
-//        bar: how high over the deck's middle the hand holds the front truck at the end of a ride (less than 0: below it), if that is not where the longboard's is held
+//        hold: where the hand holds the front truck at the end of a ride, ahead of the deck's middle and over it (less than 0: below it), if that is another place on it than on the longboard
 // falls  what happens to it when he falls off: its weight in kg, and half its length for the way it tumbles (body.js)
 // load   fetches what belongs to it alone: its shape, its pictures and how one stands on it. nothing for the longboard, which is part of the rider's own file. what such a file has to bring is told in HANDOFF.md ("Vehicles")
 const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,stiff:0};
@@ -14,7 +14,7 @@ export const VEHICLES=[
   // short and light, on soft wheels: it turns at once and is pushed along easily, but it is slower downhill, and a slide holds less
   {key:'cruise',name:'Cruiser',kg:-1.4,air:1.03,wheels:.05,kick:1.12,turn:1.14,quick:1.1,grip:.97,brake:.92,care:1.08,lead:.03,firm:.95,says:[3,5,3],size:{up:.113,half:.345,wide:.102,axle:.212,track:.0775,hub:.083,r:.030,tail:.036,shift:.055},falls:{kg:2.6,half:.33},load:()=>import('./v-cruise.js')},
   // stiff and low, on big hard wheels that hold: it runs faster and lies calm at speed, but it goes into a bend late, comes round slowly, is heavy to push, and a slide on it is long
-  {key:'down',name:'Downhill board',kg:.6,air:.965,wheels:-.02,kick:.88,turn:.86,late:.06,quick:.88,grip:1.05,stiff:.32,brake:.88,care:1.04,lead:.04,firm:1.03,says:[5,2,3],size:{up:.0815,half:.465,wide:.123,axle:.340,track:.088,hub:.045,r:.0365,tail:.011,shift:.042,bar:-.027},falls:{kg:4.6,half:.445},load:()=>import('./v-down.js')}].map(v=>({...PLAIN,...v}));
+  {key:'down',name:'Downhill board',kg:.6,air:.965,wheels:-.02,kick:.88,turn:.86,late:.06,quick:.88,grip:1.05,stiff:.32,brake:.88,care:1.04,lead:.04,firm:1.03,says:[5,2,3],size:{up:.0815,half:.465,wide:.123,axle:.340,track:.088,hub:.045,r:.0365,tail:.011,shift:.042,hold:[.354,-.038]},falls:{kg:4.6,half:.445},load:()=>import('./v-down.js')}].map(v=>({...PLAIN,...v}));
 export const BOARD=VEHICLES[0],GOOD=['Speed','Handling','Brakes'];
 // the one that is meant by a word, or by one of them. whatever is none, or missing, is the longboard
 export const mount=x=>VEHICLES.find(v=>v.key===x||v===x)||BOARD;
