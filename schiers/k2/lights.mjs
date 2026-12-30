@@ -8,7 +8,7 @@ const table=(n,turn=0,up=8.5)=>{const b=fs.readFileSync(dir+`sky-${n}.f32`),T=ne
 // shade: what the sky gives is brighter by fill, and what little gets to a dark place grows more than what lies in the open, up to cap times
 const shade=([fill,p,cap],Es)=>c=>{const k=fill*Math.min(cap,Math.max(1e-3,Math.min(1,lum(c)/lum(Es)))**-p);return c.map(v=>v*k)};
 const make=n=>{const o=LIGHTS[ROAD]?.[n];if(!o)throw new Error(`site/lights.js has no light "${n}" for the road ${ROAD}`);if(!o.sun)return null;const[a,e]=o.sun,z=(a+TURN)*D,c=Math.cos(e*D),sky=o.table?table(o.table,o.turn,e):null,Es=sky?JSON.parse(fs.readFileSync(dir+`sky-${o.table}.json`)).Es:o.Es;
-  return{name:n,sun:[Math.sin(z)*c,Math.cos(z)*c,Math.sin(e*D)],sunE:o.E,Es,sky,fill:o.shade[0],shade:shade(o.shade,Es)}};
+  return{name:n,snow:!!o.snow,sun:[Math.sin(z)*c,Math.cos(z)*c,Math.sin(e*D)],sunE:o.E,Es,sky,fill:o.shade[0],shade:shade(o.shade,Es)}};
 export const LT=NAME?make(NAME):null,LIGHT=NAME||PLAIN,SHAPE=!ASKED||!LT||process.argv.includes('shape');   // SHAPE: whether the shape is written too, and what the game knows of the road: when no light is asked for. it is built then with the light that has no sun of its own, or else the one that is offered first
 // a road whose evening gets brighter shade on its way (from: between which metres it grows to that). path: its line, Es: the light of the sky. every place takes it from the road round about, what is near counts most, so that it changes nowhere at a line, not even between two bends. far off, and as far as the ways are shared, nothing changes at all
 const o=!LT&&LIGHTS[ROAD]?.[LIGHT];

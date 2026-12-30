@@ -19,7 +19,7 @@ TIME="""async()=>{const R=await import('./roads.js'),W=await import('./world.js'
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page(viewport={'width':1440,'height':810});g.on('pageerror',lambda e:print('!',str(e)[:400],flush=True))
     U=f'http://127.0.0.1:{srv.server_port}/index.html'
-    g.goto(U+'?run=kueblis&off=1');L=g.evaluate("async()=>{const{LIGHTS}=await import('./lights.js'),R=await import('./roads.js');return R.ROADS.filter(r=>!r.of).map(r=>[r.name,Object.keys(LIGHTS[r.name]).filter(k=>k!=='first')])}");g.close()
+    g.goto(U+'?run=kueblis&off=1');L=g.evaluate("async()=>{const{LIGHTS}=await import('./lights.js'),R=await import('./roads.js');return R.ROADS.filter(r=>!r.of).map(r=>[r.name,Object.keys(LIGHTS[r.name]).filter(k=>k!=='first'&&!LIGHTS[r.name][k].snow)])}");g.close()
     for road,lights in L:
         if args and road not in args:continue
         for light in lights:
