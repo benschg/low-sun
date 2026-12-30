@@ -1,6 +1,6 @@
 // Two to four riders on one road, people and bots (bots.js): riders of the same kind, the same cars for all of them, and what happens when they touch. Knows nothing about the graphics card.
 import {Ride,Traffic,Mate,START,autopilot} from './game.js';
-import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build} from './looks.js';import {leans} from './tow.js';import {bot,mood,ways} from './bots.js';import {STRONG} from './builds.js';import {Life} from './life.js';
+import {RUN,Path,halfAt,clamp} from './world.js';import {go,hits,across,kindOf,colour,kinds as kindsOf} from './drive.js';import {build,vehicle} from './looks.js';import {leans} from './tow.js';import {bot,mood,ways} from './bots.js';import {STRONG} from './builds.js';import {Life} from './life.js';
 const {abs,max,min,round,sign}=Math;
 // the cars belong to everybody. they are sent out ahead of whoever leads, and are gone once they are far behind the last one
 export class Cars extends Traffic{
@@ -20,7 +20,7 @@ const COLS=[[.34,.045,.028],[.40,.40,.38],[.58,.52,.40],[.030,.13,.16],[.52,.21,
 const RUBS=Mate.prototype.touch;
 export class Race{
   // n: how many people, and behind them so many bots
-  constructor(path=new Path(),n=2,bots=0){this.path=path;this.traffic=new Cars(path);this.beings=this.traffic.beings=new Life(path);this.races=0;this.T=0;this.meet(Array.from({length:n+bots},(_,i)=>Object.assign(new Ride(path,true),i<n?{build:build(i)}:{build:STRONG,bot:mood(i-n),name:bot(i-n).name})));this.reset()}
+  constructor(path=new Path(),n=2,bots=0){this.path=path;this.traffic=new Cars(path);this.beings=this.traffic.beings=new Life(path);this.races=0;this.T=0;this.meet(Array.from({length:n+bots},(_,i)=>Object.assign(new Ride(path,true),i<n?{build:build(i),vehicle:vehicle(i)}:{build:STRONG,bot:mood(i-n),name:bot(i-n).name})));this.reset()}
   // these ride against each other
   meet(all){this.all=all;this.traffic.most=all.length>2?14:12;
     all.forEach((q,i)=>{q.no=i;q.alone=false;q.traffic=this.traffic;q.beings=this.beings;q.birds=null;q.mates=all.filter(o=>o!==q);

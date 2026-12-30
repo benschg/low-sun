@@ -24,10 +24,11 @@ export class Soft{
     for(let h=0;h<2;h++)for(let k=0;k<6;k++){const q=(o+h*6+k)*4;for(let c=0;c<3;c++){const g=(I,J)=>C[(((I*2+h)*nu+J)*6+k)*3+c];a[q+c]=mix(mix(g(i,j),g(i,j+1),fu),mix(g(i+1,j),g(i+1,j+1),fu),fs)}}
     a[o*4+3]=(floor?floor(x,y):p.z+(R.SIDES?lift(this.path,s,u):crown(clamp(u,-3.7,3.7))))+H[0];a[o*4+7]=1/(H[1]-H[0]);a[o*4+11]=stored(R,s)/(R.ENV||20)}
   // called once a rider's bones are set: which = 0 himself, 1 and up the others. Qb turns a point of the body at rest into his own frame, v.r.m that one into the world
-  body(which,v,Qb){const m=v.r.m,w=(b,p)=>{const q=xf(Qb[b],p);return[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])},J=n=>w(this.bone(this.of[n]||n),this.J[n]),a=this.a,A_=this.at_,O=(A_.B+which*36)*4,c=[0,0,0];let n=0;
+  // on: his rig, if what he rides on is not the longboard (moves.js, rig)
+  body(which,v,Qb,on){const m=v.r.m,w=(b,p)=>{const q=xf(Qb[b],p);return[0,1,2].map(i=>m[i]*q[0]+m[4+i]*q[1]+m[8+i]*q[2]+m[12+i])},J=n=>w(this.bone(this.of[n]||n),this.J[n]),a=this.a,A_=this.at_,O=(A_.B+which*36)*4,c=[0,0,0];let n=0;
     for(const[A,B,r,s,e]of BARS){const p=J(A),q=J(B),o=O+n*8;for(let i=0;i<3;i++){a[o+i]=mix(p[i],q[i],s);a[o+4+i]=mix(p[i],q[i],e)}a[o+3]=r;n++}
-    const D=this.bone('deck'),d=this.deck,o1=w(D,d.c),ax=[0,1,2].map(j=>{const q=w(D,d.c.map((x,i)=>x+(i===j)));return q.map((x,i)=>x-o1[i])});
-    for(const q of this.spots.slice(0,4)){const p=w(q.b,q.c),o=O+n*8;for(let i=0;i<3;i++){a[o+i]=p[i]-ax[0][i]*.017;a[o+4+i]=p[i]+ax[0][i]*.017}a[o+3]=.034;n++}
+    const D=this.bone('deck'),d=on?.deck||this.deck,o1=w(D,d.c),ax=[0,1,2].map(j=>{const q=w(D,d.c.map((x,i)=>x+(i===j)));return q.map((x,i)=>x-o1[i])});
+    for(const q of(on?.deck?on.spots:this.spots).slice(0,4)){const p=w(q.b,q.c),o=O+n*8;for(let i=0;i<3;i++){a[o+i]=p[i]-ax[0][i]*.017;a[o+4+i]=p[i]+ax[0][i]*.017}a[o+3]=q.r?q.r*.97:.034;n++}
     const o=(A_.D+which*4)*4;a.set([...o1,1],o);a.set([...ax[0],d.h[0]*.93],o+4);a.set([...ax[1],d.h[1]*.93],o+8);a.set([...ax[2],0],o+12);
     for(let k=0;k<14;k++)for(let i=0;i<3;i++)c[i]+=(a[O+k*8+i]+a[O+k*8+4+i])/28;let R=0;for(let k=0;k<18;k++)for(const e of[0,4])R=Math.max(R,Math.hypot(a[O+k*8+e]-c[0],a[O+k*8+e+1]-c[1],a[O+k*8+e+2]-c[2]));
     for(let k=0;k<18;k++){const e=O+k*8;a[e+7]=(a[e]-a[e+4])**2+(a[e+1]-a[e+5])**2+(a[e+2]-a[e+6])**2+1e-7}a.set([...c,R+.48],(A_.R+which)*4);this.P[which]=c}

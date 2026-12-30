@@ -115,10 +115,11 @@ const aloft=(r,path,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+
 const NEAR=.526; // the shoulder is this far above the road at most while the hand is on it, else the hand comes off
 const GRIP=[.050,.040],HOOK=[.80,1.0,.45]; // on a rail: how far the wrist is behind the place it holds, and above it, and how the fingers bend over it, joint after joint
 const TURN=[.663,.122,.6]; // the back turns freely this far, then ever less, and never by the second number more. what is left over: this share of it the hips turn along, the rest the shoulder blades
-const PV=.118;   // the lean of a carve turns about the travel axis at this height, that of the deck
+const PV=.118;   // the lean of a carve turns about the travel axis at this height, that of the deck (another vehicle: size.up)
 export class Figure{
   // names, joints: from the rider's file. spots: the four wheels and the two pucks, each with its bone and its middle at rest
-  constructor(names,joints,spots){const b=n=>names.indexOf(n),J=joints;this.n=names.length;this.J=J;this.bone=b;this.skel=new Skeleton(names,J,Object.fromEntries(spots.slice(0,4).map(q=>[names[q.b],q.c])));this.acc=new Float64Array(this.n*7);this.Q=names.map(()=>new Float64Array(7));
+  // on: what he rides on, if it is not the longboard (here in vehicles.js). it may move him itself in the end: move(fig,Q,v), for what turns on it and for hands that hold on to it
+  constructor(names,joints,spots,on=null){const b=n=>names.indexOf(n),J=joints;this.on=on;this.pv=on?on.size.up:PV;this.n=names.length;this.J=J;this.bone=b;this.skel=new Skeleton(names,J,Object.fromEntries(spots.slice(0,4).map(q=>[names[q.b],q.c])));this.acc=new Float64Array(this.n*7);this.Q=names.map(()=>new Float64Array(7));
     // how much each bone joins the lean of a carve: the wheels stay on the road, the deck tilts on its trucks, the feet with it, the legs come after
     this.leanOf=names.map(n=>/^wheel/.test(n)?0:n==='deck'?.42:/foot|ball/.test(n)?.46:/calf/.test(n)?.68:/thigh/.test(n)?.9:1);
     this.arms=['l','r'].map((k,i)=>{const a=n=>b(n+'_'+k);return{cl:a('clavicle'),C:this.skel.J[a('clavicle')],up:a('upperarm'),ut:a('upperarm_twist'),lo:a('lowerarm'),lt:[[a('lowerarm_twist1'),.46],[a('lowerarm_twist2'),.94]],hand:a('hand'),fingers:names.map((n,j)=>[n,j]).filter(([n])=>/^(index|middle|pinky|ring|thumb)/.test(n)&&n.endsWith('_'+k)).map(q=>q[1]),chains:['index','middle','ring','pinky'].map(f=>['_01_','_02_','_03_'].map(j=>b(f+j+k)).filter(i=>i>=0)),S:J['upperarm_'+k],E:J['lowerarm_'+k],W:J['hand_'+k],puck:spots[4+i].c,side:i?-1:1,...((x,p,W)=>({along:nrm(sub(mul(add(x,p),.5),W)),palm:mul(nrm(cross(sub(x,W),sub(p,W))),i?1:-1)}))(this.skel.J[a('index_01')],this.skel.J[a('pinky_01')],J['hand_'+k]),A:len(sub(J['lowerarm_'+k],J['upperarm_'+k])),B:len(sub(J['hand_'+k],J['lowerarm_'+k])),down:0,flat:new Float64Array(7),at:null,wrist:null}});
@@ -127,7 +128,7 @@ export class Figure{
   mix(list,bq,bt){this.skel.mix(list,bq,bt,this.acc)}
   // one bone of the mixed clips, with the lean of the ride
   leaned(lean,b,r){const A=this.acc,o=b*7;let w=A[o],x=A[o+1],y=A[o+2],z=A[o+3];const l=1/sqrt(w*w+x*x+y*y+z*z);w*=l;x*=l;y*=l;z*=l;let t0=A[o+4],t2=A[o+6];const an=lean*this.leanOf[b];
-    if(an){const c=cos(an/2),s=sin(an/2),W=c*w-s*y,X=c*x+s*z,Y=c*y+s*w,Z=c*z-s*x,ca=cos(an),sa=sin(an),h=t2-PV,n0=t0*ca+h*sa;t2=-t0*sa+h*ca+PV;t0=n0;w=W;x=X;y=Y;z=Z}
+    if(an){const c=cos(an/2),s=sin(an/2),W=c*w-s*y,X=c*x+s*z,Y=c*y+s*w,Z=c*z-s*x,ca=cos(an),sa=sin(an),h=t2-this.pv,n0=t0*ca+h*sa;t2=-t0*sa+h*ca+this.pv;t0=n0;w=W;x=X;y=Y;z=Z}
     r[0]=w;r[1]=x;r[2]=y;r[3]=z;r[4]=t0;r[5]=A[o+5];r[6]=t2;return r}
   // all bones of the rider as he is in this view: v.lean, v.life, v.r (where he is on the road) and v.fall. path: the road under his hand
   pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return stand(this,Q,v.rest)}for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
@@ -137,7 +138,7 @@ export class Figure{
       if(l.kick&&!v.fall){const w=pushing(this,Q,l.kick,v.lean,v.r&&path?p=>aloft(v.r,path,p):null),less=(a,k)=>a.map(x=>x*(1-k));l={...l,d:less(l.d,.85*w.body),hip:less(l.hip,.7*w.body),body:less(l.body,.6*w.body),knee:less(l.knee,w.body),arm:l.arm.map(a=>less(a,.7*w.arms))};for(const a of this.arms)this.clench(Q,a,.5*w.arms)}
       this.live(Q,l)}
     // a hand that the lean brings down to the road anyway stops there
-    for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);return Q}
+    for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);this.on?.move?.(this,Q,v);return Q}
   live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail}){
     // behind a pickup (tow.js): the truck pulls at his hand and the board at his feet, so he sits back a little, knees soft, and looks past it
     if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}

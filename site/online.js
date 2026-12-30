@@ -2,16 +2,16 @@
 // One person opens a room for the road that is chosen (host), the others come in with the link (enter). Names are text from strangers: they go into the page as textContent, never as markup
 import {Party} from './netrace.js';
 import {rooms,fresh,people,taken} from './net.js';import {qr} from './qr.js';
-import {sent,build} from './looks.js';import {ROADS,tooBig} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
+import {sent,build,vehicle} from './looks.js';import {worded} from './vehicles.js';import {ROADS,tooBig} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
 import {clean,called,rename} from './board.js';import {bot,MOST} from './bots.js';import {GLASS,awake} from './touch.js';import {open} from './menu.js';import {exact} from './times.js';
 const EACH=MOST,HOST='low-sun-host',KEY='low-sun-seat',CREW='low-sun-players',$=id=>document.getElementById(id),el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 // each rider's colour, in the order in which they stand in the room: the same on every screen
 export const COLOURS=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0','#ff9a5c','#c9a6ff','#5fe0d2','#f2f2ee','#e8e05a','#ff7a7a','#9fb8ff','#c4e86b','#e6b98a','#d68fe0','#7fd0a0','#b8c4d0'];
 // the seat is this tab's: a page that is loaded again finds it
 const seat=()=>{let k='';try{k=sessionStorage.getItem(KEY)||''}catch(e){}if(!k){k=fresh(20);try{sessionStorage.setItem(KEY,k)}catch(e){}}return k};
-// look: the six numbers of his outfit and stance (sent in looks.js), no more, or the room refuses him. build: a word of its own (builds.js). he rides by it at every computer, whether the row Build is shown there or not
+// look: the six numbers of his outfit and stance (sent in looks.js), no more, or the room refuses him. build: a word of its own (builds.js). he rides by it at every computer, whether the row Build is shown there or not. what he rides on stands behind it in the same word (worded in vehicles.js)
 // and bots, who ride by themselves at this computer
-const folk=n=>Array.from({length:n},(_,i)=>({name:called(i),look:sent(i),build:build(i).key})),crew=(n,bots=0)=>[...folk(n),...Array.from({length:Math.max(0,Math.min(bots,EACH-n))},(_,i)=>bot(i))],link=c=>`${location.origin}${location.pathname}?race=${c}`;
+const folk=n=>Array.from({length:n},(_,i)=>({name:called(i),look:sent(i),build:worded(build(i).key,vehicle(i).key)})),crew=(n,bots=0)=>[...folk(n),...Array.from({length:Math.max(0,Math.min(bots,EACH-n))},(_,i)=>bot(i))],link=c=>`${location.origin}${location.pathname}?race=${c}`;
 // how many sit here (nobody: this page only watches) and how many bots there are, for this room. a page that is loaded again finds it
 const note=(code,n,bots)=>{try{sessionStorage.setItem(HOST,JSON.stringify([code,n,bots]))}catch(e){}},noted=code=>{try{const[c,n,b]=JSON.parse(sessionStorage.getItem(HOST));if(c===code&&n>=0&&n<=EACH&&b>=0&&b<=EACH)return[n,b]}catch(e){}return null};
 const WHY={none:'There is no such race any more.',full:'This race is full.',taken:'Try again.',elsewhere:'This race is open in another tab.',line:'The room server cannot be reached.',odd:'Something went wrong with this race.'};

@@ -17,5 +17,5 @@ export const BUILDS=[
   {key:'slim',name:'Slim',kg:62,air:1.089,wheels:-.01,kick:1.12,turn:1.1,late:0,quick:1.12,grip:1.035,brake:1.08,care:1.1,lead:0,wake:1.1,firm:.9,punch:.85,wide:.95,slip:1.05,says:[2,5,2]},
   {key:'strong',name:'Strong',kg:80,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,says:[3,3,4]},
   {key:'heavy',name:'Heavy',kg:105,air:.95,wheels:.03,kick:.88,turn:.97,late:.03,quick:.94,grip:1,brake:.92,care:1.08,lead:.03,wake:.97,firm:1.12,punch:.95,wide:1.1,slip:.94,says:[4,1,5]}];
-// named: the one that is meant by a word, or by one of them. whatever is no build, or missing, is strong
-export const STRONG=BUILDS[1],named=x=>BUILDS.find(b=>b.key===x||b===x)||STRONG,GAINS=['Speed','Handling','Strength'];
+// named: the one that is meant by a word, or by one of them. whatever is no build, or missing, is strong. the numbers of somebody on another vehicle (riding in vehicles.js) mean the build they were made from
+export const STRONG=BUILDS[1],named=x=>BUILDS.find(b=>b.key===x||b===x||b.key===x?.key)||STRONG,GAINS=['Speed','Handling','Strength'];

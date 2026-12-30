@@ -22,7 +22,8 @@ const facing=(a,tip,side)=>qm(spin(UPW,PI-a*DEG),qm(spin(AX,tip*DEG),spin(AY,-si
 //  road_   how much this hand is on the road, where its puck lies (right, ahead), which way the fingers point. back_: how much it lies on the small of the back, and where, as on a body that stands and faces -y
 export class Body{
   // names: the bones in the file's order, joints: those the file names. spots: middle of the four wheels and of the two pucks
-  constructor(names,joints,spots){const b=n=>names.indexOf(n);this.names=names;this.b=b;const s=this.skel=new Skeleton(names,joints,Object.fromEntries((spots||[]).slice(0,4).map(q=>[names[q.b],q.c]))),J=this.J=s.J;
+  // on: what he rides on, if it is not the longboard (here in vehicles.js)
+  constructor(names,joints,spots,on){const b=n=>names.indexOf(n);this.names=names;this.b=b;this.on=on?.size||null;const s=this.skel=new Skeleton(names,joints,Object.fromEntries((spots||[]).slice(0,4).map(q=>[names[q.b],q.c]))),J=this.J=s.J;
     this.legs=[['l','front','kneeF'],['r','rear','kneeR']].map(([k,on,knee])=>({on,knee,th:b('thigh_'+k),ca:b('calf_'+k),ft:b('foot_'+k),ball:b('ball_'+k)})).map(g=>({...g,S:J[g.th],E:J[g.ca],W:J[g.ft],A:len(sub(J[g.ca],J[g.th])),B:len(sub(J[g.ft],J[g.ca]))}));
     this.arms=['l','r'].map((k,i)=>{const at=n=>b(n+'_'+k),j=n=>J[at(n)],W=j('hand'),x=j('index_01'),p=j('pinky_01'),U=k.toUpperCase();
       return{s:i?-1:1,U,cl:at('clavicle'),up:at('upperarm'),ut:at('upperarm_twist'),lo:at('lowerarm'),lt:[[at('lowerarm_twist1'),.46],[at('lowerarm_twist2'),.94]],hand:at('hand'),S:j('upperarm'),E:j('lowerarm'),W,C:j('clavicle'),A:len(sub(j('lowerarm'),j('upperarm'))),B:len(sub(W,j('lowerarm'))),puck:spots?.[4+i]?.c||W,
@@ -33,13 +34,14 @@ export class Body{
   // the bones for one set of numbers: turn and place of each, seven numbers
   pose(p){const{names,b,J}=this,up=this.skel.up,P=new Array(names.length),set=(i,q,at)=>{const r=rotv(q,J[i]);P[i]=[q[0],q[1],q[2],q[3],at[0]-r[0],at[1]-r[1],at[2]-r[2]]},hang=(i,q)=>set(i,q,xf(P[up[i]],J[i]));
     // the board, and the wheels that stay flat on the road under it
-    const[bx,by,ba,br]=p.board,yaw=spin(UPW,-ba*DEG),D=qm(yaw,spin(AY,br*DEG)),deck=b('deck');set(deck,D,[bx,by,STAGE.DECK]);
-    for(const n of['fl','fr','bl','br']){const i=b('wheel_'+n);if(i>=0){const at=add([bx,by,STAGE.DECK],rotv(yaw,J[i]));P[i]=[...yaw,0,0,0];set(i,yaw,at)}}
+    // on another deck his feet stay where they are, and what is lower or higher under them he goes along with
+    const O=this.on,high=O?O.up:STAGE.DECK,[,,ba,br]=p.board,yaw=spin(UPW,-ba*DEG),D=qm(yaw,spin(AY,br*DEG)),deck=b('deck'),[bx,by]=O?add([p.board[0],p.board[1],0],rotv(yaw,[0,O.shift,0])):p.board;set(deck,D,[bx,by,high]);
+    for(const n of['fl','fr','bl','br']){const i=b('wheel_'+n);if(i>=0){const at=add([bx,by,high],rotv(yaw,J[i]));P[i]=[...yaw,0,0,0];set(i,yaw,at)}}
     // hips and back
-    const H=facing(...p.pelvis),C=facing(...p.chest),N=facing(...p.head),hips=b('pelvis');set(hips,H,p.hips);P[b('Root')]=[...P[hips]];
+    const H=facing(...p.pelvis),C=facing(...p.chest),N=facing(...p.head),hips=b('pelvis');set(hips,H,O?add(p.hips,[0,0,O.up-STAGE.DECK]):p.hips);P[b('Root')]=[...P[hips]];
     this.back.forEach((i,k)=>hang(i,between(H,C,[.26,.55,1][k])));hang(b('neck_01'),between(C,N,.45));hang(b('head'),N);
     // feet on the board, knees where they are told to go
-    for(const g of this.legs){const[x,y,a,heel]=p[g.on],q=qm(D,qm(spin(UPW,PI-a*DEG),spin(AX,heel*DEG))),R0=J[g.ball],at=add(P[deck].length?xf(P[deck],[x,y,STAGE.GRIP+R0[2]]):0,[0,0,0]);set(g.ft,q,add(at,rotv(q,sub(g.W,R0))));set(g.ball,qm(q,spin(AX,-min(heel,60)*DEG)),at);
+    for(const g of this.legs){const[x,y0,a,heel]=p[g.on],y=O?y0-O.shift:y0,q=qm(D,qm(spin(UPW,PI-a*DEG),spin(AX,heel*DEG))),R0=J[g.ball],at=add(P[deck].length?xf(P[deck],[x,y,STAGE.GRIP+R0[2]]):0,[0,0,0]);set(g.ft,q,add(at,rotv(q,sub(g.W,R0))));set(g.ball,qm(q,spin(AX,-min(heel,60)*DEG)),at);
       const S=xf(P[hips],g.S),W=xf(P[g.ft],g.W),v=sub(W,S),l=len(v),n=mul(v,1/l),d=min(l,g.A+g.B-.002),c=clamp((g.A*g.A+d*d-g.B*g.B)/(2*g.A*d),-1,1),u=part(p[g.knee],n),E=add(S,add(mul(n,g.A*c),mul(u,g.A*sqrt(1-c*c)))),n0=nrm(sub(g.W,g.S)),h0=cross(n0,part([0,-1,0],n0)),h=cross(n,u);
       set(g.th,hinged(sub(g.E,g.S),h0,sub(E,S),h),S);set(g.ca,hinged(sub(g.W,g.E),h0,sub(W,E),h),E)}
     // arms
@@ -89,7 +91,8 @@ const tailored=(B,fig,p00,e)=>{const w=stoutly(e),fat=w&&STOUT.get(p00),p0=fat?O
 // how much room belly and chest need over a thigh, from the middle of one to the middle of the other, and how wide the belly is to both sides. low: a hand is on the road. folded up in the tuck he is pressed together more than that
 const room=(e,low)=>{const w=stoutly(e);return{ra:mix(mix(.134,.15,low)+mix(.50,.34,low)*e.belly+mix(.55,.85,low)*e.thigh,stop(e)-mix(.053,.007,low),w),rc:.165+mix(.5,mix(.1,.5,low),w)*e.chest+mix(1,mix(.1,1,low),w)*e.thigh,h:e.belly>.005?.065:.03}};
 // everything one rider needs to move: his figure and his movements. file: names of the bones, joints, and for each build, if it has any, joints and measures of its own
-export function rig(file,spots,build='strong'){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),fig=new Figure(file.bones,joints,own?.spots||spots);fig.more=m;return{fig,joints,...clips(file.bones,joints,own?.spots||spots,m)}}
+// on: what he rides on (here in vehicles.js), or nothing for the longboard: its wheels are where the longboard's are not. spots, deck: where its wheels and the hand pucks are, and the box of its deck, for dust, falls and the soft shade (main.js, light.js)
+export function rig(file,spots,build='strong',on=null){const own=file.builds?.[build],joints=own?.joints||file.joints,m=extra({...BUILDS[build],...own?.measures},{...BUILDS.strong,...file.builds?.strong?.measures}),at=on?[...on.wheels.map((c,i)=>({c,b:spots[i].b,r:on.size.r})),...spots.slice(4)]:own?.spots||spots,fig=new Figure(file.bones,joints,at,on);fig.more=m;return{fig,joints,spots:at,deck:on?.deck,...clips(file.bones,joints,at,m,on)}}
 // ---------- the poses
 const LOOSE={bladeL:[0,0],bladeR:[0,0],roadL:[0,-.5,0,-60],roadR:[0,.5,0,60],backL:[0,.085,.165,.965],backR:[0,-.085,.165,.965]};
 // folded up: the back flat over the front thigh, the rear knee tucked in behind the front one and that heel up, both hands behind him on the small of the back, chin up
@@ -160,8 +163,9 @@ const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
 const RISE=[.2,1.1],evenly=(B,at)=>{const N=36,pts=['hand_l','hand_r','head','pelvis','lowerarm_l','lowerarm_r'].map(B.b),P=[];for(let i=0;i<=N;i++){const q=B.pose(at(mix(...RISE,i/N)));P.push(pts.map(b=>xf(q[b],B.J[b])))}const S=[0];for(let i=1;i<=N;i++)S.push(S[i-1]+.004+Math.max(...pts.map((_,k)=>len(sub(P[i][k],P[i-1][k]))*(k===2||k===3?1.6:1))));
   return t=>{if(t<=RISE[0]||t>=RISE[1])return t;const x=(t-RISE[0])/(RISE[1]-RISE[0]),y=mix(x,x*x*(3-2*x),.35)*S[N];let i=0;while(S[i+1]<y)i++;return mix(...RISE,(i+(y-S[i])/(S[i+1]-S[i]))/N)}};
 // all of them written out: 60 pictures a second, NC of each movement: slide on the toes, on the heels, up on the board. boneQ: the turns, boneT: the places
-export function clips(names,joints,spots,e=NONE){const B=new Body(names,joints,spots),fig=new Figure(names,joints,spots),done=new Map(),fit=Object.values(e).every(x=>abs(x)<.002)?k=>k:k=>k.map(([t,p])=>{if(!done.has(p))done.set(p,tailored(B,fig,p,e));return[t,done.get(p)]}),n=names.length,Q=new Float32Array(TRACKS.length*NC*n*4),T=new Float32Array(TRACKS.length*NC*n*3);
-  TRACKS.forEach((keys,c)=>{const at=track(fit(keys)),even=c===2?evenly(B,at):t=>t,late=c<2?Array.from({length:NC},(_,f)=>B.short(at(f/60>3.26?back_(f/60):f/60))):null,go=f=>{const o=[0,0,0];if(late)for(let i=-8;i<=8;i++){const q=late[clamp(f+i,0,NC-1)],w=(9-abs(i))/81;for(let k=0;k<3;k++)o[k]+=q[k]*w}return o};for(let f=0;f<NC;f++){const t=f/60,p=at(c<2&&t>3.26?back_(t):even(t)),P=B.pose({...p,hips:add(p.hips,go(f))}),F=(c*NC+f)*n;for(let b=0;b<n;b++){const q=P[b];for(let k=0;k<4;k++)Q[(F+b)*4+k]=q[k];for(let k=0;k<3;k++)T[(F+b)*3+k]=q[4+k]}}});
+// on: what he rides on. it may bring movements of its own (tracks), three like those above
+export function clips(names,joints,spots,e=NONE,on=null){const TRACKS_=on?.tracks||TRACKS,B=new Body(names,joints,spots,on),fig=new Figure(names,joints,spots,on),done=new Map(),fit=Object.values(e).every(x=>abs(x)<.002)?k=>k:k=>k.map(([t,p])=>{if(!done.has(p))done.set(p,tailored(B,fig,p,e));return[t,done.get(p)]}),n=names.length,Q=new Float32Array(TRACKS_.length*NC*n*4),T=new Float32Array(TRACKS_.length*NC*n*3);
+  TRACKS_.forEach((keys,c)=>{const at=track(fit(keys)),even=c===2?evenly(B,at):t=>t,late=c<2?Array.from({length:NC},(_,f)=>B.short(at(f/60>3.26?back_(f/60):f/60))):null,go=f=>{const o=[0,0,0];if(late)for(let i=-8;i<=8;i++){const q=late[clamp(f+i,0,NC-1)],w=(9-abs(i))/81;for(let k=0;k<3;k++)o[k]+=q[k]*w}return o};for(let f=0;f<NC;f++){const t=f/60,p=at(c<2&&t>3.26?back_(t):even(t)),P=B.pose({...p,hips:add(p.hips,go(f))}),F=(c*NC+f)*n;for(let b=0;b<n;b++){const q=P[b];for(let k=0;k<4;k++)Q[(F+b)*4+k]=q[k];for(let k=0;k<3;k++)T[(F+b)*3+k]=q[4+k]}}});
   return{boneQ:Q,boneT:T}}
 // ---------- as far as a joint goes
 // what the ride adds to a pose (Feel) knows nothing of joints. so at the end each one is looked at: whatever goes too far is held, softly, over the last sixth of the way. degrees, those of JOINT in body.js or a little less. x: forward and back, y: to the sides, z: about itself
