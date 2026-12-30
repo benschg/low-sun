@@ -9,7 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
-| Other things to ride: a Cruiser so far, chosen under Style. Trottinett, freeskates, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 28 |
+| Other things to ride: a Cruiser so far, chosen under Style. Trottinett, freeskates, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -332,7 +332,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `acts.py out=/tmp/a at=tuck,heel,brake,bend,push,fall [q="&cloth=0"] [only=14,15] [duo=<other folder>]` | the clothes while he moves: real rides with a script of keys, frames in a row, two versions side by side |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
-| `vehicles.mjs [say] [key]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road alone and against Nico, all at once in half a minute; and how much longer Nico needs on each, written to `site/lasts.js` (section 28) |
+| `vehicles.mjs [say] [key]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road alone and against Nico, all at once in half a minute; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
 | `vehicles.py on=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
@@ -805,7 +805,7 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 
 **The voices** have a line there too: off, low, middle, full, and whoever changes it hears one of them. `options.js` keeps only what was chosen (`low-sun-voices`, `low-sun-voice-level`, 50 to 400 percent) for `voice.js`; its own panel and the slider are gone, the key O opens the options as before.
 
-**The wardrobe** (`wardrobe.js`) shows one of six kinds at a time: Vehicle (section 28), Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
+**The wardrobe** (`wardrobe.js`) shows one of six kinds at a time: Vehicle (section 29), Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
 
 **The mirror** (`fitting.js`) is one for the page and draws up to four riders. Before, everything was made anew each time the wardrobe opened: graphics card, programs, lists, one after the other. Now the programs are made while the files are on their way (`known` in `own.js` reads only his header), all files are asked for at once, his pictures are fetched once for wardrobe and ride (`rider.file` in `main.js`), and it stays when the wardrobe closes. It is made ready beforehand 3.5 s after the page opened if one is still on page one, when somebody points at Style, or when the programs of the road that is lit are there (`ready_` in `main.js`). Not sooner: made at once it took about a second from whoever rides in the first three seconds of a first visit. When a ride begins it gives everything back (`shut`).
 
@@ -823,7 +823,19 @@ How long until one rides is the same: 4.4 in place of 4.5 for somebody in a hurr
 
 **Checked** on the graphics card (Apple M1 Pro, headless Chromium on Metal), with made-up gamepads and simulated touch: every menu by each of the five ways alone (`menus.py`, 267 questions), the wardrobe with one, two and four players, with gamepads, at one keyboard, by touch upright and sideways (`style.py`). Time, way and height on the screen agree with the road. After voices and lift had come in from `main` all of it ran once more, with `voices.py`, `towplay.py` by keys and by touch (Schiers; Filisur does not open on a phone), `towduo.py`, races online on this computer, and the start of every road. **Not tried:** a real gamepad, a real phone, by hand.
 
-## 28. Vehicles
+## 28. The page of thanks
+
+`site/credits.html` (all words, links and the look) and `site/credits.js` (what moves). A page of its own, reached by "Credits" at the bottom of the start screen; the game loads nothing of it. **Whatever comes into the game from somebody else has to be named there as well**, besides `sounds.txt` and the `LICENSE` files, which must stay online.
+
+- Scrolling is a ride down the Albula from the pass to Filisur, from morning to low sun: heights and photograph of the start screen's model, WebGL 2, no library. The words can be read without it, and with "reduce motion" nothing moves by itself.
+- Sheep, cows and hikers are the files of the game. `CAST` says who stands where and which sound he makes when touched; steps follow from the way gone, so nobody slides. The shaders are short copies in GLSL: whoever changes a coat in the game changes nothing here but the shape.
+- **The cars are a film** (the owner found the cars standing on the meadow not nice): the flight goes down to metre 15,720 of the road to Filisur, and there `assets/credits_road.mp4` goes on (upright: `credits_road_tall.mp4`), drawn by the game: from above down to the rider, between mini and wagon, the blue one overtakes, the postbus, and up again. 16.6 s, 9 and 5 MB, fetched only when one comes near. Anew: `k2/creditsfilm.py out=<folder> size=1600x900 part=0/3` (and 1/3, 2/3, side by side, 20 s), `size=540x960` for upright, then `swift k2/film.swift <folder> site/assets/credits_road.mp4 4300000` (2300000). It says whether anybody touches anybody. `credits_road*.webp` stand there where no film plays (reduce motion, phones that save power).
+- **The original** has its link (https://claude.ai/artifact/Ad1AgixsAzWAp4y6p6zkCA) and a picture, `assets/original_coast.webp`: its coast road, drawn with the first state of this repository (c944390, his rider from 89daef1) after 31 s of the ride. The live page could not be photographed by a program: it asks whether one is a person.
+- A sound is a `<button class="play" data-s="name">`: `assets/name.mp3`, or a whole path below `assets/`.
+- Not proven, and so not claimed there: `asphalt_01` and `dry_ground_rocks` carry names of Poly Haven, but the pictures do not match the ones there (0.17 at most, the four that are named 0.93 to 1.00). Where the original took its own sounds from is not known either.
+- `k2/creditspic.py <out> [WxH] [sections] [how far]` takes pictures on the graphics card. Seen so at 1440x810, 1280x720, 390x844 and 360x640 (Apple M1 Pro, headless Chromium): no errors, a picture every 8 ms. **Not seen:** a real phone, Safari, Firefox.
+
+## 29. Vehicles
 
 The owner's wish of 30 December 2026: other things to ride down than the longboard: the three-wheelers of the Fideriser Heuberge, a trottinett, freeskates, other skateboards. One chooses in the wardrobe ("Style", first tab). **The longboard is the ride of before to the last digit.** `?vehicle=cruise` in the address tries one out without keeping it, `?vehicle=board,cruise` for the first and the second rider.
 
