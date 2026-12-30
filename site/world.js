@@ -11,6 +11,8 @@ export const halfOf=s=>RUN.HALF?RUN.HALF(s):RHW;
 // along: whoever is worked out right now may be on a lane beside the road (lane.js), which has a width of its own
 let LANE=null;export const along=p=>{const was=LANE;LANE=p?.half?p:null;return was};export const back_=p=>{LANE=p};
 export const halfAt=s=>LANE?LANE.half(s):halfOf(s);
+// half the width with which the road was built and drawn. in winter it is ploughed wider than that (BUILT, snow.js)
+export const builtAt=s=>RUN.BUILT?RUN.BUILT(s):halfAt(s);
 export let RUN,COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile;
 const made=new Map();export const use=run=>{RUN=run;if(!run)return;let q=made.get(run);if(!q)made.set(run,q=run.make({RHW,clamp,mix,sst,noise,fbm}));({COURSE,TOP,FINISH,PARK,JOINT,hillAt,ledgeAt,profile}=q)};
 // JOINT: where a road is tied to the world: at which metre of it, at which place and height, and which way it heads there. without one it starts at 0,0, TOP high, heading 0

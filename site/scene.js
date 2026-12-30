@@ -1,7 +1,7 @@
 // The still world of a road, as it is drawn: ground and road, the country, houses, plants and stones, the light of its surroundings. It is made at once, with a place for everything, but empty: what is not there yet counts as lying far below the ground, so nobody sees it.
 // Then the pieces of the world come in (pieces.js), in any order, only the one with the shapes of the plants has to be the first. lay() puts one of them in its place. All of this is done by generators: every yield is a place where they may stop for now, so that while somebody rides no picture has to wait for them (main.js)
 // RUN has to be the road of this world while they work: the one that comes first, where two lie in it (twin.js)
-import {RUN,RHW,FINISH,halfAt,place,crown,profile,clamp,mix,sst,cross,nrm,mul} from './world.js';
+import {RUN,RHW,FINISH,builtAt as halfAt,place,crown,profile,clamp,mix,sst,cross,nrm,mul} from './world.js';
 import {AT,lists,layout,lit} from './pieces.js';import {unpacking} from './unpack.js';import {See,Sheet,Heap} from './see.js';import {Land,posts} from './land.js';import {flags,unflagged} from './parts.js';
 // earth and gravel spill over the rim of the asphalt in tongues, instead of ending along a ruler-straight line. the first points of the ground are moved for it, a few centimetres high and never as far as the wheels may go. how far one reaches at a place, and how high it is
 const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})();
@@ -38,7 +38,7 @@ export class Scene{
         dims:m?null:See.size([h,...more].map(m=>F(PB,m))),measure:()=>See.size([m,...more].map(m=>F(WB,m)))};   // dims: how large its shapes are
       if(m){Object.assign(o,geo(m),{fs:thingAs(k)});if(st)o.lod=[{...o,to:st[0]},...st.slice(0,2).map((_,i)=>({...geo(W.mesh[k+(i+1)]),to:st[i+1]??o.far}))];if(o.lod&&leaf&&!/^shrub/.test(k))o.fade=st.map(d=>[d,d*.27]);if(o.lod&&/^fall/.test(k)){o.fade=st.slice(0,2).map(d=>[d,0]);o.size=st[2]}}
       else{Object.assign(o,own(h),{fs:Math.round(new Float32Array(PB,h.off+36,1)[0])===6?'fsProp':'fsRock'});if(PJ[k+1]&&st)o.lod=[{...o,to:st[0]},...st.map((_,i)=>({...own(PJ[k+(i+1)]),to:st[i+1]??o.far}))]}
-      if(skip?.test(k))continue;const list=(n,raw=new Uint32Array(n*7),bins=q.bins)=>{const l={...o,raw,ni:n,bins,ball:See.none(n),inst:this.empty(n*28,BU.VERTEX)};world.push(l);return l};
+      if(skip?.test(k)||RUN.SKIP?.test(k))continue;const list=(n,raw=new Uint32Array(n*7),bins=q.bins)=>{const l={...o,raw,ni:n,bins,ball:See.none(n),inst:this.empty(n*28,BU.VERTEX)};world.push(l);return l};
       things[k]=list(q.n,o.raw);if(RIM[k])things[k].rim=list(q.n);   // rim: the copy of each on the rim of the road, at the same place in a list of its own
       if(k==='flag'&&unflagged(RUN,FINISH,W)){const u=d=>clamp(Math.floor((FINISH+d)/W.unit),0,W.units-1);this.flag={l:list(6,undefined,q.bins.map(()=>0)),a:u(-16),b:u(32)}}}
     // the order things are drawn in: leaves are cut out first (pz), then comes all that is solid, then the leaves are coloured in where they still are in front, and last what cuts itself out while it is coloured in.
@@ -70,16 +70,17 @@ export class Scene{
   *join(q){const l=q.wait,n=l.reduce((s,a)=>s+a.length,0),I=new Uint32Array(n),rest=[];q.wait=[];let k=0;for(const a of l)for(let i=0;i<a.length;i+=3){if(!(i%98304))yield;const x=q.to[a[i]],y=q.to[a[i+1]],z=q.to[a[i+2]];if(x<0||y<0||z<0)rest.push(a[i],a[i+1],a[i+2]);else{I[k++]=x;I[k++]=y;I[k++]=z}}
     if(rest.length)q.wait.push(Uint32Array.from(rest));const me=this;if(k)yield*q.cut.add(I.subarray(0,k),q.V,12,RUN.MIDDLE,(at,o)=>me.send(q.ib,at*4,o))}
   // the strips along the road: units has come
-  *ground(units){const{W,nets,path,here:{road:on}}=this,rd=RUN.SIDES&&nets.road;
+  *ground(units){const heap=RUN.HEAP,{W,nets,path,here:{road:on}}=this,rd=RUN.SIDES&&nets.road;
     // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs). from 2.3 on: a road whose lines come one by one (PAINT)
     const joins=(s,sg)=>{if(!rd)return false;const{V,m:{grid:{rows,cols,ds}}}=rd,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3,l=Math.hypot(V[o],V[o+1],V[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};
     for(const[k,sg]of[['terrR',1],['terrL',-1],['road',0]]){const q=nets[k];if(!q)continue;const{V,cut,vb,m:{grid:{rows,cols,ds}}}=q,per=Math.round(W.unit/ds),row=u=>u>=W.units?rows:Math.min(rows,u*per),there=r=>!!on[Math.min(W.units-1,Math.floor(r/per))],at=(r,c)=>(r*cols+c)*12;
       for(let i=0;i<units.length;i+=2){const a=row(units[i]),b=row(units[i+1]),lo=Math.max(0,a-1),hi=Math.min(rows,b+1);
         if(sg){for(let r=a;r<b;r++){if(!(r&255))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;if(Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05)continue;   // no strip there, for the edge lies on the asphalt of the other road (twin.js)
             [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
+            if(heap)for(let c=0;c<24;c++){const o=at(r,c);V[o+2]+=heap(path,s,sg*(Math.abs(V[o+7])-RHW+halfAt(s)))}   // the bank a plough has left (snow.js)
             if(!W.mesh.lake)for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape. on a road with lakes that number is how deep the water is, and stays
           // the slope of the first points hangs on the rows before and behind, so those next to what has come get theirs anew
-          for(let r=lo;r<hi;r++){if(!there(r))continue;if(!(r&255))yield;for(let c=0;c<4;c++){const A=at(r&&there(r-1)?r-1:r,c),B=at(r<rows-1&&there(r+1)?r+1:r,c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),e=[0,1,2].map(i=>V[B+i]-V[A+i]),f=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(e,f));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
+          for(let r=lo;r<hi;r++){if(!there(r))continue;if(!(r&255))yield;for(let c=0;c<(heap?25:4);c++){const A=at(r&&there(r-1)?r-1:r,c),B=at(r<rows-1&&there(r+1)?r+1:r,c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),e=[0,1,2].map(i=>V[B+i]-V[A+i]),f=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(e,f));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
         const x=there(lo)?lo:a,y=there(hi-1)?hi:b;yield*this.send(vb,x*cols*48,V.subarray(at(x,0),at(y,0)));
         for(let q=Math.floor(lo/Sheet.row),e=Math.ceil(cut.rows/Sheet.row);q<e&&q*Sheet.row<b;q++){if(!(q&31))yield;if(there(q*Sheet.row)&&there(Math.min(rows-1,(q+1)*Sheet.row)))cut.lay(V,q)}}}}
   // plants, stones and the like: runs of a list have come
