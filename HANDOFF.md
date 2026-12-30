@@ -843,6 +843,7 @@ The owner's wish of 30 December 2026: other things to ride down than the longboa
 |---|---|---|
 | `board` | Longboard | as ever, part of the rider's own file |
 | `cruise` | Cruiser: short, light, tail that bends up, soft wheels. Turns at once, pushes along easily, 1 to 2 % slower, brakes a little longer | done |
+| `skates` | Freeskates: two plates, one under each foot, two wheels in a row under each. The nimblest and the slowest, 5 to 11 % slower for Nico | shape and first numbers done. To come: his own movements (those in `tracks` only make the plates stand flat), pumping in the place of the foot push, a fall in which the two plates part, an end of the ride |
 
 **All numbers stand in `VEHICLES` in `site/vehicles.js`**, each explained above it, and nowhere else. The ride multiplies them with those of the build (`riding`), so slim, strong and heavy differ on every vehicle. `ride.vehicle='cruise'` like `ride.build`: a word in, the entry of the table out, unknown is the longboard. Setting either makes `ride.build` anew.
 
@@ -853,6 +854,8 @@ The owner's wish of 30 December 2026: other things to ride down than the longboa
 - if it needs them: `tracks`, three movements in the place of those in `moves.js`, and `move(fig,Q,v)`, called last with the finished pose, for a handlebar, for hands on it, for whatever turns
 
 Parts hang on the bones `deck`, `wheel_fl`, `wheel_fr`, `wheel_bl`, `wheel_br` (`S.on('wheel_fl')`); these are all there are, so a scooter has bones to spare. The feet stay where they are on the longboard, `size.shift` moves the deck under them.
+
+The skates have no deck: that bone is the middle between his feet. A plate hangs on the bone of its front wheel, not on the foot, so that it can come off him; `move` lays both wheel bones of a plate under the sole. A plate tilts with the foot, so a heel that `foot()` in `moves.js` lifts takes its wheels off the road. `PLATES`, `FEET` and `lowest` in `v-skates.js` are the measures for whoever moves him.
 
 **What goes along by itself:** Nico rides what the player rides, and his plan and goals are stretched by what was measured for each road (`site/lasts.js`, written by `node k2/lasts.mjs <key>`, **to be written anew after every change of a number**). Best times have a list of their own for each road and vehicle (`kueblis~cruise`); those of the longboard keep their name. In a race over the network build and vehicle are sent as one word (`strongcruise`, so a key has six letters at most and none may end like another); a game from before shows such a rider strong on a longboard. Bots ride the longboard. A fall takes weight and length from `falls`. At the end of a ride he kicks it up into his hand; a board too short for that jumps up past his shin (`pop` in `rest.js`) and is not put down on its tail.
 

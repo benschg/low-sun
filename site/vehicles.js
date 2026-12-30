@@ -10,7 +10,9 @@ const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,car
 export const VEHICLES=[
   {key:'board',name:'Longboard',says:[4,3,4],size:{up:.118,half:.470,wide:.1185,axle:.335,track:.0895,hub:.083,r:.035,tail:0,shift:0},falls:{kg:4,half:.45}},
   // short and light, on soft wheels: it turns at once and is pushed along easily, but it is slower downhill, and a slide holds less
-  {key:'cruise',name:'Cruiser',kg:-1.4,air:1.03,wheels:.05,kick:1.12,turn:1.14,quick:1.1,grip:.97,brake:.92,care:1.08,lead:.03,firm:.95,says:[3,5,3],size:{up:.113,half:.345,wide:.102,axle:.212,track:.0775,hub:.083,r:.030,tail:.036,shift:.055},falls:{kg:2.6,half:.33},load:()=>import('./v-cruise.js')}].map(v=>({...PLAIN,...v}));
+  {key:'cruise',name:'Cruiser',kg:-1.4,air:1.03,wheels:.05,kick:1.12,turn:1.14,quick:1.1,grip:.97,brake:.92,care:1.08,lead:.03,firm:.95,says:[3,5,3],size:{up:.113,half:.345,wide:.102,axle:.212,track:.0775,hub:.083,r:.030,tail:.036,shift:.055},falls:{kg:2.6,half:.33},load:()=>import('./v-cruise.js')},
+  // two small plates, one under each foot: nothing turns quicker, but the wheels are small and hard, he stands up in the wind more than he can fold, and there is little that keeps them straight. in size the deck is the space between his feet (v-skates.js)
+  {key:'skates',name:'Freeskates',kg:-2.5,air:1.22,wheels:.17,kick:1,turn:1.25,quick:1.2,grip:.95,brake:.98,care:1.15,lead:.05,firm:.88,says:[2,5,3],size:{up:.0955,half:.308,wide:.0935,axle:.22,track:0,hub:.0595,r:.036,tail:0,shift:.07},falls:{kg:1.8,half:.09},load:()=>import('./v-skates.js')}].map(v=>({...PLAIN,...v}));
 export const BOARD=VEHICLES[0],GOOD=['Speed','Handling','Brakes'];
 // the one that is meant by a word, or by one of them. whatever is none, or missing, is the longboard
 export const mount=x=>VEHICLES.find(v=>v.key===x||v===x)||BOARD;
