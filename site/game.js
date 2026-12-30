@@ -61,6 +61,8 @@ const DRAG=[.0068,.0028];
 // EDGE: how much more they hold close to the edge line, in a slide and carving upright. small enough that the way through the inside of a bend is the faster one
 // RUN.MILD [from, to]: up to the first place a ride forgives staying folded up: the wheels shake but don't let go, and hold close to the edge as in a slide. from the second on all of the above holds. a run without it is never mild
 const EDGE=[7.5,3.75],HOLDS=[9,6.4],LETGO=[5,9,3.2],mild=s=>RUN.MILD?1-sst(...RUN.MILD,s):0,holds=(tuck,need,s)=>mix(HOLDS[0],mix(HOLDS[1],LETGO[2],sst(LETGO[0],LETGO[1],abs(need))*(1-mild(s))),tuck),bites=(tuck,s)=>mix(EDGE[1],EDGE[0]*mild(s),tuck);
+// a vehicle that is stiff (vehicles.js) does not come round a narrow bend by leaning: there its wheels hold less than in a wide one. in a slide that makes no difference
+const narrow=(g,k)=>g.vehicle.stiff?1-g.vehicle.stiff*sst(1/45,1/15,abs(k)):1;
 // points for a metre of slide: none up to 30 mph (13.4 m/s), then more the faster it is, fifteen at 63 mph. need: how hard the bend pulls, m/s2. on a straight a slide is only a brake and pays nothing
 export const worth=(v,need=9)=>15*clamp((v-13.4)/14.8,0,1.2)*sst(3,8,abs(need));
 // and what the time is worth at the line: nothing at a minute, and each second more than the one before, since the last ones are the hardest to find
@@ -392,7 +394,7 @@ export class Ride{
     // far out beside the road the bend is a wider one, or a tighter one on its inner side: there it is reckoned as it really is
     // turns: what comes of the steering. a heavy one goes over a little later
     const turns=Y.turn*(this.turns=Y.late?ease(this.turns,steer,1/Y.late,dt):steer);
-    const free=RUN.SIDES&&!this.tied,beside=free?abs(this.u)-widthOf(P,this.s):0,need=v*v*k*(beside>0?mix(1,cos(this.slip)**2/max(.5,1-k*this.u),sst(0,1.5,beside)):1),grip=mix(holds(this.tuck,need,this.s),15,d)*(W?.grip??1)*Y.grip;let a=need*mix(mix(.82,.70,this.tuck),.95,d)+turns*mix(mix(9.4,6.2,this.tuck),9.5,d)-this.vu*mix(1.5,2.2,d);if(L){a+=L*(this.sway.o*SWAY[0]-.3*steer*mix(9.4,9.5,d));const g=grip*(1-SWAY[1]*L);a=clamp(a,-g,g)}a=clamp(a,-grip,grip);
+    const free=RUN.SIDES&&!this.tied,beside=free?abs(this.u)-widthOf(P,this.s):0,need=v*v*k*(beside>0?mix(1,cos(this.slip)**2/max(.5,1-k*this.u),sst(0,1.5,beside)):1),grip=mix(holds(this.tuck,need,this.s)*narrow(this,k),15,d)*(W?.grip??1)*Y.grip;let a=need*mix(mix(.82,.70,this.tuck),.95,d)+turns*mix(mix(9.4,6.2,this.tuck),9.5,d)-this.vu*mix(1.5,2.2,d);if(L){a+=L*(this.sway.o*SWAY[0]-.3*steer*mix(9.4,9.5,d));const g=grip*(1-SWAY[1]*L);a=clamp(a,-g,g)}a=clamp(a,-grip,grip);
     // the first moment of any slide pulls the line in
     const j=this.held?this.time-this.thrown:9;if(j<TAP+.16)a+=this.held*TIGHT*sst(0,.09,j)*(1-sst(TAP,TAP+.16,j));
     // close to the edge the tyres bite a little harder, but only for a rider who slides, or who is up on the board and steers back in. nobody else is saved
@@ -622,7 +624,7 @@ function steers(g){const P=g.path,v=g.v,Y=g.build,W=(g.wx?.grip??1)*Y.grip,B=(g.
   const now=P.at(g.s+3).k,H=RUN.HALF?min(halfAt(g.s),halfAt(g.s+v)):9,L=min(g.wide?2.6:2.5,H-(H<2.4?.95:1.15));let kk=now;for(const a of[7,12,17]){const k=P.at(g.s+a*v/22).k;if(abs(k)>abs(kk)&&(abs(now)<.004||sign(k)===sign(now)))kk=k}   // the bend it is in, or about to be in
   const out=-sign(kmax)*min(g.wide?3:1.8,abs(kmax)*(g.wide?167:90)),apex=sign(now)*min(1.7,abs(now)*70),bend=sst(.004,.016,abs(now)),line=(x=>clamp(x,-H+.4,H-.4))((g.keep||(x=>x))(dodge(g,(g.aside||(x=>x))(clamp(mix(abs(kmax)>.006?out:.9*sin(g.s*.021),apex,bend)-(g.wide||0)*sign(now)*bend,-L,L),bend)))),steer=clamp((line-g.u)*(g.duck?.95:g.aside?1.1:.55)-g.vu*(g.duck?.5:g.aside?.55:.38),-1,1);
   // slide while a bend holds more than carving can take, or when there is only just room left to brake for the next one
-  const on=g.slideW>.3||g.held;let sl=v>min(12,sqrt(8/max(1e-4,abs(kk))))&&v*v*abs(kk)>(on?B[1]:B[0])*W;for(let a=6;a<62&&!sl;a+=4){const k=P.at(g.s+a).k;if(asks(a,k,12)>(on?B[3]:B[2])*W){sl=true;kk=k}}
+  const on=g.slideW>.3||g.held;let sl=v>min(12,sqrt(8/max(1e-4,abs(kk))))&&v*v*abs(kk)>(on?B[1]:B[0])*W*narrow(g,kk);for(let a=6;a<62&&!sl;a+=4){const k=P.at(g.s+a).k;if(asks(a,k,12)>(on?B[3]:B[2])*W){sl=true;kk=k}}
   // folded up where the road runs free, up on the board before a bend and while there is much to steer
   let soon=0;for(let a=0;a<v*1.1;a+=4)soon=max(soon,abs(P.at(g.s+a).k));let free=!sl;for(let a=4;a<v*2.6&&free;a+=5){if(asks(a,P.at(g.s+a).k,13)>B[4])free=false}let tuck=free&&v*v*soon<(g.fold||5.5)*W&&abs(steer)<(g.tuck>.5?.7:.4),sure=false;
   // carried toward a car although it leans all it can: the board is thrown out

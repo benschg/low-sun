@@ -9,7 +9,7 @@ const list=cur=>cur.map(c=>{const k=c.clip*M.clip+min(M.clip-1.001,max(0,c.t*60)
 // the skin that must stay clear of the board: trousers, shirt, bare skin, but neither shoes nor the arms, one point of every few
 const own=N.map(n=>/^(thigh|calf|pelvis|spine)/.test(n)),skin=[];for(const p of M.parts)if(!/deck|wheel|truck|grip|puck/.test(p.name))for(let i=p.off;i<p.off+p.n;i+=5){let w=0;for(let k=0;k<4;k++)if(own[bi[i*4+k]])w+=bw[i*4+k];let t=0;for(let k=0;k<4;k++)t+=bw[i*4+k];if(w>.9*t)skin.push(i)}
 const at=(Q,i)=>{const p=[bnd[i*3],bnd[i*3+1],bnd[i*3+2]],o=[0,0,0];let t=0;for(let k=0;k<4;k++){const w=bw[i*4+k];if(!w)continue;const q=xf(Q[bi[i*4+k]],p);t+=w;for(let j=0;j<3;j++)o[j]+=w*q[j]}return o.map(x=>x/t)};
-const JOINTS=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','deck'],BAR=[Z_.axle,-.066],HOOK=[.118,.034],SOLE=.0201;
+const JOINTS=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','deck'],BAR=[Z_.axle,Z_.bar||-.066],HOOK=[.118,.034],SOLE=.0201;
 const ang=(a,b)=>acos(clamp(dot(a,b)/len(a)/len(b),-1,1))/DEG;
 // the limits. jumps are high because he stamps on the tail and catches the board, and a foot that comes down stops at once; without that nothing comes near them
 // ---------- one of them, from the line until he has waited a while. answers with what was worst, and when
