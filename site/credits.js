@@ -1,4 +1,4 @@
-// The page of thanks (credits.html): whoever scrolls it rides down the Albula pass, from the pass to Filisur and from morning to low sun. Behind the words lies the mountain of the start screen with its real heights and its photograph; the sheep, cows, hikers and cars of the game come walking in, as far as one scrolls and never sliding over the ground.
+// The page of thanks (credits.html): whoever scrolls it rides down the Albula pass, from the pass to Filisur and from morning to low sun. Behind the words lies the mountain of the start screen with its real heights and its photograph; the sheep, cows and hikers of the game come walking in, as far as one scrolls and never sliding over the ground. For the cars the flight goes down to the road itself, and there a film goes on that the game has drawn (k2/creditsfilm.py).
 // Drawn with WebGL 2, so that it can be read without WebGPU. Without either the words stand on a plain sky.
 // The mountain: metres, x east, y north, z up. The meadow before it (the stage): metres, x to the right, y away, z up, a camera of its own
 import {MOUNTAINS,points} from './mountains.js';
@@ -25,8 +25,15 @@ new ResizeObserver(lay).observe(document.body);addEventListener('resize',lay);la
 const M=MOUNTAINS.find(m=>m.name==='albula'),ROAD=points(M.roads.find(r=>r.name==='filisur')),N=ROAD.length,[X0,Y0,X1,Y1]=M.model.box,alt=$('#alt'),say=n=>Math.round(n).toLocaleString('en');
 const soft=(L,w)=>{const Q=[L[0].map(()=>0)];for(const p of L)Q.push(p.map((v,k)=>v+Q.at(-1)[k]));return L.map((_,i)=>{const a=max(0,i-w),b=min(L.length,i+w+1);return Q[b].map((v,k)=>(v-Q[a][k])/(b-a))})};
 const at=(L,f)=>{const x=clamp(f)*(L.length-1),i=min(L.length-2,floor(x));return lerp(L[i],L[i+1],x-i)};
+// how far down the road one is: evenly, but so that the film of the cars begins where it was taken, at metre 15,720 of 20,000
+const FILMED=.79,way=y=>{const t=clamp(y/long),m=clamp((S.cars.a+vh*.3)/long,.05,.95);return t<m?t/m*FILMED:mix(FILMED,1,(t-m)/(1-m))};
 const shots=document.querySelectorAll('#shots img');
-const words=y=>{const p=clamp(y/long);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
+// ---------- the film: down to the road, among the cars, and up again. it starts anew whenever one comes to it, and is fetched only then. not started: calm, or a browser that plays nothing unasked. then its picture stands there
+const film=$('#film video');let shown=0,still=CALM;
+const reel=y=>{const a=S.cars.a,b=a+S.cars.h,near=y>a-vh*2.2&&y<b+vh*.5;if(near&&!film.poster){const n='assets/credits_road'+(vw<vh?'_tall':'');film.poster=n+'.webp';if(!CALM){film.src=n+'.mp4';film.load()}}
+ const k=sst(a-vh*.12,a+vh*.12,y)*(1-sst(b-vh*1.05,b-vh*.75,y)),on=k>0;if(on&&!CALM&&film.paused&&!document.hidden){if(!shown)film.currentTime=0;film.play().then(()=>{still=false},()=>{still=true})}if(!on&&!film.paused)film.pause();
+ const t=film.currentTime,d=film.duration||17,l=still?1:film.readyState<2?0:min(1,t/.5,(d-t)/.5);shown=on?k*max(0,l):0;film.style.opacity=shown.toFixed(3);film.parentNode.style.visibility=on?'visible':'hidden'};
+const words=y=>{reel(y);const p=way(y);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
 // ---------- pictures and numbers
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+': '+r.status);return r},pic=async u=>createImageBitmap(await(await get(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 // heights stand in a picture whose pixels are bytes, three to a pixel (mountains.js says how), undone as in plan.js
@@ -43,7 +50,6 @@ const SHADE=`uniform mat4 vpS;uniform sampler2DShadow tS;float shade(vec3 P,vec3
 const hill='float hill(vec2 p){return -p.y*p.y*step(0.,p.y)/46.-p.x*p.x/150.+.05*sin(p.x*.7+p.y*.4)*smoothstep(-.9,1.5,p.y);}';
 const BONES=`uniform vec4 bn[120];uniform mat4 mo;layout(location=0)in vec3 p;layout(location=1)in vec4 n;layout(location=2)in vec2 uv;layout(location=3)in uvec4 b;layout(location=4)in vec4 w;
 vec3 put(vec4 q){vec3 o=vec3(0.);for(int k=0;k<4;k++){int i=int(b[k])*3;o+=w[k]*vec3(dot(bn[i],q),dot(bn[i+1],q),dot(bn[i+2],q));}return o;}`;
-const WHEEL=`uniform vec4 wh;uniform float roll;vec3 turn(vec3 p,float k,float o){if(abs(k-wh.w)<.5){vec2 c=vec2(abs(p.y-wh.x)<abs(p.y-wh.y)?wh.x:wh.y,wh.z)*o;vec2 d=p.yz-c;float s=sin(roll),e=cos(roll);p.yz=c+vec2(d.x*e+d.y*s,d.y*e-d.x*s);}return p;}`;
 const SRC={
 sky:[`out vec2 v;void main(){v=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(v,1.,1.);}`,LIT+`in vec2 v;out vec4 o;uniform mat3 ray;void main(){vec3 d=normalize(ray*vec3(v,1.));o=vec4(film(sky(d,sun)),1.);}`],
 land:[`layout(location=0)in vec2 g;uniform sampler2D tH;uniform mat4 vp;uniform vec4 box;uniform vec2 zz;out vec2 v;out vec3 P;void main(){v=g;float h=texture(tH,g).r*1000.+zz.x;P=vec3(mix(box.xy,box.zw,g),h);gl_Position=vp*vec4(P,1.);}`,
@@ -74,47 +80,14 @@ fur:[BONES+`uniform mat4 vp;uniform vec2 off;uniform sampler2D tC;out vec3 P,G,R
  void main(){vec4 x=texture(tC,u);float l=clamp((1.-x.a)*2.,0.,1.);vec2 k=u*95.,li=floor(k),id=vec2(0.);float best=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=li+vec2(i,j);float d=length(c+.15+.7*h2(c)-k);if(d<best){best=d;id=c;}}
   vec2 tip=h2(id+7.3),g=u*620.+(tip-.5)*t*5.,hi=floor(g),e=h2(hi);float d=length(g-hi-.3-.4*e),r=(.62+.38*tip.x)*(1.-.55*smoothstep(.15,.8,best))*(.7+.3*e.x)*min(l*1.4,1.);if(!(r>t&&d<mix(.62,.26,t/max(r,.01))))discard;
   vec3 a=pow(x.rgb,vec3(2.2)),n=normalize(G),V=normalize(cam-P);float s=shade(P,n),nl=clamp((dot(n,sun)+.35)/1.35,0.,1.),deep=mix(.50,1.08,t),rim=pow(1.-max(dot(n,V),.03),2.2),b=pow(max(0.,dot(-V,sun)),2.);vec3 am=mix(low*.55,top*1.1+low*.25,n.z*.5+.5)*.85*mix(.5,1.,smoothstep(.1,.3,abs(R.x)+max(0.,R.z-.5)));o=vec4(film(a*deep*(am+sunC*nl*s*1.35)+(a*.6+.1)*sunC*rim*s*(.2+b*1.5)*t),1.);}`],
-car:[`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in float k;uniform mat4 vp,mo;uniform vec2 off;out vec3 P,G,R,Rn;flat out float K;${WHEEL}void main(){P=(mo*vec4(turn(p,k,1.),1.)).xyz;G=mat3(mo)*turn(n,k,0.);R=p;Rn=n;K=k;gl_Position=vp*vec4(P,1.);gl_Position.xy+=off*gl_Position.w;}`,
- // windows, gaps, grille, lamps and rims stand where the shaders of mini.js and pickup.js have them, without their dirt and scratches
- LIT+SHADE+`uniform vec3 paint;uniform vec4 wh;uniform float track;in vec3 P,G,R,Rn;flat in float K;out vec4 o;
- float miniR(float a,float b,float r){vec2 q=vec2(a,b)+r;return length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-r;}float bx(vec2 p,vec2 c,vec2 h,float r){vec2 q=abs(p-c)-h+r;return length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-r;}float sq(float x){return x*x;}
- void main(){int k=int(K+.5);vec3 r=R,rn=normalize(Rn),n=normalize(G),V=normalize(cam-P),a=paint;float e=max(length(fwidth(R))*.6,1e-4),ax=abs(r.x),side=smoothstep(.45,.65,abs(rn.x)),m=0.,c=1.,gl=0.,oc=1.,yw=abs(r.y-wh.x)<abs(r.y-wh.y)?wh.x:wh.y,wd=length(vec2(r.y-yw,r.z-wh.z));vec3 em=vec3(0.),f0=vec3(.6,.59,.57);
-  // the wheel arches are cut out of the body here, as in the game (shaders.js)
-  if((k==40||k==20)&&ax>track-.235&&r.z<wh.z+.402&&wd<wh.z+.048&&gl_FrontFacing)discard;
-  #define LN(d,w) (1.-smoothstep((w)-e,(w)+e,abs(d)))
-  if(k==40){if(ax<.618&&r.z<.6&&abs(r.y)<1.38||!gl_FrontFacing){a=vec3(.008);c=0.;}else{
-    if(r.y>.74&&rn.z>-.3&&r.z>.752-.020*sq(ax/.40))a=mix(a,vec3(.56,.55,.50),(1.-smoothstep(-e,e,abs(ax-.215)-.048))*(1.-smoothstep(-e,e,ax-.40)));
-    float gap=LN(bx(r.yz,vec2(.092,.80),vec2(.532,.585),.045),.003)*side*step(r.z,.90);gap=max(gap,max(LN(ax-.425-.020*smoothstep(1.3,.8,r.y),.003)*step(.765,r.y),LN(r.y-.768,.003)*step(ax,.44))*step(.5,rn.z));gap*=min(1.,.0044/e+.25);a*=1.-.93*gap;c*=1.-gap;
-    float yf=.690-(r.z-.93)*.901,yr=-1.195-(1.285-r.z)*.50,g=1.,cr=0.;
-    if(abs(rn.x)>.55){float z=max(.912-r.z,r.z-1.236);g=min(miniR(max(z,-.412-r.y),r.y-yf+.050,.030),miniR(miniR(z,yr+.125-r.y,.055),r.y+.476,.020));cr=1.;}else if(rn.y>.18&&r.y<.73)g=miniR(max(.968-.040*sq(ax/.6)-r.z,r.z-1.232+.03*sq(ax/.55)),ax-.585+.170*(r.z-.885),.045);else if(rn.y<-.2&&r.z>.93)g=miniR(max(.985-.02*sq(ax/.5)-r.z,r.z-1.225),ax-.535+.17*(r.z-.93),.06);
-    gl=1.-smoothstep(-e,e,g);float ru=(1.-smoothstep(.016-e,.016+e,g))*(1.-gl);a=mix(a,vec3(.012),ru);c*=1.-ru;float ch=LN(g-.0205,.0055)*(1.-ru)*cr;m=ch;
-    if(r.y>1.30&&rn.y>.4){float u=min(ax/.358,1.),x=pow(u,2.2),A=.722-.030*x,B=.480+.074*x,d=1.-smoothstep(-e,e,(abs(r.z-(A+B)*.5)*2./(A-B)-pow(1.-pow(u,9.),.2778))*.11+max(ax-.358,0.));a=mix(a,vec3(.01),d);c*=1.-d;}}}
-  else if(k==20){if(r.y>-.52&&r.z>1.14){float ys=1.020-(r.z-1.189)*.977-.055,q=1.;if(abs(rn.x)>.55){q=max(max(1.186-r.z,r.z-1.668),max(r.y-ys+.115,-.275+.075*clamp((r.z-1.15)*1.6,0.,1.)-r.y));q=max(q,.011-abs(r.y-.535+.10*(r.z-1.18)));}else if(rn.y>.18&&r.y<1.06)q=max(max(1.222-r.z,r.z-1.722),ax-.772+.245*(r.z-1.19));else if(rn.y<-.5&&r.y<-.35)q=bx(vec2(ax,r.z),vec2(0.,1.450),vec2(.600,.205),.05);
-     gl=1.-smoothstep(-e,e,q);float ru=(1.-smoothstep(.020-e,.020+e,q))*(1.-gl);a=mix(a,vec3(.011),ru);c*=1.-ru;}
-    float cab=step(-.36,r.y)*step(r.y,.93)*step(.525,r.z)*side,yd=-.335+.075*clamp((r.z-1.15)*1.6,0.,1.),gap=LN(min(abs(r.y-.905),abs(r.y-yd)),.0034)*cab*step(r.z,r.y<.3?1.70:1.16);gap*=min(1.,.0046/e+.25);
-    float st=max(1.-smoothstep(.016-e,.016+e,abs(r.z-.988)),LN(r.z-.959,.0045))*side*step(r.y,2.36);a=mix(a,vec3(.42,.38,.30),st*.7);a*=1.-.93*gap;c*=1.-gap;a=mix(a,vec3(.27,.215,.150),.30*smoothstep(1.,.4,r.z));c*=.55+.45*smoothstep(.45,.9,r.z);if(wd<.4065||!gl_FrontFacing){a*=.06;c=0.;}
-    if(r.y>2.40&&r.z<1.02&&rn.y>.3){vec2 q=vec2(ax,r.z),lc=q-vec2(.590,.860);float pan=bx(q,vec2(0.,.860),vec2(.788,.1275),.012),gr=bx(q,vec2(0.,.860),vec2(.452,.106),.014),lm=bx(lc,vec2(0.),vec2(.118,.092),.016),ts=bx(q-vec2(.748,.860),vec2(0.),vec2(.029,.092),.010);if(pan<0.){a=vec3(.030);c=.1;}if(gr<0.){float b=1.-smoothstep(.5-e*50.,.5+e*50.,abs(fract((r.z-.754)/.0424)-.5)*2.);a=mix(vec3(.01),vec3(.20,.195,.18),b);c=.2*b;}if(ts<0.){a=vec3(.80,.25,.016);c=.9;}if(lm<0.){a=vec3(.30);m=.7;f0=vec3(.75);em=vec3(1.,.86,.62)*.5*exp(-dot(lc,lc)*500.);}m=max(m,LN(min(min(abs(lm),abs(ts)),abs(gr)),.005)*.6);}}
-  else if(k==42)a=vec3(.56,.55,.50);
-  else if(k==43){if(wd<.3105){a=vec3(.02);c=0.;}}
-  else if(k==44||k==24||k==28){a=vec3(.02);m=1.;}
-  else if(k==45){vec2 q=vec2(ax-.492,r.z-.652);a=vec3(.25);m=.75;f0=vec3(.8);em=vec3(1.,.86,.62)*.7*exp(-dot(q,q)*900.);}
-  else if(k==46)a=r.y>0.?vec3(.80,.25,.015):vec3(.30,.008,.006);else if(k==25)a=vec3(.28,.008,.006);else if(k==47){a=vec3(.72);c=.2;}else if(k==22){a=paint*.7;c=.2;}else if(k==26){a=vec3(.50,.35,.13)*(.75+.5*fract(sin(dot(floor(r*vec3(60.,60.,140.)),vec3(12.9,78.2,37.7)))*43758.5));c=0.;}else if(k==27){a=vec3(.27,.21,.15);c=0.;}else if(k==29){a=vec3(.35,.12,.08);c=0.;}
-  else if(k==21||k==41){float R1=k==41?.172:.2185,q=wd/R1;c=.05;if(q>1.)a=vec3(.020)*(1.+.8*exp(-sq((wd/wh.z-.85)/.02)));else{float N_=k==41?10.:8.,at_=atan(r.z-wh.z,r.y-yw),rr=k==41?.119:.153,u=(fract(at_*N_/6.28318)-.5)*wd*6.28318/N_,h=1.-smoothstep(-e,e,length(vec2(u,wd-rr))-(k==41?.0135:.0215));a=(k==41?vec3(.36,.355,.34):vec3(.38,.35,.29))*(1.-.95*h);c=.5*(1.-h);if(wd<.0475)m=1.;}}
-  else{a=vec3(.018);c=.12;}
-  if(dot(n,V)<0.)n=normalize(n-V*dot(n,V)*1.02);
-  vec3 q=reflect(-V,n),low_=vec3(.055,.07,.03)*2.*(low+.2),ev=mix(low_,mix(low,top,1.-exp(-max(q.z,0.)*3.)),smoothstep(-.06,.10,q.z));float f=.04+.96*pow(1.-max(dot(n,V),0.),5.),s=shade(P,n);
-  // through the panes one sees a dark cab
-  a=mix(a,vec3(.012,.013,.014),gl);c=mix(c,1.6,gl);vec3 am=mix(low*.42,top+low*.35,n.z*.5+.5)*.85;o=vec4(film(a*(1.-m)*(sunC*max(0.,dot(n,sun))*s*1.35+am)+ev*mix(vec3(f*c),f0,m)+sunC*pow(max(0.,dot(q,sun)),260.)*2.5*s*(c+m)+em),1.);}`],
 ball:[`layout(location=0)in vec3 p;layout(location=1)in vec2 uv;uniform mat4 vp,mo;uniform vec2 off;out vec3 P,G;out vec2 u;void main(){P=(mo*vec4(p,1.)).xyz;G=mat3(mo)*p;u=uv;gl_Position=vp*vec4(P,1.);gl_Position.xy+=off*gl_Position.w;}`,
  LIT+NORM+`uniform sampler2D tC,tN;in vec3 P,G;in vec2 u;out vec4 o;void main(){vec3 g=normalize(G),V=normalize(cam-P),n=bump(g,P,u,(texture(tN,u).xy*2.-1.)*1.25);vec3 a=pow(texture(tC,u).rgb,vec3(2.2))*1.35;float s=smoothstep(-.1,.2,dot(g,sun));o=vec4(film(a*(sunC*max(0.,dot(n,sun))*s*1.7+mix(low*.35,top+low*.3,n.z*.5+.5)*.75)+low*pow(1.-max(dot(g,V),0.),4.)*.5),1.);}`],
-bodyS:[BONES+`uniform mat4 vpS;void main(){gl_Position=vpS*mo*vec4(put(vec4(p,1.)),1.);}`,'void main(){}'],
-carS:[`layout(location=0)in vec3 p;uniform mat4 vpS,mo;void main(){gl_Position=vpS*mo*vec4(p,1.);}`,'void main(){}']};
+bodyS:[BONES+`uniform mat4 vpS;void main(){gl_Position=vpS*mo*vec4(put(vec4(p,1.)),1.);}`,'void main(){}']};
 // ---------- who comes, and where. x, y: where it stands, d: how much later than the first (0 to .1), dir: 1 from the left to the right. rest: what it does there, turn: how far it then looks away from the way it goes, toward whoever watches
 const CAST={
  sheep:{far:5.4,look:.50,who:[{m:'sheep',x:-.55,y:.35,d:.02,rest:'stand',turn:-1.0,s:'baa_a'},{m:'sheep',x:.95,y:.95,d:0,rest:'graze',turn:.35,s:'baa_b'},{m:'sheep',x:-1.75,y:1.5,d:.05,rest:'graze',turn:-.4,coat:'c2',s:'baa_c'},{m:'sheep',x:2.1,y:2.1,d:.03,rest:'stand',turn:-.7,s:'bell_s'},{m:'sheep',x:.15,y:-.42,d:.08,rest:'graze',turn:-.25,size:.62,s:'baa_d'},{m:'sheep',x:-.7,y:2.9,d:.01,rest:'graze',turn:.9,s:'baa_b'}]},
  cow:{far:8.2,look:.86,dir:-1,who:[{m:'cow',x:.35,y:.55,d:.03,rest:'stand',turn:.75,s:'moo_a'},{m:'cow',x:-2.0,y:2.0,d:0,rest:'graze',turn:.2,coat:'c2',s:'bell_b'},{m:'cow',x:2.6,y:2.6,d:.06,rest:'stand',turn:-.3,coat:'c4',s:'moo_b'}]},
- hikers:{far:7.0,look:.98,who:[{m:'hiker_a',x:-1.35,y:-.45,d:.05,rest:'stand',turn:-1.3,s:'shout_anna_1'},{m:'hiker_c',x:-.35,y:.25,d:.03,rest:'stand',turn:-1.55,s:'shout_ueli_1'},{m:'hiker_b',x:.62,y:-.4,d:.02,rest:'stand',turn:-1.7,s:'shout_vreni_1'},{m:'hiker_d',x:1.55,y:.2,d:0,rest:'stand',turn:-1.85,s:'shout_reto_1'}]},
- cars:{far:9.2,look:.75,dir:-1,who:[{m:'mini',x:-1.15,y:-1.95,d:.02,turn:.42,paint:[.50,.045,.03],s:'horn_e'},{m:'pickup',x:2.15,y:.9,d:.05,turn:.55,paint:[.045,.105,.065],s:'horn_a'}]}};
+ hikers:{far:7.0,look:.98,who:[{m:'hiker_a',x:-1.35,y:-.45,d:.05,rest:'stand',turn:-1.3,s:'shout_anna_1'},{m:'hiker_c',x:-.35,y:.25,d:.03,rest:'stand',turn:-1.55,s:'shout_ueli_1'},{m:'hiker_b',x:.62,y:-.4,d:.02,rest:'stand',turn:-1.7,s:'shout_vreni_1'},{m:'hiker_d',x:1.55,y:.2,d:0,rest:'stand',turn:-1.85,s:'shout_reto_1'}]}};
 const NEED=Object.keys(CAST);
 async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(!g){cv.remove();return null}
  g.getExtension('EXT_color_buffer_float');const an=g.getExtension('EXT_texture_filter_anisotropic');
@@ -147,9 +120,8 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
  let tG=flat([80,110,50,255]),tR=flat([128,128,128,255]);const RS=SMALL?1024:2048,tS=g.createTexture(),fS=g.createFramebuffer();g.bindTexture(g.TEXTURE_2D,tS);g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,RS,RS,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);for(const[k,v]of[[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);g.bindFramebuffer(g.FRAMEBUFFER,fS);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,tS,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
  // ---------- creatures (life/pack.py says what stands in their files) and cars, fetched when one comes near
  const K={},coat=(o,c)=>o.coats[c]??=(o.coats[c]=null,pic(`assets/life/${o.name}_${c}.webp`).then(b=>{o.coats[c]=tex(b,{mip:1});kick()}).catch(()=>{}),null);
- const fetchOne=async n=>{if(K[n]!==undefined)return;K[n]=null;try{if(n==='mini'||n==='pickup'){const e=n==='mini'?(await import('./mini.js')).mini():(await import('./pickup.js')).pickup(),{KINDS}=await import('./kinds.js'),k=KINDS.find(k=>k.name===n),b=buf(new Float32Array(e.v));K[n]={car:1,n:e.i.length,tall:k.roof,wide:k.long,wh:[k.wheels[0],k.wheels[1],k.wheels[2],n==='mini'?41:21],track:k.wheels[3],vao:vao([[0,3,g.FLOAT,false,40,0,b],[1,3,g.FLOAT,false,40,12,b],[2,1,g.FLOAT,false,40,24,b]],new Uint32Array(e.i))}}
-   else{const[j,b]=await Promise.all([get(`assets/life/${n}.json`).then(r=>r.json()),get(`assets/life/${n}.bin`).then(r=>r.arrayBuffer())]),a=j.at,v=buf(new Uint8Array(b,a.verts[0],a.verts[1]*28)),nb=j.bones.length;
-    K[n]={...j,nb,tall:j.size[2],wide:j.size[1],coats:{},n:j.lods[0][1],F:new Float32Array(b.slice(a.clips[0],a.clips[0]+a.clips[1]*nb*32)),kind:n==='sheep'?2:n==='cow'?1:0,vao:vao([[0,3,g.FLOAT,false,28,0,v],[1,4,g.BYTE,true,28,12,v],[2,2,g.UNSIGNED_SHORT,true,28,16,v],[3,4,g.UNSIGNED_BYTE,false,28,20,v],[4,4,g.UNSIGNED_BYTE,true,28,24,v]],new Uint32Array(b,a.index[0],a.index[1]))};K[n].coats.n=null;pic(`assets/life/${n}_n.webp`).then(b=>{K[n].nor=tex(b,{mip:1});kick()}).catch(()=>{})}kick()}catch(e){console.warn(n,e)}};
+ const fetchOne=async n=>{if(K[n]!==undefined)return;K[n]=null;try{const[j,b]=await Promise.all([get(`assets/life/${n}.json`).then(r=>r.json()),get(`assets/life/${n}.bin`).then(r=>r.arrayBuffer())]),a=j.at,v=buf(new Uint8Array(b,a.verts[0],a.verts[1]*28)),nb=j.bones.length;
+    K[n]={...j,nb,tall:j.size[2],wide:j.size[1],coats:{},n:j.lods[0][1],F:new Float32Array(b.slice(a.clips[0],a.clips[0]+a.clips[1]*nb*32)),kind:n==='sheep'?2:n==='cow'?1:0,vao:vao([[0,3,g.FLOAT,false,28,0,v],[1,4,g.BYTE,true,28,12,v],[2,2,g.UNSIGNED_SHORT,true,28,16,v],[3,4,g.UNSIGNED_BYTE,false,28,20,v],[4,4,g.UNSIGNED_BYTE,true,28,24,v]],new Uint32Array(b,a.index[0],a.index[1]))};K[n].coats.n=null;pic(`assets/life/${n}_n.webp`).then(b=>{K[n].nor=tex(b,{mip:1});kick()}).catch(()=>{});kick()}catch(e){console.warn(n,e)}};
  // its bones: so far through the walk (w: how much of it), and for the rest what it does on the spot. rows of three by four
  const frame=(o,c,t)=>{const k=o.clips[c],x=((t%k.n)+k.n)%k.n,a=floor(x);return[k.first+a,k.first+(a+1)%k.n,x-a]};
  const bones=(o,steps,w,rest,t)=>{const B=o.bn??=new Float32Array(480),W=o.clips.walk,f=frame(o,'walk',steps*W.n),r=frame(o,rest,t*o.clips[rest].fps),L=[[f[0],w*(1-f[2])],[f[1],w*f[2]],[r[0],(1-w)*(1-r[2])],[r[1],(1-w)*r[2]]].filter(l=>l[1]>1e-4),F=o.F;
@@ -165,20 +137,22 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
  let once=0;const meadow=()=>{if(once++)return;pic('lite/assets/pasture_d.jpg').then(b=>{tG=tex(b,{mip:1,wrap:g.REPEAT});kick()}).catch(()=>{});pic('lite/assets/asphalt_01_d.jpg').then(b=>{tR=tex(b,{mip:1,wrap:g.REPEAT});kick()}).catch(()=>{})};
  let cw=0,ch=0,sunWas=[9,9,9],offX=0,far=5.4,look=.5,last=0,hits=[];
  const draw=(y,t,dt)=>{const cs=getComputedStyle(cv),W=parseFloat(cs.width),Hh=parseFloat(cs.height),dpr=min(devicePixelRatio||1,SMALL?1.5:2,sqrt(3.4e6/(W*Hh)));if(cw!==Math.round(W*dpr)||ch!==Math.round(Hh*dpr)){cw=cv.width=Math.round(W*dpr);ch=cv.height=Math.round(Hh*dpr)}
-  const p=clamp(y/long),L=light(p),asp=W/Hh,fy=asp>1?1.75:1.5,fx=fy/asp,c=at(eye,p),to=at(goal,p),F=nrm(sub(to,c));const sway=CALM?0:sin(t*.11)*45;c[0]+=-F[1]*sway;c[1]+=F[0]*sway;
+  const p=way(y),L=light(clamp(y/long)),asp=W/Hh,fy=asp>1?1.75:1.5,fx=fy/asp,c=at(eye,p),to=at(goal,p),F=nrm(sub(to,c));const sway=CALM?0:sin(t*.11)*45;c[0]+=-F[1]*sway;c[1]+=F[0]*sway;
+  // before the film it goes down to the road, after it up again
+  {const a=S.cars.a,b=a+S.cars.h,d=sst(a-vh*1.05,a+vh*.12,y)*(1-sst(b-vh*1.05,b-vh*.1,y));if(d>0){const h=at(ROAD,p),e=[h[0]-F[0]*330,h[1]-F[1]*330,0];e[2]=max(h[2]+300,ground(e[0],e[1])+160);for(let i=0;i<3;i++){c[i]=mix(c[i],e[i],d);to[i]=mix(to[i],h[i]+(i<2?F[i]*60:0),d)}}}
   // at the end the eye is lifted to the sun
-  const lift=sst(.93,1,p);to[2]+=lift*900;const V=view(c,to),far_=60000,vp=mul(lens(fx,fy,40,far_),V),head=Math.atan2(F[0],F[1])+L.turn,up=L.up*PI/180,sun=[sin(head)*cos(up),cos(head)*cos(up),sin(up)],sunC=L.sun.map(v=>v*L.pow),lit={top:L.top,low:L.low,sunC,sun,cam:c};
+  const lift=sst(.93,1,p);to[2]+=lift*900;const V=view(c,to),far_=60000,vp=mul(lens(fx,fy,30,far_),V),head=Math.atan2(F[0],F[1])+L.turn,up=L.up*PI/180,sun=[sin(head)*cos(up),cos(head)*cos(up),sin(up)],sunC=L.sun.map(v=>v*L.pow),lit={top:L.top,low:L.low,sunC,sun,cam:c};
   g.disable(g.BLEND);if(dot(sun,sunWas)<.99997){sunWas=sun;g.bindFramebuffer(g.FRAMEBUFFER,fD);g.viewport(0,0,dw,dh);g.disable(g.DEPTH_TEST);use('dark',{tH:[tH,0],sun,size:[X1-X0,Y1-Y0]});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3)}
   // ---------- who is on the meadow
   let rise=0,sec=null,best=0;for(const n of NEED){const q=act(n,y);if(q>-.35&&q<1.2){meadow();for(const a of CAST[n].who)fetchOne(a.m)}if(q>0&&q<1){const w=1-abs(q-.5)*2;if(w>best){best=w;sec=n}}}
-  {const a=S.sheep.a,b=S.cars.a+S.cars.h;rise=sst(a-vh*.95,a-vh*(NARROW()?.45:-.1),y)*(1-sst(b-vh*1.25,b-vh*.35,y))}
+  {const a=S.sheep.a,b=S.hikers.a+S.hikers.h;rise=sst(a-vh*.95,a-vh*(NARROW()?.45:-.1),y)*(1-sst(b-vh*1.25,b-vh*.35,y))}
   const wide=asp>1.05,on=[];if(sec){const C=CAST[sec],k=clamp(dt*(last?3.5:1e9));far=mix(far,C.far*(wide?1:1.12),k);look=mix(look,C.look,k)}
   const side=e=>S[e].e.classList.contains('r')?-1:1,qB=act('rock',y),nearB=qB>-.4&&qB<1.2;if(nearB)balls();const cur=sec||(qB>0&&qB<1?'rock':'land');offX=mix(offX,wide?side(cur)*.40:0,clamp(dt*(last?2.6:1e9)));last=1;
   const f2=wide?2.75:min(2.75,asp*2.95),cam=[0,-far,.75+.10*far],vT=[0,1,look],vp2=mul(lens(f2/asp,f2,.3,60),view(cam,vT)),off=[offX,(wide?-.16:-.34)-(1-rise)*2.3];
   const s2=nrm([.66,mix(-.42,.52,sst(.15,.55,p)),mix(.62,.34,sst(.1,.55,p))]),vpS=(()=>{const r=6.4,v=view(s2.map((a,i)=>a*14+[0,.8,.4][i]),[0,.8,.4]);return mul([1/r,0,0,0,0,1/(r*.62),0,0,0,0,-2/28,0,0,0,-1.0,1],v)})(),lit2={...lit,sun:s2,cam,off,vp:vp2,vpS,tS:[tS,5]};
-  hits=[];if(rise>.01)for(const n of NEED){const q=act(n,y);if(q<=0||q>=1)continue;const C=CAST[n];for(const a of C.who){const o=K[a.m];if(!o)continue;const half=far*asp/f2,s=place(a,q,C.dir||1,half*(1+abs(offX))+a.y*.4+1);if(!wide)s.x-=a.x*.46*(1-s.w);if(abs(s.x)>half*1.9+4)continue;const k=a.size||1;on.push({a,o,s,mo:model(s,k),b:o.car?null:Float32Array.from(bones(o,s.go/(o.clips.walk.stride*k),s.w,a.rest,CALM?1:t+a.x*3))});
+  hits=[];if(rise>.01)for(const n of NEED){const q=act(n,y);if(q<=0||q>=1)continue;const C=CAST[n];for(const a of C.who){const o=K[a.m];if(!o)continue;const half=far*asp/f2,s=place(a,q,C.dir||1,half*(1+abs(offX))+a.y*.4+1);if(!wide)s.x-=a.x*.46*(1-s.w);if(abs(s.x)>half*1.9+4)continue;const k=a.size||1;on.push({a,o,s,mo:model(s,k),b:Float32Array.from(bones(o,s.go/(o.clips.walk.stride*k),s.w,a.rest,CALM?1:t+a.x*3))});
     const z=vp2,h=[s.x,s.y,s.z+o.tall*k*.5],w=z[3]*h[0]+z[7]*h[1]+z[11]*h[2]+z[15],X=(z[0]*h[0]+z[4]*h[1]+z[8]*h[2]+z[12])/w+off[0],Y=(z[1]*h[0]+z[5]*h[1]+z[9]*h[2]+z[13])/w+off[1];hits.push({x:(X*.5+.5)*W,y:(.5-Y*.5)*Hh,r:max(26,max(o.tall,o.wide)*k*.55*f2/w*Hh*.5),d:s.y,s:a.s})}}
-  if(rise>.01){g.bindFramebuffer(g.FRAMEBUFFER,fS);g.viewport(0,0,RS,RS);g.enable(g.DEPTH_TEST);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.5,2);for(const{o,mo,b}of on){use(o.car?'carS':'bodyS',{vpS,mo,bn:b||undefined});g.bindVertexArray(o.vao);g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0)}g.disable(g.POLYGON_OFFSET_FILL)}
+  if(rise>.01){g.bindFramebuffer(g.FRAMEBUFFER,fS);g.viewport(0,0,RS,RS);g.enable(g.DEPTH_TEST);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.5,2);for(const{o,mo,b}of on){use('bodyS',{vpS,mo,bn:b});g.bindVertexArray(o.vao);g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0)}g.disable(g.POLYGON_OFFSET_FILL)}
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,cw,ch);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.disable(g.DEPTH_TEST);
   const ray=[V[0]/fx,V[4]/fx,V[8]/fx,V[1]/fy,V[5]/fy,V[9]/fy,-V[2],-V[6],-V[10]];use('sky',{...lit,ray});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3);
   g.enable(g.DEPTH_TEST);const qL=act('land',y),scan=qL>.02&&qL<.99?mix(0,1,sst(.10,.34,qL))<1?mix(30000,0,sst(.06,.28,qL)):mix(0,30000,Math.pow(clamp((qL-.40)/.38),2)):30000;use('land',{...lit,vp,box:[X0,Y0,X1,Y1],zz,tH:[tH,0],tN:[tN,1],tP:[tP,2],tD:[tD,3],scan:max(1,scan),ready});g.bindVertexArray(land);g.drawElements(g.TRIANGLES,gi.length,g.UNSIGNED_INT,0);
@@ -186,7 +160,7 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
   {const h=at(ROAD,p);g.disable(g.DEPTH_TEST);use('dot',{vp,p:[h[0],h[1],max(h[2],ground(h[0],h[1]))+16],size:46*dpr});g.bindVertexArray(none);g.drawArrays(g.POINTS,0,1);g.enable(g.DEPTH_TEST)}
   g.disable(g.BLEND);g.depthMask(true);
   if(rise>.01){g.clear(g.DEPTH_BUFFER_BIT);use('ground',{...lit2,tG:[tG,0],tR:[tR,1]});g.bindVertexArray(mead);g.drawElements(g.TRIANGLES,mi.length,g.UNSIGNED_INT,0);
-   for(const{a,o,s,mo,b}of on){g.bindVertexArray(o.vao);if(o.car){use('car',{...lit2,mo,paint:a.paint,wh:o.wh,track:o.track,roll:s.go/o.wh[2]});g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0);continue}const c_=coat(o,a.coat||'c');if(!c_||!o.nor)continue;use('body',{...lit2,mo,bn:b,tC:[c_,0],tN:[o.nor,1],kind:o.kind});g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0);if(o.fur){use('fur',{...lit2,mo,bn:b,tC:[c_,0]});g.drawElementsInstanced(g.TRIANGLES,o.n,g.UNSIGNED_INT,0,12)}}
+   for(const{a,o,s,mo,b}of on){g.bindVertexArray(o.vao);const c_=coat(o,a.coat||'c');if(!c_||!o.nor)continue;use('body',{...lit2,mo,bn:b,tC:[c_,0],tN:[o.nor,1],kind:o.kind});g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0);if(o.fur){use('fur',{...lit2,mo,bn:b,tC:[c_,0]});g.drawElementsInstanced(g.TRIANGLES,o.n,g.UNSIGNED_INT,0,12)}}
    use('blade',{...lit2,t:CALM?0:t});g.bindVertexArray(blade);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,7,BL)}
   // ---------- the balls float in from below, one after the other
   if(ball)g.clear(g.DEPTH_BUFFER_BIT);BALLS.forEach((o,i)=>{const q=qB,in_=sst(.14+i*.03,.36+i*.03,q),out=sst(.68+i*.02,.94,q),X=wide?(i%2?1:-1)*1.18:(i%2?1:-1)*.98,Z=(i<2?1:-1)*(wide?1.12:1.08)+.1,z=Z+(in_-1)*7+out*7+(CALM?0:.05*sin(t*.8+i*1.7)),show=ball&&o.t&&q>.05&&q<.97;let op=0;
@@ -194,12 +168,12 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
     op=in_*(1-out);o.e.style.transform=`translate(${((X*k*2.75/asp/8.6+off[0])*.5+.5)*W}px,${(.5-(((z-r-.03)*k)*2.75/8.6+off[1])*.5)*Hh}px)`}o.e.style.opacity=op>.9?1:op*op})};
  return{draw,hit:(x,y)=>hits.filter(h=>hypot(x-h.x,y-h.y)<h.r).sort((a,b)=>a.d-b.d)[0]}}
 // ---------- the pictures: as long as something moves by itself, and not while nobody looks
-let stage=null,pos=scrollY,then=0,due=0,left=0;const kick=(n=90)=>{left=max(left,n);if(!due&&stage&&!document.hidden)due=requestAnimationFrame(tick)};
+let stage=null,pos=scrollY,then=0,due=0,left=0;const kick=(n=90)=>{left=max(left,n);if(!due&&!document.hidden)due=requestAnimationFrame(tick)};
 const tick=now=>{due=0;const dt=min(.1,(now-then)/1000||.016);then=now;const y=scrollY;pos=CALM||abs(y-pos)>vh*3?y:mix(pos,y,1-exp(-dt*9));if(abs(pos-y)<.3)pos=y;words(pos);
  // behind the pictures of the rider nothing has to be drawn
- const a=S.rider.a,covered=pos>=a&&pos<=a+S.rider.h-vh;try{if(!covered)stage.draw(pos,now/1000,dt)}catch(e){console.error(e);stage=null;$('#c')?.remove();return}
- left--;if(!CALM&&!covered||left>0||pos!==y)due=requestAnimationFrame(tick)};
-addEventListener('scroll',()=>stage?kick(20):words(scrollY),{passive:true});addEventListener('resize',()=>kick());document.addEventListener('visibilitychange',()=>kick());
-const over=e=>!e.target.closest?.('.p,a,button')&&stage?.hit(e.clientX,e.clientY);addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.documentElement.style.cursor=over(e)?'pointer':''},{passive:true});
+ const a=S.rider.a,covered=pos>=a&&pos<=a+S.rider.h-vh||shown>.995;try{if(!covered&&stage)stage.draw(pos,now/1000,dt)}catch(e){console.error(e);stage=null;$('#c')?.remove();return}
+ left--;if(!CALM&&!covered||shown>0&&!still||left>0||pos!==y)due=requestAnimationFrame(tick)};
+addEventListener('scroll',()=>kick(20),{passive:true});addEventListener('resize',()=>kick());document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();kick()});
+const over=e=>!e.target.closest?.('.p,a,button')&&(shown>.5?{s:'horn_e'}:stage?.hit(e.clientX,e.clientY));addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.documentElement.style.cursor=over(e)?'pointer':''},{passive:true});
 addEventListener('click',e=>{const h=over(e);if(h){const b=document.querySelector(`[data-s="${h.s}"]`);if(b&&who!==b)play(b)}});
 words(scrollY);scene().then(s=>{stage=s;lay();pos=scrollY;kick();window.CREDITS={ready:true}}).catch(e=>{console.error(e);$('#c')?.remove();window.CREDITS={error:String(e)}});
