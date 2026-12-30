@@ -16,7 +16,7 @@ const LAP={morning:{...ALPS.morning,shade:[1.3,.48,4],turn:11,far:[19,31],sun:[1
 // the north side falls to the west and lies between high mountains: with a sun lower than these most of it would lie in the shade. the low one stands farther north than it ever does so high, as on the other roads: it shines up the valley, towards the rider. the morning has the sky of the evening, turned round: that of the other mornings is one at dawn. two kilometres of closed wood lie in the shade of the mountain in the morning: the sky gives much more there than it does elsewhere, or the spruces would be black
 const FIL={morning:{...ALPS.low,shade:[2.2,.62,8],turn:200,far:[19,46],sun:[112,25],E:[13.6,10.8,7.0]},evening:{...ALPS.low,shade:[2.0,.6,7],turn:8,far:[19,46],sun:[280,18],E:[13.2,9.2,5.1]},low:{...ALPS.low,shade:[2.0,.6,7],turn:32,far:[19,46],sun:[304,12],E:[12.9,7.9,3.5]},
   // the first of February at noon, the one hour in which the sun reaches nearly all of the valley
-  winter:{...COLD,shade:[1.2,.5,4],turn:259,far:[19,46],sun:[171,25.5],E:[13.6,11.2,8.2]}};
+  winter:{...COLD,shade:[1.05,.48,4],turn:259,far:[19,46],sun:[171,25.5],E:[13.6,11.2,8.2]}};
 export const NAMES={morning:'Morning',evening:'Evening',low:'Low sun'},LIGHTS={kueblis:{first:'evening',...ALPS},schiers:DEEP,rueti:DEEP,heuberg:{first:'low',...HEU},lapunt:{first:'morning',...LAP},filisur:{first:'morning',...FIL}};
 // a short ride (parts.js) has the lights of its road
 const litBy=road=>LIGHTS[road]||LIGHTS[ROADS.find(r=>r.name===road)?.of];
