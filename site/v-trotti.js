@@ -1,8 +1,8 @@
 // The Trottinett: what one hires at the top of a lift and rides down the road to the valley. A steel frame in madder red, one strong tube bent down from the head to a low footboard of chequer plate, spoked wheels with air tyres, the front one larger, a wide bar with two brakes. What it is like to ride stands in vehicles.js, how it is built up in shapes.js. Measures as of real ones with 20 and 16 inch wheels: 1.6 m long, bar at 1.02 m and .63 m wide, .45 m to stand on
 // Two wheels one behind the other take the bones otherwise than a board does: wheel_fl is the front wheel, wheel_bl the rear one, wheel_fr all that steers (fork, stem, bar, front mudguard), wheel_br the two brake levers. The frame hangs on the deck
 import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';
-import {qm,rotv,spin} from './motion.js';
-const {abs,sin,cos,tan,PI,min,max,floor,hypot}=Math,DEG=PI/180,TAU=2*PI;
+import {qm,rotv,spin,xf,about as turned,arc,hinged,part,between,len,drift} from './motion.js';import {pushing as push} from './push.js';import {cross,nrm,sub,add,mul,dot,clamp} from './world.js';import {mount as entry} from './vehicles.js';
+const {abs,sin,cos,tan,PI,min,max,floor,hypot,sqrt}=Math,DEG=PI/180,TAU=2*PI;
 // ---------- the measures. UP: how high one stands. heights in what follows are over the road, at() makes places of them as they are at rest: x right, y ahead, from the middle of the footboard
 const UP=.125,F={y:.64,r:.250},R={y:-.50,r:.200},at=(x,y,z)=>[x,y,z-UP];
 // the line the fork turns about: leans back by 18 degrees and meets the road 4 cm ahead of where the front wheel stands, so that it runs straight by itself. ax(t): a place on it, t metres up from beside the hub. off: so far ahead of it
@@ -13,9 +13,9 @@ const TOP=.775,BAR=[[.050,0,0],[.122,-.002,.047],[.315,-.050,.051]],bar=(x,s=1)=
 const unit=a=>{const l=hypot(...a);return a.map(x=>x/l)},off=(p,d,k)=>p.map((x,i)=>x+d[i]*k);
 const OUT=unit([BAR[2][0]-BAR[1][0],BAR[2][1]-BAR[1][1],BAR[2][2]-BAR[1][2]]),REACH=[0,cos(35*DEG),-sin(35*DEG)];   // OUT: which way the right grip points. REACH: from the bar to the brake lever
 // ---------- for whoever stands on it (all at rest, metres, the left one first): the middle of each grip, which way it points (outward), how thick and long it is. the levers: the middle of the blade and which way it is pulled, and how far
-export const GRIPS=[-1,1].map(s=>({c:bar(.262,s),d:[s*OUT[0],OUT[1],OUT[2]],r:.0158,l:.112})),LEVERS=[-1,1].map(s=>({c:off(bar(.245,s),REACH,.052),pull:REACH.map(x=>-x),far:.018}));
+export const GRIPS=[-1,1].map(s=>({c:bar(.262,s),d:[s*OUT[0],OUT[1],OUT[2]],r:.0158,l:.112})),LEVERS=[-1,1].map(s=>({c:off(bar(.245,s),REACH,.052),pull:REACH.map(x=>-x),far:.012}));
 // where the soles stand, for a regular rider: the ball of the foot (right, ahead of the middle of the footboard), which way the toes point (degrees to the right), and the footboard itself: how far it goes to the front, to the back and to a side
-export const SOLES={front:{ball:[-.012,.135],a:-4},rear:{ball:[.030,-.108],a:35},from:-.225,to:.222,wide:.075};
+export const SOLES={front:{ball:[-.034,.140],a:-2},rear:{ball:[.045,-.040],a:35},from:-.225,to:.222,wide:.075};
 // what the ride asks of the vehicle alone. the bones: joints of the four in their order
 export const wheels=[at(0,F.y,F.r),STEER.o,at(0,R.y,R.r),off(ax(TOP),REACH,.03)],deck={c:[0,0,-.014],h:[.072,.235,.014]};
 // where it touches the road: each tyre stands for two of the wheels of a board (dust, marks, falls). the middle of the wheel, what it hangs on without turning, how large it is
@@ -33,7 +33,63 @@ const put=(Q,b,q,c,p)=>{const r=rotv(q,c),o=Q[b];for(let i=0;i<4;i++)o[i]=q[i];f
 export function mount(fig,Q,{lean,steer,roll,fast,pull=0},shift){const b=n=>fig.bone(n),q=spin([0,1,0],lean),up=rotv(q,[0,0,UP]),o=[up[0],shift+up[1],up[2]],q1=qm(q,spin(STEER.d,-steer)),s1=go(q,o,[0,0,0],STEER.o),hub=go(q1,s1,STEER.o,wheels[0]);
   put(Q,b('deck'),q,[0,0,0],o);put(Q,b('wheel_fr'),q1,STEER.o,s1);put(Q,b('wheel_fl'),qm(q1,spin([1,0,0],roll[0])),wheels[0],hub);put(Q,b('wheel_bl'),qm(q,spin([1,0,0],roll[1])),wheels[2],go(q,o,[0,0,0],wheels[2]));
   put(Q,b('wheel_br'),q1,wheels[3],go(q1,s1,STEER.o,off(wheels[3],LEVERS[0].pull,LEVERS[0].far*pull)));fig.turns={[b('wheel_fl')]:fast,[b('wheel_bl')]:fast}}
-export const move=(fig,Q,v)=>mount(fig,Q,stance(v),fig.on.size.shift);
+// ---------- how he stands on it. it leans as a bicycle does, he and it as one, about the line its tyres stand on
+export const about=0;
+// poses as in moves.js. he looks and stands straight ahead, one foot behind the other. where the arms go is only said roughly: his hands are put on the grips at the end (move)
+const SHIFT=entry('trotti').size.shift,sole=({ball:[x,y],a},heel=0,turn=0)=>[x,y+SHIFT,a+turn,heel],LOOSE={board:[0,0,0,0],bladeL:[0,0],bladeR:[0,0],roadL:[0,-.5,0,-60],roadR:[0,.5,0,60],backL:[0,.085,.165,.965],backR:[0,-.085,.165,.965],palmL:[0,-.5,-.85],palmR:[0,-.5,-.85],wristL:[0,0,.9],wristR:[0,0,.9]};
+const both=(up,fore)=>({upL:up,upR:up,foreL:fore,foreR:fore});
+// upright, knees soft, the elbows loosely bent
+const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,4),hips:[.004,-.128,1.050],pelvis:[8,13,0],chest:[2,22,0],head:[0,5,0],kneeF:[-.10,1,0],kneeR:[.42,1,0],...both([.45,.10,-.88],[.06,.88,-.46])};
+const STAND2={...STAND,hips:[-.010,-.118,1.044],pelvis:[9,14,1.5],chest:[1,24,1.5]},STAND3={...STAND,hips:[.016,-.135,1.050],pelvis:[7,12,-1.5],chest:[3,21,-1.5]};
+// small behind the bar: hips far back over the rear wheel, the back flat, the elbows in, the chin over the bar
+const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,24,-8),hips:[.006,-.350,.762],pelvis:[5,42,0],chest:[1,64,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,-.10,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.002,-.342,.770],chest:[1,62,1],head:[0,6,0]};
+// he brakes: up, arms and legs braced against it, the weight as far back as the arms are long
+const BRAKE={...STAND,front:sole(SOLES.front),rear:sole(SOLES.rear,6),hips:[.004,-.395,.868],pelvis:[6,24,0],chest:[1,31,0],head:[0,3,0],kneeF:[-.12,1,0],kneeR:[.40,1,0],...both([.34,.42,-.84],[.06,.90,-.42])},BRAKE2={...BRAKE,hips:[.010,-.378,.852],chest:[2,33,1.5]};
+// the ride is over: tall and easy
+const WIDE={...STAND,hips:[.006,-.082,1.058],pelvis:[8,8,0],chest:[2,12,0],head:[0,2,0]},WIDE2={...WIDE,hips:[-.008,-.077,1.053],chest:[1,13,1.5]};
+const idle=[[0,TUCK],[.06,TUCK],[.55,TUCK2],[1.04,TUCK],[1.15,TUCK]],stop=[...idle,[2.30,BRAKE],[2.80,BRAKE2],[3.26,BRAKE],[5.2,BRAKE]];
+export const tracks=[stop,stop,[[0,TUCK],[.2,TUCK],[1.1,STAND],[1.15,STAND],[1.76,STAND2],[2.42,STAND3],[3,STAND],[3.05,STAND],[4.02,WIDE],[4.56,WIDE2],[5.1,WIDE]]];
+// getting going: he stays on the front foot, the other one pushes beside the footboard, the chest leans over the bar. numbers as in push.js
+const HEEL=SOLES.rear.ball[1]-.135*cos(SOLES.rear.a*DEG)-.012,HOW={stays:1,ON:[.38,.90],HIPS:7,CHEST:3,TOES:4,FRONT:2,AHEAD:.300,BESIDE:.178,LIFT:.150,BODY:{z:[.875,.862,.862,.905,.955,.930],y:[-.185,-.165,-.130,-.135,-.165,-.190],x:[.045,.050,.046,.032,.022,.034],tip:[24,28,32,30,20,20],drop:[6,5,3,1,-2,3],tilt:[1,1,0,-2,-3,-1],bow:[30,34,37,34,27,27],hip:[10,2,-10,-11,0,10],turn:[-8,-2,8,9,0,-7],arm:[0,0,0,0,0,0],far:[0,0,0,0,0,0],bend:[80,80,80,80,80,80],bendf:[80,80,80,80,80,80],wide:[20,20,20,20,20,20],widef:[20,20,20,20,20,20]}};
+// the foot leaves the footboard to the side and comes back to it from the side, round the tube that rises behind it: only beside the board may it be farther back than it stands
+export const pushing=(fig,Q,K,lean,high)=>{const w=push(fig,Q,K,lean,high,HOW),g=fig.legs[1],D=Q[fig.deck];fig.step=w.back;if(w.back>0&&w.back<1){const p=xf(Q[g.ft],g.W),x=(p[0]-D[4])*cos(lean)-(p[2]-D[6])*sin(lean),o=HEEL-(p[1]-D[5])-.6*sst(.10,.17,x);if(o>-.02){const e=o>.02?o:(o+.02)**2/.08;for(const b of g.sole)Q[b][5]+=e}}return w};
+// ---------- his hands. a hand lies on the bar so that the bar runs across its palm, below the knuckles: BAR_: how far that is from the wrist and out of the palm, SLANT: how far the row of knuckles stands off it. FINGER: how thick one is (radius), TIP: how long its last part
+const ACROSS=[.088,.036],SLANT=8*DEG,FINGER=.0092,TIP=.024,THUMB=[[.060,-.046,.022],[.070,-.060,.054],[.097,-.060,.062]];
+const holds=fig=>fig.holds??=fig.arms.map((a,i)=>{const J=fig.skel.J,k=i?'r':'l',b=n=>fig.bone(n+'_'+k),ax=nrm(cross(a.along,a.palm)),out=mul(ax,a.side),at=([x,y,z])=>add(a.W,add(add(mul(a.along,x),mul(out,y)),mul(a.palm,z))),bar=nrm(add(mul(out,cos(SLANT)),mul(a.along,-sin(SLANT)))),c=at([ACROSS[0],0,ACROSS[1]]),fingers=['index','middle','ring','pinky'].map(n=>{const l=[1,2,3].map(q=>b(n+'_0'+q)),p=l.map(q=>J[q]);return{l,p:[...p,off(p[2],nrm(sub(p[2],p[1])),TIP)]}});
+  // the thumb goes round the other way, under the bar: each of its parts from where it is at rest to where it has to point
+  const t=[1,2,3].map(q=>b('thumb_0'+q)),P=[J[t[0]],...THUMB.map(at)],R=[J[t[0]],J[t[1]],J[t[2]],off(J[t[2]],nrm(sub(J[t[2]],J[t[1]])),.028)];
+  const h={ax,out,bar,c,fingers,thumb:t.map((b,q)=>({b,q:arc(nrm(sub(R[q+1],R[q])),nrm(sub(P[q+1],P[q])))}))};h.round=fingers.map(f=>curl(h,f,[[c,.0158]]));return h});
+// how far each joint of a finger bends until it lies on what it holds: round bars [middle, radius] that run as the grip does. seen from the hand at rest
+const curl=(h,{p},bars,most=[80*DEG,105*DEG,70*DEG])=>{let q=[1,0,0,0],o=p[0];const g=[];for(let k=0;k<3;k++){const v=sub(p[k+1],p[k]),near=x=>{const d=rotv(qm(q,spin(h.ax,x)),v);let m=1;for(const[c,r]of bars)for(const t of[.45,.75,1])m=min(m,len(cross(sub(off(o,d,t),c),h.bar))-r-FINGER);return m};let x=0;while(x<most[k]&&near(x+.07)>0)x+=.07;for(let s=.035;s>.004;s/=2)if(x+s<=most[k]&&near(x+s)>0)x+=s;g.push(x);q=qm(q,spin(h.ax,x));o=add(o,rotv(q,v))}return g};
+// a finger on the lever: its last joint comes to lie over the blade c, just before it, and its tip hangs down in front of that. seen from the hand at rest
+const reach=(h,{p},c)=>{const flat=v=>sub(v,mul(h.ax,dot(v,h.ax))),turn=(a,b)=>Math.atan2(dot(cross(a,b),h.ax),dot(a,b)),b=flat(sub(c,h.c)),e=nrm(b),up=nrm(sub(flat(sub(p[0],h.c)),mul(e,dot(flat(sub(p[0],h.c)),e)))),v=flat(sub(add(add(c,mul(up,.0046+FINGER)),mul(e,-.004)),p[0])),v1=flat(sub(p[1],p[0])),v2=flat(sub(p[2],p[1])),A=len(v1),B=len(v2),d=clamp(len(v),abs(A-B)+.002,A+B-.0005),x=Math.acos(clamp((A*A+d*d-B*B)/(2*A*d),-1,1)),y=PI-Math.acos(clamp((A*A+B*B-d*d)/(2*A*B),-1,1)),a=clamp(turn(v1,v)-x,-25*DEG,85*DEG);return[a,clamp(y-turn(v1,v2),0,100*DEG),clamp(.25+.45*y,0,65*DEG)]};
+// one hand on its grip. g: how much of it is there, 0 to 1: a hand that strikes or holds on to something else is away. q: how the bar stands, G: the middle of the grip, D: which way it points. lever: where its blade is, seen from the grip, and how many fingers lie on it, first and second
+function hold(fig,Q,i,g,G,D,ahead,lever,on){const a=fig.arms[i],h=holds(fig)[i],o=i?1:-1,hand=Q[a.hand],S=xf(Q[a.up],a.S),E=xf(Q[a.up],a.E),W=xf(hand,a.W),free=[hand[0],hand[1],hand[2],hand[3]],up=cross(D,ahead)[2]>0?cross(D,ahead):cross(ahead,D),A=a.A,B=a.B;
+  // the hand goes on in the line of the forearm, the wrist a little raised, over the bar or up behind it: how far the knuckles point down follows from where the elbow comes to be, and that from the hand
+  let p=.45,q,T,E1,n,e;for(let k=0;k<4;k++){const al=add(mul(ahead,cos(p)),mul(up,-sin(p)));q=hinged(h.bar,part(a.along,h.bar),D,part(al,D));T=sub(G,rotv(q,sub(h.c,a.W)));if(g<1){T=W.map((x,j)=>x+(T[j]-x)*g);q=between(free,q,g)}
+    const v=sub(T,S),d=clamp(len(v),abs(A-B)+.03,A+B-.001),low=sst(.34,.02,dot(sub(S,G),up));n=nrm(v);const c=clamp((A*A+d*d-B*B)/(2*A*d),-1,1);let u=part(add(add(mul(D,.55-.10*low),mul(up,-.85)),mul(ahead,-.25)),n);if(g<1){const w=part(sub(E,S),n);u=nrm(part(u.map((x,j)=>w[j]+(x-w[j])*g),n))}
+    e=u;E1=add(S,add(mul(n,A*c),mul(e,A*sqrt(max(0,1-c*c)))));const f=nrm(sub(T,E1)),x=Math.atan2(-dot(f,up),dot(f,ahead))-.20;p=clamp(p+(x-p)*.8,-.75,1.05)}
+  const end=add(S,mul(n,min(len(sub(T,S)),A+B-.001))),h0=nrm(cross(sub(E,S),sub(W,E))),h1=nrm(cross(sub(E1,S),sub(end,E1)));fig.turn(Q,a,S,E,W,hinged(sub(E,S),h0,sub(E1,S),h1),E1,hinged(sub(W,E),h0,sub(end,E1),h1),end,qm(q,[free[0],-free[1],-free[2],-free[3]]));
+  // the fingers
+  const H=Q[a.hand],H4=[H[0],H[1],H[2],H[3]],blade=on[0]+on[1]>.001?add(h.c,rotv([q[0],-q[1],-q[2],-q[3]],lever)):null,put=(b,r,at)=>{const J=fig.skel.J[b];let w=qm(H4,r);if(g<1)w=between([Q[b][0],Q[b][1],Q[b][2],Q[b][3]],w,g);const t=rotv(w,J);Q[b][0]=w[0];Q[b][1]=w[1];Q[b][2]=w[2];Q[b][3]=w[3];for(let j=0;j<3;j++)Q[b][4+j]=at[j]-t[j]};
+  h.fingers.forEach((f,k)=>{let c=h.round[k];const w=on[k]||0;if(w>.001){const l=reach(h,f,blade,o);c=c.map((x,j)=>x+(l[j]-x)*w)}let r=[1,0,0,0],at=xf(H,f.p[0]);f.l.forEach((b,j)=>{r=qm(r,spin(h.ax,c[j]));put(b,r,at);at=xf(Q[b],f.p[j+1])})});
+  let at=xf(H,fig.skel.J[h.thumb[0].b]);h.thumb.forEach(({b,q},j)=>{put(b,q,at);if(j<2)at=xf(Q[b],fig.skel.J[h.thumb[j+1].b])})}
+// at the very end of a picture: the scooter where it belongs, his soles on it, his hands on the bar, and arms and legs so that they reach
+export function move(fig,Q,v){const L=v.life,s=stance(v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=.55*(L.deck||0)+.045*drift((v.t||0)*.9,71)*(1-sst(3,9,v.v||0));mount(fig,Q,s,fig.on.size.shift);if(v.fall)return;
+  const D1=Q[fig.deck],inv=[D0[0],-D0[1],-D0[2],-D0[3]],R=qm(D1,inv),F=Q[fig.bone('wheel_fr')],turn=rotv(F,[1,0,0]),q=rotv(D1,[0,1,0]);
+  const grips=GRIPS.map(({c,d})=>({G:xf(F,c),D:rotv(F,d)})),ahead=nrm(cross([0,0,1],turn)),jab=L?.jab,rail=L?.rail,free=fig.arms.map((_,i)=>jab&&jab.q?.arm===i?sst(0,.14,jab.t)*(1-sst(.62,1,jab.t)):rail&&rail.k?.arm===i?rail.w:0);
+  // the soles stay on the footboard as they stood on it
+  fig.legs.forEach((g,j)=>{const w=j===1?1-step:1;if(w<=0)return;const A=xf(Q[g.ft],g.W),to=add(rotv(R,sub(A,[D0[4],D0[5],D0[6]])),[D1[4],D1[5],D1[6]]),P=A.map((x,k)=>x+(to[k]-x)*w),r=between([1,0,0,0],R,w);for(const b of g.sole)turned(Q[b],r,A,P)});
+  // no farther from the bar than his arms are long, and no nearer than they fold: else all of him above the feet gives way
+  const e=[0,0,0],S=fig.arms.map(a=>xf(Q[a.up],a.S)),hip=fig.legs.map(g=>xf(Q[g.th],g.S)),W=fig.legs.map(g=>xf(Q[g.ft],g.W)),keep=(p,q,lo,hi,k)=>{const d=sub(q,add(p,e)),l=len(d),o=l>hi?l-hi:l<lo?l-lo:0;if(o)for(let i=0;i<3;i++)e[i]+=d[i]/l*o*k};
+  for(let n=0;n<4;n++){fig.arms.forEach((a,i)=>{if(free[i]<.5)keep(S[i],add(grips[i].G,add(mul(ahead,-.075),[0,0,.035])),.235,(a.A+a.B)*.965,.6)});fig.legs.forEach((g,i)=>keep(hip[i],W[i],.27,(g.A+g.B)*.995,.6))}
+  if(len(e)>1e-5)for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)){Q[b][4]+=e[0];Q[b][5]+=e[1];Q[b][6]+=e[2]}
+  // knees: as they were, and in a bend the inner one goes out
+  fig.legs.forEach((g,j)=>{const S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),W0=xf(Q[g.ca],g.W),W=xf(Q[g.ft],g.W),v=sub(W,S),n=nrm(v),d=min(len(v),g.A+g.B-.0015),c=clamp((g.A*g.A+d*d-g.B*g.B)/(2*g.A*d),-1,1),o=j?1:-1,u0=part(sub(E,S),n),u=part(add(u0,[o*.75*max(0,o*s.lean),0,0]),n),E1=add(S,add(mul(n,g.A*c),mul(u,g.A*sqrt(1-c*c)))),h0=nrm(cross(sub(E,S),sub(W0,E))),h1=nrm(cross(sub(E1,S),sub(W,E1)));
+    const K0=xf(Q[g.ca],g.E);turned(Q[g.th],hinged(sub(E,S),h0,sub(E1,S),h1),S,S);turned(Q[g.ca],hinged(sub(W0,K0),h0,sub(W,E1),h1),K0,E1)});
+  const lever=LEVERS.map(({c,pull,far},i)=>rotv(F,sub(off(c,pull,far*s.pull),GRIPS[i].c)));
+  // the first finger lies on the lever all the time, the second one comes to it when he brakes
+  fig.arms.forEach((_,i)=>hold(fig,Q,i,1-free[i],grips[i].G,grips[i].D,ahead,lever[i],[1,sst(0,1,s.pull)]))}
 // ---------- what it is made of
 const RED=[.365,.021,.010],CREAM=[.66,.56,.40],ALU=[.60,.60,.60],DIRT=[.20,.165,.12],BLACK=[.013,.013,.0135];
 // paint that has been hired out for some summers: dull with fine dust, chipped down to the grey primer and the steel in a few places
