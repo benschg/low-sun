@@ -1,0 +1,6 @@
+// The road from the Fideriser Heuberge in winter: from the bus stop below the upper Berghaus down to the old sawmill, where the sledges are given back, 11 km and 1000 m of fall. In truth it is the longest sledge run far and wide, a single lane between banks of snow, and small buses bring the people up and drive down again, fast.
+// The same place as in summer (run-heuberg.js, whose world it needs), as a piece of it (parts.js), ploughed four metres wide. What lies on it is in run-heusnow-snow.js, and what that does to a sledge in snow.js
+import road from './run-heuberg.js';import {cut} from './parts.js';import {snowed} from './snow.js';import GROUND from './run-heusnow-snow.js';import PACES from './run-heusnow-paces.js';
+// PULL: how much more than in truth the slope pulls (game.js). a matter of taste between 1.5 and 2.5
+export default cut(snowed(road,{...GROUND,WIDE:h=>Math.max(h+.25,2),OPEN:[[60,110,0],[371,381,-1],[543,611,1],[10373,10437,-1],[11060,11200,0]]}),{name:'heusnow',from:75,to:11145,speed:4,PULL:2,PAR:1030,PACES,BRAKE:[10,6.4,2,.6,.8],
+  NICO:{FIRST:900,FASTEST:782,SLOWEST:1090,NEAR:[796,890],TIGHT:[790,875],DEMO:840,NERVE:{fear:[1.4,.2],brake:[10.5,8,7],up:1.07},MOST:1500}});

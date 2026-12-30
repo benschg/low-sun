@@ -3,9 +3,11 @@
 // hidden: a road whose world is not finished: it can only be looked at on the start screen (?roads=all), and ridden with ?run=<name>. from: the road it forks off from, where back() leads as long as it is hidden
 // heavy: a road too large for a phone or a tablet (lite.js), whose browser would close the page. there it can be looked at on the start screen, and not ridden (k2/phonemem.py)
 // of: a short ride, the best piece of that road (parts.js). it stands behind the roads, has a run file, times and races of its own, and is as heavy as its road, whose world it needs
+// snow: a road in winter, for sledges alone (season.js). its run file says of which summer road it is the winter (`of`), and whose world it needs. here it stands as a road of its own
 // The order is the one a new player should take them in: the first is the one the start screen opens on
-import {LITE} from './lite.js';import {vehicle} from './looks.js';import {BOARD,mount} from './vehicles.js';import {LASTS} from './lasts.js';
+import {LITE} from './lite.js';import {vehicle} from './looks.js';import {mount,plainOf} from './vehicles.js';import {LASTS} from './lasts.js';
 export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2\d|30)\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',from:'kueblis',own:/^(world|probes)/},{name:'rueti',title:'Rüti',say:'The short way down from Tratza: by way of Buchen, then a narrow lane',from:'kueblis',own:/^(world|probes)/},{name:'heuberg',title:'Heuberge',say:'The real road from the Fideriser Heuberge, 2000 m, down through Fideris to its station',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'lapunt',title:'Albula – La Punt',say:'The south side of the Albula pass, 2301 m, down to La Punt in the Engadin',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'filisur',title:'Albula – Filisur',say:'From the pass by Preda and Bergün, under the viaducts of the railway',own:/^(world|probes|p[dn]_(19|[23]\d|4[0-6])\.)/,heavy:true},
+{name:'heusnow',title:'Heuberge in snow',say:'The longest sledge run far and wide, between banks of snow, and small buses in a hurry come up it',snow:true,hidden:true,from:'heuberg'},{name:'preda',title:'Preda–Bergün',say:'The pass road in winter: closed for cars, open for sledges, under and over the railway',snow:true,heavy:true,hidden:true,from:'filisur'},
 {name:'pany',of:'kueblis',title:'Pany',say:'Three fast straights, the bends through the village, then a kilometre and a half at 12%'},
 {name:'buchen',of:'schiers',title:'Nine hairpins',say:'One after the other, above and below Buchen'},
 {name:'lane',of:'rueti',title:'Rüti sprint',say:'One kilometre of narrow lane, for a quick race'},
@@ -15,10 +17,15 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 {name:'lake',of:'filisur',title:'The clear lake',say:'From the pass past snow and boulders down to Lai da Palpuogna'},
 {name:'viaducts',of:'filisur',title:'The viaducts',say:'Below Preda, four times under the railway'},
 {name:'bergun',of:'filisur',title:'Bergün by pickup',say:'The flat road through the village: twice behind a pickup, holding on to its tailgate'},
-{name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
+{name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'},
+{name:'snowalp',of:'heusnow',title:'The alp in snow',say:'The first bends of the sledge run, high up in the sun',snow:true,hidden:true},
+{name:'snowfid',of:'heusnow',title:'Down to the sawmill',say:'The lower half of the sledge run, through the cold wood',snow:true,hidden:true},
+{name:'snowvia',of:'preda',title:'Viaducts in snow',say:'The steepest piece of the run from Preda, round and round among the viaducts',snow:true,hidden:true}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
 // what the browser keeps of a road (told in play.js): every road its own
 // and every vehicle its own as well: a road ridden on something else goes by its name with that behind it, kueblis~cruise, wherever times are kept (board.js). on the longboard it is the name alone. v: which vehicle, if not the one the first player has chosen
-export const tagged=(n,v=vehicle(0))=>v===BOARD?n:n+'~'+v.key,untagged=t=>{const[n,k]=t.split('~');return[n,mount(k)]};
+// what is plain, and so is not named, on a road for sledges (snow) is the Davoser
+export const snowy=n=>!!ROADS.find(r=>r.name===n)?.snow;
+export const tagged=(n,v=vehicle(0,snowy(n)))=>v===plainOf(snowy(n))?n:n+'~'+v.key,untagged=t=>{const[n,k]=t.split('~');return[n,mount(k,snowy(n))]};
 export const keyOf=(n,v)=>'low-sun-best-2-'+n+(n==='kueblis'?'-3':'')+tagged('',v);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
 export const best=n=>read(keyOf(n))?.t;
@@ -27,7 +34,7 @@ export const goal=n=>read(keyOf(n))?.g;
 // the road in whose world a ride lies: itself, or for a short ride the road it is a piece of
 export const whole=n=>ROADS.find(r=>r.name===n)?.of||n;
 // how many times as long as on the longboard that road takes on what the first player has chosen to ride
-export const longer=(n,v=vehicle(0))=>LASTS[v.key]?.[whole(n)]?.[2]||1;
+export const longer=(n,v=vehicle(0,snowy(n)))=>(LASTS[v.key]?.[n]||LASTS[v.key]?.[whole(n)])?.[2]||1;
 // whether a road can be ridden: it is in the list, and neither hidden there because its world is not finished nor too large for this device
 export const rides=n=>ROADS.some(r=>r.name===n&&!r.hidden)&&!tooBig(n);
 export const tooBig=n=>LITE&&ROADS.some(r=>r.name===n&&r.heavy);
