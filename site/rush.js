@@ -25,8 +25,8 @@ export const dash=(path,q,s)=>{const T=tables(path,road(path));return at(q.dir<0
 const clear=(path,q,r)=>{const K=kindOf(q);return r.u-.35-(rushAt(path,abs(r.s-q.s)<12?q.s:r.s)+K.half+abs(at(road(path).k,q.s))*K.long**2/2)},ahead=(q,r)=>(r.s-q.s)*q.dir-kindOf(q).long-NOSE;
 // ---------- one step of a bus, instead of go() in drive.js, with the same words
 export const rush=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),T=tables(path,R),K=kindOf(q),o=q.dir,ice=at(T.ice,q.s),brk=max(.4,RUSH.brake[ice]-o*G*at(T.g,q.s)),v0=q.v;q.eyes??={};
-  // when it has just gone past somebody it gets away from him, whatever it sees ahead: else he runs into it from behind
-  const heel=o>0?max(0,...folk.map(r=>!r.done&&!r.crash&&q.s-r.s>0&&q.s-r.s<60?r.v+3:0)):0,top=o<0?at(T.up,q.s):max(at(T.down,q.s),min(heel,at(T.off,q.s)));
+  // beside somebody, and when it has just gone past him, it makes haste, whatever it sees ahead: else he runs into it from behind
+  const heel=o>0?max(0,...folk.map(r=>!r.done&&!r.crash&&q.s-r.s>-K.long-NOSE&&q.s-r.s<60?r.v+3:0)):0,top=o<0?at(T.up,q.s):max(at(T.down,q.s),min(heel,at(T.off,q.s)));
  
   // on its way up it may wait a little for the right place, but not where he hears it already: then it comes as fast as it can
   let to=o>0||folk.some(r=>!r.done&&q.s>r.s&&q.s-r.s<(RUSH.horn[0]+1.5)*(max(0,r.v)+q.v))?top:min(top,max(want,top*RUSH.ease)),stop=false;
