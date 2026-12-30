@@ -1,6 +1,6 @@
 # serve the game: python3 k2/serve.py [port] [file of the best times]. Like python3 -m http.server, but with room for all the files the page asks for at once: that one takes five waiting connections and drops the rest, and then the page can stay at "Loading"
 # it also keeps the best times (site/board.js) in a small SQLite file, times.db beside site/ or the one that is named. Two addresses: GET /board/top?road=kueblis gives the lines of a road, the best first. POST /board/add takes one line {road,name,time,falls,players,date} and answers with the same list
-# a name has one line on each road, its best. A road is known here by its run file, which also says how fast Nico can be: nobody is faster than half of that
+# a name has one line on each road, its best, and one more for each vehicle but the longboard: there the road is called kueblis~cruise (site/roads.js, tagged). A road is known here by its run file, which also says how fast Nico can be: nobody is faster than half of that
 import http.server,functools,sys,pathlib,sqlite3,json,re,math,datetime,contextlib,urllib.parse
 ROOT=pathlib.Path(__file__).resolve().parent.parent;KEEP=100;BODY=400   # so many names on a road, so many bytes for a line
 TABLE='CREATE TABLE IF NOT EXISTS best(road TEXT NOT NULL,name TEXT NOT NULL COLLATE NOCASE,time REAL NOT NULL,falls INTEGER NOT NULL,players INTEGER NOT NULL,date TEXT NOT NULL,PRIMARY KEY(road,name))'
@@ -9,7 +9,7 @@ class Refused(Exception):pass
 def need(ok,code=400):
     if not ok:raise Refused(code)
 def least(road):
-    need(isinstance(road,str) and re.fullmatch('[a-z]{1,20}',road));f=ROOT/'site'/f'run-{road}.js';need(f.is_file());m=re.search(r'\bNICO:\{[^}]*?\bFASTEST:([\d.]+)',f.read_text('utf-8'));need(m);return float(m[1])/2
+    need(isinstance(road,str) and re.fullmatch('[a-z]{1,20}(~[a-z]{1,6})?',road));road=road.split('~')[0];f=ROOT/'site'/f'run-{road}.js';need(f.is_file());m=re.search(r'\bNICO:\{[^}]*?\bFASTEST:([\d.]+)',f.read_text('utf-8'));need(m);return float(m[1])/2
 def line(e):
     need(isinstance(e,dict) and set(e)-{'build'}==set(FIELDS) and e.get('build',BUILDS[0]) in BUILDS);n,t=e['name'],e['time'];whole=lambda x,a,b:type(x) is int and a<=x<=b
     need(isinstance(n,str) and 1<=len(n)<=12 and n==n.strip() and n.isprintable());need(type(t) in(int,float) and math.isfinite(t) and least(e['road'])<=t<=36000);need(whole(e['falls'],0,999) and whole(e['players'],1,4));need(isinstance(e['date'],str) and re.fullmatch(r'\d{4}-\d\d-\d\d',e['date'],re.A))

@@ -65,7 +65,7 @@ export function pushing(fig,Q,K,lean,high){const w=shares(K);if(max(w.front,w.ba
   const S=stepAt(K),L=.6*lean,out=max(0,side*sin(L))*.40,Rf=face(TOES,spin(AX,S.pitch*(K.road?1:mix(1,w.high,sst(0,.25,K.x))))),g=legs[b],ball=g.sole.find(i=>i!==g.ft),B=[mid+side*(S.x+out),stand[1]+S.y,S.z];if(high)B[2]-=high([B[0],B[1],0]);
   const G=add(B,rotv(Rf,sub(g.W,J[ball])));
   // the pose itself, from the hips up
-  const tip=(p,q)=>{const c=cos(L),s=sin(L),h=p[2]-.118;return[[p[0]*c+h*s,p[1],-p[0]*s+h*c+.118],qm(spin(AY,L),q)]},level=q=>qm(spin(AY,L),q);
+  const tip=(p,q)=>{const c=cos(L),s=sin(L),h=p[2]-fig.pv;return[[p[0]*c+h*s,p[1],-p[0]*s+h*c+fig.pv],qm(spin(AY,L),q)]},level=q=>qm(spin(AY,L),q);
   {const[p,q]=tip([mid+side*k.x,stand[1]+k.y,k.z+stand[2]-.19],face(HIPS-k.hip,qm(spin(AX,k.tip*DEG),spin(AY,-side*k.drop*DEG))));set(hips,q,p)}
   const chest=level(face(CHEST-k.turn,qm(spin(AX,k.bow*DEG),spin(AY,-side*k.tilt*DEG)))),look=face(0,spin(AX,(6+.2*(k.bow-30))*DEG));spine.forEach((b,i)=>set(b,between(P[hips],chest,(i+1)/3),xf(P[up[b]],J[b])));set(fig.neck,between(chest,look,.5),xf(P[up[fig.neck]],J[fig.neck]));set(fig.head,look,xf(P[fig.neck],J[fig.head]));
   arms.forEach((a,i)=>{const own=i===b,s=a.side,sw=(own?k.arm:k.far)*DEG,wide=(own?k.wide:k.widef)*DEG,e=(own?k.bend:k.bendf)*DEG,R=level(face(CHEST-k.turn*.6,[1,0,0,0])),u=[s*sin(wide),-sin(sw)*cos(wide),-cos(sw)*cos(wide)],v=part([-s*.30,-1,0],u),l=add(mul(u,cos(e)),mul(v,sin(e))),h=cross(u,v),u0=nrm(sub(a.E,a.S)),l0=nrm(sub(a.W,a.E)),h0=nrm(cross(u0,l0));

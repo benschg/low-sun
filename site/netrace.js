@@ -3,7 +3,7 @@
 import {Race,Cars,paint} from './race.js';
 import {Ride,Mate,autopilot} from './game.js';
 import {RUN,FINISH,PARK,halfAt,clamp} from './world.js';
-import {KINDS} from './kinds.js';import {laneOf} from './lane.js';import {place_} from './drive.js';import {dress,build} from './looks.js';
+import {KINDS} from './kinds.js';import {laneOf} from './lane.js';import {place_} from './drive.js';import {dress,build,vehicle} from './looks.js';import {unworded} from './vehicles.js';
 import {mood,ways} from './bots.js';
 import {Net,busy,people,taken,pack,packCar,SLIDE,TUCK,DOWN,HOME_,SELF,ASIDE} from './net.js';
 const {abs,max,min,exp,sign}=Math;
@@ -25,10 +25,10 @@ export class Online extends Race{
     this.folk=[...this.here];this.here.forEach((q,i)=>this.own(q,i))}
   own(q,i){q.seat=i;q.traffic=this.traffic;q.tumble=(by,hit)=>{q.blow=hit||null;tumble.call(q,by,hit)};return q}
   // ---------- the start. grid: the numbers of all riders from the front to the back. mine, others: {no,look,build,bot} of those at this computer and of all the rest. bot: he rides by himself, here if he is mine. without people here this page only watches
-  begin({salt,grid,ends={}},mine,others){const folk=mine.filter(o=>!o.bot).length;this.watching=!folk;while(this.folk.length<folk)this.folk.push(Object.assign(new Ride(this.path,true),{build:build(this.folk.length)}));
-    this.here=mine.map((o,i)=>{const q=this.own(o.bot?new Ride(this.path,true):this.folk[i],i);if(o.bot){q.build=o.build;q.bot=mood(i-folk)}q.wears=o.bot?o.look:null;return q});
+  begin({salt,grid,ends={}},mine,others){const folk=mine.filter(o=>!o.bot).length;this.watching=!folk;while(this.folk.length<folk)this.folk.push(Object.assign(new Ride(this.path,true),{build:build(this.folk.length),vehicle:vehicle(this.folk.length)}));
+    this.here=mine.map((o,i)=>{const q=this.own(o.bot?new Ride(this.path,true):this.folk[i],i);if(o.bot){[q.build,q.vehicle]=unworded(o.build);q.bot=mood(i-folk)}q.wears=o.bot?o.look:null;return q});
     this.here.forEach((q,i)=>{q.nr=mine[i].no;q.sent=null;q.told=false;q.end=null;q.absent=false});this.grid=grid;this.T=0;this.next=0;this.turn=0;this.pile.length=0;
-    const far=others.filter(o=>grid.includes(o.no)).map(o=>{const q=new Ride(this.path,true);q.nr=o.no;q.build=o.build;q.traffic=this.traffic;q.wears=o.look||[0,0,0,0,0,0];q.person=!o.bot;if(!this.watching)q.camera=()=>{};q.far={x:0,b:0,steer:0,hit:0,late:0,heard:0,keyed:-1,at:-1,E:[0,0,0,0],C:[0,0,0,0],H:[],gone:0};
+    const far=others.filter(o=>grid.includes(o.no)).map(o=>{const q=new Ride(this.path,true);q.nr=o.no;[q.build,q.vehicle]=unworded(o.build);q.traffic=this.traffic;q.wears=o.look||[0,0,0,0,0,0];q.person=!o.bot;if(!this.watching)q.camera=()=>{};q.far={x:0,b:0,steer:0,hit:0,late:0,heard:0,keyed:-1,at:-1,E:[0,0,0,0],C:[0,0,0,0],H:[],gone:0};
       // here he never falls by himself. whatever would throw him down holds him on the road until his own computer has spoken
       q.tumble=()=>{const h=halfAt(q.s)+q.spare-.05;q.u=clamp(q.u,-h,h);q.vu*=.3};return q});
     this.meet([...this.here.filter(q=>grid.includes(q.nr)),...far]);this.all.forEach((q,i)=>dress(i,q.wears));this.friends();this.reset(salt);for(const n in ends)this.end(+n,...ends[n])}

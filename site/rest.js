@@ -10,11 +10,13 @@ const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI
 const PLACES=[0,1.7,3.4,5.1,6.8,-2.1,-4],FAN=.20,LANE=2.6,THIN=[1.9,1.35],ASIDE=.55,BESIDE=.12,PASS=1.12;
 // FOOT: how hard a foot on the road brakes at most, m/s2, and from what speed on somebody dares to put it there. LEAD: how long before that he begins to take it down. HAND: from what speed at the line he throws a slide first
 const FOOT=2.7,SLOW=8.2,LEAD=.85,HAND=11.6;
-// the rider: how far the ball of the foot is over the sole and ahead of the ankle, the wheels under the middle of the deck, its half length, where the axles are, how thick it is below. BAR: where along the board and how far below it the hand holds the front truck
-const SOLE=.0201,DECK=.118,HALF=.470,AXLE=.335,HUB=.083,LOW=.012,TOPS=.010,HEEL=.191,BAR=[.335,-.066],HOOK=[.118,.034];   // HOOK: where that bar lies in the hand: from the wrist toward the fingers, and off the palm
+// the rider: how far the ball of the foot is over the sole and ahead of the ankle, how thick the deck is below and above its middle. how long it is, how high and where its axles are stands in vehicles.js (size), here Z. BAR: how far below the deck the hand holds the front truck
+const SOLE=.0201,LOW=.012,TOPS=.010,HEEL=.191,BAR=-.066,HOOK=[.118,.034];   // HOOK: where that bar lies in the hand: from the wrist toward the fingers, and off the palm
 // ON: how far the board rolls on when the braking foot stands still already, and how fast it is then
 const ON=.30,VON=.95;
-const KICK=41.5*DEG,CATCH=69*DEG;   // how far the board tips until its tail is on the road, and where the hand has it
+const KICK=41.5*DEG,CATCH=69*DEG;   // how far the longboard tips until its tail is on the road, and where the hand has it
+// the same for another board: round its back axle until the end of the tail is down
+const tips=Z=>{let a=0,b=80*DEG;for(let i=0;i<40;i++){const m=(a+b)/2;Z.r+(Z.hub-LOW+Z.tail)*cos(m)-(Z.half-Z.axle)*sin(m)>0?a=m:b=m}return a};
 // a weight on a spring that never swings past, worked out exactly for a goal that holds still
 class Go{constructor(x=0){this.x=x;this.v=0}to(goal,w,dt){const e=exp(-w*dt),d=this.x-goal,c=(this.v+w*d)*dt;this.v=(this.v-w*c)*e;this.x=goal+(d+c)*e;return this.x}}
 // how far the ball of the foot is over the ground when the toes are up (p<0) and the heel stands on it
@@ -25,7 +27,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 
 export class Rest{
   // g: the ride that has just gone over the line
-  constructor(g){const P=this.path=g.path;this.g=g;this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
+  constructor(g){const P=this.path=g.path,Z=this.Z=g.vehicle.size;this.g=g;this.KICK=g.vehicle.load?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
     this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
@@ -98,11 +100,11 @@ export class Rest{
   go(){this.In=this.M>0?0:1;this.Ou=1-this.In;const e=this.e=this.M,k=this.pace,f=this.feet,st=this.steps;this.v_=this.v;
     const goofy=e<0,a=goofy?.50*k:0,out=[e*.262,-.235+.03*this.own(5)];
     if(goofy)st.push({f:this.Ou,t0:.04,t1:.50*k,to:[...out,-8*e*-1],up:.19});
-    const c0=this.c0=(goofy?.94:.60)*k;st.push({f:this.In,t0:goofy?.50*k:.20*k,t1:c0,to:[0,-HALF+.045,-16*e],up:goofy?.24:.09,deck:1});
+    const c0=this.c0=(goofy?.94:.60)*k;st.push({f:this.In,t0:goofy?.50*k:.20*k,t1:c0,to:[0,this.Z.shift-this.Z.half+.045,-16*e],up:goofy?.24:.09,deck:1});
     this.kick=[c0+.05,c0+.20*k,c0+.38*k];this.lift=c0+.46*k;this.n=this.level(0,0,.3);this.top=CATCH+Math.asin(clamp(-nrm([0,1,this.slope(0,1)])[2],-.3,.3));   // the foot presses, the tail is on the road, the hand has the truck. from lift on the board is carried
     this.load=[[-.1,goofy?.22:.75],[goofy?.02:.20,goofy?.06:.93],...(goofy?[[.20*k,.06],[.50*k,.93]]:[]),[c0,.90],[c0+.14,.62],[c0+.34*k,.93],[c0+.66*k,.93]];
     // the foot leaves the tail as the nose comes up, and stands beside it until the board is out of its way
-    st.push({f:this.In,t0:this.kick[1]+.03,t1:this.kick[2]+.07,to:[e*.10,-.50+clamp(this.slope(0,1)*.45,-.12,.03),-10*e],up:.012,flat:1});
+    st.push({f:this.In,t0:this.kick[1]+.03,t1:this.kick[2]+.07,to:[e*.10,this.Z.shift-this.Z.half-.03+clamp(this.slope(0,1)*.45,-.12,.03),-10*e],up:.012,flat:1});
     this.turnTo(this.lift+.26,this.home(),0)}
   // where he will stand, in the frame of the board: x, y, and which way he looks: up the road, and a little toward it
   home(){const h=this.path.at(this.S).h,[X,Y]=place(this.path,this.stand[0],this.stand[1]),B=this.base(),[x,y]=this.in_(X,Y,B),face=180+30+9*this.own(6);return{x,y,a:this.M*(face-(B.h-h)/DEG-360)}}
@@ -118,7 +120,7 @@ export class Rest{
   walk(){for(const s of this.steps){const f=this.feet[s.f];
       // the heel leaves the road before the toes do
       if(this.q<s.t0){if(!s.flat&&this.q>s.t0-.15&&!f.air&&f.on!==1)f.p=15*sst(s.t0-.15,s.t0+.02,this.q)*(s.deck?.4:1);continue}if(s.done)continue;if(!s.from){{const p=this.sole(f),l=under(p.p*DEG);s.p0=p.p;s.from=[p.x-p.n[0]*l,p.y-p.n[1]*l,f.yaw,p.z-p.n[2]*l]}s.g0=this.g_(f);s.g1=s.deck?this.B.z+this.slope(s.to[0],s.to[1]):this.high(s.to[0],s.to[1]);s.n0=f.n;s.n1=s.deck?null:this.level(s.to[0],s.to[1]);s.z1=s.deck?null:this.high(s.to[0],s.to[1])}
-      const x=clamp((this.q-s.t0)/(s.t1-s.t0),0,1),e=x*x*x*(10-15*x+6*x*x),z1=s.deck?this.B.z+DECK+TOPS+this.slope(0,s.to[1]):s.z1;
+      const x=clamp((this.q-s.t0)/(s.t1-s.t0),0,1),e=x*x*x*(10-15*x+6*x*x),z1=s.deck?this.B.z+this.Z.up+TOPS+.3*this.Z.tail+this.slope(0,s.to[1]):s.z1;
       // round the leg that stands, not through it
       const o=this.feet[1-s.f],dx=s.to[0]-s.from[0],dy=s.to[1]-s.from[1],l=dx*dx+dy*dy,c=l>1e-6?clamp(((o.x-s.from[0])*dx+(o.y-s.from[1])*dy)/l,0,1):0,nx=s.from[0]+dx*c-o.x,ny=s.from[1]+dy*c-o.y,nd=hypot(nx,ny)||1,need=max(0,.165-nd),b=need*sin(PI*e);
       f.x=mix(s.from[0],s.to[0],e)+nx/nd*b;f.y=mix(s.from[1],s.to[1],e)+ny/nd*b;f.yaw=mix(s.from[2],s.to[2],sst(.05,.95,x));f.n=s.n1?nrm(add(mul(s.n0||UPW,1-e),mul(s.n1,e))):s.n0;f.z=mix(s.from[3],z1,e)+s.up*sin(PI*min(1,x*1.06))**1.0*(1-.25*x)-0;f.g=mix(s.g0,s.g1,e);f.air=1;f.on=0;f.way=x;
@@ -126,13 +128,13 @@ export class Rest{
       f.p=x<1?(mix(s.p0,25*(s.flat?0:s.deck?.5:1),sst(0,.26,x))*(1-sst(.30,.68,x))-(s.flat?0:7*(s.deck?.5:1))*sst(.60,.84,x)*(1-sst(.93,1,x))):0;if(x>=1){s.done=1;f.air=0;f.on=s.deck?2:0;f.z=s.deck?0:s.z1;f.ball=1;f.n=s.n1||f.n;if(!s.deck)this.g.events.push(['push',.8,.07])}}
     this.steps=this.steps.filter(s=>!s.done)}
   // how high above the road under the board a foot is: on the deck, or on the ground
-  z_(f){return f.on?this.B.z+DECK+TOPS+this.slope(f.x,f.y)+(f.up||0):f.z}
+  z_(f){return f.on?this.B.z+this.Z.up+TOPS+this.slope(f.x,f.y)+(f.up||0):f.z}
   // the ground under a foot, wherever that foot is on its way
   g_(f){return f.on?this.B.z+this.slope(f.x,f.y):f.g}
   slope(x,y){const n=this.n||(this.n=this.level(0,0,.3));return-(n[0]*x+n[1]*y)/n[2]}
   // tail down, nose up. th: how far, from the time
   leave(){const[a,b,c]=this.kick,q=this.q;if(q>=b&&!this.hit_){this.hit_=1;this.g.events.push(['knock',.42])}if(q>=this.busy+.1&&this.phase==='off')this.phase='wait'}
-  get tip(){if(this.phase==='roll')return 0;const[a,b,c]=this.kick,q=this.q;return q<a?0:q<b?KICK*((q-a)/(b-a))**1.7:mix(KICK,this.top,1-(1-clamp((q-b)/(c-b),0,1))**2.1)}
+  get tip(){if(this.phase==='roll')return 0;const[a,b,c]=this.kick,q=this.q;return q<a?0:q<b?this.KICK*((q-a)/(b-a))**1.7:mix(this.KICK,this.top,1-(1-clamp((q-b)/(c-b),0,1))**2.1)}
   // ---------- the body: hips over the feet, everything else on top of them. all of it follows with some weight
   body(dt){const c=this.c,k=this.foot,t=this.t,own=this.own,e=this.M,roll=this.rolls,q=this.q,to=(n,x,w)=>c[n].to(x,w,dt),A=this.arm,f=this.feet,loose=this.k.loose;
     // how much of the clip is still seen: none, once he has come up. in the slide all of it
@@ -141,7 +143,7 @@ export class Rest{
     if(roll){
       // the foot that stays: it turns on the board to point ahead. the other one leaves the tail and comes down beside the board
       const a=sst(.02,.50,k),b=k,F=f[0],R=f[1],x=clamp((k-.16)/.84,0,1),m=sst(0,1,x),[f0,r0]=this.at0;F.x=mix(f0[0],.030,a);F.y=mix(f0[1],.235,a);F.yaw=mix(f0[2],17,a);F.p=5*sin(PI*a);F.up=.012*sin(PI*a);
-      if(k>0){const X=mix(r0[0],.246,sst(0,.8,x)),Y=mix(r0[1],.030,m)+.05*sin(PI*x),z0=this.B.z+DECK+TOPS+this.slope(R.bx??X,Y),z1=this.high(X,Y);R.x=X;R.y=Y;R.yaw=mix(r0[2],9,sst(.05,.75,x));R.on=x>0?0:1;R.z=mix(z0,z1,sst(.40,1,x))+.055*sin(PI*sst(0,.75,x))+(x>=1?.0025*abs(drift(this.s*7,3))*sst(.5,3,this.v):0);R.p=14*sin(PI*sst(0,.8,x))*(1-sst(.7,1,x))-3*sst(.8,1,x)*sst(.3,2,this.v);R.g=z1;R.n=this.level(X,Y);if(this.peg){[R.x,R.y]=this.in_(...this.peg);R.p=0;R.z=R.g=this.high(R.x,R.y);R.n=this.level(R.x,R.y)}if(x>=1&&!this.scrape){this.scrape=1;this.g.events.push(['push',this.v,.14])}}
+      if(k>0){const X=mix(r0[0],.246,sst(0,.8,x)),Y=mix(r0[1],.030,m)+.05*sin(PI*x),z0=this.B.z+this.Z.up+TOPS+this.slope(R.bx??X,Y),z1=this.high(X,Y);R.x=X;R.y=Y;R.yaw=mix(r0[2],9,sst(.05,.75,x));R.on=x>0?0:1;R.z=mix(z0,z1,sst(.40,1,x))+.055*sin(PI*sst(0,.75,x))+(x>=1?.0025*abs(drift(this.s*7,3))*sst(.5,3,this.v):0);R.p=14*sin(PI*sst(0,.8,x))*(1-sst(.7,1,x))-3*sst(.8,1,x)*sst(.3,2,this.v);R.g=z1;R.n=this.level(X,Y);if(this.peg){[R.x,R.y]=this.in_(...this.peg);R.p=0;R.z=R.g=this.high(R.x,R.y);R.n=this.level(R.x,R.y)}if(x>=1&&!this.scrape){this.scrape=1;this.g.events.push(['push',this.v,.14])}}
       const on=this.peg?sst(0,1,1-(this.S-this.s)/ON):0,lean=clamp(this.dec/9.81,-.1,.42)*(1-on),stop=sst(1.4,.1,this.v)*k*(1-on),bob=sst(1,5,this.v)*loose;
       to('hx',mix(mix(.012,.115,b),R.x*.72,on)+.014*drift(t*.8,11)*bob,8);to('hy',mix(mix(.035,.150,b),R.y+.085,on)-lean*mix(.10,.34,b)+.012*drift(t*.7,12)*bob+.05*stop,8);to('fx',mix(.040,.006,b)+.010*(1+drift(t*1.1,13))*bob*(1-b),8);
       to('h',mix(60,13,b)+3*drift(t*.6,14)*bob,7.5);to('hp',mix(7,6,b)-14*lean*b,8);to('hr',mix(0,-3,b)+2*drift(t*.7,15)*bob,7);
@@ -199,15 +201,15 @@ export class Rest{
     // where it hangs beside him: from the shoulder down, a little ahead, the tail in front of the nose
     const A=(c.h.x*.6+c.c.x*.4)*DEG,R=[cos(A),-sin(A)],F=[sin(A),cos(A)],o=-e;   // R: his right hand side as the body has it. o: on which side of him the board is
     const swing=this.sw??=[new Go(0),new Go(0)],vx=c.hx.v,vy=c.hy.v,s0=swing[0].to(-(vx*R[0]+vy*R[1])*.09,6,dt),s1=swing[1].to(-(vx*F[0]+vy*F[1])*.09,6,dt);
-    const down=sst(0,1,this.set),side=.335+.012*this.own(20),tail=[c.hx.x+R[0]*o*(side+.02)+F[0]*(.17+.03*this.own(21)+s1)+R[0]*s0,c.hy.x+R[1]*o*(side+.02)+F[1]*(.17+.03*this.own(21)+s1)+R[1]*s0];
+    const down=this.pop>.05?0/* too short to stand on the road and be held at its truck */:sst(0,1,this.set),side=.335+.012*this.own(20),tail=[c.hx.x+R[0]*o*(side+.02)+F[0]*(.17+.03*this.own(21)+s1)+R[0]*s0,c.hy.x+R[1]*o*(side+.02)+F[1]*(.17+.03*this.own(21)+s1)+R[1]*s0];
     if(down>0&&!this.foot_){this.foot_=[...tail];}if(down<=0)this.foot_=this.put_=null;if(down>.98&&!this.put_){this.put_=1;this.g.events.push(['knock',.12])}
-    const T=this.foot_?[mix(tail[0],this.foot_[0],down),mix(tail[1],this.foot_[1],down)]:tail,up=(1-down)*.062,gz=this.high(T[0],T[1])-this.B.z,top=[c.hx.x+R[0]*o*side+F[0]*.005,c.hy.x+R[1]*o*side+F[1]*.005],z0=gz+up+.004;let low=0;
+    const T=this.foot_?[mix(tail[0],this.foot_[0],down),mix(tail[1],this.foot_[1],down)]:tail,up=(1-down)*.062,gz=this.high(T[0],T[1])-this.B.z,top=[c.hx.x+R[0]*o*side+F[0]*.005,c.hy.x+R[1]*o*side+F[1]*.005],z0=gz+up+.004+this.pop;let low=0;
     const dx=top[0]-T[0],dy=top[1]-T[1],l=hypot(dx,dy),a1=nrm([dx,dy,sqrt(max(.2,.8*.8-l*l))]),n1=part([-o*R[0],-o*R[1],0],a1);
     low=abs(cross(a1,n1)[2])*.066;this.carry={a:a1,n:n1,tail:[T[0],T[1],z0+low]};}
   // the board now
-  get deck(){const n=this.n,q=this.q,sl=this.slope.bind(this);const a0=nrm([0,1,this.slope(0,1)]);if(this.rolls||this.tip===0)return{A:[0,0,0],c:mul(n,DECK),a:a0,n};
-    const th=this.tip,up=n,N=th=>nrm(sub(mul(up,cos(th)),mul(a0,sin(th)))),L=th=>nrm(add(mul(a0,cos(th)),mul(up,sin(th)))),m=min(th,KICK),a=L(m),k=N(m),hub=add(mul(a0,-AXLE),mul(up,DECK-HUB));   // round the back axle until the tail is down
-    let C=add(add(hub,mul(a,AXLE)),mul(k,HUB)),a_=a,n_=k;if(th>KICK){let lean;const tail=sub(sub(C,mul(a,HALF)),mul(k,LOW));const q=spin(a0,-this.e*24*DEG*(lean=sst(KICK,this.top-6*DEG,th)));a_=rotv(q,L(th));n_=rotv(q,N(th));C=add(add(tail,mul(a_,HALF)),mul(n_,LOW));C[0]-=this.e*.06*lean;C[2]+=.026*lean}   // the hand pulls it over to its own side, clear of the knee
+  get deck(){const n=this.n,q=this.q,{up:DECK,half:HALF,axle:AXLE,hub:HUB,shift}=this.Z,KICK=this.KICK,LOW_=LOW-this.Z.tail;const a0=nrm([0,1,this.slope(0,1)]);if(this.rolls||this.tip===0)return{A:[0,0,0],c:add(mul(n,DECK),mul(a0,shift)),a:a0,n};
+    const th=this.tip,up=n,N=th=>nrm(sub(mul(up,cos(th)),mul(a0,sin(th)))),L=th=>nrm(add(mul(a0,cos(th)),mul(up,sin(th)))),m=min(th,KICK),a=L(m),k=N(m),hub=add(mul(a0,shift-AXLE),mul(up,DECK-HUB));   // round the back axle until the tail is down
+    let C=add(add(hub,mul(a,AXLE)),mul(k,HUB)),a_=a,n_=k;if(th>KICK){let lean;const tail=sub(sub(C,mul(a,HALF)),mul(k,LOW_));const q=spin(a0,-this.e*24*DEG*(lean=sst(KICK,this.top-6*DEG,th)));a_=rotv(q,L(th));n_=rotv(q,N(th));C=add(add(tail,mul(a_,HALF)),mul(n_,LOW_));C[0]-=this.e*.06*lean;C[2]+=.026*lean;if(this.pop){/* a short one goes aside from his shin as it jumps up */const[,b,c]=this.kick;C[2]+=this.pop*sst(b+.04,c+.04,this.q);C[0]-=this.e*this.pop*.45*sst(b,c,this.q)}}   // the hand pulls it over to its own side, clear of the knee
     const w=sst(this.kick[2]-.02,this.lift+.42*this.pace,q);if(w<=0||!this.carry)return{A:[0,0,0],c:C,a:a_,n:n_};
     // into the way it is carried: up, round its own axis and to his side
     const t=this.carry,a2=nrm(add(mul(a_,1-w),mul(t.a,w))),q1=hinged(AY,UPW,a_,n_),q2=hinged(AY,UPW,t.a,t.n),b=between(q1,q2,w),A2=rotv(b,AY),n2=rotv(b,UPW),t0=sub(C,mul(a_,HALF)),rise=.05*sin(PI*w),tail=t0.map((x,i)=>mix(x,t.tail[i],i?i<2?sst(.05,1,w):w:sst(0,.72,w))+(i===2?rise:0));return{A:[0,0,0],c:add(tail,mul(A2,HALF)),a:A2,n:n2}}
@@ -220,10 +222,10 @@ export class Rest{
   // the frame of the road under the board, in which the clips are at home
   get road(){return this.me.root()}
   // where the ball of a foot is, and how far the toes are up because the tail under it is: on the board, or on the ground
-  sole(f){if(f.on===2){const d=this.deck,x=add(d.c,add(mul(d.a,.045-HALF),mul(d.n,TOPS+SOLE)));return{x:x[0]+f.x,y:x[1],z:this.B.z+x[2],p:f.p-13*sst(0,KICK,this.tip)*(1-sst(KICK,this.top,this.tip)*.4),n:UPW}}
+  sole(f){if(f.on===2){const d=this.deck,x=add(d.c,add(mul(d.a,.045-this.Z.half),mul(d.n,TOPS+.3*this.Z.tail+SOLE)));return{x:x[0]+f.x,y:x[1],z:this.B.z+x[2],p:f.p-13*sst(0,this.KICK,this.tip)*(1-sst(this.KICK,this.top,this.tip)*.4),n:UPW}}
     const n=f.on?this.n:f.n||UPW,p=f.p*DEG,low=under(p);return{x:f.x+n[0]*low,y:f.y+n[1]*low,z:this.z_(f)+n[2]*low,p:f.p,n}}
   // the whole picture of him, as Ride.view() gives it
-  view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,build:g.build.key,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
+  view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,build:g.build.key,vehicle:g.vehicle.key,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over
   // from behind him it swings a little to the side of the road and comes down to his chest. when he has turned round he looks past it, and the road runs on behind him
   part(){const w=globalThis.innerWidth||1280,h=globalThis.innerHeight||720,n=this.g.mates?this.g.mates.length+1:1,side=w<=h*1.15,q=n>2||n<2?h/w:side?h/w/2:2*h/w;return{q,k:n>1?.85:1,n,side}}   // a part of the screen: its height to its width, how much closer several see (main.js), and whether two of them are one above the other
@@ -286,7 +288,7 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
     set(a.cl,qm(spin(rotv(chest,AY),-s*(.6+.5*(R.breath||0))*DEG),P[up[a.cl]]),xf(P[up[a.cl]],J[a.cl]));set(a.up,qm(q,hinged(u0,h0,u,k)),xf(P[a.cl],J[a.up]));set(a.lo,qm(q,hinged(l0,h0,l,k)),xf(P[a.up],J[a.lo]))});
   const d=R.deck;{let q=hinged(AY,UPW,d.a,d.n),C=loc([0,0],B.z,d.c);
     // the hand that holds it hangs from an arm of a certain length: if it does not reach the truck, the board tips on its tail toward the hand
-    if(R.held>0){const a=arms[R.In],S=xf(P[a.up],a.S),L=a.A+a.B-.007;for(let i=0;i<3;i++){const A=rotv(q,AY),n=rotv(q,UPW),T=sub(C,mul(A,HALF)),W=sub(add(C,mul(A,BAR[0]+HOOK[0])),mul(n,HOOK[1]-BAR[1])),v=sub(W,S),l=len(v);if(l<=L)break;const t=nrm(sub(W,T)),e0=mul(v,(L-l)/l*R.held),e=sub(e0,mul(t,dot(e0,t))),k=arc(t,nrm(add(sub(W,T),mul(e,1.15))));q=qm(k,q);C=add(T,rotv(k,sub(C,T)))}}
+    if(R.held>0){const a=arms[R.In],S=xf(P[a.up],a.S),L=a.A+a.B-.007;for(let i=0;i<3;i++){const A=rotv(q,AY),n=rotv(q,UPW),T=sub(C,mul(A,R.Z.half)),W=sub(add(C,mul(A,R.Z.axle+HOOK[0])),mul(n,HOOK[1]-BAR)),v=sub(W,S),l=len(v);if(l<=L)break;const t=nrm(sub(W,T)),e0=mul(v,(L-l)/l*R.held),e=sub(e0,mul(t,dot(e0,t))),k=arc(t,nrm(add(sub(W,T),mul(e,1.15))));q=qm(k,q);C=add(T,rotv(k,sub(C,T)))}}
     set(fig.deck,q,C)}
   feet.forEach((f,i)=>{set(legs[i].ft,f.q,f.W);set(f.ball,qm(f.q,spin(AX,-f.bend)),xf(P[legs[i].ft],J[f.ball]))});
   for(const i of order)if(!P[i]&&!legs.some(g=>g.th===i||g.ca===i))set(i,P[up[i]].slice(0,4),xf(P[up[i]],J[i]));
@@ -300,7 +302,7 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
     const v=sub(W,S),n=nrm(v),D=min(len(v),L),k=clamp((g.A*g.A+D*D-g.B*g.B)/(2*g.A*D),-1,1),a=c.h.x*.45+R.feet[j].yaw*.55+(j?5:-5);let u=part([sin(a*DEG),cos(a*DEG),0],n);if(knee[j])u=part(add(mul(nrm(part(knee[j],n)),1-w),mul(u,w)),n);const E=add(S,add(mul(n,g.A*k),mul(u,g.A*sqrt(1-k*k)))),n0=nrm(sub(g.W,g.S)),h0=cross(n0,part([0,-1,0],n0)),m=cross(n,u);
     put(g.th,hinged(sub(g.E,g.S),h0,sub(E,S),m),S);put(g.ca,hinged(sub(g.W,g.E),h0,sub(W,E),m),E)});
   // the hand closes round the front truck
-  const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,BAR[0]),mul(n,BAR[1]))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
+  const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,R.Z.axle),mul(n,BAR))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
     // the other one at the hip: its heel on the bone, the fingers ahead
     else if(R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
     fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):mix(.30,.12,R.akimbo||0)))});

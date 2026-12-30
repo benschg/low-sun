@@ -59,7 +59,7 @@ const turns=new Set(),let_go=e=>e.code?turns.delete(e.code):turns.clear();
 const keys=e=>{if(e.metaKey||e.ctrlKey||e.altKey||mode!=='pick'||dress)return;const t=TURN[e.code],n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
   if(n){if(page==='plan')plan.number(+n);else if(n<5)people(+n)}else if(t&&page==='plan'){if(!e.repeat)plan.turn(t*.03);turns.add(e.code)}else if(e.code==='KeyT'&&!e.repeat){e.preventDefault();style()}else if(e.code==='KeyB'&&!e.repeat){e.preventDefault();more()}else if(e.code==='KeyO'&&!e.repeat){e.preventDefault();options()}else if(e.code==='KeyL'&&!e.repeat){e.preventDefault();next(e.shiftKey?-1:1)}};
 // what the riders wear (wardrobe.js). while it is open the roads wait, and the model stands still
-let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;plan.asleep=false;$('start').classList.remove('styling')},start.rider,many())};
+let dress=null;const style=()=>{if(mode!=='pick'||dress||asking)return;turns.clear();plan.spin=[0,0];$('start').classList.add('styling');plan.asleep=true;dress=wardrobe($('start'),()=>{dress=null;plan.asleep=false;/* another vehicle has times of its own */if(page==='plan')plan.rows();else sums();$('start').classList.remove('styling')},start.rider,many())};
 // a gamepad: the right stick turns the model, or the rider in the wardrobe. everything else is in menu.js
 const pads=()=>{if(mode!=='pick')return;const p=read();
   if(dress){dress.turn();requestAnimationFrame(pads);return}

@@ -1,9 +1,9 @@
 // The best times of every road, with names: where they are kept, the place reached and the name at the end of a ride, and the line on the start screen.
-// A line of the list: {road,name,time,falls,players,date}, time in seconds, date as 2026-12-27, players: how many rode, and build, slim, strong or heavy, where one was chosen (builds.js; it is kept, not shown). That is all that is stored. A name has one line on each road, its best
+// A line of the list: {road,name,time,falls,players,date}, time in seconds, date as 2026-12-27, players: how many rode, and build, slim, strong or heavy, where one was chosen (builds.js; it is kept, not shown). road: on another vehicle than the longboard its key stands behind it, kueblis~cruise (tagged in roads.js), so every vehicle has a list of its own. That is all that is stored. A name has one line on each road, its best
 // top(road) answers with the lines of a road, the best first, add(line) puts one in. Behind them are three places, asked in this order: 1. the database of the page online (a claude.ai artifact), 2. the server of k2/serve.py, 3. what this browser keeps.
 // Nobody ever waits for them. A new line goes into this browser at once, stays there until one of the first two places has it, and goes along next time if none could take it. known(road) is what can be shown right now. A place that fails changes nothing but that the lines of others are missing
 // Names are text from strangers: they go into the page as textContent, never as markup
-import {RUN} from './world.js';import {ROADS} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS} from './builds.js';import {build as built} from './looks.js';import {exact} from './times.js';
+import {RUN} from './world.js';import {ROADS,tagged,untagged} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS} from './builds.js';import {build as built,vehicle} from './looks.js';import {BOARD as PLAIN} from './vehicles.js';import {exact} from './times.js';
 const LONG=12,TEN=10,FIVE=5,KEEP=100,MINE='low-sun-board',NOW='low-sun-board-now',NAMES='low-sun-names';   // MINE: the lines that no other place has yet. NOW: those of the ride that has just ended, while their names can still change. NAMES: what each player was called last
 // where the browser keeps nothing it lasts until the page is closed
 const mem={},read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem[k]},list=k=>{const v=read(k);return Array.isArray(v)?v:[]},write=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -13,7 +13,7 @@ export const called=i=>clean(list(NAMES)[i]),rename=(i,n)=>{const l=list(NAMES).
 // ---------- lines: what is one, and in which order they stand
 export const clean=n=>typeof n==='string'?[...n.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/gu,' ').trim()].slice(0,LONG).join('').trim():'';
 // nobody is faster than half of Nico's fastest ride. for a road that is not being ridden there is only the time of his first ride (mountains.js), and .4 of that is a little less on every road. a road that nobody knows here keeps its lines
-const least=road=>{if(RUN?.name===road&&RUN.NICO)return RUN.NICO.FASTEST/2;return MOUNTAINS.flatMap(m=>m.roads).find(r=>r.name===road)?.nico*.4||10};
+const least=way=>{const[road]=untagged(way);if(RUN?.name===road&&RUN.NICO)return RUN.NICO.FASTEST/2;return MOUNTAINS.flatMap(m=>m.roads).find(r=>r.name===road)?.nico*.4||10};
 const whole=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,key=n=>n.toLowerCase();
 // a line as it should be, or null for what is none
 export const fit=l=>{if(!l||typeof l!=='object')return null;const{road,time,falls=0,players=1,date,build}=l,name=clean(l.name);return name&&typeof road==='string'&&typeof time==='number'&&time>=least(road)&&time<=36e3&&whole(falls,0,999)&&whole(players,1,4)&&typeof date==='string'&&/^\d{4}-\d\d-\d\d$/.test(date)&&!isNaN(Date.parse(date))?{road,name,time:Math.round(time*1e3)/1e3,falls,players,date,...(BUILDS.some(b=>b.key===build)?{build}:{})}:null};
@@ -42,20 +42,20 @@ export const add=async(...lines)=>{const l=fits(lines);if(!l.length)return;write
 {const l=list(NOW);if(l.length){write(NOW,[]);write(MINE,tidy([...mine(),...fits(l)]))}}
 
 // ---------- words
-const title=road=>ROADS.find(r=>r.name===road)?.title||road,nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const title=way=>{const[road,v]=untagged(way),t=ROADS.find(r=>r.name===road)?.title||road;return v===PLAIN?t:`${t} by ${v.name.toLowerCase()}`},nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')},day=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...d.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'}});
 
 // ---------- the end of a ride. everybody who came down has a box: the place, the best five, and the name, which can be changed as long as the box is there. only then does the line go to its place
 // W: the boxes. one of them: {no: which player, time, falls, name, line, on: 'keys' or 'pad' while the name is being written}
 let W=[],named=null,road='',since=0,mute=false,padded=false;const now=()=>performance.now(),open=()=>W.find(w=>w.on==='keys'),busy_=()=>W.some(w=>w.on),ready=w=>w.can&&!w.on&&now()-since>600&&!w.box.closest('.off');
-const lineOf=w=>({road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date,build:built(w.no).key}),hold=()=>write(NOW,W.map(lineOf));
+const lineOf=w=>({road:w.road,name:w.name,time:Math.round(w.time*1e3)/1e3,falls:w.falls||0,players:w.players,date:w.date,build:built(w.no).key}),hold=()=>write(NOW,W.map(lineOf));
 // who: one entry for each of them, players: how many rode. before or into: the element the box stands before or in. keys: what steers him, as in duo.js, and pad: his gamepad. alone he has all of them
 export const ended=(name,who,players=1,told=null)=>{if(window.HANDS)return;closed_();named=told;road=name;since=now();const names=list(NAMES),date=today();
   W=who.filter(w=>fit({road,name:'x',time:w.time,falls:w.falls,date})).map(w=>{const k=w.keys?Object.keys(w.keys).filter(c=>w.keys[c]==='h'):['KeyE'],box=el('div','lb'),at=el('p','lb_at'),ol=el('ol'),p=el('p','lb_name'),press=el('kbd'),what=el('span','lb_what'),field=el('input'),letters=el('span','lb_pad'),how=el('span','lb_how');
     field.maxLength=LONG;field.autocomplete='off';field.spellcheck=false;field.setAttribute('autocapitalize','words');field.setAttribute('enterkeyhint','done');field.setAttribute('aria-label','Name');p.append(press,what,field,letters,how);box.append(at,ol,p);w.into?w.into.append(box):w.before.before(box);
-    const o={players,...w,name:clean(names[w.no])||`Player ${w.no+1}`,date,k,box,at,ol,p,press,what,field,letters,how,was:null,text:''};field.value=o.name;field.onfocus=()=>{if(o.on!=='keys')start(o,'keys')};field.addEventListener('write',()=>{if(ready(o))start(o,'pad')});field.oninput=()=>{o.name=clean(field.value)||o.old;draw()};field.onblur=()=>{if(o.on==='keys'&&document.activeElement!==field)done(o)};return o});
-  if(!W.length)return;hold();draw();requestAnimationFrame(tick);const mine=W;top(road).then(()=>{if(W===mine)draw()})};
-const draw=()=>{const L=known(road);for(const w of W)w.line=lineOf(w);for(const w of W){const others=W.filter(o=>o!==w).map(o=>o.line),l=rank([...L,...others,w.line]),i=l.indexOf(w.line),k=i<0?l.findIndex(x=>key(x.name)===key(w.name)):i;w.can=rank([...L,...others]).filter(x=>x.time<=w.line.time).length<TEN;
+    const o={players,...w,road:tagged(road,vehicle(w.no)),name:clean(names[w.no])||`Player ${w.no+1}`,date,k,box,at,ol,p,press,what,field,letters,how,was:null,text:''};field.value=o.name;field.onfocus=()=>{if(o.on!=='keys')start(o,'keys')};field.addEventListener('write',()=>{if(ready(o))start(o,'pad')});field.oninput=()=>{o.name=clean(field.value)||o.old;draw()};field.onblur=()=>{if(o.on==='keys'&&document.activeElement!==field)done(o)};return o});
+  if(!W.length)return;hold();draw();requestAnimationFrame(tick);const mine=W;for(const r of new Set(W.map(w=>w.road)))top(r).then(()=>{if(W===mine)draw()})};
+const draw=()=>{for(const w of W)w.line=lineOf(w);for(const w of W){const{road}=w,L=known(road),others=W.filter(o=>o!==w&&o.road===road).map(o=>o.line),l=rank([...L,...others,w.line]),i=l.indexOf(w.line),k=i<0?l.findIndex(x=>key(x.name)===key(w.name)):i;w.can=rank([...L,...others]).filter(x=>x.time<=w.line.time).length<TEN;
     w.at.textContent=i<0?`${w.name} stays ${nth(k+1)} on ${title(road)}`:i?`${nth(i+1)} best time on ${title(road)}`:`Best time on ${title(road)}`;w.at.classList.toggle('new',i>=0&&i<TEN);
     w.ol.replaceChildren(...[...l.slice(0,FIVE).keys(),...i>=FIVE?[i]:[]].map(j=>{const x=l[j],e=el('li',j===i?'new':'');e.append(el('i','',j+1),el('b','',x.name),el('span','',`${exact(x.time)}`),el('em','',day(x.date)));return e}));
     // which button it takes: his own punch, that has nothing to do here. on a finger's screen the field is enough
@@ -67,7 +67,7 @@ const done=(w,back)=>{const n=back?'':clean(w.on==='pad'?w.text:w.field.value);w
 const hush=()=>{mute=true;quiet(true)};
 // a new ride, or the page is left: names are settled, and the lines go to their place
 const closed_=()=>{for(const w of W)if(w.on)done(w);const l=W.map(lineOf);for(const w of W)w.box.remove();W=[];if(l.length){write(NOW,[]);add(...l)}};
-export const closed=()=>{closed_();top(RUN.name)};   // and what others have done meanwhile is there by the next finish
+export const closed=()=>{closed_();top(tagged(RUN.name))};   // and what others have done meanwhile is there by the next finish
 
 // ---------- letters by stick: up and down change the last one, right goes on to the next, left takes it away
 const WHEEL=[...'abcdefghijklmnopqrstuvwxyzäöüéèç0123456789-. '],cased=(t,c)=>!t.length||/[ .-]/.test(t.at(-1))?c.toUpperCase():c;

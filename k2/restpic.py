@@ -21,7 +21,7 @@ GO="""async([t,views,D,look])=>{const{W,all,step,view,o}=T,q=all[o.who];let v;fo
  const out=[];for(const n of views){v=T.v;draw(v,n,q,1/600);draw(v,n,q,1/600);await GAME.D.queue.onSubmittedWorkDone();out.push(await GAME.read(.92))}return{out,info:`${q.rest.t.toFixed(2)} ${q.rest.phase} v ${q.rest.v.toFixed(1)} u ${q.rest.at_[1].toFixed(1)}`}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();'looks' in A and g.add_init_script(f"localStorage.setItem('low-sun-looks','{A['looks']}')");g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}'+(f'&players={n}' if n>1 else '')+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}'+(f'&players={n}' if n>1 else '')+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(600)
     if n>1:g.evaluate('([w,h])=>GAME.setSize(w*2,h*2,1,"four")' ,[W,H])
     g.evaluate(SET,dict(n=n,who=int(A.get('who','0')),goofy=A.get('goofy','0'),v=float(A.get('v','10')),u=float(A.get('u','0')),gap=float(A.get('gap','25')),first=A.get('first','me'),lead=float(A.get('lead','8')),w=W,h=H))
     k=len(views);rows=-(-len(at)//cols);o=Image.new('RGB',(cols*W,rows*k*H))

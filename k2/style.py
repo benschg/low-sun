@@ -1,5 +1,5 @@
 # the wardrobe on the real page: style.py [people=1] [pads=0] [size=1440x810] [phone=1] [out=/tmp/style]
-# goes through the five kinds, chooses in each, and says what is not kept or does not fit on the screen. people=2 pads=2: both choose in the very same moment, each with his own gamepad. people=2 pads=0: both at one keyboard. needs a real graphics card for the pictures
+# goes through the six kinds, chooses in each, and says what is not kept or does not fit on the screen. people=2 pads=2: both choose in the very same moment, each with his own gamepad. people=2 pads=0: both at one keyboard. needs a real graphics card for the pictures
 import sys,os,threading,tempfile,json
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
@@ -24,12 +24,12 @@ with sync_playwright() as p:
         for q in KB[:n]:g.keyboard.up(q[k])
         g.wait_for_timeout(40)
     if n==1 and not pads:
-        for i in range(1,6):
+        for i in range(1,7):
             press(f'.w_kinds button:nth-child({i})');g.wait_for_timeout(700);ok(f'kind {i} fits',not fits(),fits())
             for r in range(J("document.querySelectorAll('.w_row').length")):
                 was=now()[0][:];k=J("r=>{const l=[...document.querySelectorAll('.w_row')[r].querySelectorAll('button')];return l.findIndex((b,i)=>i&&b.getAttribute('aria-checked')!=='true')}",r);press(f'.w_row:nth-child({r+1}) .w_set button:nth-child({k+1})');g.wait_for_timeout(60);ok(f'kind {i} row {r}',now()[0]!=was,was)
             g.wait_for_timeout(900);ok(f'kind {i} fits after',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
-        press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0],now()[1]);press('.w_done')
+        press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0,0],now()[1]);press('.w_done')
     else:
         go=do if pads else keys;m=range(n);ok('everything fits',not fits(),fits());first=now();go('right');g.wait_for_timeout(100);ok('all at Trousers',J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)")==['Trousers']*n,J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)"))
         go('down');go('right');ok('all wear shorts',all(now()[i][8]!=first[i][8] for i in m),now());go('down');go('right');ok('all in another colour',all(now()[i][2]!=first[i][2] for i in m),now());ok('nobody else is touched',all(now()[i]==first[i] for i in range(n,4)));g.wait_for_timeout(1500);g.screenshot(path=out+'_b.png');ok('fits',not fits(),fits())

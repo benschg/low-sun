@@ -9,6 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
+| Other things to ride: a Cruiser so far, chosen under Style. Trottinett, freeskates, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -331,6 +332,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `acts.py out=/tmp/a at=tuck,heel,brake,bend,push,fall [q="&cloth=0"] [only=14,15] [duo=<other folder>]` | the clothes while he moves: real rides with a script of keys, frames in a row, two versions side by side |
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
+| `vehicles.mjs [say] [key]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road alone and against Nico, all at once in half a minute; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
+| `vehicles.py on=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
@@ -802,7 +805,7 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 
 **The voices** have a line there too: off, low, middle, full, and whoever changes it hears one of them. `options.js` keeps only what was chosen (`low-sun-voices`, `low-sun-voice-level`, 50 to 400 percent) for `voice.js`; its own panel and the slider are gone, the key O opens the options as before.
 
-**The wardrobe** (`wardrobe.js`) shows one of five kinds at a time: Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
+**The wardrobe** (`wardrobe.js`) shows one of six kinds at a time: Vehicle (section 29), Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
 
 **The mirror** (`fitting.js`) is one for the page and draws up to four riders. Before, everything was made anew each time the wardrobe opened: graphics card, programs, lists, one after the other. Now the programs are made while the files are on their way (`known` in `own.js` reads only his header), all files are asked for at once, his pictures are fetched once for wardrobe and ride (`rider.file` in `main.js`), and it stays when the wardrobe closes. It is made ready beforehand 3.5 s after the page opened if one is still on page one, when somebody points at Style, or when the programs of the road that is lit are there (`ready_` in `main.js`). Not sooner: made at once it took about a second from whoever rides in the first three seconds of a first visit. When a ride begins it gives everything back (`shut`).
 
@@ -831,3 +834,30 @@ How long until one rides is the same: 4.4 in place of 4.5 for somebody in a hurr
 - A sound is a `<button class="play" data-s="name">`: `assets/name.mp3`, or a whole path below `assets/`.
 - Not proven, and so not claimed there: `asphalt_01` and `dry_ground_rocks` carry names of Poly Haven, but the pictures do not match the ones there (0.17 at most, the four that are named 0.93 to 1.00). Where the original took its own sounds from is not known either.
 - `k2/creditspic.py <out> [WxH] [sections] [how far]` takes pictures on the graphics card. Seen so at 1440x810, 1280x720, 390x844 and 360x640 (Apple M1 Pro, headless Chromium): no errors, a picture every 8 ms. **Not seen:** a real phone, Safari, Firefox.
+
+## 29. Vehicles
+
+The owner's wish of 30 December 2026: other things to ride down than the longboard: the three-wheelers of the Fideriser Heuberge, a trottinett, freeskates, other skateboards. One chooses in the wardrobe ("Style", first tab). **The longboard is the ride of before to the last digit.** `?vehicle=cruise` in the address tries one out without keeping it, `?vehicle=board,cruise` for the first and the second rider.
+
+| Key | What | State |
+|---|---|---|
+| `board` | Longboard | as ever, part of the rider's own file |
+| `cruise` | Cruiser: short, light, tail that bends up, soft wheels. Turns at once, pushes along easily, 1 to 2 % slower, brakes a little longer | done |
+
+**All numbers stand in `VEHICLES` in `site/vehicles.js`**, each explained above it, and nowhere else. The ride multiplies them with those of the build (`riding`), so slim, strong and heavy differ on every vehicle. `ride.vehicle='cruise'` like `ride.build`: a word in, the entry of the table out, unknown is the longboard. Setting either makes `ride.build` anew.
+
+**What one vehicle consists of:** its entry in the table, and a file `site/v-<key>.js` that is fetched when somebody chooses it. The file brings
+
+- `shape()`: its points, triangles and pictures, made in code with `site/shapes.js` (turned parts, tubes, plates, decks; materials that are painted by a function of u and v). No image files, nothing to publish but the script. It is drawn as a piece of clothing in the place of the longboard (`garments.js`), with id 16 in the shader (`pictures.js`): a is bare metal, smooth paint gets a clear coat. Rest position: x right, y ahead, z up, the middle of the deck in the origin
+- `wheels`: the middle of each of the four wheels (front left, front right, back left, back right), for turning, dust, marks and shadow. `deck`: a box for the soft shade under it
+- if it needs them: `tracks`, three movements in the place of those in `moves.js`, and `move(fig,Q,v)`, called last with the finished pose, for a handlebar, for hands on it, for whatever turns
+
+Parts hang on the bones `deck`, `wheel_fl`, `wheel_fr`, `wheel_bl`, `wheel_br` (`S.on('wheel_fl')`); these are all there are, so a scooter has bones to spare. The feet stay where they are on the longboard, `size.shift` moves the deck under them.
+
+**What goes along by itself:** Nico rides what the player rides, and his plan and goals are stretched by what was measured for each road (`site/lasts.js`, written by `node k2/lasts.mjs <key>`, **to be written anew after every change of a number**). Best times have a list of their own for each road and vehicle (`kueblis~cruise`); those of the longboard keep their name. In a race over the network build and vehicle are sent as one word (`strongcruise`, so a key has six letters at most and none may end like another); a game from before shows such a rider strong on a longboard. Bots ride the longboard. A fall takes weight and length from `falls`. At the end of a ride he kicks it up into his hand; a board too short for that jumps up past his shin (`pop` in `rest.js`) and is not put down on its tail.
+
+**To make another one:** copy `v-cruise.js`, add the entry, then `node k2/vehicles.mjs say <key>`, `node k2/lasts.mjs <key>`, `node k2/vehicles.mjs <key>`, `node k2/rest.mjs <road> vehicle=<key>`, `node k2/scripts.mjs`, and look at it with `k2/vehicles.py on=<key>`.
+
+**Traps:** `q` and `T` are used up in most functions of `rest.js`. What the wardrobe and the ride paint takes about 0.4 s for a picture of 1024 on this computer, once; not larger without need. `k2/builds.mjs alone` calls the longboard WRONG on every road and stops on Rüti: its numbers in `OLD` are from an earlier state of the game, and it did so before there were vehicles. The proof that the longboard is unchanged was made by running the old and the new game with the same dice and comparing.
+
+**Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): the Cruiser standing, tucked, in both slides, turning, pushing, falling, kicked up by regular and goofy, beside a longboard, in the wardrobe on a computer and on a simulated phone. Only simulated: six roads three times each without a fall, Nico on it, the end of the ride on all roads and builds, the words of the network. Not seen: a real phone, a race over the network with two computers, how it feels in the hand.
