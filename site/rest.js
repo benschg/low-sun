@@ -3,7 +3,7 @@
 // Everything of the body is kept in the frame of the board: x to the side his toes point to while he rides, y ahead, z straight up. Once the board stands still that frame does too, and it stays the measure for every step after it. Knows nothing of the graphics card and runs in Node (k2/rest.mjs)
 import {kindOf} from './drive.js';import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
-import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';
+import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';import {here,BOARD} from './vehicles.js';
 const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
 // ---------- numbers. metres, seconds, degrees, m/s
 // where they stand: how far behind the place of the first one the others do, in the order in which these are given away. ASIDE: how far inside the edge of the asphalt the board stops, BESIDE: and how far inside he then waits. FAN: how much farther from the edge than the one before each stands for every metre behind him, so that they stand in a bow and see each other. PASS: how much room is left to somebody who stands or steps off there. LANE: a road that is narrower than this from its middle to its edge is a lane (Rüti): there they stop THIN[0] times as far apart, so that each is back at the edge before the next one has to get past, and then walk up until it is THIN[1] times, and stand in a line
@@ -27,7 +27,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 
 export class Rest{
   // g: the ride that has just gone over the line
-  constructor(g){const P=this.path=g.path,Z=this.Z=g.vehicle.size;this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=g.vehicle.load?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
+  constructor(g){const P=this.path=g.path,there=here(g.vehicle),Z=this.Z=(there||BOARD).size;/* what could not be fetched is not there: then he is seen on the longboard, and it counts */this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=there?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
     this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});

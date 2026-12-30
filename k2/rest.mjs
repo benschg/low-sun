@@ -1,5 +1,5 @@
 // the end of a ride (site/rest.js) with the real rider's bones and skin, on every road, on slopes and in tilted bends, both ways round, in the build that is asked for: do the feet stand still, do knees and elbows bend as far as they may, does a joint jump, is the hand on the board, does the board go through him? node rest.mjs [road] [build=heavy] [all=1: what every one did] [vehicle=cruise: on what else, vehicles.js] [solo=1: without the others] [rest=30: rolls out so many metres, to try]
-// and then two to four of them together: does anybody stand in, or roll through, another one or a car?
+// and then two to four of them together: does anybody stand in, or roll through, another one or a car? in a race every other one is on the vehicle that was asked for, the rest on the longboard
 const S=new URL(process.env.SITE?`file://${process.env.SITE}/`:'../site/',import.meta.url).href,want=process.argv[2]&&!process.argv[2].includes('=')?[process.argv[2]]:['kueblis','schiers','rueti','heuberg','lapunt','filisur'],all=process.argv.includes('all=1');
 const{Feel,STYLES,MOVES,rotv,xf}=await import(S+'motion.js'),W=await import(S+'world.js'),G=await import(S+'game.js'),{Rest,around}=await import(S+'rest.js'),{Race}=await import(S+'race.js'),{looks}=await import(S+'looks.js');
 const{abs,min,max,hypot,acos,floor,round,PI}=Math,DEG=PI/180,{sub,add,mul,dot,nrm,cross,mix,clamp}=W,len=a=>hypot(...a);
@@ -45,22 +45,22 @@ for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run
     if(all||over.length)console.log(over.length?'WRONG':'ok   ',n,name,goofy?'goofy':'regular',no,(all?Object.entries(w):over).map(([k,[x,t,p]])=>`${k} ${x.toFixed(2)} ${p} at ${t.toFixed(2)} s`).join(' | '))}
   delete W.RUN.REST;if(process.argv.includes("solo=1"))continue;if(rest0!==max(14,run.STOP-F-6))W.RUN.REST=rest0;
   // ---------- over the line: from the pose of the ride into that of the end, and the picture of the camera with it. nothing may start with a jerk
-  {let most=[0],cam=[0],turn=[0];for(const goofy of[0,1])for(const v of[4,8,v0*.8,v0,v0*1.12])for(const slide of[0,1]){looks[0][5]=goofy;const g=new G.Ride(path);g.reset(F-14,v,slide?.8:-.6);g.traffic.clear();g.traffic.cars=[];let a=null,b=null,n=0;
+  {let most=[0],cam=[0],turn=[0];for(const goofy of[0,1])for(const v of[4,8,v0*.8,v0,v0*1.12])for(const slide of[0,1]){looks[0][5]=goofy;const g=new G.Ride(path);g.vehicle=on;g.reset(F-14,v,slide?.8:-.6);g.traffic.clear();g.traffic.cars=[];let a=null,b=null,n=0;
       for(let i=0;i<1200&&n<14;i++){g.step(1/120,{steer:slide?.3:0,slide:!!slide&&v>8,tuck:false});g.events.length=0;if(g.crash)break;if(i&1)continue;const V=g.view();fig.mix(list(V.cur),bq,bt);const Q=fig.pose(V,path),m=V.r.m,Z=[...JOINTS.map(k=>{const p=xf(Q[ix(k)],J[ix(k)]);return[0,1,2].map(j=>m[j]*p[0]+m[4+j]*p[1]+m[8+j]*p[2]+m[12+j])}),V.c.c,V.c.F.map(x=>x*100/57.3)];
         if(g.rest)n++;if(a&&b&&g.s>F-1)Z.forEach((z,j)=>{const d=len(sub(sub(z,a[j]),sub(a[j],b[j])))*100,q=j<JOINTS.length?most:j===JOINTS.length?cam:turn;if(d>q[0]){q[0]=d;q[1]=`${JOINTS[j]||''} ${goofy?'goofy':'regular'} ${v.toFixed(0)} m/s${slide?', sliding':''}, ${g.rest?g.rest.t.toFixed(2)+' s after':'before'} the line`}});b=a;a=Z}}
     looks[0][5]=0;const no=most[0]>4||cam[0]>5||turn[0]>100;bad+=!!no;console.log(no?'WRONG':'ok   ',n,`over the line: a joint jumps ${most[0].toFixed(1)} cm (${most[1]}) | the camera ${cam[0].toFixed(1)} cm (${cam[1]}) | its view ${(turn[0]/100).toFixed(2)} degrees (${turn[1]})`)}
   // ---------- together. as a ride with Nico and as a race, close behind each other and far apart
   let near=9,where='',car=9,cw='',left=0,falls=0;
   for(const P of[1,2,3,4])for(const gap of[3,8,20,45])for(let k=0;k<4;k++){looks.forEach((l,i)=>l[5]=(k>>(i&1))&1);let A,step;const u=i=>[.5,-.6,.1,-.9][(i+k)%4],v=v0*(1-.06*k);
-    if(P<2){const g=new G.Ride(new W.Path());g.reset(F-30,v,u(0));const m=g.mate.r;m.s=m.ps=F-30+(k&1?gap:-gap);m.v=v;m.u=u(1);A=[g,m];step=()=>g.step(1/120,G.autopilot(g))}
-    else{const R=new Race(new W.Path(),P);R.reset(9+k);A=R.all;A.forEach((q,i)=>{q.reset(F-30-i*gap,v,u(i));q.own=q.mine=true});step=()=>R.step(1/120,...A.map(q=>G.autopilot(q)))}
-    let on=0;for(let i=0;i<120*30;i++){step();const C=A[0].traffic;if(W.halfAt(F)>2.6&&i%420===200&&A.every(q=>q.s>F-50))C.list.push({id:900+i,s:F-90,v:13,set:13,u:1.7,dir:1,col:[.5,.5,.5],seen:1});if(P<2)for(const q of C.list)if(q.id>=900&&q.id<999e3&&!q.parked)q.s+=q.v/120;   // in a race they drive by themselves
+    if(P<2){const g=new G.Ride(new W.Path());g.vehicle=on;g.reset(F-30,v,u(0));const m=g.mate.r;m.s=m.ps=F-30+(k&1?gap:-gap);m.v=v;m.u=u(1);A=[g,m];step=()=>g.step(1/120,G.autopilot(g))}
+    else{const R=new Race(new W.Path(),P);R.reset(9+k);A=R.all;A.forEach((q,i)=>{if(!(i&1))q.vehicle=on;q.reset(F-30-i*gap,v,u(i));q.own=q.mine=true});step=()=>R.step(1/120,...A.map(q=>G.autopilot(q)))}
+    let calm=0;for(let i=0;i<120*30;i++){step();const C=A[0].traffic;if(W.halfAt(F)>2.6&&i%420===200&&A.every(q=>q.s>F-50))C.list.push({id:900+i,s:F-90,v:13,set:13,u:1.7,dir:1,col:[.5,.5,.5],seen:1});if(P<2)for(const q of C.list)if(q.id>=900&&q.id<999e3&&!q.parked)q.s+=q.v/120;   // in a race they drive by themselves
         // cars from behind besides, one every three and a half seconds. on a lane there are none
       A.forEach(q=>{q.events.length=0;if(q.crash>2.5){falls++;q.getUp?.()}});const L=A.filter(q=>q.rest).map(q=>q.rest),T=A[0].traffic;
       for(let a=0;a<L.length;a++)for(let b=0;b<a;b++){const d=hypot(L[a].pos[0]-L[b].pos[0],L[a].pos[1]-L[b].pos[1]);if(d<near){near=d;where=`${P} riders, gap ${gap}, ${k}, at ${L[a].t.toFixed(1)} s, ${L[a].phase} ${L[b].phase}`}}
       if(i%4===0)for(const q of T.list)if(!q.parked&&!T.off?.has(q))for(const r of L){const[s,u]=r.at_,d=abs(q.s-s)<2.4?abs(around(q,L)-u):9;if(d<car){car=d;cw=`${P} riders, gap ${gap}, ${k}, at ${r.t.toFixed(1)} s, ${r.phase}`}}
-      if(L.length===A.length&&L.every(r=>r.phase==='wait'))on++}
-    if(!on)left++}
+      if(L.length===A.length&&L.every(r=>r.phase==='wait'))calm++}
+    if(!calm)left++}
   looks.forEach(l=>l[5]=0);const no=near<(W.halfAt(F)<1.6?.35:.62)||car<1.15||left;   // on a lane three metres wide they come closer
   bad+=!!no;console.log(no?'WRONG':'ok   ',n,`together: closest ${near.toFixed(2)} m (${where}) | a car as near as ${car.toFixed(2)} m to the side (${cw}) | not all waiting after 30 s: ${left} of 64 | falls ${falls}`)}
 console.log('\nthe worst of everything:');for(const[k,[x,t,p,who]]of Object.entries(all_))console.log(`  ${k}: ${x.toFixed(2)} ${p} at ${t.toFixed(2)} s (${who})`);console.log(bad?`${bad} WRONG`:'all right')
