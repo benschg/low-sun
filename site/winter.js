@@ -29,20 +29,23 @@ export const winter=(l,c)=>{
     c=swap(c,'alb=mix(mix(low,stone,','let wo_=smoothstep(1250.,900.,P.z+300.*(r1-.5))*smoothstep(.42,.60,r2*.6+r3*.4);alb=mix(mix(low,stone,');c=swap(c,'mix(vec3f(.80,.83,.88),stone,rock*.80),sn);','mix(mix(vec3f(.80,.83,.88),stone,rock*.62),vec3f(.085,.10,.105),wo_*.8),sn);');
     // the road
     c=swap(c,'let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);',`{let hw_=lane(su.x);let q_=surface(su.x,su.y,hw_,e);ICE=q_.x;let sn=q_.y;let ay_=abs(su.y);
+  // the noise is that of snow.js, of whole numbers: ten thousand metres down the road that of the summer has too few digits left and draws stripes and dashes
   // tracks of runners, two together, long, a little across each other. dark in trodden snow, white scratches on ice, none in loose snow
-  var tr_=0.;for(var i=0;i<11;i++){let f=f32(i);let y=su.y-(hw_-.4)*(fract(f*.381+.13)*2.-1.)-(.30+.2*fract(f*.7))*sin(su.x*(.043+.007*f)+f*2.1)-.12*sin(su.x*(.17+.03*f)+f);tr_+=stripe(abs(y)-.18,.016,e.y)*smoothstep(.25,.65,vn2(vec2f(su.x*.06+f*3.,f*7.)));}
-  let wv=vec2f(max(e.x,.02),max(e.y,.02));let c1=vn2(su*vec2f(.9,1.6)+3.);let c2=mix(vn2(su*vec2f(3.1,5.3)+9.),.5,smoothstep(.12,.5,wv.x));let c3=mix(vn2(su*vec2f(9.,17.)),.5,smoothstep(.04,.16,wv.x));
+  var tr_=0.;for(var i=0;i<11;i++){let f=f32(i);let y=su.y-(hw_-.4)*(fract(f*.381+.13)*2.-1.)-(.30+.2*fract(f*.7))*sin(su.x*(.043+.007*f)+f*2.1)-.12*sin(su.x*(.17+.03*f)+f);tr_+=stripe(abs(y)-.18,.016,e.y)*smoothstep(.25,.65,snoise(vec2f(su.x*.06+f*3.,f*7.)));}
+  let wv=vec2f(max(e.x,.02),max(e.y,.02));let c1=snoise(su*vec2f(.9,1.6)+3.);let c2=mix(snoise(su*vec2f(3.1,5.3)+9.),.5,smoothstep(.12,.5,wv.x));let c3=mix(snoise(su*vec2f(9.,17.)),.5,smoothstep(.04,.16,wv.x));
   let cr_=(c1-.5)*.16+(c2-.5)*.16+(c3-.5)*.12;
   let hard=SNO*vec3f(.78,.80,.825)*(.92+cr_)*(1.-.26*min(tr_,1.3))*mix(1.,.72+.28*det.g,.35);
   // loose snow is whiter, without tracks, and lumpy: its edge throws a little shade
-  let e1=surface(su.x,su.y+.12,hw_,e+vec2f(0.,.04)).y-surface(su.x,su.y-.12,hw_,e+vec2f(0.,.04)).y;let lump=(vn2(su*vec2f(2.3,2.9)+5.)-.5)*.26*(1.-smoothstep(.2,.8,wv.x))+(c3-.5)*.24;
-  let soft=SNO*vec3f(1.07,1.06,1.05)*(.98+lump);
+  let e1=surface(su.x,su.y+.12,hw_,e+vec2f(0.,.04)).y-surface(su.x,su.y-.12,hw_,e+vec2f(0.,.04)).y;let lump=(snoise(su*vec2f(2.3,2.9)+5.)-.5)*.26*(1.-smoothstep(.2,.8,wv.x))+(c3-.5)*.24;
+  let soft=SNO*vec3f(1.09,1.08,1.07)*(.98+lump);let lq=su*vec2f(1.9,2.7)+5.;let lw=(1.-smoothstep(.25,.9,wv.x))*sn;let lr_=vec2f(snoise(lq+vec2f(0.,.2))-snoise(lq-vec2f(0.,.2)),snoise(lq+vec2f(.2,0.))-snoise(lq-vec2f(.2,0.)))*lw;
   // ice: white and dull to dark and blue, by how clear it is. scratched along the road
-  let cl=clamp(q_.w+(c1-.5)*.5,0.,1.);let gr=vn2(vec2f(su.x*.35,su.y*34.))*mix(1.,0.,smoothstep(.012,.06,e.y));let gr2=vn2(vec2f(su.x*.12,su.y*9.+3.));
-  let ice_=mix(vec3f(.15,.245,.325),vec3f(.045,.115,.175),cl)*(.86+.28*gr2)*(1.+.38*min(tr_,1.)*(.4+.6*vn2(vec2f(su.x*.9,su.y*3.))));
+  let cl=clamp(q_.w+(c1-.5)*.5,0.,1.);let gr=snoise(vec2f(su.x*.35,su.y*34.))*mix(1.,0.,smoothstep(.012,.06,e.y));let gr2=snoise(vec2f(su.x*.12,su.y*9.+3.));
+  let ice_=mix(vec3f(.15,.245,.325),vec3f(.045,.115,.175),cl)*(.86+.28*gr2)*(1.+.38*min(tr_,1.)*(.4+.6*snoise(vec2f(su.x*.9,su.y*3.))));
   ROU=mix(.24,.13,cl)+.05*gr2;GRO=((gr-.5)*.16+(gr2-.5)*.07)*ICE;
-  let frost=smoothstep(.04,.25,ICE)*(1.-smoothstep(.35,.75,ICE));var a_=mix(mix(mix(hard,soft,sn),ice_,ICE),SNO*vec3f(1.02,1.04,1.06),frost*.75);let sp=smoothstep(.62,.80,vn2(su*vec2f(21.,23.)))*smoothstep(.10,.02,e.y)+.22*smoothstep(.02,.10,e.y);a_=mix(a_,vec3f(.20,.155,.11),min(.85,q_.z*sp*1.3));
-  rel=mix(rel,vec2f(0.,0.),ICE)+vec2f(-e1*.30*smoothstep(hw_-.3,hw_-.7,ay_),0.)*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(.55,.15,sn),1.7,ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
+  let frost=smoothstep(.04,.25,ICE)*(1.-smoothstep(.35,.75,ICE));var a_=mix(mix(mix(hard,soft,sn),ice_,ICE),SNO*vec3f(1.02,1.04,1.06),frost*.75);
+  // grit: grains of a centimetre or two, and from afar only a tinge. it sinks into loose snow
+  let gf_=smoothstep(.035,.008,max(e.y,e.x*.5));let sp=smoothstep(.62,.86,snoise(su*vec2f(47.,53.)))*gf_+.16*(1.-gf_);a_=mix(a_,vec3f(.20,.155,.11),min(.85,q_.z*sp*1.1*(1.-.7*sn)));
+  rel=mix(rel,vec2f(0.,0.),max(ICE,sn))+lr_*.55*(1.-ICE)+vec2f(-e1*.30*smoothstep(hw_-.3,hw_-.7,ay_),0.)*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(.55,.15,sn),1.7,ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
     c=swap(c,'sunSpec(N0,V,L,.58,vec3f(.045))','sunSpec(normalize(N0+rt*GRO),V,L,mix(.62,ROU,ICE),vec3f(.045))');
     c=swap(c,'envR(normalize(reflect(-V,N0)+vec3f(0.,0.,.10)),.62)*envB(vec3f(.04),.62,max(dot(N0,V),.02))*ao*.45*m.k','envR(normalize(reflect(-V,N0)+rt*GRO*1.2+vec3f(0.,0.,mix(.10,.03,ICE))),mix(.62,ROU*.8,ICE))*envB(vec3f(.04),mix(.62,ROU*.8,ICE),max(dot(N0,V),.02))*ao*mix(.30,1.9,ICE)');c=swap(c,';c+=ev;',';let sl=lum3(SNO*.7*sk*ao);let el=lum3(ev);c+=ev*mix(1.,min(1.,(sl*.12+.03*max(el-sl,0.))/max(el,1e-5)),ICE)*mix(vec3f(1.),vec3f(.88,1.,1.16)*el/max(ev,vec3f(1e-5)),ICE);');
     c=swap(c,'let sk=mix(o.l.rgb,','let sk=o.l.rgb*1.10;let skO=mix(o.l.rgb,');
