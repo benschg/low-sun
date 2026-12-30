@@ -40,14 +40,14 @@ const part=y=>{const N=fm.stops.length,u=(y-S.cars.a+vh*.25)/S.cars.film*(HIGH+E
 const between=(a,b)=>{let d=b-a;for(const[p,q]of fm.stops)d-=max(0,min(b,q)-max(a,p));return d};
 const go=f=>{if(!film.seeking&&abs(film.currentTime*fm.fps-f-.5)>.6)film.currentTime=(f+.5)/fm.fps};
 const melt=f=>sst(3,32,f)*(1-sst(fm.n-33,fm.n-4,f));
-const reel=(y,dt)=>{const shown_=shown;const a=S.cars.a-vh*.25,b=a+S.cars.film,on=y>a&&y<b;if(y>a-vh*2.2&&y<b+vh*2)fetchFilm();const ready=had||=!!fm&&film.readyState>1;let k=-1;shown=0;
+const reel=(y,dt)=>{const shown_=shown;const a=S.cars.a-vh*.25,b=a+S.cars.film,on=y>a&&y<b;if(y>S.cow.a-vh&&y<b+vh*2)fetchFilm();const ready=had||=!!fm&&film.readyState>1;let k=-1;shown=0;
  if(fm){const[p,q,stop,by]=part(y);k=stop;
   if(ready){if(CALM){if(k>=0)go(head=floor((p+q)/2));shown=on?sst(a+vh*(HIGH-.5),a+vh*HIGH,y)*(1-sst(b-vh*UP,b-vh*(UP-.5),y)):0}
    else{const away=head<p?between(head,p):head>q?-between(q,head):0,fps=fm.fps;let play=0;
     if(abs(away)>14*fps||!melt(head)&&!melt(p)&&abs(head-p)>90)head=p;
-    else if(away>0&&by&&head>=(p<fm.stops[0][0]?0:fm.rise+38))head=min(p,head+dt*fps*clamp(away/6,1,8));
+    else if(away>0&&by&&head>=(p<fm.stops[0][0]?0:fm.rise+38))head=min(p,head+dt*fps*clamp(away/14,1,3));
     else if(head<p){const l=fm.stops.find(([s,e])=>head>=s&&head<e-1);if(l&&head<l[0]+3&&away>20)head=l[1];else play=l?4:clamp(away/fps/1.5,1.15,4)}
-    else if(head>q){const l=fm.stops.find(([s,e])=>head>s&&head<=e);head=l&&head>l[1]-4?l[0]:max(q,head-dt*fps*(l?9:clamp(-away/fps/.8,1.6,8)))}
+    else if(head>q){const l=fm.stops.find(([s,e])=>head>s&&head<=e);head=l&&head>l[1]-4?l[0]:max(q,head-dt*fps*(l?9:clamp(-away/fps/.8,1.6,4)))}
     else if(!by){if(head>=q)head=p;else play=1}
     if(play&&!still&&on){if(film.paused){go(head);if(!film.seeking)film.play().catch(()=>{still=true})}else if(!film.seeking){const t=film.currentTime*fps;if(abs(t-head)<12)head=t;else film.currentTime=(head+.5)/fps}if(film.playbackRate!==play)film.playbackRate=play;if(!by&&head>=q-.2&&head<q+2&&k>=0)film.currentTime=((head=p)+.5)/fps}
     else{if(!film.paused)film.pause();if(play)head+=dt*fps*play;go(head)}
