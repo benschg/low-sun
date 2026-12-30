@@ -142,7 +142,9 @@ export class Figure{
     for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);this.on?.move?.(this,Q,v);return Q}
   live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail}){
     // behind a pickup (tow.js): the truck pulls at his hand and the board at his feet, so he sits back a little, knees soft, and looks past it
-    if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}
+    // towed, in the file of what he rides on: how he stands behind it on that. d, hip, body: as here, on top of what is, arm: which one holds on
+    const T=rail&&this.on?.towed;if(T){const w=rail.w,to=(a,b)=>a.map((x,i)=>x*(1-.5*w)+b[i]*w);d=to(d,T.d);hip=to(hip,T.hip);body=to(body,T.body);rail.k.arm=T.arm}
+    else if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}
     // a punch: he draws back a little, then shoulder, chest and hips go after the fist. go: how far it is out, back: how far it is drawn in, 0 to 1
     const F=jab?{o:jab.o,q:jab.q,w:sst(0,.14,jab.t)*(1-sst(.62,1,jab.t)),go:sst(.14,.34,jab.t)*(1-sst(.50,.86,jab.t)),back:sst(0,.13,jab.t)*(1-sst(.14,.26,jab.t))}:null;
     if(F){const t=-F.o*(F.go*.55-F.back*.30)*mix(.15,1,sst(.1,.8,rotv(Q[this.back[3][0]],UPW)[2]));d=[d[0]+F.o*(.15*F.go-.04*F.back),d[1],d[2]-.03*F.w];hip=[hip[0],hip[1]+F.o*.05*F.go,hip[2]+t*.35];body=[body[0]+.05*F.go,body[1]+F.o*.22*F.go,body[2]+t];head=[head[0],head[1],head[2]-F.o*.45*F.w]}
