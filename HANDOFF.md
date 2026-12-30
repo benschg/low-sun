@@ -9,7 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
-| Other things to ride: a Cruiser so far, chosen under Style. Trottinett, freeskates, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
+| Other things to ride: a Cruiser so far, chosen under Style. Freeskates can be ridden, their fall and the end of the ride are to come. Trottinett, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -333,6 +333,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `vehicles.mjs [say] [key]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road alone and against Nico, all at once in half a minute; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
+| `skates.mjs [build=heavy] [seed=7] [road=schiers goofy=1]` | the freeskates in random rides or on a whole road: wheels on the road, soles on the plates, joints, hands, jumps, getting going |
 | `vehicles.py on=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
@@ -843,7 +844,7 @@ The owner's wish of 30 December 2026: other things to ride down than the longboa
 |---|---|---|
 | `board` | Longboard | as ever, part of the rider's own file |
 | `cruise` | Cruiser: short, light, tail that bends up, soft wheels. Turns at once, pushes along easily, 1 to 2 % slower, brakes a little longer | done |
-| `skates` | Freeskates: two plates, one under each foot, two wheels in a row under each. The nimblest and the slowest, 5 to 11 % slower for Nico | shape and first numbers done. To come: his own movements (those in `tracks` only make the plates stand flat), pumping in the place of the foot push, a fall in which the two plates part, an end of the ride |
+| `skates` | Freeskates: two plates, one under each foot, two wheels in a row under each. The nimblest and the slowest, 4 to 12 % slower for Nico, by road and way of riding | shape and riding done, 31 December 2026. To come: a fall in which the two plates part, an end of the ride |
 
 **All numbers stand in `VEHICLES` in `site/vehicles.js`**, each explained above it, and nowhere else. The ride multiplies them with those of the build (`riding`), so slim, strong and heavy differ on every vehicle. `ride.vehicle='cruise'` like `ride.build`: a word in, the entry of the table out, unknown is the longboard. Setting either makes `ride.build` anew.
 
@@ -852,10 +853,16 @@ The owner's wish of 30 December 2026: other things to ride down than the longboa
 - `shape()`: its points, triangles and pictures, made in code with `site/shapes.js` (turned parts, tubes, plates, decks; materials that are painted by a function of u and v). No image files, nothing to publish but the script. It is drawn as a piece of clothing in the place of the longboard (`garments.js`), with id 16 in the shader (`pictures.js`): a is bare metal, smooth paint gets a clear coat. Rest position: x right, y ahead, z up, the middle of the deck in the origin
 - `wheels`: the middle of each of the four wheels (front left, front right, back left, back right), for turning, dust, marks and shadow. `deck`: a box for the soft shade under it
 - if it needs them: `tracks`, three movements in the place of those in `moves.js`, and `move(fig,Q,v)`, called last with the finished pose, for a handlebar, for hands on it, for whatever turns
+- `feet(fig,Q,v)`, called before the arms are settled: where the soles go. `pushing(...)` in the place of the foot push; it may give a `life(l)` that quietens or changes breathing and wind. `free=true`: no hand goes to the road in a slide, and no glove is heard
+- three numbers in the table: `pump:1` speeds up evenly with `site/pump.js` in the place of single pushes (no shoe on the road, no push in the points), `rough` is how much of a bad road comes through (picture, knock, gamepad), `note` is the pitch of the wheels
 
 Parts hang on the bones `deck`, `wheel_fl`, `wheel_fr`, `wheel_bl`, `wheel_br` (`S.on('wheel_fl')`); these are all there are, so a scooter has bones to spare. The feet stay where they are on the longboard, `size.shift` moves the deck under them.
 
 The skates have no deck: that bone is the middle between his feet. A plate hangs on the bone of its front wheel, not on the foot, so that it can come off him; `move` lays both wheel bones of a plate under the sole. A plate tilts with the foot, so a heel that `foot()` in `moves.js` lifts takes its wheels off the road. `PLATES`, `FEET` and `lowest` in `v-skates.js` are the measures for whoever moves him.
+
+How one rides them (`site/v-skates.js`): he stands across, the middles of the plates 44 cm apart, and gains speed by drawing an S with them (`pushing`), up to 30 or 35 km/h. `feet` turns and tilts both soles until all four wheels touch the road. Tucked, the rear hand lies on the small of his back; `laid` keeps it there in a bend, `aside` leads it round hip and thigh when he comes out of the tuck, `turned` turns the chest for a punch. All poses stand in `HOW`. `node k2/skates.mjs [build=heavy] [seed=7]` rides at random and measures wheels, soles, joints and hands, `road=schiers` does so on a whole ride there.
+
+Traps: in the rest pose his right side is −x. `fig.rail` closes the fingers with every call, so call it once. At a walk the S has to be narrow (`STEEP`), or the plates turn further than the ankles follow and the pelvis jumps. A race sets the vehicle after the reset, so the setter in `game.js` changes push for pump. `Rest.stand` calls neither `move` nor `feet`: over the line in the tuck his hips move 8 cm in one picture.
 
 **What goes along by itself:** Nico rides what the player rides, and his plan and goals are stretched by what was measured for each road (`site/lasts.js`, written by `node k2/lasts.mjs <key>`, **to be written anew after every change of a number**). Best times have a list of their own for each road and vehicle (`kueblis~cruise`); those of the longboard keep their name. In a race over the network build and vehicle are sent as one word (`strongcruise`, so a key has six letters at most and none may end like another); a game from before shows such a rider strong on a longboard. Bots ride the longboard. A fall takes weight and length from `falls`. At the end of a ride he kicks it up into his hand; a board too short for that jumps up past his shin (`pop` in `rest.js`) and is not put down on its tail.
 
@@ -864,3 +871,5 @@ The skates have no deck: that bone is the middle between his feet. A plate hangs
 **Traps:** `q` and `T` are used up in most functions of `rest.js`. What the wardrobe and the ride paint takes about 0.4 s for a picture of 1024 on this computer, once; not larger without need. `k2/builds.mjs alone` calls the longboard WRONG on every road and stops on Rüti: its numbers in `OLD` are from an earlier state of the game, and it did so before there were vehicles. The proof that the longboard is unchanged was made by running the old and the new game with the same dice and comparing.
 
 **Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): the Cruiser standing, tucked, in both slides, turning, pushing, falling, kicked up by regular and goofy, beside a longboard, in the wardrobe on a computer and on a simulated phone. Only simulated: six roads three times each without a fall, Nico on it, the end of the ride on all roads and builds, the words of the network. Not seen: a real phone, a race over the network with two computers, how it feels in the hand.
+
+Freeskates, seen in the same way: standing, tucked, both bends, both slides, pumping and the changes between them, regular and goofy, three builds, wide clothes, from the riding camera and close. Only simulated: six roads three times each without a fall, the hand on a pickup, the end of the ride (one place WRONG on Schiers, Rüti and La Punt, for whoever makes that end). Not good yet: a punch out of a slide passes through him in single pictures, as on the longboard. Not listened to, not ridden by hand.
