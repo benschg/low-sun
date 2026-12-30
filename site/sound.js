@@ -1,6 +1,6 @@
 // The sound of the ride, played from recordings in assets/ (see sources.txt). Silent until the first key or click.
 // If any recording marked "need" does not load, the whole sound is made from filtered noise instead (class Synth, at the end).
-import {RUN} from './world.js';
+import {RUN} from './world.js';import {BOARD,here} from './vehicles.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // loop: played round and round, the seam faded over `x` seconds. shot: played once. rms/peak: the level every file is brought to, so a new take needs no new mix.
 // from/to cut a piece out of a file, in seconds
@@ -180,12 +180,13 @@ export class Sound{
     const lee=g.crash?0:g.draft||0,g1=1+.45*wave(.61,1.13,2.7),g2=1+(.45+.5*lee)*wave(.47,1.71,3.3),air=k*k*(1-.62*lee);   // lee: in somebody's slipstream it grows quiet, and what is left of the wind flutters
     S(this.windA.g,.88*air*g1,.12);S(this.windB.g,.62*air*k*g2+(on?0:.085*g2*sst(.5,3,g.crash)*(1-clamp(k*3,0,1))),.12);S(this.windF.frequency,900+3200*k,.2);S(this.windA.r,low*(.92+.14*k),.3);S(this.windB.r,low*(.9+.2*k),.3);S(this.cloth?.g,.55*air*k*clamp(g1*g2-.35,0,1.6),.05);S(this.cloth?.r,low*(.8+.35*k),.2);
     // wheels: pitch and level follow the speed; lifted off a little while they slide
-    S(this.rollA.g,on*.80*Math.pow(k,1.5)*(1-.45*d),on?.06:.025);S(this.rollB.g,on*.62*Math.pow(k,2)*(1-.45*d),on?.06:.025);S(this.rollA.r,low*(.62+.5*k),.1);S(this.rollB.r,low*(.55+.55*k),.1);S(this.rollF.frequency,1200+5200*k,.1);
+    const on_=g.vehicle||BOARD,note=on_.note,axle=AXLES*(on_.size.axle/BOARD.size.axle);
+    S(this.rollA.g,on*.80*Math.pow(k,1.5)*(1-.45*d),on?.06:.025);S(this.rollB.g,on*.62*Math.pow(k,2)*(1-.45*d),on?.06:.025);S(this.rollA.r,low*(.62+.5*k)*note,.1);S(this.rollB.r,low*(.55+.55*k)*note,.1);S(this.rollF.frequency,1200+5200*k,.1);
     // joints and repairs in the road, each at its place: first the front wheels, then the back ones, together when the board stands across
-    {const seen=on&&joint(this.s0,g.s,g.u,v);this.s0=g.s;const c=seen&&this.next('joint');if(c)for(const i of[0,1])this.shot(c,this.bed,(i?.26:.32)*(.3+.7*seen)*k*(1-.6*d),(i?.9:1)+.1*Math.random(),0,0,i*2*AXLES*(1-d)/v)}
+    {const seen=on&&joint(this.s0,g.s,g.u,v);this.s0=g.s;const c=seen&&this.next('joint');if(c)for(const i of[0,1])this.shot(c,this.bed,(i?.26:.32)*(.3+.7*seen)*k*(1-.6*d),(i?.9:1)+.1*Math.random(),0,0,i*2*axle*(1-d)/v)}
     // the slide: bites as the board comes round, then follows how far sideways it is and how fast it still goes
     const hard=clamp(v/24,0,1.15),bite=clamp((d-this.w0)/Math.max(dt,.008)/6,0,1);this.w0=d;const s=Math.pow(d,1.3)*Math.pow(hard,1.7)*(1+.5*bite);
-    S(this.slA.g,1.35*s*(1+.18*wave(5.3,8.9)),.03);S(this.slB.g,1.0*s*d*(1+.3*wave(3.7,7.1)),.03);S(this.slA.r,.74+.3*hard+.05*bite,.05);S(this.slB.r,.70+.34*hard,.05);S(this.puck?.g,1.1*sst(.35,.9,d)*hard*(1+.25*wave(6.1,11.3)),.03);S(this.puck?.r,.7+.35*hard,.05);
+    S(this.slA.g,1.35*s*(1+.18*wave(5.3,8.9)),.03);S(this.slB.g,1.0*s*d*(1+.3*wave(3.7,7.1)),.03);S(this.slA.r,.74+.3*hard+.05*bite,.05);S(this.slB.r,.70+.34*hard,.05);S(this.puck?.g,(here(on_)?.free?0:1.1)*sst(.35,.9,d)*hard*(1+.25*wave(6.1,11.3)),.03);S(this.puck?.r,.7+.35*hard,.05);
     // folded up in a bend that asks for too much: the wheels skip over the road, a few hard short bites a second that come closer together, before anything is lost
     {const q=on?(g.strain||0)*(1-d):0;S(this.skipG?.gain,q*hard,.04);S(this.skipR?.g,1.5*Math.pow(clamp(.5+.5*Math.sin(t*35.2)+.35*wave(51,83),0,1.4),2),.010);S(this.skipR?.r,.95+.35*q,.05);if(q>.15&&(this.skipIn=(this.skipIn||0)-dt)<0){this.skipIn=mix(.24,.09,q)*(.75+.5*Math.random());const c=this.next('joint');if(c)this.shot(c,this.bed,.42*q*hard,1.25+.35*Math.random(),0)}}
     {const m=g.mate,e=m?m.gap:99,h=m&&Math.abs(e)<45?1/(1+(e/7)**2):0,r=m?.r,q=clamp((r?.v||0)/29,0,1.2),sl=r?clamp(r.slideW,0,1):0;S(this.hisR?.g,.55*h*Math.pow(q,1.4)*(1-.5*sl),.08);S(this.hisR?.r,low*(.68+.5*q),.1);S(this.hisS?.g,1.15*h*Math.pow(sl,1.3)*Math.pow(q,1.5)*(1+.2*wave(4.1,7.7)),.05);S(this.hisS?.r,.78+.3*q,.05);if(r)S(this.hisP.pan,clamp((r.u-g.u)/(2.5+Math.abs(e)*.35),-.8,.8),.06)}

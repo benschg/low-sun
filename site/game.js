@@ -279,7 +279,7 @@ export class Ride{
   // how he is built (builds.js), and with it how he rides. it can be given as a word, slim, strong or heavy. nothing else is asked, neither the page nor what somebody wears. nobody said: strong, as Nico always is
   get build(){return this.both||STRONG}set build(x){this.both=riding(this.built=named(x),this.vehicle)}
   // and what he rides on (vehicles.js), as a word or an entry. nobody said: the longboard. build above already has its numbers in it
-  get vehicle(){return this.on||BOARD}set vehicle(x){this.on=mount(x);this.both=riding(this.built||STRONG,this.on)}
+  get vehicle(){return this.on||BOARD}set vehicle(x){this.on=mount(x);this.both=riding(this.built||STRONG,this.on);if(this.kick&&this.kick instanceof Pump!==!!this.on.pump)this.kick=new(this.on.pump?Pump:Push)()}
   constructor(path=new Path(),alone=false){this.path=path;this.alone=alone;this.traffic=new Traffic(this.path);this.rocks=new Rocks(this.path);this.cones=new Cones(this.rocks);this.ride=1;this.salt=0;this.mate=null;this.beings=null;if(!alone){this.beings=this.traffic.beings=new Life(this.path);this.build=build(0);this.vehicle=vehicle(0);this.mate=new Mate(this)}this.reset(...START)}
   reset(s=START[0],v=START[1],u=START[2],lead=0){if(this.path.main)this.path=this.path.main; // lead: how many seconds before the picture opens to stop
     Object.assign(this,{s,u,v,vu:0,lean:0,slideW:0,slip:0,tuck:1,flick:0,down:0,thrown:-9,time:0,moves:new Moves(),score:0,slideM:0,slideRun:0,runPts:0,lastRun:null,slides:0,passes:0,mine:false,done:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(this.alone?STYLES.nico:STYLES.rider),ps:s,events:[],chain:0,chainT:-9,close:9,top:0,sway:null,jog:0,kick:new(this.vehicle.pump?Pump:Push)(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,freed:null,grasp:null,asks:0});this.traffic.clear();this.wx=this.alone?null:RUN.weather?.(this)||null;this.back=0;if(!this.alone)this.plan();
@@ -539,7 +539,7 @@ export class Ride{
     // he gets away while he gains speed and is caught up with while he brakes, both a moment late
     const acc=(v-h.v)/dt;h.v=v;swing('gap',1.9*K*Math.tanh(acc/3.2),.27,.62);kick('gap',.45*K*(this.surge||0)); // with every push of the foot he shoots ahead
     // the road comes through to the hand: a small knock every few metres, a harder one now and then
-    const slab=this.s<(RUN.PLATES_TO||0),i=Math.floor(this.s/(slab?2:5.5));if(i!==h.step){h.step=i;const r=rough(i),b=sin(i*47.3)*24634.633,e=b-Math.floor(b),j=Q*q*(r>.86?1:.42*r)*(slab?.8:1);kick('nod',.11*j);kick('z',-.10*j);kick('tip',.13*j*(e-.5));kick('yaw',.06*j*(e-.5))}
+    const slab=this.s<(RUN.PLATES_TO||0),i=Math.floor(this.s/(slab?2:5.5));if(i!==h.step){h.step=i;const r=rough(i),b=sin(i*47.3)*24634.633,e=b-Math.floor(b),j=Q*q*(r>.86?1:.42*r)*(slab?.8:1)*this.vehicle.rough;kick('nod',.11*j);kick('z',-.10*j);kick('tip',.13*j*(e-.5));kick('yaw',.06*j*(e-.5))}
     // a car that rips past pushes the air before it and drags some behind: away from it, then back
     let w=0;const cs=c.s+h.in*c.back;for(const o of this.traffic.list){const a=(o.s-cs)/3,r=abs(v-o.v*o.dir);if(o.parked||abs(a)>3||r<4)continue;const e=Math.exp(-a*a)*(r/40)**2/max(.8,abs(o.u-c.u)-.6);w+=sign(c.u-o.u)*e*(a>0?1:-.35);h.gust=max(h.gust,min(1,1.5*e))}
     h.gust=ease(h.gust,0,3.2,dt);swing('x',16*K*w,1.1,.42);swing('yaw',-2.8*K*w,1.7,.30);swing('tip',5*K*w,1.5,.32);swing('nod',0,4.6,.26);swing('z',0,3.4,.32);

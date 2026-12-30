@@ -31,7 +31,7 @@ export class Rumble{
     // the road: gravel, the joints between its slabs, and a rough spot now and then, where the camera is shaken as well. nothing after a jump to another place
     const G=RUN.GRAVEL,gr=G&&s>G[0]&&s<G[1]?clamp(v/12,.3,1)*grain:0;
     if(s>s0&&s-s0<4){const j=joint(s0,s,g.u,v);if(j)this.knock(JOINT,j*clamp(.35+.65*k,0,1)*(1-.6*d));
-      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d))}
+      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d)*(g.vehicle?.rough??1))}
     return[0,1].map(i=>max(hit[i],SLIDE[i]*sl,SKIP[i]*sk,GRAVEL[i]*gr))}
   // the strongest since it was last told, so that no knock falls between two messages
   send(l,i){this.top=this.top.map((x,j)=>max(x,l[j]));const n=performance.now(),[a,b]=this.top.map(x=>x<.03?0:x),[c,e]=this.sent;if(n-this.at<EVERY)return;const still=!a&&!b;

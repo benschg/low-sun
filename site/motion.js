@@ -43,7 +43,7 @@ export class Feel{
       this.was=m.state}
     if(m.state==='hold')this.held+=dt;const far=1-exp(-this.held/.95);
     // rolling: the road comes up through the knees every now and then
-    if(t>this.bump){const a=(.35+.65*this.any())*(this.any()<.14?1.7:1)*q*(1-d);S.z.kick-=(.46-.34*fold)*a*k.loose;S.nod.kick-=(.8-.5*fold)*a*k.loose;S.x.kick+=(this.any()-.5)*.34*a;S.roll.kick+=(this.any()-.5)*1.1*a;this.bump=t+mix(.30,1.15,this.any())/(.55+.6*q)}
+    if(t>this.bump){const a=(.35+.65*this.any())*(this.any()<.14?1.7:1)*q*(1-d)*(g.vehicle?.rough??1);S.z.kick-=(.46-.34*fold)*a*k.loose;S.nod.kick-=(.8-.5*fold)*a*k.loose;S.x.kick+=(this.any()-.5)*.34*a;S.roll.kick+=(this.any()-.5)*1.1*a;this.bump=t+mix(.30,1.15,this.any())/(.55+.6*q)}
     // sliding: the wheels catch and let go. it goes from the board into the hips, from there into the shoulders and the free arm
     if(d>.6&&t>this.grip){const a=(.45+.55*this.any())*k.slide,o=this.any()<.5?-1:1;S.board.kick+=o*.95*a;S.z.kick+=(this.any()<.6?.36:-.30)*a;S.x.kick-=o*.20*a;S.yaw.kick-=o*.75*a;S.up.kick+=o*.9*a;S.back.kick-=o*1.0*a;this.grip=t+mix(.26,.72,this.any())}
     // in the slide he works on: hips up and down, weight on the hand or on the board, shoulders open or shut, the arm high or low, the board more or less across. each in its own time and every time to the other side, so that he is never still and never does the same twice
