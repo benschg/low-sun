@@ -132,10 +132,10 @@ export class Figure{
     r[0]=w;r[1]=x;r[2]=y;r[3]=z;r[4]=t0;r[5]=A[o+5];r[6]=t2;return r}
   // all bones of the rider as he is in this view: v.lean, v.life, v.r (where he is on the road) and v.fall. path: the road under his hand
   pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return stand(this,Q,v.rest)}for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
-    for(const a of this.arms){const z=v.r&&!v.fall?xf(this.leaned(0,a.hand,a.flat),a.puck)[2]:1;a.near=1-sst(.02,.14,z);a.touch=v.r&&!v.fall&&v.life?.side===-a.side?v.life.touch:0;a.down=max(a.near,a.touch);if(a.down>0){a.at=xf(Q[a.hand],a.puck);a.wrist=xf(Q[a.hand],a.W);const road=a.at[2]-aloft(v.r,path,a.at);a.wrist[2]+=road;a.foot=.05+road}}
+    for(const a of this.arms){const z=v.r&&!v.fall?xf(this.leaned(0,a.hand,a.flat),a.puck)[2]:1;a.near=1-sst(.02,.14,z);a.touch=v.r&&!v.fall&&!this.on?.free&&v.life?.side===-a.side?v.life.touch:0;a.down=max(a.near,a.touch);if(a.down>0){a.at=xf(Q[a.hand],a.puck);a.wrist=xf(Q[a.hand],a.W);const road=a.at[2]-aloft(v.r,path,a.at);a.wrist[2]+=road;a.foot=.05+road}}
     if(v.life){let l=v.life;
       // pushing with a foot: that is a pose of its own (push.js), and what the ride does to him shows less in it
-      if(l.kick&&!v.fall){const w=pushing(this,Q,l.kick,v.lean,v.r&&path?p=>aloft(v.r,path,p):null),less=(a,k)=>a.map(x=>x*(1-k));l={...l,d:less(l.d,.85*w.body),hip:less(l.hip,.7*w.body),body:less(l.body,.6*w.body),knee:less(l.knee,w.body),arm:l.arm.map(a=>less(a,.7*w.arms))};for(const a of this.arms)this.clench(Q,a,.5*w.arms)}
+      if(l.kick&&!v.fall){const w=(this.on?.pushing||pushing)(this,Q,l.kick,v.lean,v.r&&path?p=>aloft(v.r,path,p):null),less=(a,k)=>a.map(x=>x*(1-k));l=w.life?w.life(l):{...l,d:less(l.d,.85*w.body),hip:less(l.hip,.7*w.body),body:less(l.body,.6*w.body),knee:less(l.knee,w.body),arm:l.arm.map(a=>less(a,.7*w.arms))};for(const a of this.arms)this.clench(Q,a,.5*w.arms)}
       this.live(Q,l)}
     // a hand that the lean brings down to the road anyway stops there
     for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);this.on?.move?.(this,Q,v);return Q}

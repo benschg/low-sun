@@ -191,7 +191,7 @@ export function trunk(fig,Q,R){const f=frames(fig),q=[f.pel,f.bel,f.che].map((b,
 export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
   // the head: what the neck does not give he looks less far
   {const h=qm(Q[fig.head],f.t),n=within(qm(Q[f.che],f.t),h,LIM.neck);if(n!==h){const D=qm(n,inv(h)),N=xf(Q[fig.neck],fig.J.neck_01),H=xf(Q[fig.head],fig.J.head);about(Q[fig.neck],between([1,0,0,0],D,.5),N,N);about(Q[fig.head],D,H,xf(Q[fig.neck],fig.J.head))}}
-  fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!i||!v.life?.kick));
+  if(fig.on?.feet)fig.on.feet(fig,Q,v);else fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!i||!v.life?.kick));
   // an arm that is free goes round his legs and not through them
   if(!v.life?.jab)fig.arms.forEach(a=>{if(a.down<.5)round_(fig,Q,a,1-2*a.down)});
   // the wrists. a hand on the road stays where its puck lies, and the arm goes along
@@ -240,3 +240,5 @@ function round_(fig,Q,a,w){const f=frames(fig),m=fig.more||NONE,wide=m.belly+m.c
 const part_=(e,n)=>sub(e,mul(n,dot(e,n)));
 // nearest points of two straight pieces, how far apart, and where on the first
 function near(p,q,r,s){const u=sub(q,p),v=sub(s,r),w=sub(p,r),a=dot(u,u),e=dot(v,v),f=dot(v,w),c=dot(u,w),b=dot(u,v),D=a*e-b*b;let x=D>1e-9?clamp((b*f-c*e)/D,0,1):0,y=(b*x+f)/(e||1);if(y<0){y=0;x=clamp(-c/(a||1),0,1)}else if(y>1){y=1;x=clamp((b-c)/(a||1),0,1)}const A=add(p,mul(u,x)),B=add(r,mul(v,y));return[A,B,len(sub(A,B)),x]}
+// for a vehicle that says itself how his feet stand on it (feet in v-skates.js): the same limits, and the same way of finding what gives way least
+export{LIM,frames,qaxes,bent,far,over,least};
