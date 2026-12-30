@@ -22,6 +22,8 @@ export const mount=x=>VEHICLES.find(v=>v.key===x||v===x)||BOARD;
 // the numbers of a rider on his vehicle. on the longboard they are those of his build themselves
 const TIMES=['air','kick','turn','quick','grip','brake','care','wake','firm','punch','wide','slip'],PLUS=['kg','wheels','late','lead'],both=new Map();
 export const riding=(b,v)=>{if(v===BOARD)return b;const k=b.key+' '+v.key;let o=both.get(k);if(!o){o={...b,on:v};for(const n of TIMES)o[n]=b[n]*v[n];for(const n of PLUS)o[n]=b[n]+v[n];both.set(k,o)}return o};
+// what the key for the slide does on it, in a word
+export const slowing=v=>v.skid?'Slide':'Brake';
 // build and vehicle in one word, for the others in a race, and out of it again. a game that knows no vehicles takes such a word for no build of its own, and shows somebody strong on a longboard
 export const worded=(build,v)=>v&&v!=='board'?build+v:build,unworded=w=>{const v=VEHICLES.find(v=>v!==BOARD&&typeof w==='string'&&w.endsWith(v.key));return v?[w.slice(0,-v.key.length),v.key]:[w,'board']};
 // what has been fetched of them. need: fetches it, and again when it is asked for once more after it failed. here: what is there now, or nothing: until then he is seen on the longboard
