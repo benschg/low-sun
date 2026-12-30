@@ -819,3 +819,13 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 How long until one rides is the same: 4.4 in place of 4.5 for somebody in a hurry on a first visit, 2.6 in place of 2.4 after five seconds. **Trap:** what `his` (in `main.js`) asks for must not come before the lists of the road that is lit, or its programs start half a second later. His pictures have rank 4 for that reason.
 
 **Checked** on the graphics card (Apple M1 Pro, headless Chromium on Metal), with made-up gamepads and simulated touch: every menu by each of the five ways alone (`menus.py`, 267 questions), the wardrobe with one, two and four players, with gamepads, at one keyboard, by touch upright and sideways (`style.py`). Time, way and height on the screen agree with the road. After voices and lift had come in from `main` all of it ran once more, with `voices.py`, `towplay.py` by keys and by touch (Schiers; Filisur does not open on a phone), `towduo.py`, races online on this computer, and the start of every road. **Not tried:** a real gamepad, a real phone, by hand.
+
+## 28. The page of thanks
+
+`site/credits.html` (all words, links and the look) and `site/credits.js` (what moves). A page of its own, reached by "Credits" at the bottom of the start screen; the game loads nothing of it. **Whatever comes into the game from somebody else has to be named there as well**, besides `sounds.txt` and the `LICENSE` files, which must stay online.
+
+- Scrolling is a ride down the Albula from the pass to Filisur, from morning to low sun: heights and photograph of the start screen's model, WebGL 2, no library. The words can be read without it, and with "reduce motion" nothing moves by itself.
+- Sheep, cows, hikers, mini and pickup are the files of the game. `CAST` says who stands where and which sound he makes when touched; steps follow from the way gone, so nobody slides. The shaders are short copies in GLSL: whoever changes a coat or a car in the game changes nothing here but the shape.
+- A sound is a `<button class="play" data-s="name">`: `assets/name.mp3`, or a whole path below `assets/`.
+- Not proven, and so not claimed there: `asphalt_01` and `dry_ground_rocks` carry names of Poly Haven, but the pictures do not match the ones there (0.17 at most, the four that are named 0.93 to 1.00). Where the original took its own sounds from is not known either.
+- `k2/creditspic.py <out> [WxH] [sections] [how far]` takes pictures on the graphics card. Seen so at 1440x810, 1280x720, 390x844 and 360x640 (Apple M1 Pro, headless Chromium): no errors, a picture every 8 ms. **Not seen:** a real phone, Safari, Firefox.

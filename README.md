@@ -21,6 +21,8 @@ Races over the network need the room server as well: `npx wrangler dev` in `room
 
 ## Sources
 
+Everybody whose work is in the game stands on its page of thanks: `site/credits.html`, online at https://low-sun-rose.vercel.app/credits.html ("Credits" at the bottom of the start screen).
+
 - The rider: our own figure, made from free parts (Microsoft Rocketbox, MIT; Blender Studio Human Base Meshes and MakeHuman, CC0). What comes from where: `rider/SOURCES.md`.
 - Terrain, aerial pictures and maps: © swisstopo. Further survey data: the official land register and the federal register of buildings.
 - Horns and breaking bones: see `site/assets/sounds.txt` for authors and licences (CC0, CC BY 3.0, CC BY-SA 3.0).
