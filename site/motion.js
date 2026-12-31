@@ -14,8 +14,8 @@ export const MOVES={build:[]};
 // the movements go down and out as far as they should by themselves. how much the ride adds to a slide besides: dip: the shoulder that goes down first, throw: how far he drops as the board comes round, stay: how low he is still after it, hang: the arms beside the shins, work: how much he moves about in the hold, arm: how far the free arm sinks there
 const O={dip:.2,throw:.25,stay:.3,work:.6,arm:.15};
 // one who holds a bar with both hands (bar in vehicles.js). EVEN: so much of what draws him to the side only takes him back to the way the road goes (1.5 in game.js, m/s2 for each m/s): for that he does not lean over the other way. LEAN: with what weight he leans over, swings a second. OWN: what he steers himself, besides what the bend asks for: how fast he leans after that, a second, where he is nearly there and where he is far from it, and what near and far is, radians.
-// ASKS: from where on that counts at all, and wholly, radians, and how much less of it there is while the bend has him lean already: a key pressed for a moment moves him once a little, in the middle of a bend hardly
-const EVEN=1.5,LEAN=.95,OWN=[1.6,7.5,.03,.24],ASKS=[.03,.16,.78];
+// ASKS: from where on that counts at all, and wholly, radians, and how much less of it there is while the bend has him lean already: a key pressed for a moment moves him once a little, in the middle of a bend hardly. ROAD: a straight on these maps is never quite straight, and at speed that would be enough to rock him: so he goes by the road on the average, round a point so far ahead of him and so long before and after it, seconds. what asks for less than the third number he lets be, from the fourth on he follows it wholly, as a share of his weight
+const EVEN=1.5,LEAN=.95,OWN=[1.6,7.5,.03,.24],ASKS=[.03,.16,.87],ROAD=[.25,.55,.03,.12];
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
 export const drift=(x,k)=>{const i=floor(x),f=x-i;return mix(h1(i,k),h1(i+1,k),f*f*(3-2*f))};
@@ -36,27 +36,27 @@ export class Feel{
   // ---------- one who holds a bar with both hands (bar in vehicles.js) and stands on two large tyres that run straight by themselves. he does not balance: nothing in him goes from side to side. into a bend he and what he rides on lean once, as one, and stay so until it is over, hips and shoulders in line with it.
   // what is alive in him goes up and down and to and fro: knees and elbows take up the road, he braces himself when it brakes and looks where the road goes
   holds(dt,g){const S=this,k=S.k,m=g.moves,t=S.t+=dt,h=dt*pace(g),q=sst(3,19,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.still??(g.done?.45:1),strain=g.strain-(S.shake||0);S.was=m.state;S.sg=S.side.x=1;S.shake=(S.shake||0)+strain*min(1,dt*(strain>0?14:6));
-    const v2=g.v*g.v,road=clamp(atan2(g.mouth?0:v2*g.path.at(g.s).k,G),-.5,.5),x=clamp((g.acc+(g.tow?0:EVEN*g.vu))/G-(g.mouth?0:Math.tan(road)),-.55,.55)*(1-ASKS[2]*sst(.05,.30,abs(road))),p=x*sst(ASKS[0],ASKS[1],abs(x)),e=p-S.push;S.push+=e*min(1,dt*mix(OWN[0],OWN[1],sst(OWN[2],OWN[3],abs(e))));const to=clamp(road+S.push,-.55,.55);S.bank.to(to,LEAN,1,h);S.hip.x=S.top.x=S.bank.x;
+    const v2=g.v*g.v/G,K=t=>g.mouth?0:v2*g.path.at(g.s+t*g.v).k,[A,B]=ROAD,near=(K(A-B)+K(A+B)+2*(K(A-B/2)+K(A)+K(A+B/2)))/8,road=clamp(atan2(near,1),-.5,.5)*sst(ROAD[2],ROAD[3],abs(near)),x=clamp((g.acc+(g.tow?0:EVEN*g.vu))/G-K(0),-.55,.55)*(1-ASKS[2]*sst(.05,.30,abs(road))),p=x*sst(ASKS[0],ASKS[1],abs(x)),e=p-S.push;S.push+=e*min(1,dt*mix(OWN[0],OWN[1],sst(OWN[2],OWN[3],abs(e))));const to=clamp(road+S.push,-.55,.55);S.bank.to(to,LEAN,1,h);S.hip.x=S.top.x=S.bank.x;
     // the first answer to a key is there in the first picture: the bar turns a little and he looks there. up and down as on a board
-    S.quick.to((p-S.push)*k.keys,2.6,1,dt);if(g.tuck!==S.tk)S.tall=g.tuck<S.tk?1:0;S.start.to((S.tall-m.up)*(1-m.show)*still*k.keys,3.6,.9,dt);S.tk=g.tuck;S.late.to(m.up,2.2,1,dt);
+    S.quick.to((p-S.push)*k.keys,2.6,1,dt);if(g.tuck!==S.tk)S.tall=g.tuck<S.tk?1:0;S.start.to((S.tall-m.up)*(1-m.show)*still*k.keys,3.6,.9,dt);S.tk=g.tuck;
     // struck by somebody's shoulder he is thrown to that side all the same, and the bar is torn round in his hands (struck above)
-    const hit=!g.crash&&g.sway,ht=hit?hit.t:0;S.save.to(g.swayed||0,2.2,.7,dt);S.roll.to(0,1.2,.75,h);S.x.to(0,1.2,.8,h);S.yaw.to(0,1.3,.8,h);S.twitch.to(hit?hit.o*(.35+.65*hit.k)*(1-sst(.75,1.15,ht))*rings(ht,3.4,3.6):0,9,.7,dt);
+    const hit=!g.crash&&g.sway,ht=hit?hit.t:0;S.save.to(g.swayed||0,2.2,.7,dt);const thrown=hit?hit.o*(.35+.65*hit.k)*(1-sst(.75,1.15,ht)):0;S.reel.to(thrown*rings(ht+.02,1.05,1.7),4.5,.8,dt);S.roll.to(0,1.2,.75,h);S.x.to(0,1.2,.8,h);S.yaw.to(0,1.3,.8,h);S.twitch.to(thrown*rings(ht,3.4,3.6),9,.7,dt);
     // what brakes him pushes him forward, what draws him on back, and he holds against it. pull: metres a second in a second, smoothed
     S.last??=g.v;S.pull=(S.pull||0)+(clamp((g.v-S.last)/max(dt,1e-4),-9,4)-(S.pull||0))*min(1,dt*7);S.last=g.v;
     // the road: now and then something that the tyres don't swallow. he gives in the knees and comes up again, the chest after the hips
-    if(t>S.bump){const a=(.4+.6*S.any())*(S.any()<.16?1.6:1)*q*still*k.loose;S.z.kick-=(.40-.16*fold)*a;S.nod.kick-=(.34-.12*fold)*a;S.bump=t+mix(.5,1.7,S.any())/(.6+.5*q)}
+    if(t>S.bump){const a=(.4+.6*S.any())*(S.any()<.16?1.6:1)*q*still*k.loose;S.z.kick-=(.40-.06*fold)*a;S.nod.kick-=(.34-.04*fold)*a;S.bump=t+mix(.5,1.7,S.any())/(.6+.5*q)}
     // every few seconds he stands a little otherwise: farther ahead or back, higher or lower
     if(t>S.move){S.to=S.to.map(x=>(x>0?-1:1)*(.35+.65*S.any()));S.move=t+mix(1.5,3.4,S.any())}
-    S.z.to(still*((1-m.show)*mix(.011,.005,fold)*S.to[1]-abs(S.bank.x)*(.050*stand+.014*fold)-k.crouch),2.1,.42,h);S.y.to(still*mix(.016,.009,fold)*S.to[0]-.0036*S.pull,.7,.95,h);S.nod.to(still*mix(.022,.010,fold)*S.to[1]-.75*S.z.x+.0075*S.pull,1.25,.6,h);
+    S.z.to(still*((1-m.show)*mix(.011,.010,fold)*S.to[1]-abs(S.bank.x)*(.050*stand+.014*fold)-k.crouch),2.1,.42,h);S.y.to(still*mix(.016,.019,fold)*S.to[0]-.0036*S.pull,.7,.95,h);S.nod.to(still*mix(.022,.016,fold)*S.to[1]-.75*S.z.x+.0075*S.pull,1.25,.6,h);
     // his chin comes up now and then for a look down the road, and to the side he looks only where that goes
     if(t>S.look){const up=S.eyes[0]<.5;S.eyes=[up?.6+.4*S.any():.3*S.any(),0];S.look=t+(up?mix(.7,1.5,S.any()):mix(.9,2.2,S.any()))}S.chin.to(S.eyes[0],1.2,.9,dt);S.eye.to(g.gaze||0,1.1,1,h)}
   // his body at that moment, in the words of life() below. bar: how far the bar is turned besides what the bend asks for, radians to the right
-  held_(g){const S=this,k=S.k,m=g.moves,t=S.t,q=sst(3,19,g.v),stand=m.up*(1-m.show),fold=(1-m.up)*(1-m.show),still=g.still??(g.done?.45:1),n=(f,i)=>drift(t*f,i),L=S.bank.x,sk=S.shake||0,l=k.loose,bend=sst(.04,.30,abs(S.eye.x)),
+  held_(g){const S=this,k=S.k,m=g.moves,t=S.t,q=sst(3,19,g.v),up=m.look??m.up,stand=up*(1-m.show),fold=(1-up)*(1-m.show),still=g.still??(g.done?.45:1),n=(f,i)=>drift(t*f,i),L=S.bank.x,sk=S.shake||0,l=k.loose,bend=sst(.04,.30,abs(S.eye.x)),
       // the grain of the road, fine and quick, and his breath. gust: the wind that he stands in
       r=q*still*l*mix(1,.6,fold),z=r*(.0024*n(6.5,22)+.0017*n(11,23)+.0012*n(17,24)),gust=q*q*(.6+.4*n(.42,20))*stand,air=sin(t*2.1+k.seed)*.009,
       // when the tyres are about to let go the front one skips from grip to grip: the fork judders, the bar goes on into the bend without the wheel following it, and he gets down over it
       skip=sk*(.65*sin(t*57)+.6*n(12.5,61)),nod=clamp(S.nod.x+air+.045*gust+r*.0065*n(8.5,27)+.006*skip,-.36,.30)+.042*S.start.x;
-    return{d:[S.x.x,S.y.x-.012*gust,clamp(S.z.x+z-stand*(.060+.030*q)*still-.014*sk+.0035*skip,-mix(.12,.26,m.up),.16)+.015*S.start.x+.12*max(0,S.late.x-m.up)],hip:[.35*nod,.45*S.roll.x,.5*S.yaw.x],body:[nod+fold*.022*S.chin.x,S.roll.x,S.yaw.x],
+    return{d:[S.x.x+.05*S.reel.x,S.y.x-.012*gust,clamp(S.z.x+z-stand*(.060+.030*q)*still-.014*sk+.0035*skip,-.26,.16)+.015*S.start.x],hip:[.35*nod,.45*S.roll.x+.10*S.reel.x,.5*S.yaw.x],body:[nod+fold*.022*S.chin.x,S.roll.x+.52*S.reel.x,S.yaw.x-.22*S.reel.x],
       head:[.25*nod+k.head+.016*n(.55,30)+r*.004*n(5,31)+(.06*stand+.18*fold)*S.chin.x+.10*fold*bend+.07*S.start.x,.3*S.roll.x-(.28+.4*S.save.x)*L,clamp(.3*S.yaw.x-1.05*S.eye.x-.16*S.quick.x,-.75,.75)],
       deck:0,bar:.055*S.quick.x+.0035*r*n(9,71)+.034*skip+.10*sk*L+.11*S.twitch.x,one:1,knee:[0,0],low:.104,touch:0,side:1,arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],rest:0}}
   // everything here follows from the ride and changes nothing in it
