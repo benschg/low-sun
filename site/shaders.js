@@ -167,6 +167,7 @@ fn rnd(a:f32)->f32{return a-6.2831853*round(a/6.2831853);} // an angle as the sh
 fn line(x:f32,w:f32,px:f32)->f32{return 1.-smoothstep(w-px,w+px,abs(x));}
 // n ribs round a collar, q: from the middle of the neck. they fade as they get smaller in the picture, seen slantwise as well: all of them where one is eight dots wide, none where it is three. finer ones turn into large stripes that are not there
 fn ribs(q:vec2f,n:f32)->f32{let f=length(vec2f(q.y*dX.x+q.x*dX.y,q.y*dY.x+q.x*dY.y))*n/(max(dot(q,q),1e-6)*6.2831853);return sin(atan2(q.x,q.y)*n)*smoothstep(.27,.10,f);}
+var<private> sheer_:f32=1.; // how much of it there is, where one sees through it: the veil of turning spokes
 var<private> cot_:vec3f=vec3f(.4); // the cotton of this place, before anything is printed on it
 ${WEAR}
 // the middle line of a leg at rest, as in bl/skinmaps.py
@@ -247,7 +248,7 @@ let up=soft(sk,o.w,vec3f(0.,0.,1.));
  // no bright rim inside a sleeve or under the hem: his own body shades it
  if(o.id==0u){rim*=1.-.8*inside_;}
  c+=rim;
- var fo:FO;fo.c=vec4f(fog(c,o.w),1.);let a=o.c.xy/o.c.w;let b=o.q.xy/o.q.w;fo.v=vec4f((a-b)*vec2f(.5,-.5),.985,0.);if(F.dbg.x==1.){fo.c=vec4f(vec3f(open),1.);}if(F.dbg.x==2.){fo.c=vec4f(N*.5+.5,1.);}if(F.dbg.x==7.){/* cloth seen from its inside: shirt red, but pink above the belt, where he is hollow, trousers blue. skin green */fo.c=vec4f(mix(vec3f(lumW(fo.c.rgb)),select(select(vec3f(0.,3.,0.),vec3f(0.,0.,4.),o.id==1u),select(vec3f(4.,0.,0.),vec3f(4.,0.,4.),o.r.z>.985&&o.r.z<1.3&&abs(o.r.x)<.17),o.id==0u),select(0.,.9,inside_>.5||(o.id==1u&&!ff)||o.id==5u)),1.);}if(F.dbg.x==6.){fo.c=vec4f(fract(f32(o.id)*vec3f(.37,.61,.83)+.1),1.);}return fo;}`;
+ var fo:FO;fo.c=vec4f(fog(c,o.w),sheer_);let a=o.c.xy/o.c.w;let b=o.q.xy/o.q.w;fo.v=vec4f((a-b)*vec2f(.5,-.5),.985,0.);if(F.dbg.x==1.){fo.c=vec4f(vec3f(open),1.);}if(F.dbg.x==2.){fo.c=vec4f(N*.5+.5,1.);}if(F.dbg.x==7.){/* cloth seen from its inside: shirt red, but pink above the belt, where he is hollow, trousers blue. skin green */fo.c=vec4f(mix(vec3f(lumW(fo.c.rgb)),select(select(vec3f(0.,3.,0.),vec3f(0.,0.,4.),o.id==1u),select(vec3f(4.,0.,0.),vec3f(4.,0.,4.),o.r.z>.985&&o.r.z<1.3&&abs(o.r.x)<.17),o.id==0u),select(0.,.9,inside_>.5||(o.id==1u&&!ff)||o.id==5u)),1.);}if(F.dbg.x==6.){fo.c=vec4f(fract(f32(o.id)*vec3f(.37,.61,.83)+.1),1.);}return fo;}`;
 export const WORLD=/*wgsl*/`
 const DEEP=false; // whether land far toward the sun, on other legs of the road or on the hills behind it, throws its shade as well. main.js puts in what the run says (RUN.SHADE)
 // F.free[2].x: the metre of the road the finish is painted on

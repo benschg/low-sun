@@ -210,8 +210,8 @@ const mats={
   amber:{at:[.91,.38,.09,.07],of:[.04,.02],id:17,dot:(u,v)=>{const g=.5+.5*cos(v*30)*cos(u*30);return{c:[.95*(.6+.5*g),.30*(.6+.5*g),.012],r:.16,h:.0003*g}}},
   spoke:{at:[.65,.47,.17,.03],of:[.007,.2],id:17,dot:(u,v)=>{const g=noise(u*3,v*30);return{c:[.62,.62,.61].map(x=>x*(.86+.16*g)),m:1,r:.22}}},
   dark:{at:[.82,.45,.09,.05],of:[.02,.03],id:17,dot:()=>({c:BLACK,r:.5})},
-  // what spokes that run together look like: a grey veil, denser toward the hub, with a faint band where the amber glass goes round. o: how much of it there is. it is drawn as single dots that change from picture to picture, and those only run together where at least one of nine is there and is not much brighter than what lies behind: so there is more of it than of real spokes, and it is darker
-  veil:{at:[.65,.50,.35,.10],of:[.8,.17],id:18,dot:(u,v)=>{const r=mix(.12,1,v),b=sst(.075,.045,abs(v-.62));return{c:blend([.115,.115,.118],[.30,.130,.035],b*.65),r:.75,o:.115+.028/r+.03*b}}},
+  // what spokes that run together look like: a grey veil, denser toward the hub, with a faint band where the amber glass goes round. o: how much of it there is: about as much as spokes of a real wheel cover, 6 of 100 out at the rim and seven times that at the hub, and a little more, or nobody would see that something turns there
+  veil:{at:[.65,.50,.35,.10],of:[.8,.17],id:18,dot:(u,v)=>{const r=mix(.12,1,v),b=sst(.075,.045,abs(v-.62));return{c:blend([.30,.30,.30],[.55,.20,.03],b*.75),r:.6,o:.055+.060/r+.05*b}}},
   // the plate on the head: a low sun over the sea. round it goes u, outward v
   badge:{at:[.91,.45,.09,.05],of:[.10,.018],dot:(u,v)=>{const x=v*cos(u*TAU),y=-v*sin(u*TAU),d=hypot(x,y+.10),low=y+.10<0,k=-(y+.10)/.15,sun=d<.56&&(!low||k%1>.36),ring=v>.86;return{c:ring?ALU:sun?CREAM:[.030,.075,.085],m:ring?.9:0,r:.26,h:ring?.0004:0}}}};
 // ---------- pieces that shapes.js has none for

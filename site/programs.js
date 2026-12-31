@@ -64,6 +64,8 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   mkP(p=>P.rider=p,[rgl,rbgl],rM,'vs','fs',[],ds());mkP(p=>P.riderS=p,[sbgl,rbgl],rM,'vsS',null,[],sh);mkP(p=>P.sky=p,[bgl],wM,'vsSky','fsSky',[],ds('equal',false));
   // the same for what has gaps in it (GAPS in shaders.js). few ride on something with spokes, so it is made when it is first asked for, and nothing until it is there
   const gaps=()=>{if(P.riderG===undefined){P.riderG=null;pipe_({layouts:[rgl,rbgl],vertex:{module:rM,entryPoint:'vs',constants:{GAPS:1}},fragment:{module:rM,entryPoint:'fs',constants:{GAPS:1},targets:tg},primitive:list,depthStencil:ds()},p=>P.riderG=p);begin()}return P.riderG};
+  // and for their veil: it lies over what is behind it, so thinly that this keeps its own way of moving and its distance (the second picture, and how far off it is)
+  const veil=()=>{if(P.riderV===undefined){P.riderV=null;const one=(srcFactor,dstFactor)=>({srcFactor,dstFactor,operation:'add'});pipe_({layouts:[rgl,rbgl],vertex:{module:rM,entryPoint:'vs',constants:{GAPS:1}},fragment:{module:rM,entryPoint:'fs',constants:{GAPS:1},targets:[{format:hdrF,blend:{color:one('src-alpha','one-minus-src-alpha'),alpha:one('zero','one')}},{format:hdrF,writeMask:0}]},primitive:list,depthStencil:ds('greater',false)},p=>P.riderV=p);begin()}return P.riderV};
   // dust, marks, wires, haze and the shade in corners: they read how far off things are
   const f4=(l,o)=>at(l,o,'float32x4'),one=(srcFactor,dstFactor)=>({srcFactor,dstFactor,operation:'add'}),
     mkF=(set,vs,fs,stride,attributes,color,alpha,flat_)=>pipe_({layouts:[fgl,dgl],vertex:{module:fM,entryPoint:vs,buffers:[{arrayStride:stride,stepMode:'instance',attributes}]},fragment:{module:fM,entryPoint:fs,targets:[{format:hdrF,blend:{color,alpha}}]},primitive:list,...(flat_?{}:{depthStencil:ds('greater',false)})},set),
@@ -81,4 +83,4 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   for(const[k,c,l]of[['skin',OWN.SKIN,'skin'],['normals',NORM,'normals']])wants.push({kind:'Compute',d:{compute:{module:mod(c,l)}},set:p=>C[k]=p});
   const pp=(k,f,vs='vs',as=k,constants={},more={})=>pipe_({layouts:[pbgl],vertex:{module:pM,entryPoint:vs},fragment:{module:pM,entryPoint:k,constants,targets:[{format:f}]},primitive:list,...more},p=>X[as]=p);
   for(const k of['taa','tile','near','blur','blur2','still'])pp(k,hdrF);if(!LITE||Q.get('out')||Q.get('scale'))pp('low',hdrF),pp('taa',hdrF,'vs','fell',{FALLS:1}),pp('both',hdrF,'vs','both',{},{depthStencil:ds('always')});pp('down',glowF);pp('up',glowF);pp('comp',fmt,'vsC');if(bright)pp('comp',hdrF,'vsC','compH');pp('adapt',hdrF);
-  return{...L,P,X,C,code,ds,sh,tg,jobs,gaps,equip,outfit,coarser,begin,ready,rest,all}};
+  return{...L,P,X,C,code,ds,sh,tg,jobs,gaps,veil,equip,outfit,coarser,begin,ready,rest,all}};

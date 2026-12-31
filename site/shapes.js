@@ -56,8 +56,8 @@ export class Shape{
   // all of it as garments.js wants it
   done(){const n=this.n;if(n>65535)throw new Error('shapes.js: too many points, '+n);const at=n=>{const i=BONES.indexOf(n);if(i<0)throw new Error('shapes.js: no bone '+n);return i},bi=new Uint8Array(n*4),bw=new Uint8Array(n*4),uv=new Uint16Array(n*2);
     this.W.forEach((l,i)=>{const q=[...l].sort((a,b)=>b[1]-a[1]).slice(0,4),s=q.reduce((a,b)=>a+b[1],0);let left=255;q.forEach(([b,w],k)=>{bi[i*4+k]=at(b);left-=bw[i*4+k]=round(255*w/s)});bw[i*4]+=left});for(let i=0;i<n*2;i++)uv[i]=round(min(65533,this.U[i]*65535));
-    // spokes and their veil come last, as they are drawn in a way of their own (garments.js)
-    const last=t=>this.I[this.T[t]]>16,all=[...Array(this.T.length/3).keys()].map(t=>t*3),T=Uint16Array.from([...all.filter(t=>!last(t)),...all.filter(last)].flatMap(t=>this.T.slice(t,t+3)));return{P:Float32Array.from(this.P),T,bi,bw,uv,open:this.open(),same:Uint32Array.from(this.S),pid:Uint8Array.from(this.I),n,m:{kind:'on',parts:[{name:'on',pid:16,off:0,n,pic:true}],size:this.size,paint:s=>painted(this.mats,s)}}}
+    // spokes come last, and after them their veil, as each is drawn in a way of its own (garments.js)
+    const rank=t=>max(16,this.I[this.T[t]]),all=[...Array(this.T.length/3).keys()].map(t=>t*3),T=Uint16Array.from([16,17,18].flatMap(k=>all.filter(t=>rank(t)===k)).flatMap(t=>this.T.slice(t,t+3)));return{P:Float32Array.from(this.P),T,bi,bw,uv,open:this.open(),same:Uint32Array.from(this.S),pid:Uint8Array.from(this.I),n,m:{kind:'on',parts:[{name:'on',pid:16,off:0,n,pic:true}],size:this.size,paint:s=>painted(this.mats,s)}}}
 }
 // ---------- the two pictures: colour with the share of bare metal, then relief, roughness and hollows. each material fills its rectangle and a little beyond, so that nothing bleeds in where it is seen small
 const srgb=(()=>{const t=new Uint8Array(4097);for(let i=0;i<4097;i++){const x=i/4096;t[i]=round(255*(x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055))}return x=>t[round(4096*min(1,max(0,x)))]})();
