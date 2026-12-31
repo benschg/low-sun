@@ -84,11 +84,11 @@ export const flies=(dust,q,m,v,h,g,dt)=>{dust.most=ROOM;const R=(a,b)=>a+(b-a)*M
   off=(x,y,z,f,s,u,size,life,a,grow,k)=>{const t=R(0,dt),w=[V[0]*f+out[0]*s+R(-.35,.35),V[1]*f+out[1]*s+R(-.35,.35),V[2]*f+u];dust.puff([0,1,2].map(i=>m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]+(w[i]-V[i])*t),w,size,life,a,0,grow,k)},
   crumb=(x,y,f,s,u)=>{if(full())return;const e=R(0,1),big=e>.97,c=(big?R(.007,.014):.0016+.0060*e**4)*(1-.35*q.ice);off(x,y,.02,f,s,u,c,big?R(.45,.9):R(.22,.7),1,big?-c*.6:0,2)};
   // how much there is to throw: on ice only what the steel scrapes off it, in deep snow a wave. it goes ahead of the runner that leads and up, the sledge comes after it, and it falls beside him
-  const much=mix(mix(.72,.36,q.ice),1.2,q.snow),fine=1-.42*q.ice,high=(.85+.4*q.snow)*min(1,.5+q.k*.8),lead=()=>o*(R(0,1)<.72?.155:-.135),heel=()=>(R(0,1)<.5?-1:1)*R(.22,.30);
-  for(let i=n(0,MANY[0][0]*q.k*much);i>0;i--)off(lead(),R(-.46,.34),.012,R(.62,1.02),R(.3,2.7)*high,R(.9,3.5)*high,R(.035,.095)*fine,R(.24,.58),R(.34,.75)*fine,R(.25,.75),SPRAY);
+  const much=mix(mix(.72,.50,q.ice),1.2,q.snow),fine=1-.45*q.ice,high=(.85+.4*q.snow)*min(1,.5+q.k*.8),lead=()=>o*(R(0,1)<.72?.155:-.135),heel=()=>(R(0,1)<.5?-1:1)*R(.22,.30);
+  for(let i=n(0,MANY[0][0]*q.k*much);i>0;i--)off(lead(),R(-.46,.34),.012,R(.62,1.02),R(.3,2.7)*high,R(.9,3.5)*high,R(.035,.095)*fine,R(.24,.58),R(.34,.75)*fine*fine,R(.25,.75),SPRAY);
   for(let i=n(1,MANY[0][1]*q.k*much);i>0;i--)off(lead(),R(-.52,.30),.05,R(.18,.62),R(.1,1.5)*high,R(.10,.60)*high,R(.08,.18),R(.5,1.5),R(.26,.55)*fine,R(.40,1.0),MIST);
   for(let i=n(2,MANY[0][2]*q.k*(much+.15));i>0;i--)crumb(lead(),R(-.50,.40),R(.6,1.05),R(.2,3.2)*high,R(.7,4)*high);
-  for(let i=n(3,MANY[1][0]*q.b*much);i>0;i--)off(heel(),R(.44,.60),.012,R(.62,1),R(-.7,.7),R(.5,2),R(.025,.065)*fine,R(.16,.38),R(.24,.52)*fine,R(.2,.5),SPRAY);
+  for(let i=n(3,MANY[1][0]*q.b*much);i>0;i--)off(heel(),R(.44,.60),.012,R(.62,1),R(-.7,.7),R(.5,2),R(.025,.065)*fine,R(.16,.38),R(.24,.52)*fine*fine,R(.2,.5),SPRAY);
   for(let i=n(4,MANY[1][1]*q.b*much);i>0;i--)off(heel(),R(.40,.58),.04,R(.15,.6),R(-.5,.5),R(.05,.42),R(.06,.13),R(.4,1.1),R(.16,.34)*fine,R(.3,.7),MIST);
   for(let i=n(5,MANY[1][2]*q.b*(much+.12));i>0;i--)crumb(heel(),R(.46,.62),R(.6,1.05),R(-.9,.9),R(.5,2.5))};
 // what is scraped into the snow: by each of the two runners that stand across a band, as wide as the part of it that lies on the road is long across the way (BAND: from the middle to the edge when it runs straight, and what comes to that straight across, metres), and by each heel that brakes a furrow (HEEL_). what was in it lies as a small ridge along the side it was pushed to

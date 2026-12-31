@@ -30,7 +30,7 @@ export const winter=(l,c,shade)=>{
     c=swap(swap(swap(c,'let X=select(normalize(F.cR.xyz),a/max(la,1e-6),la>1e-4);','let mist=k.w>.7&&k.w<.95;let X=select(select(normalize(F.cR.xyz),a/max(la,1e-6),la>1e-4),normalize(cross(vec3f(0.,0.,1.),V)),mist);'),'let hl=select(p.w+la*.5,p.w*1.12+min(la*.5,p.w*.45),dust_);var o:PO;','let hl=select(select(p.w+min(la*.5,select(9.,p.w*1.3,k.w>1.1&&k.w<1.5)),p.w*1.12+min(la*.5,p.w*.45),dust_&&k.w<1.1),p.w*1.5,mist);let hh=p.w*select(1.,.55,mist);var o:PO;'),'Y*q.y*p.w;','Y*q.y*hh;');
     c=swap(swap(c,'o.r=hl/p.w;','o.r=hl/hh;'),' return o;}\n@fragment fn fsP',' if(k.w>1.1&&k.w<1.5){o.s=vec2f(p.w,la);}return o;}\n@fragment fn fsP');
     c=swap(c,' // a puff: soft all round,',` let near=(.05/max(textureLoad(dep,vec2i((o.h.xy/o.h.z*vec2f(.5,-.5)+.5)*F.res.xy),0),1e-6)-.05/max(o.p.z,1e-6))*(abs(normalize(F.cam.xyz-o.w).z)+.10);
- if(o.k.w>1.1){let g=vec2f(o.q.x*o.r,o.q.y)*o.s.x;let st=.007+min(o.s.y*.5,.030);let e=max(abs(o.q.x)*o.r-(o.r-1.),0.);let r2=e*e+o.q.y*o.q.y;let en=sat(1.-r2);let n=vn2(g/vec2f(st,.0055)+o.k.y*311.)*.55+vn2(g/vec2f(st*2.6,.016)+o.k.y*177.)*.45;let fi=smoothstep(1.5,.5,fw_*o.s.x/.0055);
+ if(o.k.w>1.1){let g=vec2f(o.q.x*o.r,o.q.y)*o.s.x;let st=.007+min(o.s.y*.5,.030);let e=max(abs(o.q.x)*o.r-(o.r-1.),0.);let r2=e*e+o.q.y*o.q.y;let en=sat(1.-r2*(1.+1.6*(vn2(g/.045+o.k.y*53.)-.35)));let n=vn2(g/vec2f(st,.0055)+o.k.y*311.)*.55+vn2(g/vec2f(st*2.6,.016)+o.k.y*177.)*.45;let fi=smoothstep(1.5,.5,fw_*o.s.x/.0055);
   let th=mix(.30,.72,o.k.z);let a=pow(en,1.4)*(.20*(1.-o.k.z)+1.1*mix(1.-th*1.1,smoothstep(th-.16,th+.22,n),fi))*smoothstep(1.,.7,o.k.z)*smoothstep(0.,1.,near/.04+.15)*o.l.w;return vec4f(o.l.rgb*(.90+.35*n*fi)*a,min(a,1.));}
  if(o.k.w>.7&&o.k.w<.95){let r2=dot(o.q,o.q);let n=fb2(vec2f(o.q.x*o.r,o.q.y)*1.5+vec2f(o.k.y*61.,o.k.z*.8));let a=pow(sat(1.-r2),1.3)*(.25+1.5*smoothstep(.25,.75,n))*smoothstep(0.,1.,near/.07+.08)*o.l.w;return vec4f(o.l.rgb*(.94+.12*n)*a,min(a,1.));}
  // a puff: soft all round,`);
@@ -40,12 +40,12 @@ fn cut_(w:f32)->vec4f{let n=abs(w)-4.;let c=floor(n);let k=(n-c)*4096.;let l=k-f
 fn band(q:vec2f,a:vec4f,b:vec4f)->MO{let d=normalize(b.xyz-a.xyz);let sd=sign(b.w);let s=normalize(vec3f(d.y,-d.x,0.))*sd;let A=cut_(a.w);let B=cut_(b.w);let k=mix(A,B,q.x);let y=select(-k.x-.03,k.x+.10,q.y>0.);let P=mix(a.xyz,b.xyz,q.x)+s*y+vec3f(0.,0.,.004);var o:MO;o.p=F.vp*vec4f(P,1.);o.p.z*=1.0006;o.q=vec2f(y,k.x);o.a=k.y;o.w=P;o.b=vec3f(2.,s.xy);let t=select(k.zw,k.wz,sd<0.);o.e=vec2f(mix(t.x,t.y,step(0.,q.y)),1.);
  let v=P-F.cam.xyz;if(dot(v,v)<900.){near_(F.brd.x,.5);o.e.y=shadowW(P,vec3f(0.,0.,1.),.5,4,1.);}return o;}
 // how high the snow lies there: scraped down between the edges, on the one side what was in it, in clods
-fn heap_(y:f32,w:f32,k:f32,P:vec2f)->f32{let c=vn2(P*9.)*.6+vn2(P*27.)*.4;return k*(.034*max(c-.10,0.)*exp(-sq((y-w-.012)/.034))+.006*exp(-sq((y+w+.004)/.014))-.010*(1.-smoothstep(-.012,.012,abs(y)-w)));}
+fn heap_(y0:f32,w:f32,k:f32,P:vec2f)->f32{let c=vn2(P*9.)*.6+vn2(P*27.)*.4;let y=y0+(vn2(P*4.3+3.)-.5)*.022;return k*(.034*max(c-.10,0.)*exp(-sq((y-w-.012)/.034))+.004*exp(-sq((y+w+.006)/.018))-.0065*(1.-smoothstep(-.018,.018,abs(y)-w)));}
 fn scraped(o:MO,px:f32)->vec4f{let far=smoothstep(60.,16.,distance(F.cam.xyz,o.w));if(o.a*far<.004){return vec4f(1.);}let y=o.q.x;let w=o.q.y;let P=o.w.xy-64.*floor(o.w.xy/64.);let S=o.b.yz;let e=max(.006,px*.7);let T=vec2f(-S.y,S.x);
  let k=o.a*far*smoothstep(-.03,-.008,y+w);let h0=heap_(y,w,k,P);let g=vec2f(heap_(y+e,w,k,P+S*e)-h0,heap_(y,w,k,P+T*e)-h0)/e*smoothstep(.05,.012,px);let L=F.sun.xyz;let nz=1./sqrt(1.+dot(g,g));
  // how much brighter or darker the sun makes what leans to it or away from it, as far as there is sun, and what the sky no longer reaches between
  let z0=max(L.z,.08);let sun=max(L.z-g.x*dot(S,L.xy)-g.y*dot(T,L.xy),0.)*nz/z0;let Es=dot(F.sunE.rgb,vec3f(.2126,.7152,.0722))*z0/PI*o.e.y;let part=Es/(Es+dot(env(vec3f(0.,0.,1.),0),vec3f(.2126,.7152,.0722)));let foot=exp(-sq((y-w+.028)/.022))+.5*exp(-sq((y-w-.075)/.020));
- let lit=mix((1.-.30*foot*k)*mix(1.,nz,.5),min(sun,2.2),part);
+ let lit=mix((1.-.30*foot*k)*mix(1.,nz,.5),clamp(sun,.30,2.2),part);
  // the same lines all along, as the edge drew them, and between them it is torn
  let fi=smoothstep(.030,.006,px);let co=mix(.5,vn2(vec2f(y*95.+17.,w*3.))*.6+vn2(vec2f(y*34.+5.,2.))*.4,fi);let to=vn2(P*3.1)*.6+vn2(P*11.)*.4;let ins=1.-smoothstep(-.014,.006,abs(y)-w);let rid=exp(-sq((y-w-.012)/.040))*smoothstep(.15,.45,vn2(P*9.)*.6+vn2(P*27.)*.4);let ice=smoothstep(.2,.8,o.e.x);
  let snow_=1.+k*(ins*(.10+.34*(co-.5)+.10*(to-.5))+rid*.20);let ice_=vec3f(1.)+vec3f(2.3,1.45,1.05)*k*min(1.,ins*(.10+1.3*smoothstep(.42,.80,co*.75+to*.35))+rid*.9);
