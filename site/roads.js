@@ -1,13 +1,13 @@
 // The roads, all of them open from the first visit. name: its run file (run-<name>.js). title, say: how the start screen calls it and what it is like to ride
 // own: the files that lie in the road's own folder although a file of that name is in assets/ too, or that are its world
-// hidden: a road whose world is not finished: it can only be looked at on the start screen (?roads=all), and ridden with ?run=<name>. from: the road it forks off from, where back() leads as long as it is hidden
+// hidden: a road whose world is not finished: it can only be looked at on the start screen (?roads=all), and ridden with ?run=<name>&slow=1. trial: finished enough to be tried: it is hidden as well, but whoever is given its address (?run=<name>) rides it at once. from: the road it forks off from, where back() leads as long as it is hidden
 // heavy: a road too large for a phone or a tablet (lite.js), whose browser would close the page. there it can be looked at on the start screen, and not ridden (k2/phonemem.py)
 // of: a short ride, the best piece of that road (parts.js). it stands behind the roads, has a run file, times and races of its own, and is as heavy as its road, whose world it needs
 // snow: a road in winter, for sledges alone (season.js). its run file says of which summer road it is the winter (`of`), and whose world it needs. here it stands as a road of its own
 // The order is the one a new player should take them in: the first is the one the start screen opens on
 import {LITE} from './lite.js';import {vehicle} from './looks.js';import {mount,plainOf} from './vehicles.js';import {LASTS} from './lasts.js';
 export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Tratza down through Pany and Luzein, metre for metre',apart:true,own:/^(world|probes|t[an]_6\.|p[dn]_(7|9|11|19|2\d|30)\.|(withered_grass|dry_ground_rocks|cliff_side|rock_face_03)_)/},{name:'schiers',title:'Schiers',say:'The other way down from Tratza, by way of Buchen and Lunden',from:'kueblis',own:/^(world|probes)/},{name:'rueti',title:'Rüti',say:'The short way down from Tratza: by way of Buchen, then a narrow lane',from:'kueblis',own:/^(world|probes)/},{name:'heuberg',title:'Heuberge',say:'The real road from the Fideriser Heuberge, 2000 m, down through Fideris to its station',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'lapunt',title:'Albula – La Punt',say:'The south side of the Albula pass, 2301 m, down to La Punt in the Engadin',own:/^(world|probes|p[dn]_(19|2\d|3[01])\.)/},{name:'filisur',title:'Albula – Filisur',say:'From the pass by Preda and Bergün, under the viaducts of the railway',own:/^(world|probes|p[dn]_(19|[23]\d|4[0-6])\.)/,heavy:true},
-{name:'heusnow',title:'Heuberge in snow',say:'The longest sledge run far and wide, between banks of snow, and small buses in a hurry come up it',snow:true,hidden:true,from:'heuberg'},{name:'preda',title:'Preda–Bergün',say:'The pass road in winter: closed for cars, open for sledges, under and over the railway',snow:true,heavy:true,hidden:true,from:'filisur'},
+{name:'heusnow',title:'Heuberge in snow',say:'The longest sledge run far and wide, between banks of snow, and small buses in a hurry come up it',snow:true,hidden:true,trial:true,from:'heuberg'},{name:'preda',title:'Preda–Bergün',say:'The pass road in winter: closed for cars, open for sledges, under and over the railway',snow:true,heavy:true,hidden:true,trial:true,from:'filisur'},
 {name:'pany',of:'kueblis',title:'Pany',say:'Three fast straights, the bends through the village, then a kilometre and a half at 12%'},
 {name:'buchen',of:'schiers',title:'Nine hairpins',say:'One after the other, above and below Buchen'},
 {name:'lane',of:'rueti',title:'Rüti sprint',say:'One kilometre of narrow lane, for a quick race'},
@@ -18,9 +18,9 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 {name:'viaducts',of:'filisur',title:'The viaducts',say:'Below Preda, four times under the railway'},
 {name:'bergun',of:'filisur',title:'Bergün by pickup',say:'The flat road through the village: twice behind a pickup, holding on to its tailgate'},
 {name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'},
-{name:'snowalp',of:'heusnow',title:'The alp in snow',say:'The first bends of the sledge run, high up in the sun',snow:true,hidden:true},
-{name:'snowfid',of:'heusnow',title:'Down to the sawmill',say:'The lower half of the sledge run, through the cold wood',snow:true,hidden:true},
-{name:'snowvia',of:'preda',title:'Viaducts in snow',say:'The steepest piece of the run from Preda, round and round among the viaducts',snow:true,hidden:true}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
+{name:'snowalp',of:'heusnow',title:'The alp in snow',say:'The first bends of the sledge run, high up in the sun',snow:true,hidden:true,trial:true},
+{name:'snowfid',of:'heusnow',title:'Down to the sawmill',say:'The lower half of the sledge run, through the cold wood',snow:true,hidden:true,trial:true},
+{name:'snowvia',of:'preda',title:'Viaducts in snow',say:'The steepest piece of the run from Preda, round and round among the viaducts',snow:true,hidden:true,trial:true}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
 // what the browser keeps of a road (told in play.js): every road its own
 // and every vehicle its own as well: a road ridden on something else goes by its name with that behind it, kueblis~cruise, wherever times are kept (board.js). on the longboard it is the name alone. v: which vehicle, if not the one the first player has chosen
 // what is plain, and so is not named, on a road for sledges (snow) is the Davoser
@@ -39,6 +39,8 @@ export const under=(list,n,light)=>{const w=whole(n);return[n,w,...snowy(n)?[ROA
 export const longer=(n,v=vehicle(0,snowy(n)))=>(LASTS[v.key]?.[n]||LASTS[v.key]?.[whole(n)])?.[2]||1;
 // whether a road can be ridden: it is in the list, and neither hidden there because its world is not finished nor too large for this device
 export const rides=n=>ROADS.some(r=>r.name===n&&!r.hidden)&&!tooBig(n);
+// whether an address may ask for it
+export const asks=n=>rides(n)||ROADS.some(r=>r.name===n&&r.trial)&&!tooBig(n);
 export const tooBig=n=>LITE&&ROADS.some(r=>r.name===n&&r.heavy);
 // the road the start screen opens on: the one the address asks for (#pick=, for browsers that keep nothing), else the one ridden last
 export const chosen=pick=>[pick,read(PICK)].find(rides)||ROADS[0].name;

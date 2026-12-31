@@ -25,14 +25,14 @@ export class Glass{
     for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(this.pts.delete(e.pointerId))this.read()});
     const p=el('button','g_pause',G);p.setAttribute('aria-label','Pause');p.innerHTML=arrow('M8 5v14M16 5v14');p.onclick=pause;
     // before the first ride: how to steer. a tap on one of the two is also what a phone wants to see before it lets a page make a sound or feel how it is held
-    const F=this.f=el('div','g_first',G),w=el('div','',F);el('b','',w,'Tap to ride');el('p','',w,'You tuck and push automatically. Hold Stand for grip in the bends, Slide to brake.');this.pick(w,m=>this.steer(m).then(()=>this.begin()));F.hidden=true;F.onclick=e=>{if(!e.target.closest('button'))this.steer(this.mode).then(()=>this.begin())};
+    const F=this.f=el('div','g_first',G),w=el('div','',F);el('b','',w,'Tap to ride');this.how=el('p','',w,'You tuck and push automatically. Hold Stand for grip in the bends, Slide to brake.');this.pick(w,m=>this.steer(m).then(()=>this.begin()));F.hidden=true;F.onclick=e=>{if(!e.target.closest('button'))this.steer(this.mode).then(()=>this.begin())};
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch')this.show(true)},true);addEventListener('blur',()=>this.clear());this.show(GLASS);this.draw()}
   get x(){return!this.on?0:this.mode==='tilt'?steered(this.tilt||0):this.right-this.left}
   pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=el('button','',r,t);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
   read(){const h=new Set(this.pts.values());this.left=h.has('l');this.right=h.has('r');this.slide=h.has('slide');this.stand=h.has('stand');for(const k in this.b)this.b[k].classList.toggle('on',h.has(k))}
   clear(){this.pts.clear();this.read()}
-  // what the button for the punch is good for at the moment
-  names(t){if(t===this.told)return;this.told=t;this.b.jab.textContent=t;this.b.jab.setAttribute('aria-label',t)}
+  // what the button for the punch is good for at the moment, and what the one for the slide does on what he rides on
+  names(t,slow='Slide',{tucks='Tuck',stands='Stand'}={}){for(const[k,x]of[['jab',t],['slide',slow],['stand',stands]]){const b=this.b[k];if(b.told===x)continue;b.told=x;b.textContent=x;b.setAttribute('aria-label',x);if(k==='slide')this.how.textContent=`You ${tucks.toLowerCase()} and push automatically. Hold ${stands} for grip in the bends, ${x} to ${x==='Slide'?'brake':'slow down'}.`}}
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
   begin(){awake();this.take('s')}

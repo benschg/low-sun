@@ -13,7 +13,7 @@ import {See} from './see.js';
 import {Loose,cone,dead,shape} from './loose.js';
 import {KINDS} from './rocks.js';
 import {Soft,SOFT} from './light.js';
-import {ROADS,chosen,rides,whole,snowy,under} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
+import {ROADS,chosen,asks,whole,snowy,under} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
 import {start} from './start.js';import {CODE,rooms} from './net.js';import {packed,figure,high,suit,dress,looks,vehicle} from './looks.js';import {need,here as brought,piece,plainOf} from './vehicles.js';import {SNOW_AT} from './season.js';import {bot,MOST} from './bots.js';import {Garments,ahead as fetching,coarse as fewer,runs} from './garments.js';
 import {upload,round as ring,pieces as islands,laid} from './pictures.js';import {LITE} from './lite.js';import {Beings} from './beings.js';import {BODY,GONE,WHO} from './life.js';
 import {Scene} from './scene.js';import {Arrivals,SOON} from './arrivals.js';import {opened,needs,HEAD} from './pieces.js';import {Supply} from './supply.js';import {Stacks,stacks,litIn as litAt,dirOf as lies} from './stacks.js';import {FIRST,SHEETS} from './first.js';import {SCRIPTS} from './scripts.js';
@@ -89,7 +89,7 @@ start.rider=rider;OWN.source(async n=>(await fetched('assets/own/'+n)).slice().b
 const blob=(b,n)=>new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?'image/webp':'image/jpeg'}),load=async(n,k,run)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace('.bin',''),run);const b=await fetched(n.includes('/')?n:dirOf(n,run)+n);return k==='json'?JSON.parse(new TextDecoder().decode(b)):k==='blob'?blob(b,n):b.buffer};
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
-{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||rides(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
+{const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||asks(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
   // an address with a room in it (?race=) goes there, and the room says which road it is
   if(!quiet&&CODE.test(Q.get('race')||'')&&rooms()&&await navigator.gpu?.requestAdapter()){start.party=await(await import('./online.js')).enter(Q.get('race'));road=start.party.room.road;link(road);start.only(road)}
   else if(!quiet&&asked){link(asked);start.only(asked)}else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false;files.clear()}
