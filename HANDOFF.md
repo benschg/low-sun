@@ -9,7 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
-| Other things to ride: a Cruiser so far, chosen under Style. Freeskates too. Trottinett, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
+| Other things to ride, chosen under Style: a Cruiser and Freeskates so far. Trottinett, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026, Freeskates 31 December 2026. Not yet ridden by hand | section 29 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -333,7 +333,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `vehicles.mjs [say] [key]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road alone and against Nico, all at once in half a minute; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
-| `skates.mjs [build=heavy] [seed=7] [road=schiers goofy=1]` | the freeskates in random rides or on a whole road: wheels on the road, soles on the plates, joints, hands, jumps, getting going |
+| `skates.mjs [build=heavy] [seed=7] [road=schiers goofy=1]` | the freeskates in random rides or on a whole road: wheels on the road, soles on the plates, joints, hands, jumps, getting going, falls |
 | `vehicles.py on=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
