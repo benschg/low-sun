@@ -30,7 +30,7 @@ const OUT=12*DEG,IN=6*DEG;
 const GLIDE=1.1;
 // ONE: whoever brakes and steers has only one heel in the snow. so much of the brake is left then, and less and less of it the farther across the sledge stands (ACROSS): then the heel turns it more than it brakes
 const ONE=.92,ACROSS=.4;
-export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,round:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0});
+export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,whirl:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
 // how far he turns his head after the way he really goes, against where it points, radians
@@ -57,7 +57,7 @@ export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt
     keeps=loose(g),heel=(g.heel*steer>0?HEEL*digs_*(1+KEPT[4]*keeps*(1-sst(...SLOW,v))*(1-sst(...LOST,x))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
   let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1+SAVES*sst(30*DEG,50*DEG,x))+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h*mix(1,KEPT[2],keeps))+(away?o*OFF*lost*(.5+.5*h)*goes:0)+(g.along||0)*HOOKS*sst(32*DEG,48*DEG,x)*(x<PI/2)*goes;
   // backwards it runs quite well by itself. after a moment he puts a foot down
-  if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.round||o)*4.2*goes}else g.behind=0;
+  if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.whirl||o)*4.2*goes}else g.behind=0;
   const dull=mix(mix(mix(DULL[0],DULL[1],ice),DULL[2],snow),DULL[3],sst(62*DEG,84*DEG,x)*(rear?.4:1));
   g.spin+=(m-dull*g.spin-FOLLOWS*DULL[0]*clamp(a/v,-1.2,1.2)*(1-lost)*min(1,x/STUCK[1]))*dt;if(v<1.6)g.spin-=(g.spin+g.drift*2)*min(1,dt*3);
   g.drift=turn(g.drift+g.spin*dt);g.glide=max(0,g.glide-dt/1.1);
@@ -66,7 +66,7 @@ export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt
   tells(g,dt)};
 const tells=(g,dt)=>{const x=abs(g.drift),o=sign(g.drift)||1;let q=g.out;
   if(!q){if(x>OUT){g.out={o,t:0,most:x,spin:0,round:0};g.events.push(['drift',o])}}
-  else{q.t+=dt;q.most=max(q.most,x);q.spin=max(q.spin*exp(-dt*5),abs(g.spin));if(!q.round&&x>PI/2){q.round=1;g.round=sign(g.spin)||o;g.events.push(['spun',o])}
+  else{q.t+=dt;q.most=max(q.most,x);q.spin=max(q.spin*exp(-dt*5),abs(g.spin));if(!q.round&&x>PI/2){q.round=1;g.whirl=sign(g.spin)||o;g.events.push(['spun',o])}
     if(x<IN&&abs(g.spin)<2.5){g.events.push(['caught',q.o,min(1,q.spin/2.5)]);if(!q.round&&q.t>.5&&q.most>16*DEG)g.glide=1;g.out=null}}
   if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:g.kept>.1?2:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
 // somebody's shoulder, o which way he is thrown, or the bank, turns it. whoever comes into the bank standing far across sticks in it with one end, and the rest goes on: KNOCKS: how hard that throws it up on one runner, by how fast he comes at the bank and by how fast he goes. up to 40 degrees across it falls back, at 60 and 30 km/h it goes over

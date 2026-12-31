@@ -60,7 +60,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(off){if(!filming&&!prep&&(paused||!mine||ended&&panel.shown))leave();return}
     if(stop){if(live&&!testing&&!prep)hold(true)}else if(over){restart();snd.wake()}else if(go)take(false,go)};
   const input=dt=>{let x=(down.has('r')?1:0)-(down.has('l')?1:0),sl=down.has('s')||down.has('ps')||glass.slide,up=down.has('u')||down.has('pu')||glass.on&&!glass.stand;x=clamp(x+px+glass.x,-1,1);
-    steer+=(x-steer)*(1-Math.exp(-dt*(x?9:14)));const h=jabs;jabs=false;return{steer,slide:sl,tuck:up,hit:h}};
+    steer+=(x-steer)*(1-Math.exp(-dt*(x&&!glass.fine?9:14)));const h=jabs;jabs=false;return{steer,slide:sl,tuck:up,hit:h}};
   // the first bend of the very first ride: it steers by itself and keys only nudge it, but sliding and tucking already answer, as far as the bend allows
   const guide=a=>{const q=autopilot(g),need=g.v*g.v*Math.abs(g.path.at(g.s+3).k),slide=a.slide||q.slide;return{...q,steer:clamp(q.steer+a.steer*.3,-1,1),slide,tuck:!slide&&(q.tuck||a.tuck&&need<5.8&&q.free),hit:a.hit}};
   // ---------- start over: a white-out into the sun, then the top of the road again

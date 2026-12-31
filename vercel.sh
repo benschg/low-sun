@@ -29,5 +29,7 @@ n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address
 tag='<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>'
 if [ -n "$VERCEL" ]; then sed "s#</head>#$tag</head>#" site/index.html > index.tmp && mv index.tmp site/index.html; grep -q "_vercel/insights" site/index.html || { echo "the tag for the analytics did not get into the page"; bad=1; }; fi
+# reports of players (site/report.js) say which version it was
+v=$(printf %.7s "$VERCEL_GIT_COMMIT_SHA");if [ -n "$v" ]; then sed "s#</head>#<meta name=\"version\" content=\"$v\"></head>#" site/index.html > index.tmp && mv index.tmp site/index.html; fi
 du -sh site
 exit $bad

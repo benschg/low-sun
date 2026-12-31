@@ -28,7 +28,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 export class Rest{
   // g: the ride that has just gone over the line
   constructor(g){const P=this.path=g.path,there=here(g.vehicle),Z=this.Z=(there||BOARD).size;/* what could not be fetched is not there: then he is seen on the longboard, and it counts */this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=there?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
-    this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
+    this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0)+(g.skew||0);this.acc=0;this.dec=0;
     // a sledge that comes over the line standing across (drift.js) is not put right by somebody: it comes back in about a second, or goes on round if it was going round, and the snow it throws gets less with that
     this.across=null;this.flung=[0,0,0,0,0,0];if(g.vehicle.drift&&g.drift){const a=g.drift,round_=abs(a)+g.spin*sign(a)*.35>100*DEG,q=this.across=new Go(round_?a-2*PI*sign(a):a);q.v=g.spin;q.w=round_?2.6:4;this.psi+=q.x}
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one

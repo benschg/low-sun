@@ -1,0 +1,3 @@
+// Asks the database (Neon) by plain HTTP, so that the game needs no library here either. url: the address with name and password, postgresql://…
+export const neon=url=>async(query,params=[])=>{const a=await fetch(`https://${new URL(url).hostname}/sql`,{method:'POST',headers:{'content-type':'application/json','neon-connection-string':url,'neon-raw-text-output':'false','neon-array-mode':'false'},body:JSON.stringify({query,params}),signal:AbortSignal.timeout(9000)});
+  const o=await a.json().catch(()=>({}));if(!a.ok)throw new Error(`database ${a.status}: ${String(o.message||'').slice(0,200)}`);return o.rows||[]};
