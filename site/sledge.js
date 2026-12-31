@@ -17,7 +17,7 @@ const ground=(ice,dice)=>{const n=METRES*STEPS_,o=new Float32Array(n),wave=(m,a)
   for(let x=.2;x<METRES-1.5;x+=ice?.16+.42*dice():.25-1.15*Math.log(1-.97*dice())){const a=ice?.8+2.4*dice()*dice():.4+7*pow(dice(),6),l=(ice?.045:.10+.10*dice())*STEPS_,b=x*STEPS_|0,k=ice?o[b]:1;for(let i=0;i<l*4&&b+i<n;i++)o[b+i]+=a*k*min(1,i/(ice?2:5))*exp(-i/l)}
   let m=0;for(const q of o)m+=q/n;for(let i=0;i<n;i++)o[i]/=m;return o},grounds={},laid=ice=>grounds[ice]??=(()=>{let d=ice?77:41;const dice=()=>(d=d*16807%2147483647)/2147483647,b=new AudioBuffer({numberOfChannels:2,length:METRES*STEPS_,sampleRate:HZ});for(const c of[0,1])b.copyToChannel(ground(ice,dice),c);return b})();
 // ---------- how loud and how bright. ROAR: at this speed all of it is there, m/s: 80 km/h
-const ROAR=22.2,NONE={ice:0,snow:0,grit:0},SIDE=.34,LONG=.8,STILL=.042,TOP=k=>1-.40*sst(.5,1.05,k);   // SIDE: how far apart the two runners are heard. STILL: a breath of wind that is always there, for with nothing at all it is as if the sound had failed. LONG: how far their front is before their rear, m: every bump is heard twice. TOP: from 45 km/h on it grows less and less, for above the ride there has to be room for what happens (the limiter in sound.js would else be at work all the time, and everything would drown)
+const ROAR=22.2,NONE={ice:0,snow:0,grit:0},SIDE=.34,LONG=.8,STILL=.042,TOP=k=>1-.46*sst(.48,1.1,k);   // SIDE: how far apart the two runners are heard. STILL: a breath of wind that is always there, for with nothing at all it is as if the sound had failed. LONG: how far their front is before their rear, m: every bump is heard twice. TOP: from 45 km/h on it grows less and less, for above the ride there has to be room for what happens (the limiter in sound.js would else be at work all the time, and everything would drown)
 // from here to there a drift grows, then it is lost (drift.js: it runs out at 12 degrees, can be held up to some 40, and goes round by itself from 57 on)
 const TORN=[6*DEG,40*DEG],LOSES=[36*DEG,56*DEG],across_=x=>pow(clamp((x-TORN[0])/(TORN[1]-TORN[0]),0,1),.62);   // it starts steeply: a small drift is told from riding straight, a third of it is there at 12 degrees
 const dev=()=>{let u=0;for(let i=0;i<4;i++)u+=random();return(u-2)*1.73};   // about as the bell curve
@@ -117,10 +117,10 @@ export const sledge=Sound=>class extends Sound{
     // along the bank: soft, on that side, with what is heard of his body in a fall
     const along=on?(g.along||0):0;if(on&&!this.blown){S(this.dragB?.g,.8*abs(along)*pow(clamp(v/14,0,1.3),.8),along?.05:.10);S(this.dragB?.r,low*(.66+.3*k),.1);S(this.dragF.frequency,1100+2300*k,.1);if(along)S(this.dragP.pan,.75*along,.05)}
     // grains and knocks: so many to a metre, most of them hardly to be heard and a few hard. on ice they are clicks
-    if(on&&v>1){const n=(1.5+.36*v)*(1-.35*d);if(random()<n*dt&&this.free(t)){const ice=random()<i,h=exp(.95*dev());this.put(ice?TICKS:GRAINS,min(1.1,(ice?.10:.19)*h)*(1-.5*d)*pow(k,.55)*(1-.6*across),{p:(random()<.5?-1:1)*SIDE*1.4,wait:random()*dt,rate:ice?.8+.3*random():.75+.4*random(),low:d>.3?mix(3000,900,d):0})}
-      if(random()<v*dt/9*(1-.75*d)*(1-.5*i)&&this.free(t))this.knock(min(1.1,.21*exp(.85*dev()))*pow(k,.55),v,.4*(random()-.5));
+    if(on&&v>1){const n=(1.5+.36*v)*(1-.35*d);if(random()<n*dt&&this.free(t)){const ice=random()<i,h=exp(.95*dev());this.put(ice?TICKS:GRAINS,min(1.1,(ice?.10:.19)*h)*(1-.5*d)*pow(k,.55)*TOP(k)*(1-.6*across),{p:(random()<.5?-1:1)*SIDE*1.4,wait:random()*dt,rate:ice?.8+.3*random():.75+.4*random(),low:d>.3?mix(3000,900,d):0})}
+      if(random()<v*dt/9*(1-.75*d)*(1-.5*i)&&this.free(t))this.knock(min(1.1,.21*exp(.85*dev()))*pow(k,.55)*TOP(k),v,.4*(random()-.5));
       // the places where the picture shakes as well (rough in game.js)
-      const s0=this.s0??g.s,m=floor(g.s/5.5);if(g.s>s0&&g.s-s0<4&&m!==floor(s0/5.5)&&rough(m)>.86)this.knock(.62*pow(k,.6)*(1-.6*d),v)}this.s0=g.s;
+      const s0=this.s0??g.s,m=floor(g.s/5.5);if(g.s>s0&&g.s-s0<4&&m!==floor(s0/5.5)&&rough(m)>.86)this.knock(.62*pow(k,.6)*(1-.6*d)*TOP(k),v)}this.s0=g.s;
     // the wood gives when the load on it changes: going into a bend, coming out of it, the heels going down
     {const l=2.2*lean+brake*.8+across*.6;this.load+=(l-this.load)*(1-exp(-dt/.35));if(on&&v>2.5&&abs(l-this.load)>.42)this.creak(.13+.12*random())}
     // wind, less than on a board: he sits low. and his jacket in it
