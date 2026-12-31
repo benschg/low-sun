@@ -4,7 +4,7 @@
 //   3 loose snow from the left edge, how far it reaches in, 25 cm each, 4 the same from the right, 5 how deep it lies there
 //   6 grit, 7 how clear the ice is: 0 white and dull, 15 dark and blue
 // Between two rows the parts are mixed, and noise of whole numbers frays the edges: so the shader (WGSL below) draws exactly what the runners feel, and every computer in a race has the same.
-import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';
+import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';import {Banks,Ridge,rise} from './bank.js';
 export const STEP=4;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const h2=(i,j)=>{let x=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);return((x^(x>>>16))>>>0)/4294967296};
@@ -64,15 +64,14 @@ const bank=(r,e,dt)=>{const o=Math.sign(r.u),out=r.vu*o,s=r.s,low=r.build.floor?
   if(!RUN.SHUT(r.path,s,o)){const h=halfAt(s),x=Math.abs(r.u)-h;if(x<.1)return false;r.v=Math.max(low,r.v-DEEP*sst(0,.4,x)*dt);r.vu+=(-o*OUT-r.vu)*Math.min(1,10*dt);if(x>SOFT)r.u=o*(h+Math.max(SOFT,x-BESIDE*dt));r.hit=Math.max(r.hit||0,.2);return true}
   const w=halfAt(s)+NEAR,x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
   if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o])}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
-// how high it lies above the edge of the road, d metres beyond that. sd: 1 right, -1 left. behind it the snow lies as deep as a winter leaves it, less and less toward where nobody has shovelled
-const h1=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return h1(i)+(h1(i+1)-h1(i))*f*f*(3-2*f)};
-export const heap=(s,sd,d)=>{const q=sd*41,H=.42+.30*n1(s*.021+q)+.22*n1(s*.23+q)+.12*n1(s*.9+q*3);return H*sst(.02,.46,d)*(1-sst(.75,2.1,d))+.34*sst(.5,2,d)*(1-sst(7,15,d))};
+// how high it lies, and how it is drawn: bank.js
 // ---------- a road in winter, made from the one of the summer: with this the rest of the run file is as for any piece of it (parts.js)
-// from, rows, line: the ground (run-<name>-snow.js). WIDE: how wide it is ploughed: half of that, from half the width of the asphalt. OPEN: [from, to, side]: where there is no bank before what is paved beside the road, side 1 right, -1 left, 0 both. LIFT: how much more of the sky's light the run gives its land where a mountain keeps the sun off it (WOOD in run-albula-look.js, two thirds of that): the snow on the road gets the same, or it is grey as asphalt beside a white bank. everywhere else nobody has ploughed the side roads, and it runs across them
-export const snowed=(road,{from,rows:t,line,WIDE,OPEN=[],LIFT=0})=>{const T={from,rows:rows(t),line:Int8Array.from(atob(line),c=>c.charCodeAt(0))},h=T.half=Float32Array.from(T.rows,(_,i)=>WIDE(road.HALF(from+i*STEP))),HALF=s=>{const f=clamp((s-from)/STEP,0,h.length-1.001),i=f|0;return h[i]+(h[i+1]-h[i])*(f-i)},
+// from, rows, line: the ground (run-<name>-snow.js). LOW: [from, to, side, metres]: where the bank is no higher than that, before cars that stand right at the edge. WIDE: how wide it is ploughed: half of that, from half the width of the asphalt. OPEN: [from, to, side]: where there is no bank before what is paved beside the road, side 1 right, -1 left, 0 both. LIFT: how much more of the sky's light the run gives its land where a mountain keeps the sun off it (WOOD in run-albula-look.js, two thirds of that): the snow on the road gets the same, or it is grey as asphalt beside a white bank. everywhere else nobody has ploughed the side roads, and it runs across them
+export const snowed=(road,{from,rows:t,line,WIDE,OPEN=[],LOW=[],LIFT=0})=>{const T={from,rows:rows(t),line:Int8Array.from(atob(line),c=>c.charCodeAt(0))},h=T.half=Float32Array.from(T.rows,(_,i)=>WIDE(road.HALF(from+i*STEP))),HALF=s=>{const f=clamp((s-from)/STEP,0,h.length-1.001),i=f|0;return h[i]+(h[i+1]-h[i])*(f-i)},
   SHUT=(path,s,o)=>!OPEN.some(([a,b,d])=>s>a&&s<b&&(!d||d===o))||over(path,s,o*(HALF(s)+.8))>0;
+  const banks=new Banks({SHUT,HALF,BUILT:road.HALF,low:LOW,paved:(x,y)=>{const q=road.SIDES?.find(x,y);return q&&q.room>-.3?q.high:null}});
   T.more=h.map((x,i)=>x-road.HALF(from+i*STEP));T.data=packed(T);
   return{...road,SNOW:true,HALF,BUILT:road.HALF,TABLE:T,SHUT,BANK:bank,ICE:(s,u)=>surface(T.rows,from,s,u,HALF(s)).ice,weather:r=>new Under(T,r),FOLK:false,HERDS:false,TOW:[],CARS:[],MEET:[],PAIRS:[],WILD:undefined,WILDS:undefined,BUSY:undefined,FLOCKS:[],EVENTS:{},PARKED:false,MILD:undefined,SKIP:/^g[A-E]$/,shaders:(l,c)=>winter(l,road.shaders?road.shaders(l,c):c,LIFT),   // SKIP: no grass looks out of it
-    // HEAP: how much higher the ground lies than in summer, at metre s, u from the middle: level where the road has been ploughed wider, then the bank
-    HEAP:(path,s,u)=>{const o=Math.sign(u),d=Math.abs(u)-HALF(s);return d<0||!SHUT(path,s,o)?0:heap(s,o,d)},
-    make(kit){const q=road.make(kit);return{...q,profile:(s,u)=>{const d=Math.abs(u)-HALF(s);return d<0?-.02:Math.max(q.profile(s,u),d<.5?-.05:-9)+heap(s,Math.sign(u),d)}}}}};
+    // HEAP: lays the snow onto a row of the ground beside the road (scene.js), RIDGE: the finer net for the bank near by, VS: what moves the points of the ground: near the camera those under that net sink (winter.js)
+    HEAP:(path,r,ds,sd,V,o,laid)=>banks.row(path,r,ds,sd,V,o,laid),RIDGE:scene=>new Ridge(scene,banks),VS:{fsTerr:'vsTerr'},
+    make(kit){const q=road.make(kit);banks.ground=q.profile;return{...q,profile:(s,u)=>{const d=Math.abs(u)-HALF(s),o=Math.sign(u);return d<0?-.02:Math.max(q.profile(s,u),d<.5?-.05:-9)+rise(banks.near(s,o),s,o,d)}}}}};

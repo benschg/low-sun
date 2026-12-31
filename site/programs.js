@@ -70,7 +70,7 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   full(p=>P.haze=p,'fsV');full(p=>P.hazeUp=p,'fsU',{color:one('one','one'),alpha:one('zero','one')});full(p=>P.ao=p,'fsA',null,'rg16float');full(p=>P.aoUp=p,'fsB',{color:one('dst','zero'),alpha:one('zero','one')});late(()=>full(p=>P.wideUp=p,'fsD',{color:one('one','one-minus-src-alpha'),alpha:one('zero','one')}));
   // how things are drawn: all of a kind the same way, wherever they stand. equip asks for what is missing, outfit hands it out once it is there
   const kinds={},kind=(k,make)=>{if(!kinds[k])make(kinds[k]={});return kinds[k]},equip=world=>{for(const w of world){const i=!!w.inst,cut=w.fs==='fsTree';
-      w.K=[kind((i?'I':'')+w.fs,q=>{mkP(p=>q.p=p,[bgl],wM,i?'vsI':'vs',w.fs,i?ib:vb,cut?ds('equal',false):ds());if(cut)mkP(p=>q.pz=p,[bgl],wM,'vsI','fsTreeZ',ib,ds(),tg.map(t=>({...t,writeMask:0})))}),
+      w.K=[kind((i?'I':'')+w.fs,q=>{mkP(p=>q.p=p,[bgl],wM,i?'vsI':run.VS?.[w.fs]||'vs',w.fs,i?ib:vb,cut?ds('equal',false):ds());if(cut)mkP(p=>q.pz=p,[bgl],wM,'vsI','fsTreeZ',ib,ds(),tg.map(t=>({...t,writeMask:0})))}),
         kind(w.leaf?'shade of leaves':i?'shade of copies':'shade',q=>{if(w.leaf){const mk=(set,vs)=>mkP(set,[lgl],wM,vs,'fsLS',ib,sh,[]);mk(p=>q.ps=p,'vsLS');mk(p=>q.pn=p,'vsLN')}
           else{mkP(p=>q.ps=p,[sbgl],wM,i?'vsIS':'vsS',null,i?ib:vb,sh);mkP(p=>q.pn=p,[sbgl],wM,i?'vsIN':'vsN',null,i?ib:vb,sh)}})]}},outfit=world=>{for(const w of world)Object.assign(w,...w.K)};
   equip(drawnAs(W));if(W.mesh.lake)mkP(p=>P.lake=p,[wgl,dgl],mod(COMMON+LAKE,'lake'),'vsLake','fsLake',vb,ds('greater',false));
