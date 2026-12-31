@@ -59,7 +59,7 @@ export class Rest{
   step(dt){const g=this.g;if(!this.me)dt=0;this.t+=dt;   // in the step in which he goes over the line the ride has moved him already
     if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
     // the clips and what moves on top of them, as in the ride
-    this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
+    this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:this.eyes(clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v),dt)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
     if(this.rolls&&this.t<3){const e=min(abs(this.u)-halfAt(this.s),RUN.SIDES?over(this.path,this.s,this.u):9);if(e>.2)this.fall()}}
   // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is. c: Nico has no camera of his own
@@ -168,6 +168,8 @@ export class Rest{
     // the arm without the board hangs and swings a little with the steps
     const g_=this.In,h_=this.Ou,moving=1-still,sw=moving*9*sin(this.q*7.4);
     this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:this.carries).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+  // how far he looks into the bend as he rolls out (x). another vehicle may let his eyes come there more slowly
+  eyes(x){return x}
   // how the arm hangs that has the board: ahead, out, bent at the elbow
   get carries(){return[-16,12,52]}
   // how high the hips are: as high as the legs that carry him reach, with the knees a little soft. load: how much stands on each foot
