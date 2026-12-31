@@ -3,7 +3,7 @@
 // He starts as he rides: pose and speed are those of the moment before. A crash is the first use of it (class Fall, called from main.js).
 // The joints are solved in small steps on positions, turns included, as in Mueller, Macklin et al. 2020, Detailed Rigid Body Simulation with Extended Position Based Dynamics: with steps this small it cannot run away.
 // Units: metres, kilograms, seconds, newtons, newton metres. angles in the tables are degrees. Every part's own axes are right, ahead and up in a man who stands with his arms hanging.
-import {RHW,halfAt,crown,profile,clamp,cross,nrm,sub,add,mul,dot} from './world.js';
+import {RUN,RHW,halfAt,crown,profile,clamp,cross,nrm,sub,add,mul,dot} from './world.js';
 import {bark} from './land.js';import {kindOf} from './drive.js';
 const RAD=Math.PI/180,STEP=1/240,SUB=4,h=STEP/SUB,h2=h*h,G=9.81,len=a=>Math.hypot(a[0],a[1],a[2]),mix=(a,b,t)=>a+(b-a)*t,F64=n=>new Float64Array(n);
 // ---------- turns. a part holds its middle x, its turn q (w,x,y,z), both as a matrix R (rows), its inverse inertia in the world K (xx yy zz xy xz yz), speed v and turning speed w
@@ -69,7 +69,7 @@ const ROW=.6,EDGE=RHW+.32,COLS=[[130,1.065],[48,1.045]].map(([to,wider])=>{const
 export class Fall{
   // Q: every bone's turn and shift in the rider's own frame, m: that frame in the world, J: resting joints, wheels: the four wheels {c,b}, at: how it began (see Ride.tumble). at.seed: other luck for the same fall
   // every field is there from the start, also those that are filled in later: added one by one they give each fall another make of object, and the browser compiles all of this anew in the picture of the hit (15 ms instead of 9 for two riders)
-  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,houses:null,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
+  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,houses:null,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined,banks:!!RUN?.HEAP});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
     // luck comes from the place and the speed of the crash: the same crash falls the same way again
     let seed=(Math.floor(Math.abs(at.s*7919+at.u*104729+at.v[0]*1299709+at.v[1]*15485863)*64)+(at.seed||0)*48271)%2147483646+1;const luck=this.luck=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<5;i++)luck();
     const {xf,rotv}=this,out=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),way=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]),on=(b,p)=>out(xf(Q[bone(b)],p)),along=(b,p)=>way(rotv(Q[bone(b)],p)),B=this.parts={},all=this.all=[],C=this.C=[],N=this.N={};
@@ -84,7 +84,7 @@ export class Fall{
       // swings forward and sideways share one oval
       if(!j.hinge){const w=j.wide,o=j.own,p=j.x[0]/(j.x[0]>0?o[1]+w[1]:-o[0]-w[0]),q=j.x[1]/(j.x[1]>0?o[3]+w[3]:-o[2]-w[2]),f=Math.hypot(p,q)*1.01-1;if(f>0)for(let i=0;i<4;i++)w[i]+=f*(o[i]+w[i])}
       j.home=p.slice();j.first=Array.from(j.x);joins.push(j);return j};
-    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(6),tk:F64(6).fill(-9),in:null,face:0,...more};C.push(c);return c};
+    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(6),tk:F64(6).fill(-9),in:null,face:0,was_:0,...more};C.push(c);return c};
     // trunk and head. the model stands with its left side at +x and looks toward -y
     const up=[0,0,1],right=[-1,0,0],tr=(n,b,c,mass)=>part(n,n,on(b,c),axes(along(b,up),along(b,right)),mass),pel=tr('pelvis','pelvis',[0,-.005,.976]),bel=tr('belly','spine_02',[0,0,1.165]),che=tr('chest','spine_03',[0,-.005,1.37]),hea=tr('head','head',[0,-.035,1.675]);
     join('waist','waist',pel,bel,on('spine_01',J.spine_01));join('back','back',bel,che,on('spine_03',add(J.spine_03,[0,0,.09])));join('neck','neck',che,hea,on('neck_01',J.neck_01));
@@ -150,6 +150,8 @@ export class Fall{
     let mx=b.x[0]-b.ox[0]+e*(ty*z-tz*y)-sx,my=b.x[1]-b.ox[1]+e*(tz*x-tx*z)-sy,mz=b.x[2]-b.ox[2]+e*(tx*y-ty*x)-sz;const vn=mx*nx+my*ny+mz*nz,w=ease(b,x,y,z,nx,ny,nz),k=c.board?6e4:FLESH,g=1/(k*h2),q1=DULL/(k*h);
     // what was inside from the start comes out at one metre a second, and nothing pushes it
     if(c.tk[kind]!==this.tick-1)c.off[kind]=Math.max(0,d-Math.max(0,-vn)-.004);else if(c.off[kind]>0)c.off[kind]=Math.max(0,Math.min(d,c.off[kind])-h);c.tk[kind]=this.tick;
+    // the bank a plough has left is so steep and short that from one step to the next another side of it can lie under him, and he is far down in it without having gone there: that comes out just as slowly, or it would throw a sledge up over the trees. was_: how deep he was in it before
+    if(kind===0&&this.banks){const m=Math.max(0,-vn)+.004;if(d-c.was_>m)c.off[0]=Math.max(c.off[0],d-m);c.was_=d}
     // the sheet metal of a car stays dented and throws nobody back
     if((kind===3||kind===4)&&nz<.5&&vn>.5*h&&d>c.off[kind])c.off[kind]=d;d-=c.off[kind];if(d<=0)return 0;
     let f=(d-q1*vn)/((1+q1)*w+g);if(f<0)f=0;const left=d-f*w-BONE;if(left>0)f+=left/w;if(f<=0)return 0;push(b,x,y,z,nx*f,ny*f,nz*f);
