@@ -42,10 +42,10 @@ const R=new Uint32Array(2*n),o=Array.from({length:n},(_,i)=>{const s=S_(i),x=ICE
   // before a needle all brake: what their heels scrape off lies over the tracks. so nobody meets ice there that he has not seen, and who comes too fast is held. right behind it the ice begins
   const br=bus?1-sst(18,36,c):1-sst(16,34,c);const cap=(v,m)=>v-br*max(0,v-m);
   return{q:[cap(q[0],bus?5.5:4),cap(q[1],bus?4.5:4)],p:[q2(0),q2(1)].map((v,j)=>bus||(over(k,i,-1,1)>0?1:0)!==j?v:max(v,9*sst(1/90,1/50,bent(i)))).map(v=>cap(v,3)),br,x,y,work}});
-// water that runs across, melts by day and freezes: a plate from the side of the slope to a little past the middle. and where a bus has spun on its way out of a needle
+// water that runs across, melts by day and freezes: a plate from the side of the slope to a little past the middle. and where a bus has spun on its way out of a needle. neither lies in deep snow
 const PLATES=[];for(let i=20,last=-99;i<n-30;i++){if(wet[i]<(bus?2.35:2.2)||wet[i]<max(...wet.slice(i-6,i+7))-1e-9||i-last<32||comes(i)<60||bent(i)>1/40||SNOW[i]>.5)continue;last=i;PLATES.push([i,hill[i]<0?0:1])}
 for(const[i,j]of PLATES)for(let x=0;x<3;x++){const v=[9.5,12.5,9][x],q=o[i+x].p;q[j]=max(q[j],v);q[1-j]=max(q[1-j],v-6)}
-if(bus)for(const q of TIGHT)if(q.k>1/18&&h2(q.a+5)<.7){const i=q.b+2;for(let x=0;x<3;x++){o[i+x].p[0]=max(o[i+x].p[0],[8.5,9.5,8][x])}}
+if(bus)for(const q of TIGHT)if(q.k>1/18&&h2(q.a+5)<.7&&SNOW[q.b+2]<.5){const i=q.b+2;for(let x=0;x<3;x++){o[i+x].p[0]=max(o[i+x].p[0],[8.5,9.5,8][x])}}
 // the needles that are iced on their outside from three rows before them on. a track belongs to the half it runs in
 const slick=new Map();for(const m of HAND.SLICK){const t=TIGHT.find(t=>m>=S_(t.a)-6&&m<=S_(t.b)+6),j=t.o>0?0:1;for(let i=t.a-3;i<=t.b;i++){const z=o[i];slick.set(i,j);z.br=0;z.p[j]=max(z.p[j],10);z.p[1-j]=min(z.p[1-j],1);z.q=z.q.map((v,x)=>(mid[i]+(x?G:-G))*(j?1:-1)>.75?max(v,10):min(v,2))}}
 // and the drifts: seven rows in the middle of a stretch of snow, from the edge over to the farther track, which has to lie a good way from the middle of the road or one would ride there anyway
