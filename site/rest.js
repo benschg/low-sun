@@ -30,7 +30,7 @@ export class Rest{
   constructor(g){const P=this.path=g.path,there=here(g.vehicle),Z=this.Z=(there||BOARD).size;/* what could not be fetched is not there: then he is seen on the longboard, and it counts */this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=there?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
     this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
     // a sledge that comes over the line standing across (drift.js) is not put right by somebody: it comes back in about a second, or goes on round if it was going round, and the snow it throws gets less with that
-    this.across=null;this.flung=[0,0,0,0];if(g.vehicle.drift&&g.drift){const a=g.drift,round_=abs(a)+g.spin*sign(a)*.35>100*DEG,q=this.across=new Go(round_?a-2*PI*sign(a):a);q.v=g.spin;q.w=round_?2.6:4;this.psi+=q.x}
+    this.across=null;this.flung=[0,0,0,0,0,0];if(g.vehicle.drift&&g.drift){const a=g.drift,round_=abs(a)+g.spin*sign(a)*.35>100*DEG,q=this.across=new Go(round_?a-2*PI*sign(a):a);q.v=g.spin;q.w=round_?2.6:4;this.psi+=q.x}
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
     // each has numbers of his own: from his style, and from which of them he is
@@ -228,7 +228,7 @@ export class Rest{
     const n=f.on?this.n:f.n||UPW,p=f.p*DEG,low=under(p);return{x:f.x+n[0]*low,y:f.y+n[1]*low,z:this.z_(f)+n[2]*low,p:f.p,n}}
   // how far a sledge still stands across, and what it throws up
   get far(){return turn_(this.across?.x||0)}
-  snow(){const g=this.g,a=this.far;return{drift:g.goofy?-a:a,depth:depth({drift:a}),flung:throws({drift:a,brakes:this.halt||0,v:this.v,slip:this.psi-(this.across?.x||0),wx:g.wx,flung:this.flung})}}
+  snow(){const g=this.g,a=this.far;return{drift:g.goofy?-a:a,depth:depth({drift:a}),flung:throws({drift:a,brakes:this.halt||0,v:this.v,slip:this.psi-(this.across?.x||0),wx:g.wx,flung:this.flung,path:this.path,s:this.s,u:this.u})}}
   // the whole picture of him, as Ride.view() gives it
   view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,build:g.build.key,vehicle:g.vehicle.key,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(g.vehicle.drift?this.snow():{}),...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over
