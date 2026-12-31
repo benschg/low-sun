@@ -5,8 +5,10 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "send_metrics": false,
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rooms"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }, { "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rooms"] }, { "tag": "v2", "new_sqlite_classes": ["Desk"] }],
+  // where reports of players go as issues (reports.js)
+  "vars": { "REPO": "benschg/low-sun" },
   // each address may knock 60 times a minute
-  "ratelimits": [{ "name": "DOOR", "namespace_id": "1201", "simple": { "limit": 60, "period": 60 } }]
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "1201", "simple": { "limit": 60, "period": 60 } }, { "name": "POST", "namespace_id": "1202", "simple": { "limit": 4, "period": 60 } }]
 }
