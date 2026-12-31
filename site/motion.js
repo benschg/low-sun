@@ -13,8 +13,8 @@ export const STYLES={
 export const MOVES={build:[]};
 // the movements go down and out as far as they should by themselves. how much the ride adds to a slide besides: dip: the shoulder that goes down first, throw: how far he drops as the board comes round, stay: how low he is still after it, hang: the arms beside the shins, work: how much he moves about in the hold, arm: how far the free arm sinks there
 const O={dip:.2,throw:.25,stay:.3,work:.6,arm:.15};
-// one who sits: LEANS: from what lean on he takes it for a bend, radians, down to which share of the most it asked for he stays over, and for how long it has to ask for less until he sits up again, seconds. WEIGHT: how far he leans as a share of what the bend asks for, and how fast he makes up his mind to it: a tap on a key hardly moves him. GAZE: how far aside the road may go before he turns his head after it, radians
-const LEANS=[.045,.45,.25],GAZE=.05,WEIGHT=[.75,3.6];
+// one who sits: LEANS: from what lean on he takes it for a bend, radians, down to which share of the most it asked for he stays over, and for how long it has to ask for less until he sits up again, seconds. WEIGHT: how far he leans as a share of what the bend asks for, and how fast he makes up his mind to it: a tap on a key hardly moves him. the third: what of that he gives to a key alone, where the road does not bend: there he only crosses the lane, and leaning far over for each key would be swaying again. ASKS: how much road and keys have to ask for before he leans at all, m/s². GAZE: how far aside the road may go before he turns his head after it, radians
+const LEANS=[.045,.45,.25],GAZE=.05,WEIGHT=[.75,3.6,.5],ASKS=.3;
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
 export const drift=(x,k)=>{const i=floor(x),f=x-i;return mix(h1(i,k),h1(i+1,k),f*f*(3-2*f))};
@@ -37,8 +37,10 @@ export class Feel{
   sit(dt,g){const S=this,m=g.moves,t=S.t+=dt,h=dt*pace(g),q=sst(2,15,g.v),on=g.wx?.on,ice=on?.ice||0,soft=on?.snow||0,firm=(1-ice)*(1-soft),still=g.still??(g.done?.45:1);S.was=m.state;S.sg=1;S.side.x=1;
     // which way the bend pushes, without the twitches of the steering
     const p=S.push+=(clamp(atan2(g.acc,G),-.55,.55)*(1-sst(0,.85,g.slideW))-S.push)*min(1,dt*9);
-    if(!S.way&&abs(p)>LEANS[0]){S.way=Math.sign(p);S.far=S.most=0;S.over=0}
-    if(S.way){const x=p*S.way;S.far+=max(0,x-S.far)*min(1,dt*WEIGHT[1]);S.most=max(S.most,x);S.over=x<S.most*LEANS[1]?S.over+dt:0;if(S.over>LEANS[2]||x<-LEANS[0])S.way=S.far=0}
+    // what he leans for is a bend of the road or a key that is down. when a key is let go the sledge swings back into line by itself, and that pushes the other way: from this he only comes back to the middle. at the end of the ride, along a bank and where he is turned round nobody asks, there it goes by the push alone
+    const own=g.still!==undefined||g.along||g.guide,o=g.goofy?-1:1,road=own?p:atan2(o*g.path.at(g.s).k*g.v*g.v,G),asks=own?p*G:road*G+o*g.turns*9.4;
+    if(!S.way&&abs(p)>LEANS[0]&&asks*p>0&&abs(asks)>ASKS){S.way=Math.sign(p);S.far=S.most=0;S.over=0}
+    if(S.way){let x=p*S.way;const r=max(0,road*S.way);if(x>r)x=r+WEIGHT[2]*(x-r);S.far+=max(0,x-S.far)*min(1,dt*WEIGHT[1]);S.most=max(S.most,x);S.over=x<S.most*LEANS[1]?S.over+dt:0;if(S.over>LEANS[2]||x<-LEANS[0])S.way=S.far=0}
     S.bank.to((S.way||0)*(S.far||0)*WEIGHT[0]*S.k.lean,1,1,h);S.hip.x=S.top.x=S.bank.x;
     // whoever is struck goes over to that side once and sits up again
     const hit=!g.crash&&g.sway;S.roll.to(hit?.30*hit.o*g.swayed:0,1.1,1,h);S.x.to(hit?.03*hit.o*g.swayed:0,1.1,1,h);S.yaw.to(0,1.4,1,h);
