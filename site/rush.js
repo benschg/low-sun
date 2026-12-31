@@ -4,7 +4,7 @@ import {RUN,FINISH,halfAt,clamp} from './world.js';import {kindOf,road,across,pl
 const {abs,min,max,sqrt,sign,round}=Math,G=9.81;
 // top: how fast at most, up and down, m/s. side, brake: how hard they go round bends and brake, on snow and on ice, m/s2. they hold better than true ones, for the slope pulls the sledges twice as hard as a true one, and a true bus would never catch up with them. late: seconds until the driver brakes for somebody he sees
 // horn: so many seconds before he is there, coming up and from behind, and again after so many as long as somebody is in his way. bank: how far he stays off it, m. ease: how much slower he may come up so that both are at the right place together
-// sure: so many seconds somebody has to be over on the right before one from behind goes past: a moment is not enough, he may only have swung wide in a bend. stands: so many seconds it stands before somebody who does not move, then he shuffles aside
+// sure: so many seconds somebody has to be over on the right before one from behind goes past: a moment is not enough, he may only have swung wide in a bend. whoever sways a little does not begin anew. stands: so many seconds it stands before somebody who does not move, then he shuffles aside
 const RUSH={top:[13.9,19.4],side:[5.6,3.8],brake:[5,3],go:3,late:.4,horn:[5.5,6,3.5],bank:.10,ease:.5,sure:.8,stands:2.2};
 const KIND=6,NOSE=.7,SPAN=26,SLOW=4.5,NEXT=14,IN=15;   // NOSE: how much of a sledger lies before his middle. SPAN: metres from one bus of a convoy to the next, NEXT: and so much farther down the road one meets it. SLOW: up to this speed between the two he only bumps into it, m/s. IN: how far inside a place where one can meet a bus it is to be, m
 const PAST=-NOSE-.3;   // from here on a bumper is past him (ahead). as long as it is not he is before the bus, even if he leans against it
@@ -47,7 +47,7 @@ export const rush=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),T=table
       // and it brakes earlier for whoever does not even begin to make room
       const b=min(brk,max(.4,RUSH.brake[at(T.ice,q.s+o*20)]-o*G*at(T.g,q.s)));if(leant&&free<.35&&r.time-l[0]>RUSH.stands)r.vu=max(r.vu,.6);if(e>RUSH.late&&free<(leant?.35:.12)&&gap<(q.v*q.v/(2*b)+max(0,r.v)*max(r.vu>.3?.3:min(2.5,q.v/b*.7),(.12-free)/1.2)+4)*1.5+4){to=0;stop=true;if(gap<.05){q.v=max(0,q.v-6*dt);if(q.v<.6)q.v=0}}}   // and whoever leans against it already is not pushed along
     else{// it comes from behind: stays at his heels until he is over on the right and the road ahead leaves room for both. never past where a bend to the right is about to carry him over to the left
-      const e=q.eyes[no]=free>.2&&r.vu>-.3?(q.eyes[no]||0)+dt:0;let room=e>RUSH.sure&&at(T.down,q.s)>r.v;for(let d=0;d<=45&&room;d+=5){const k=at(R.k,r.s+d);if(k>1/60||d<=25&&2*at(R.half,r.s+d)-RUSH.bank-2*K.half-abs(k)*6<1.05)room=false}
+      const e=q.eyes[no]=free>.2&&r.vu>-.8?(q.eyes[no]||0)+dt:max(0,(q.eyes[no]||0)-2*dt);let room=e>RUSH.sure&&at(T.down,q.s)>r.v;for(let d=0;d<=45&&room;d+=5){const k=at(R.k,r.s+d);if(k>1/60||d<=25&&2*at(R.half,r.s+d)-RUSH.bank-2*K.half-abs(k)*6<1.05)room=false}
       if(!room){const w=3+.5*q.v;if(gap<w+max(0,q.v*q.v-r.v*r.v)/(2*brk*.8))to=min(to,max(0,r.v-(gap<w?1:0)))}
       if(free<.1&&(!hard||r.s<hard.s))hard=r}}
   q.v=max(0,q.v+clamp(to-q.v,-brk*dt,RUSH.go*dt));q.touched=max(0,(q.touched||0)-dt);q.gives=stop;q.waits=stop&&q.v<1;let s=q.s+q.v*o*dt;
@@ -75,7 +75,12 @@ export const convoys=(path,luck)=>{const S=RUN.RUSH,from=RUN.START[0],L=FINISH-f
       const near=n=>S.MEET.filter(([x,y])=>y-x>=2*IN+NEXT*(n-1)).map(([x,y])=>clamp(s,...inside(x,y,NEXT*(n-1)))).filter(p=>p>=a&&p<=b).reduce((x,y)=>abs(y-s)<abs(x-s)?y:x,1e9);let p=near(many);while(many>1&&abs(p-s)>300)p=near(--many);if(p>1e8)return;s=p}
     for(let k=0;k<many;k++)o.push({at:s,dir,v:RUSH.top[dir<0?0:1],kind:KIND,nr:k+1,many,col:red()})});return o};
 // and from where it starts, for the traffic of the game: far enough down the road that the two are at that place together, or out of sight behind the last of the riders. nothing: not yet
-export const sets=(tr,c,id,g)=>{const d=c.at-g.s,T=tables(tr.path,road(tr.path)),f=g.folk?g.folk.reduce((a,b)=>b.s>a.s?b:a):g,k=d<600?T.pace(f):1;if(d>240||d<40)return null;const q={id,v:c.v,dir:c.dir,kind:c.kind,nr:c.nr,many:c.many,col:c.col,seen:0};
+// it is one lane, and up and down they drive on the same side of it: so those that come up and one from behind are never on it together, or they would have to drive through each other. nor are two from behind. whichever is there already has the road. AHEAD: so many metres before the next ones that come up none is sent from behind any more, for it needs that long to get past and away. those that come up do not wait for it: they come at the next place where there is room for all of them, or not at all if the line is too near
+const AHEAD=900,LATE=200;
+const busy=(tr,c,g)=>{const other=tr.list.some(q=>!q.parked&&(c.dir>0||q.dir>0)&&kindOf(q).rush),up=n=>tr.cars.some(x=>x!==c&&x.dir<0&&x.at-g.s>-60&&n(x));
+  if(c.dir>0){if(!other&&!up(x=>x.at-g.s<AHEAD))return false;c.at=g.s+240;if(c.at>FINISH-150)c.at=-1e5;return true}
+  if(!other)return false;if(c.at-g.s<LATE){const e=NEXT*(c.many-1),p=RUN.RUSH.MEET.filter(([x,y])=>y-x>=2*IN+e).map(([x,y])=>inside(x,y,e)[0]).find(p=>p>g.s+250&&p<FINISH-150&&!up(x=>x.at!==c.at&&abs(x.at-p)<350));for(const x of tr.cars)if(x!==c&&x.at===c.at)x.at=p??-1e5;c.at=p??-1e5}return true};
+export const sets=(tr,c,id,g)=>{if(c.at-g.s<240&&c.at-g.s>40&&busy(tr,c,g))return null;const d=c.at-g.s,T=tables(tr.path,road(tr.path)),f=g.folk?g.folk.reduce((a,b)=>b.s>a.s?b:a):g,k=d<600?T.pace(f):1;if(d>240||d<40)return null;const q={id,v:c.v,dir:c.dir,kind:c.kind,nr:c.nr,many:c.many,col:c.col,seen:0};
   if(c.dir>0)q.s=tr.last(g)-110;else{let t=(at(T.plan,c.at)-at(T.plan,f.s))*k,s=c.at;for(;t>0&&s<tr.path.len-10;s+=3)t-=3/max(1,dash(tr.path,q,s)*.9);q.s=s+(c.nr-1)*SPAN}
   if(q.s<8||q.s>tr.path.len-8)return null;q.v=dash(tr.path,q,q.s);q.u=rushAt(tr.path,q.s);return q};
 // when it is of no more use: a good way behind everybody, or ahead of them
