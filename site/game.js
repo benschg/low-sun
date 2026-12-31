@@ -90,10 +90,10 @@ const FRAME=.90;
 // how strongly the camera is held by hand: 0 glides, 1 as somebody who rides along holds it, 2 rougher
 // measured against a real run filmed from a board: that hand is steady, hardly tips in the bends and looks down the road, and it is the rider who wanders through the picture
 export const HAND={k:1};const SIDES=.85,FOOT=.91,LAG=.25;const GRASP=[0,1,1.65],ROUGH=[0,1,2.6];
-// PUSHES: slower than the first number, m/s, whoever wants to go faster pushes with a foot instead of folding up, until the second is reached. KICK: how hard that is at a walk, m/s every second. how it goes is in push.js
+// PUSHES: slower than the first number, m/s, whoever wants to go faster pushes with a foot instead of folding up, until the second is reached. LEANS: and how far over he may lean for that, radians. a vehicle that is not pushed with a foot says both itself (pump.js). KICK: how hard that is at a walk, m/s every second. how it goes is in push.js
 // WAKE: close behind the other rider the air is already moving. how far back that can be felt, m, how much of the wind it takes away at most, and half its width, right behind him and for every metre farther back
 const WAKE=[22,.48,.42,.045];
-export const PUSHES=[8.2,9.6];const KICK=2.4;
+export const PUSHES=[8.2,9.6];const LEANS=[.28,.42],KICK=2.4;
 // JAB: a punch. how long it takes, when the fist lands, how long until the next one, seconds; how far to the side and along the road it reaches, m; how far it pulls him over toward the other one, m/s; how hard it shoves, on his feet and down, m/s
 // whoever stands upright is only thrown off balance by it. whoever is folded up or slides, or still sways from the last one, goes down
 const JAB={len:.46,land:.16,wait:.62,wide:1.6,long:1.25,lunge:2,shove:[2.1,3.1]};
@@ -390,7 +390,7 @@ export class Ride{
     if(inp.hit)this.jab(inp.steer);if(this.punch){const q=this.punch;q.t+=dt;if(!q.met&&q.t>=JAB.land)this.strike(q);if(q.t>=JAB.len)this.punch=null;else inp={...inp,tuck:false}}
     if(this.tow){this.hang(dt,inp);this.after(dt);return}
     // slow and folding up: he pushes. one push is always finished, unless he slides or is struck
-    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45,this.vehicle.skid?undefined:false)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
+    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(K.over||LEANS)[going?1:0]&&v<(K.till||PUSHES)[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45,this.vehicle.skid?undefined:false,this.lean)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
     this.surge=foot;if(K.down)this.events.push(['push',v,K.c]);if(wants||K.mode&&!(K.mode==='out'&&K.o>.5))inp={...inp,tuck:false};
     const last=this.held?this.vehicle.ends:7;let steer=inp.steer,skid=this.vehicle.skid,sl=inp.slide&&v>(skid?last:WALK)&&!this.guide;
     // a tap throws the board out for a moment and pulls the line in, holding on is the long slide that burns speed. which of the two it was is known when the key comes up

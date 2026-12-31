@@ -129,25 +129,25 @@ export const WAVE={
   elbow:[[26,0,6,0,0],[18,0,-6,0,0]]},  // how far they are bent
   UPRIGHT={hip:[-.150,-.018,.939],pelvis:78,chest:57,head:4,tip:14,bow:10},  // what the pose has that he rides in (STAND), and by how much hips and chest are more upright
   at=([m,a,b,c,d],t,k=1)=>m+k*(a*sin(t)+b*cos(t)+c*sin(2*t)+d*cos(2*t)),slope=([,a,b,c,d],t)=>a*cos(t)-b*sin(t)+2*c*cos(2*t)-2*d*sin(2*t);
-// IDLE: how much of the wave there is as he only rolls along, slowly and fast. STEEP: how far at most a foot goes aside for each metre ahead: at a walk the wave gets narrower, or no ankle would follow it. LEAN: how much of the lean into a bend a plate takes part in
-// BENDS: from which lean to which the wave gets narrower, and by how much. EDGE_: with how much room beside him to the edge of the paving, metres, there is next to nothing of it, and all of it. whoever is far beyond that edge is on a side street
-const IDLE=[.15,.016],WIDTH=.38,STEEP=.60,LEAN=.72,BENDS=[.06,.32,.80],EDGE_=[.05,.62],MORE=5;
+// HANGS: how far his chest hangs over his toes, and which way as he turns it as in UPRIGHT, degrees. as it turns with the wave it goes on hanging that way, or his head would swing back and forth: leans gives what that takes, to the right and ahead
+const HANGS=[30*DEG,65*DEG],leans=y=>[HANGS[0]*(sin(HANGS[1]+y)-sin(HANGS[1])),HANGS[0]*(cos(HANGS[1]+y)-cos(HANGS[1]))];
+// how wide it is drawn, and that it gets narrower in a bend, along the edge of the paving and at a walk, is reckoned in pump.js. LEAN: how much of the lean into a bend a plate takes part in. MORE: feet, below
+const LEAN=.72,MORE=5;
 // an arm that balances goes up and back only as far as a shoulder turns: these poses hold both arms out already, and higher in a slide than on a longboard, where one hand is on the road
 // AWAY: leaning to the left the rear arm goes up, and it would go up right behind his head, where one looks from. so the higher it is the farther it comes round to the side, radians
 const AWAY=.75,most=(x,l)=>l*Math.tanh(x/l),calmer=([up,round,...q],sl)=>[up>0?most(up,mix(.62,.42,sl)):up,most(round,mix(.55,.45,sl)),...q];
 // how far he hangs in over his toes in a slide goes by how hard it brakes, and that goes by how fast he is. the pose is that of the fast one. DEEP_: from where to where it changes, m/s, EASE: how much more upright the slow one is: hips (right, ahead, up, metres), hips and chest (back up the road, to the side, radians)
 const DEEP_=[7,24],EASE={d:[0,.22,.03],hip:[-.15,0],body:[-.28,0]};
-export const pushing=(fig,Q,K,lean,high)=>{const D=rotv(Q[fig.deck],[0,1,0]),across=abs(atan2(D[0],D[1])),t=TAU*K.x,w=TAU*K.rate,v=max(1.2,K.v),on=(1-sst(.05,.5,across))*(1-BENDS[2]*sst(BENDS[0],BENDS[1],abs(lean))),edge=K.own?.room??9,
-    full=K.w*on*mix(1,mix(.05,1,sst(...EDGE_,edge)),sst(-.6,-.25,edge))*mix(mix(...IDLE,sst(3,19,K.v)),1,K.k),a=full/(1+(full*WIDTH*w/STEEP/v)**6)**(1/6),o=new Float64Array(7);
+export const pushing=(fig,Q,K,lean,high)=>{const D=rotv(Q[fig.deck],[0,1,0]),across=abs(atan2(D[0],D[1])),t=TAU*K.x,w=TAU*K.rate,v=max(1.2,K.v),on=1-sst(.05,.5,across),a=K.a*on,da=K.av*on,o=new Float64Array(7);
   // b: how much he stands as one does who pumps, g: how much of the wave there is in hips, chest and arms. they work hard at a walk too, where the feet have little room
   const b=K.k*K.w*on,g=mix(a,sqrt(a),b),s=fig.skates??={h:[0,0]},knees=[0,0];Object.assign(s,{t,b,g});
   fig.legs.forEach((q,i)=>{const F=reads(fig.leaned(0,q.ft,o),i),e=i?-.5:.5,x=a*at(WAVE.right[i],t),y=a*e*(at(WAVE.lead,t)-2*SPAN),c=cos(F.yaw),n=sin(F.yaw),p=[F.at[0]+x*c+y*n,F.at[1]-x*n+y*c],h=s.h[i]=high?under_((x,y)=>-high([x,y,0]),p[0],p[1],F.yaw):0,S=xf(Q[q.th],q.S);
-    const yaw=atan2(a*w*slope(WAVE.right[i],t),v+a*w*e*slope(WAVE.lead,t));knees[i]=WAVE.turn*yaw+g*at(WAVE.knee[i],t)*DEG;place(Q[q.ft],i,p,F.yaw+yaw,F.tilt+LEAN*lean*c+a*at(WAVE.tilt[i],t)*DEG,h);for(const b of q.sole)if(b!==q.ft)Q[b].set(Q[q.ft]);bendTo(Q,q,S,xf(Q[q.ft],q.W))});
+    const yaw=atan2(a*w*slope(WAVE.right[i],t)+da*at(WAVE.right[i],t),v+a*w*e*slope(WAVE.lead,t)+da*e*(at(WAVE.lead,t)-2*SPAN));knees[i]=WAVE.turn*yaw+g*at(WAVE.knee[i],t)*DEG;place(Q[q.ft],i,p,F.yaw+yaw,F.tilt+LEAN*lean*c+a*at(WAVE.tilt[i],t)*DEG,h);for(const b of q.sole)if(b!==q.ft)Q[b].set(Q[q.ft]);bendTo(Q,q,S,xf(Q[q.ft],q.W))});
   // rest: only one hand is on his back, and that one is brought there by laid() below
-  const U=UPRIGHT,sl=sst(.1,.9,across),of=(l,m,j)=>b*(l[0]-m)+g*at([0,...l.slice(1)],t),life=l=>{const yaw=atan2(D[0],D[1]),toe=sst(.3,1.1,yaw),[p,px]=strikes(l.jab,toe,max(0,yaw),rotv(Q[fig.back[3][0]],UPW)[2]),e=toe*(1-sst(...DEEP_,K.v)),less=1-.5*b;return{...l,jab:l.jab&&{...l.jab,t:soft(late(l.jab))},rest:0,knee:l.knee.map((q,i)=>q*(1-sl)+knees[i]),
+  const U=UPRIGHT,sl=sst(.1,.9,across),of=(l,m,j)=>b*(l[0]-m)+g*at([0,...l.slice(1)],t),life=l=>{const yaw=atan2(D[0],D[1]),toe=sst(.3,1.1,yaw),[lx,ly]=leans(-g*at([0,...WAVE.chest.slice(1)],t)*DEG),[p,px]=strikes(l.jab,toe,max(0,yaw),rotv(Q[fig.back[3][0]],UPW)[2]),e=toe*(1-sst(...DEEP_,K.v)),less=1-.5*b;return{...l,jab:l.jab&&{...l.jab,t:soft(late(l.jab))},rest:0,knee:l.knee.map((q,i)=>q*(1-sl)+knees[i]),
       d:[l.d[0]*less+px+of(WAVE.hip[0],U.hip[0])+EASE.d[0]*e,l.d[1]*less+of(WAVE.hip[1],U.hip[1])+EASE.d[1]*e,l.d[2]*less+of(WAVE.hip[2],U.hip[2])+EASE.d[2]*e],
       hip:[l.hip[0]+b*U.tip*DEG*cos(U.pelvis*DEG)+EASE.hip[0]*e,l.hip[1]-b*U.tip*DEG*sin(U.pelvis*DEG)+EASE.hip[1]*e,l.hip[2]*less+.35*p-of(WAVE.pelvis,U.pelvis)*DEG],
-      body:[l.body[0]+b*U.bow*DEG*cos(U.chest*DEG)+EASE.body[0]*e,l.body[1]-b*U.bow*DEG*sin(U.chest*DEG)+EASE.body[1]*e,l.body[2]*less+p-of(WAVE.chest,U.chest)*DEG],
+      body:[l.body[0]-ly+b*U.bow*DEG*cos(U.chest*DEG)+EASE.body[0]*e,l.body[1]+lx-b*U.bow*DEG*sin(U.chest*DEG)+EASE.body[1]*e,l.body[2]*less+p-of(WAVE.chest,U.chest)*DEG],
       head:[l.head[0],l.head[1],l.head[2]-of(WAVE.head,U.head)*DEG],
       arm:l.arm.map((q,i)=>{q=calmer(q,sl);return[q[0],q[1]+(i?AWAY*sst(.12,.50,q[0])*(1-sl)*(1-b):0),q[2],q[3]]})}};
   return{front:0,back:0,high:0,body:0,arms:.5*b,life}};
