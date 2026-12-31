@@ -4,7 +4,7 @@ import {COMMON,NORM} from './shaders.js';import {SKIN,told,PRINT,Closet,folds,bl
 import {MOVES} from './motion.js';import {rig,NC} from './moves.js';
 import {Soft,SOFT} from './light.js';
 import {NOISE} from './noise.js';
-import {looks,packed,figure,high,suit,vehicle} from './looks.js';import {here,mount,piece} from './vehicles.js';import {Garments,ahead,runs} from './garments.js';import {upload,round as ring,layout as sheeted,laid} from './pictures.js';import {LITE} from './lite.js';
+import {looks,DUMMY,packed,figure,high,suit,vehicle} from './looks.js';import {here,mount,piece} from './vehicles.js';import {Garments,ahead,runs} from './garments.js';import {upload,round as ring,layout as sheeted,laid} from './pictures.js';import {LITE} from './lite.js';
 const {sin,cos,PI,max,min,sqrt,exp,hypot,abs}=Math,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=hypot(...a)||1;return a.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mul=(a,k)=>a.map(x=>x*k);
 const m4=(...r)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=r[i][j];return o};
@@ -49,15 +49,28 @@ fn ridge(x:f32,s:f32)->f32{var h=0.;var k=.50;var q=x*.8;for(var i=0;i<6;i++){h+
 `;
 // the last step: many dots become one, light becomes colour
 const FINAL=/*wgsl*/`
-@group(0) @binding(0) var a:texture_2d<f32>;@group(0) @binding(1) var<uniform> K:vec4f;
+@group(0) @binding(0) var a_:texture_2d<f32>;@group(0) @binding(1) var<uniform> K:vec4f;
 struct B{@builtin(position) p:vec4f};
 @vertex fn vb(@builtin(vertex_index) i:u32)->B{var o:B;o.p=vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);return o;}
 fn aces(c0:vec3f)->vec3f{let m1=mat3x3f(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);let m2=mat3x3f(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);let c=m1*c0;let q=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(m2*q,vec3f(0.),vec3f(1.));}
-@fragment fn ff(o:B)->@location(0) vec4f{let n=i32(K.x);let q=vec2i(o.p.xy)*n;var c=vec3f(0.);for(var y=0;y<n;y++){for(var x=0;x<n;x++){let v=textureLoad(a,q+vec2i(x,y),0).rgb*K.y;c+=aces(max(v,vec3f(0.)));}}c/=f32(n*n);
- let u=o.p.xy*K.zw-.5;c*=1.-.34*dot(u,u)*1.3;let s=select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<vec3f(.0031308));return vec4f(s+(fract(sin(dot(o.p.xy,vec2f(12.9898,78.233)))*43758.5453)-.5)/255.,1.);}`;
+@fragment fn ff(o:B)->@location(0) vec4f{let n=i32(K.x);let q=vec2i(o.p.xy)*n;var c=vec3f(0.);for(var y=0;y<n;y++){for(var x=0;x<n;x++){let v=textureLoad(a_,q+vec2i(x,y),0).rgb*K.y;c+=aces(max(v,vec3f(0.)));}}c/=f32(n*n);
+ let u=o.p.xy*K.zw-.5;c*=1.-.34*dot(u,u)*1.3;let s=select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<vec3f(.0031308)); return vec4f(s+(fract(sin(dot(o.p.xy,vec2f(12.9898,78.233)))*43758.5453)-.5)/255.,1.);}
+// the same for one of the small pictures, which has nothing behind it: how much is there of each dot is kept
+@fragment fn fa(o:B)->@location(0) vec4f{let n=i32(K.x);let q=vec2i(o.p.xy)*n;var c=vec3f(0.);var a=0.;for(var y=0;y<n;y++){for(var x=0;x<n;x++){let v=textureLoad(a_,q+vec2i(x,y),0);let w=clamp(v.a,0.,1.);c+=aces(max(v.rgb*K.y,vec3f(0.)))*w;a+=w;}}c/=max(a,1e-4);a/=f32(n*n);
+ return vec4f(select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<vec3f(.0031308))*a,a);}`;
 
 // how close one looks, by what is being chosen: the height of the middle, how much of him has to be seen from top to bottom, and how much from side to side, in metres
 const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.30,.86,.80],head:[1.60,.84,.62]};
+// ---------- the small pictures of what there is to choose: each thing alone and without anything behind it, in the colours it has on whoever chooses. a: from which side, see: as in NEAR and how far to the side, up: how far one looks down on it, own: the parts of his own it is, piece: what it is if he wears something else in the place of those. without own he stands there as a whole
+const BOARD=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],SHIRT=['shirt'],LEGS=['pants','belt','loops'],F_=Math.PI+.42,
+  // what he rides on fills its picture. a vehicle for which that does not fit brings its own `see` (vehicles.js)
+  whole=v=>v.see||(v.size.long?[.52,1.28,(v.size.long[1]-v.size.long[0])*.86,(v.size.long[0]+v.size.long[1])/2]:[v.size.up-.02,.40,v.size.half*1.72,v.size.shift]);
+const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece:()=>piece(vehicle(DUMMY))},
+  build:{a:F_,see:[.95,1.96,.5]},stance:{a:1.571,see:[.93,2.08,.5]},gear:{a:F_,see:[.88,1.50,.5]},
+  top:{a:F_+.08,see:[1.17,.94,.94],own:SHIRT,piece:()=>suit(DUMMY)[0]},shirt:{a:.38,see:[1.17,.90,.90],own:SHIRT,piece:()=>suit(DUMMY)[0]},
+  legs:{a:F_,see:()=>suit(DUMMY)[1]?.bare?[.785,.54,.5]:[.57,.98,.5],own:LEGS,piece:()=>suit(DUMMY)[1]},pants:'legs',
+  high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']}};
+for(const[k,q]of Object.entries(TILES)){const t=typeof q==='string'?TILES[q]:q;TILES[k]=t;if(Array.isArray(t.own))t.own=new Set(t.own)}
 const pause=()=>new Promise(f=>setTimeout(f)),SR=2048;
 // he: the rider as main.js fetches him. he(): his header and his lists, he.known(): what is known of him before that, he.file(name): one of his pictures
 const make=he=>{
@@ -72,12 +85,13 @@ const make=he=>{
     // nothing of the world's pictures for a rider who has some himself: a device need not offer more than sixteen at once
     const GREYS=PICS?[]:[8,9,12,13,15,16,18,19],bgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}},{binding:1,visibility:VF,sampler:{}},{binding:2,visibility:VF,sampler:{}},{binding:3,visibility:VF,sampler:{type:'comparison'}},tx(4),tx(5,a2),tx(6,dp),tx(7,dp),tx(10),tx(11,dp),...[...GREYS,17].map(i=>tx(i,a2))]}),sbgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}}]}),rbgl=D.createBindGroupLayout({entries:[...[0,1,2,3,4].map(b=>({binding:b,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}})),...(PICS?sheeted(GPUShaderStage.VERTEX,GPUShaderStage.FRAGMENT):[])]});
     const mod=c=>D.createShaderModule({code:c}),pl=(...l)=>D.createPipelineLayout({bindGroupLayouts:l}),rM=mod(COMMON+K.shader()),bM=mod(COMMON+BACK),fM=mod(FINAL),tl={topology:'triangle-list'};
-    const[kS,kN,pR,pS,pB,pF]=await Promise.all([D.createComputePipelineAsync({layout:'auto',compute:{module:mod(SKIN)}}),D.createComputePipelineAsync({layout:'auto',compute:{module:mod(NORM)}}),
+    const[kS,kN,pR,pS,pB,pF,pA]=await Promise.all([D.createComputePipelineAsync({layout:'auto',compute:{module:mod(SKIN)}}),D.createComputePipelineAsync({layout:'auto',compute:{module:mod(NORM)}}),
       D.createRenderPipelineAsync({layout:pl(bgl,rbgl),vertex:{module:rM,entryPoint:'vs'},fragment:{module:rM,entryPoint:'fs',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'greater',depthWriteEnabled:true}}),
       D.createRenderPipelineAsync({layout:pl(sbgl,rbgl),vertex:{module:rM,entryPoint:'vsS'},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'less',depthWriteEnabled:true,depthBias:1,depthBiasSlopeScale:1.5}}),
       D.createRenderPipelineAsync({layout:pl(bgl),vertex:{module:bM,entryPoint:'vb'},fragment:{module:bM,entryPoint:'fb',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'always',depthWriteEnabled:false}}),
-      D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'ff',targets:[{format:fmt}]},primitive:tl})]);still();
-    return{GREYS,bgl,sbgl,rbgl,kS,kN,pR,pS,pB,pF}})().catch(e=>{card=null;throw e});
+      D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'ff',targets:[{format:fmt}]},primitive:tl}),
+      D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'fa',targets:[{format:fmt}]},primitive:tl})]);still();
+    return{GREYS,bgl,sbgl,rbgl,kS,kN,pR,pS,pB,pF,pA}})().catch(e=>{card=null;throw e});
   // ---------- what all of them share: the rider's lists and pictures on the card, the light and the sky. in small steps, so that the page goes on meanwhile
   let stage=null;const second=()=>stage??=(async()=>{
     const early=first(),light=lightOf(pause);early.catch(()=>{});light.catch(()=>{});const{meta:M,lists}=await he(),PICS=M.pictures||null;while(!D){await Promise.race([early,pause()]);still()}
@@ -119,25 +133,38 @@ const make=he=>{
     fig.mix([{i,f:kf-i,w:1}],bq,bt);const Q=fig.pose({lean:0},null);folds(dyn,Q,M.bones,{},body.name);if(clothes)dyn.set(clothes.pads(j),PADS);blow(dyn,WIND_,j,{t:now,v:3,air:[...[0,1,2].map(i=>.94*m[i*4]+.34*m[i*4+1]),calm?0:.15]},Q,M.bones);for(let b=0;b<M.NB;b++){const[w,x,y,z,a,c,d]=Q[b];dyn.set([x,y,z,w,.5*(a*w+c*z-d*y),.5*(c*w+d*x-a*z),.5*(d*w+a*y-c*x),-.5*(a*x+c*y+d*z)],O+b*8)}D.queue.writeBuffer(s.dyn,0,dyn);
     const v={r:{m,P:[0,0,0],s:0}};soft.body(0,v,Q,R);soft.body(1,v,Q,R);D.queue.writeBuffer(s.fB,FL*4+4096,soft.pack([v,v],[]))};
   // ---------- one picture of one of them. v: the view (show), SS: how many dots for one on the screen, each way
-  let n=0;const size=(o,v,s,SS)=>{const q=min(2,devicePixelRatio||1),w=max(8,Math.round(v.cv.clientWidth*q)),h=max(8,Math.round(v.cv.clientHeight*q));if(v.cv.width!==w||v.cv.height!==h){v.cv.width=w;v.cv.height=h}if(s.col?.width===w*SS&&s.col.height===h*SS)return;for(const t of[s.col,s.vel,s.dep])t?.destroy();[s.col,s.vel]=[0,1].map(()=>D.createTexture({size:[w*SS,h*SS],format:hdr,usage:TU.RENDER_ATTACHMENT|TU.TEXTURE_BINDING}));s.dep=D.createTexture({size:[w*SS,h*SS],format:'depth32float',usage:TU.RENDER_ATTACHMENT});s.fin=o.set(o.pF,[s.col.createView(),o.res(s.kU)]);D.queue.writeBuffer(s.kU,0,new Float32Array([SS,.70/(E[1]*SUN[2]/PI*.62+up[1]*.6),1/w,1/h]))};
-  const draw=(o,v,j,t,dt,SS)=>{const s=slot(o,j),{clothes,HEM,shR}=o;if(v.stick){v.va=v.stick*3.2;v.still=0}if(!v.held){v.still+=dt;if(!calm&&v.still>2.6)v.va+=(.42-v.va)*min(1,dt*1.4);else v.va*=exp(-dt*2.2);v.a+=v.va*dt}size(o,v,s,SS);const i=v.who(),g=looks[i][5]===1,W=v.cv.width,Hh=v.cv.height,RW=W*SS,RH=Hh*SS,a=v.a,body=o.closet.wear(wanted(i));
+  let n=0;const size=(o,v,s,SS)=>{const q=min(2,devicePixelRatio||1),[w,h]=v.px||[v.cv.clientWidth,v.cv.clientHeight].map(x=>max(8,Math.round(x*q)));if(v.cv.width!==w||v.cv.height!==h){v.cv.width=w;v.cv.height=h}if(s.col?.width===w*SS&&s.col.height===h*SS)return;for(const t of[s.col,s.vel,s.dep])t?.destroy();[s.col,s.vel]=[0,1].map(()=>D.createTexture({size:[w*SS,h*SS],format:hdr,usage:TU.RENDER_ATTACHMENT|TU.TEXTURE_BINDING}));s.dep=D.createTexture({size:[w*SS,h*SS],format:'depth32float',usage:TU.RENDER_ATTACHMENT});s.fin=o.set(v.px?o.pA:o.pF,[s.col.createView(),o.res(s.kU)]);D.queue.writeBuffer(s.kU,0,new Float32Array([SS,.70/(E[1]*SUN[2]/PI*.62+up[1]*.6),1/w,1/h]))};
+  const draw=(o,v,j,t,dt,SS)=>{const s=slot(o,j),{clothes,HEM,shR}=o;if(v.stick){v.va=v.stick*3.2;v.still=0}if(!v.held){v.still+=dt;if(!calm&&v.still>2.6)v.va+=(.42-v.va)*min(1,dt*1.4);else v.va*=exp(-dt*2.2);v.a+=v.va*dt}size(o,v,s,SS);const i=v.who(),g=looks[i][5]===1,W=v.cv.width,Hh=v.cv.height,RW=W*SS,RH=Hh*SS,a=v.a,body=o.closet.wear(wanted(i)),T=v.tile;
       // the camera: a long lens, so that he stands straight, and goes to what is being chosen. put: numbers into their places in struct Frame
       // what is longer than he is wide has to fit in as a whole, so there one looks at the middle of it
-      const see=NEAR[v.near?.()]||NEAR.all,long=see===NEAR.all&&mount(vehicle(i)).size.long,to=long?[see[0],see[1],max(see[2],(long[1]-long[0])*1.1),(long[0]+long[1])/2]:[...see,0],go=calm||!v.eye?1:1-exp(-dt*5.5);v.eye=(v.eye||to).map((x,k)=>mix(x,to[k],go));const[z,tall,wide,mid]=v.eye;
-      const fov=24.5*PI/180,far=max(tall,wide/(W/Hh))/2/Math.tan(fov/2),C=[-mid*sin(a),-far,z+.33*tall/2.26],F_=nrm([0,far,z-C[2]]),R=nrm(cross(F_,[0,0,1])),U=cross(R,F_),fy=1/Math.tan(fov/2),fx=fy*RH/RW,cam={c:C,R,U,F:F_},put=(o,l)=>f.set(l,o),I=[cos(a),sin(a),0,0,-sin(a),cos(a),0,0,0,0,1,0,0,0,0,1],m=new Float32Array(I.map((x,j)=>j<3&&g?-x:x));
+      const see=T?T.see:NEAR[v.near?.()]||NEAR.all,long=see===NEAR.all&&mount(vehicle(i)).size.long,to=long?[see[0],see[1],max(see[2],(long[1]-long[0])*1.1),(long[0]+long[1])/2]:[...see,0],go=calm||T||!v.eye?1:1-exp(-dt*5.5);v.eye=(v.eye||to).map((x,k)=>mix(x,to[k],go));const[z,tall,wide,mid]=v.eye;
+      const fov=24.5*PI/180,far=max(tall,wide/(W/Hh))/2/Math.tan(fov/2),C=[-mid*sin(a),-far,z+(T?.up||.33)*tall/2.26],F_=nrm([0,far,z-C[2]]),R=nrm(cross(F_,[0,0,1])),U=cross(R,F_),fy=1/Math.tan(fov/2),fx=fy*RH/RW,cam={c:C,R,U,F:F_},put=(o,l)=>f.set(l,o),I=[cos(a),sin(a),0,0,-sin(a),cos(a),0,0,0,0,1,0,0,0,0,1],m=new Float32Array(I.map((x,j)=>j<3&&g?-x:x));
       pose(o,s,j,body,1.95+.55*sin(t*.55+j*1.7),m,t,clothes?.mounted(wearing(i),body.name)?here(vehicle(i)):null);f.fill(0);put(0,camMat(cam,fx,fy));put(16,camMat(cam,fx,fy));put(32,camMat(cam,fx,fy));put(48,ortho([0,0,.92],SUN,1.5,2.5,6,1.12));f[79]=1;f[78]=2;put(80,m);put(96,m);put(112,[...C,1,...C,28,...mul(R,1/fx),2/(RW*fx),...mul(U,1/fy),-1,...F_,1,...mul(R,1/fx),0,...mul(U,1/fy),0,...F_,0,...SUN,0,...E,0,RW,RH,1/RW,1/RH]);
       put(156,[t,0,1,n,1.5,.045,0,0,0,1,0,HEM,.001,8.5,3,2.24,0,.85,0,0,W,Hh,1,0,0,0,.0007,.5]);put(184,[0,0,0,-1]);put(188,[1,.3,.6,0]);put(192,packed(i,g));f[199]=body.smooth||0;f[266]=2;f[267]=1;put(268,[0,min(i,1),0,0]);for(let k=0;k<3;k++){f[348+k*4+2]=-1e4;f[360+k*4+2]=-1e4}D.queue.writeBuffer(s.fB,0,f);
-      const e=D.createCommandEncoder(),him=net(o,i);clothes?.dress(j,wearing(i),body.name,s.dyn);const dz=(view,x)=>({view,depthClearValue:x,depthLoadOp:'clear',depthStoreOp:'store'}),donned=k=>{k.setBindGroup(1,s.him);if(clothes)clothes.draw(k,j,him,0);else{k.setIndexBuffer(him.ib,'uint32');k.drawIndexed(him.n)}};
+      const e=D.createCommandEncoder(),him=net(o,i);clothes?.dress(j,wearing(i),body.name,s.dyn,T?.own?v.wears:undefined);const dz=(view,x)=>({view,depthClearValue:x,depthLoadOp:'clear',depthStoreOp:'store'}),donned=k=>{k.setBindGroup(1,s.him);if(clothes)clothes.draw(k,j,him,0,null,T?.own&&(v.wears?NONE:T.own));else{k.setIndexBuffer(him.ib,'uint32');k.drawIndexed(him.n)}};
       {const k=e.beginComputePass(),q=Math.ceil(him.points/64);k.setPipeline(o.kS);k.setBindGroup(0,s.move(clothes?.low(j)?o.closet.bare(body):body));k.dispatchWorkgroups(q);clothes?.run(k,j,0,0);k.setPipeline(o.kN);k.setBindGroup(0,s.ring);k.dispatchWorkgroups(q);clothes?.run(k,j,0,1);k.end()}
       {const k=e.beginRenderPass({colorAttachments:[],depthStencilAttachment:dz(shR.createView(),1)});k.setViewport(0,0,SR,SR,0,1);k.setPipeline(o.pS);k.setBindGroup(0,s.sun);donned(k);k.end()}
-      {const c0={loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]},k=e.beginRenderPass({colorAttachments:[{view:s.col.createView(),...c0},{view:s.vel.createView(),loadOp:'clear',storeOp:'discard'}],depthStencilAttachment:{...dz(s.dep.createView(),0),depthStoreOp:'discard'}});k.setBindGroup(0,s.world);k.setPipeline(o.pB);k.draw(3);k.setPipeline(o.pR);donned(k);k.end()}
-      {const k=e.beginRenderPass({colorAttachments:[{view:v.ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store'}]});k.setPipeline(o.pF);k.setBindGroup(0,s.fin);k.draw(3);k.end()}D.queue.submit([e.finish()])};
+      {const c0={loadOp:'clear',storeOp:'store',clearValue:[0,0,0,T?0:1]},k=e.beginRenderPass({colorAttachments:[{view:s.col.createView(),...c0},{view:s.vel.createView(),loadOp:'clear',storeOp:'discard'}],depthStencilAttachment:{...dz(s.dep.createView(),0),depthStoreOp:'discard'}});k.setBindGroup(0,s.world);if(!T){k.setPipeline(o.pB);k.draw(3)}k.setPipeline(o.pR);donned(k);k.end()}
+      {const k=e.beginRenderPass({colorAttachments:[{view:v.ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store'}]});k.setPipeline(T?o.pA:o.pF);k.setBindGroup(0,s.fin);k.draw(3);k.end()}D.queue.submit([e.finish()])};
+  // ---------- the small pictures. they come one at a time between those of the riders, and what is not there yet is fetched for them, a few things at once. had: those that were made, by what is to be seen on them. todo: the places that wait for one
+  const NONE=new Set,had=new Map(),alone=new Map(),bodies=new Set(),todo=new Map(),stand={who:()=>DUMMY,held:true,a:0,va:0};
+  const worth=(k,l)=>TILES[k].own?JSON.stringify([k==='shoes'?'high':k,...{top:[l[1],l[7],l[6]],shirt:[l[1],l[7],l[6]],legs:[l[2],l[8],l[6]],pants:[l[2],l[8],l[6]],vehicle:[l[10]],helmet:[l[4]]}[k]||[l[3]]]):JSON.stringify([k,...l]);
+  const put=(cv,p)=>{const x=cv.getContext('2d');cv.width=p.width;cv.height=p.height;x.drawImage(p,0,0);cv.classList.add('on')};
+  // whether all of it is there. what is not is asked for
+  const got=o=>{const b=wanted(DUMMY),{clothes}=o,T=stand.tile,ok=(p,k)=>{if(!bodies.has(k)){bodies.add(k);p().then(()=>bodies.add(k+' there')).catch(()=>setTimeout(()=>bodies.delete(k),6000))}return bodies.has(k+' there')};
+    if(!ok(()=>o.closet.need(b),b))return false;if(high(DUMMY)&&net(o,DUMMY)!==high_)return false;if(!clothes)return true;
+    if(!T.own){if(!clothes.waits(wearing(DUMMY),b))return true;clothes.need(wearing(DUMMY),b).catch(()=>{});return false}
+    const q=T.piece?.()||null;stand.wears=null;if(!q)return true;const k=q.file+' '+b;return ok(()=>clothes.alone(q,b).then(w=>alone.set(k,w)),k)&&!!(stand.wears=alone.get(k))};
+  const small=o=>{let asked=0;try{for(const[cv,{k,l,w,h}]of todo){if(!cv.isConnected){todo.delete(cv);continue}const T=TILES[k];looks[DUMMY]=l;stand.tile=T;
+      if(!got(o)){if(++asked>3)return;continue}todo.delete(cv);const key=worth(k,l);let p=had.get(key);
+      if(!p){stand.tile={...T,see:typeof T.see==='function'?T.see():T.see};stand.a=T.a;stand.eye=null;stand.px=[w,h];if(!stand.cv){stand.cv=document.createElement('canvas');stand.ctx=stand.cv.getContext('webgpu');stand.ctx.configure({device:D,format:fmt,alphaMode:'premultiplied'})}draw(o,stand,DUMMY,1.3,0,3);p=document.createElement('canvas');p.width=w;p.height=h;p.getContext('2d').drawImage(stand.cv,0,0);had.set(key,p);put(cv,p);return}
+      put(cv,p)}}finally{looks.length=DUMMY}};
   // ---------- those who stand before it
   // whoever is to be seen first comes in what he has chosen, if that is not long in coming, else in T-shirt and jeans at first
   const comes=async(o,v)=>{const i=v.who(),b=wanted(i);await o.closet.need(b);if(o.clothes)await Promise.race([o.clothes.need(wearing(i),b).catch(()=>{}),new Promise(f=>setTimeout(f,700))]);v.ready=true};
   // one round of pictures at a time, and fewer dots when the graphics card falls behind
   const goes=async me=>{const on=()=>cur===me&&!gone;for(const v of me.views)ahead(wearing(v.who()),wanted(v.who()),pause_).catch(()=>{});const o=await second();if(!on())return;me.o=o;for(const v of me.views){v.ctx=v.cv.getContext('webgpu');v.ctx.configure({device:D,format:fmt,alphaMode:'opaque'})}const come=me.views.map(v=>comes(o,v));come.forEach(p=>p.catch(()=>{}));await Promise.any(come);
-    let t=0,last=performance.now(),slow=0,seen=0,SS=2;while(on()){const now=performance.now(),dt=min(.05,(now-last)/1000);last=now;t+=dt;const l=me.views.filter(v=>v.ready);for(const v of l)draw(o,v,me.views.indexOf(v),t,dt,SS);n=(n+1)%64;await D.queue.onSubmittedWorkDone();if(!on())break;if(bad)throw new Error(bad);const ms=performance.now()-now;if(++seen>6){slow=ms>30?slow+1:max(0,slow-.5);if(slow>12&&SS>1){SS=1;slow=0}}for(const v of l)if(!v.cv.classList.contains('on'))v.cv.classList.add('on');await new Promise(requestAnimationFrame)}};
+    let t=0,last=performance.now(),slow=0,seen=0,SS=2;while(on()){const now=performance.now(),dt=min(.05,(now-last)/1000);last=now;t+=dt;const l=me.views.filter(v=>v.ready);for(const v of l)draw(o,v,me.views.indexOf(v),t,dt,SS);if(l.length&&todo.size)small(o);n=(n+1)%64;await D.queue.onSubmittedWorkDone();if(!on())break;if(bad)throw new Error(bad);const ms=performance.now()-now;if(++seen>6){slow=ms>30?slow+1:max(0,slow-.5);if(slow>12&&SS>1){SS=1;slow=0}}for(const v of l)if(!v.cv.classList.contains('on'))v.cv.classList.add('on');await new Promise(requestAnimationFrame)}};
   return{end,
     // while there is time: the programs, then the rest
     warm:()=>second().then(async o=>{const b=wanted(0);await o.closet.need(b);await pause();if(!gone)o.rigOf({name:b})}),
@@ -145,5 +172,8 @@ const make=he=>{
     // answers {close, turn(j,x): with a stick, -1 to 1, waits(j): whether something he is to wear is still on its way}
     show(views,failed){const me=cur={views,failed};for(const v of views){Object.assign(v,{a:2.1,va:calm?0:.42,held:null,still:0,stick:0,ready:false});const{cv}=v;cv.onpointerdown=e=>{v.held=[e.clientX,v.a];v.va=0;cv.setPointerCapture?.(e.pointerId);cv.classList.add('held')};cv.onpointermove=e=>{if(!v.held)return;const x=v.held[1]-(e.clientX-v.held[0])*.0125;v.va=clamp((x-v.a)*30,-7,7);v.a=x;v.still=0};cv.onpointerup=cv.onpointercancel=()=>{v.held=null;v.still=0;cv.classList.remove('held')}}
       goes(me).catch(e=>{if(cur!==me)return;console.error(e);end()});
-      return{close(){if(cur===me)cur=null},turn(j,x){if(views[j])views[j].stick=abs(x)>.15?-x:0},waits(j){const i=views[j].who();return!!me.o?.clothes?.waits(wearing(i),wanted(i))}}}}};
+      return{close(){if(cur===me)cur=null},turn(j,x){if(views[j])views[j].stick=abs(x)>.15?-x:0},
+        // a canvas gets the small picture of kind k (TILES) as it looks on somebody with the looks l
+        // he stands there on the longboard with the left foot in front, whatever else is chosen, so that everything is seen from its best side
+        tile(cv,k,l,w,h){l=[...l];if(k!=='stance')l[5]=0;if(k!=='vehicle')l[10]=0;const p=had.get(worth(k,l));if(p){todo.delete(cv);put(cv,p)}else todo.set(cv,{k,l,w,h})},waits(j){const i=views[j].who();return!!me.o?.clothes?.waits(wearing(i),wanted(i))}}}}};
 let one=null;export const mirror=he=>one??=make(he),shut=()=>one?.end();
