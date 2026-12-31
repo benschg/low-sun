@@ -1,6 +1,6 @@
 // How the ride is drawn: what the programs on the graphics card are given (layouts), their texts, and the programs themselves (programs). To make them is the longest work before a ride, some sixty and up to two seconds each, for whoever comes for the first time or after a change to one of them. After that the browser keeps them.
 // So they are asked for as early as can be: a few at a time while somebody is still choosing a road (early in main.js), else while the files of the road are on their way. What has been asked for once is there for everybody who asks for the same: it goes by the texts, not by the names of the roads (Made)
-import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';
+import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';import {inTurn,wrong} from './turns.js';
 import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';import {Beings,met} from './beings.js';import {SNOW_AT} from './season.js';
 export const hdrF='rgba16float';
 // what has been made on a card: shaders by their text, programs by all that is said of them. one that fails is forgotten, so that whoever needs it gets to hear why
@@ -11,13 +11,13 @@ class Made{
   shader(code,label){let m=this.texts.get(code);if(!m)this.texts.set(code,m=this.D.createShaderModule({code,label}));return m}
   // kind: 'Render' or 'Compute', d: its description, layout: the layouts it is given, where they are ours
   get(kind,{layouts,...d}){const k=kind+layouts?.map(l=>this.id(l))+JSON.stringify(d,(_,v)=>v instanceof GPUShaderModule?this.id(v):v);let p=this.l.get(k);
-    if(!p){this.l.set(k,p=this.D[`create${kind}PipelineAsync`]({layout:layouts?this.D.createPipelineLayout({bindGroupLayouts:layouts}):'auto',...d}));p.catch(()=>this.l.get(k)===p&&this.l.delete(k))}return p}}
+    if(!p){p=this.D[`create${kind}PipelineAsync`]({layout:layouts?this.D.createPipelineLayout({bindGroupLayouts:layouts}):'auto',...d});p=p.catch(async e=>{const m=d.vertex?.module||d.compute.module;throw new Error(`${e.message} (${[d.vertex?.entryPoint,d.fragment?.entryPoint].filter(Boolean).join(', ')||'compute'})\n${await wrong(m,m.label||'shader')}`.trim())});this.l.set(k,p);p.catch(()=>this.l.get(k)===p&&this.l.delete(k))}return p}}
 // the card itself, opened once: by whoever makes a ride ready while somebody is still choosing, or by the ride. if it is lost before that, it is opened anew
 let open=null;export const card=()=>open??=(async()=>{
   if(!navigator.gpu)throw new Error('This needs a browser with WebGPU, such as a current Chrome.');
   const ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!ad)throw new Error('No graphics adapter found.');
   const ts=ad.features.has('timestamp-query'),r11=ad.features.has('rg11b10ufloat-renderable'),D=await ad.requestDevice({requiredFeatures:[...(ts?['timestamp-query']:[]),...(r11?['rg11b10ufloat-renderable']:[])],requiredLimits:{maxStorageBuffersPerShaderStage:Math.min(10,ad.limits.maxStorageBuffersPerShaderStage),maxTextureArrayLayers:Math.min(1024,ad.limits.maxTextureArrayLayers)}});
-  D.lost.then(()=>open=null);return{ad,D,ts,glowF:r11?'rg11b10ufloat':hdrF,made:new Made(D)}})().catch(e=>{open=null;throw e});
+  inTurn(D);D.lost.then(()=>open=null);return{ad,D,ts,glowF:r11?'rg11b10ufloat':hdrF,made:new Made(D)}})().catch(e=>{open=null;throw e});
 // what the programs are given. pics: whether the rider has pictures on him, levels: levels.js, if there are riders of the plainer kind, snow: whether the road is one in winter
 const layouts=(D,pics,levels,snow)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.FRAGMENT,VF=V|FR,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),lay=(...l)=>D.createBindGroupLayout({entries:l.flat()}),arr={viewDimension:'2d-array'},dep={sampleType:'depth'},folk=levels?levels.Riders.layout(VF):[],beings=levels?[]:Beings.entries(VF),
     num={binding:0,visibility:VF,buffer:{}},smp=(b,o={})=>({binding:b,visibility:VF,sampler:o}),four=[num,smp(1),smp(2),smp(3,{type:'comparison'})],air=[...four,tx(4),tx(5,arr)],bgl=lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),[8,9,12,13,15,16,17,18,19].map(i=>tx(i,arr)),folk,beings,snow?[{binding:SNOW_AT,visibility:FR,buffer:{type:'read-only-storage'}}]:[]);

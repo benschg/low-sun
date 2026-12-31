@@ -3,7 +3,7 @@ import {mirror} from './fitting.js';import {unpacking} from './unpack.js';
 import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {skibus} from './skibus.js';import {KINDS as CARS} from './kinds.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
-import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';
+import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';import {filled,browser} from './turns.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';import {flies,tracks} from './drift.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
@@ -106,7 +106,7 @@ async function boot(){
   const ai=ad.info||{},who=`${ai.vendor||''} ${ai.architecture||''} ${ai.description||''}, ${navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Version\/[\d.]+|Firefox\/[\d.]+).*$/,'$1')}`;let nbad=0;const bad=t=>{console.error(t);window.GPUERR=(window.GPUERR||'')+t+'\n';if(++nbad<=4)say(`The graphics card reported a problem (${who}):\n\n${window.GPUERR.slice(0,2400)}`,1)};D.lost.then(i=>{if(i.reason!=='destroyed'){leave();bad('The connection to the graphics card was lost: '+i.message)}});D.addEventListener('uncapturederror',e=>bad(e.error.message));
   // ---------- sizes: the picture is drawn at RW x RH and shown at the canvas size
   let CW,CH,RW,RH,S=null,prev=null;
-  const buf=(a,usage)=>{const b=D.createBuffer({size:Math.ceil(a.byteLength/4)*4,usage:usage|BU.COPY_DST,mappedAtCreation:true});new Uint8Array(b.getMappedRange()).set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));b.unmap();return b};
+  const buf=(a,usage)=>filled(D,a,usage);
   // ---------- everything on disk
   phase('Loading the rider');for(const s of Object.values(under(FIRST,RUN.name,LIGHT)||{}))files.ahead('first/'+s,-1);his(-1,PEOPLE,BOTS).catch(()=>{});
   // a road's world: what there is in it, its light, and its pieces, of which the first are asked for at once (arrivals.js). from: where he rides it from, more: for so many metres everything has to be there before it counts as ready, rank: how urgent that is
@@ -385,5 +385,5 @@ async function boot(){
   await here.ready;land.warm(path);
   const{play}=await game;seen=riding=true;await play({quiet,refresh,lamp:LIGHT,people:PEOPLE,bots:BOTS,party:PARTY,ease,coarser,parts,prepare,go,reach,places,frame,stats,D,cv,say,Q,setSize,ts,light,bright,lab:LAB,cut(i){if(i>=0){SIDES[i].prev=null;return}prev=null;for(const v of SIDES)v.prev=null;fr=0;dust.clear()},size:()=>[RW,RH,CW,CH]});
 }
-boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message,1)});
+boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message+(navigator.gpu?`\n\n${browser()}`:''),1)});
 addEventListener('unhandledrejection',e=>say(String(e.reason?.message||e.reason),1));

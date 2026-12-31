@@ -533,6 +533,12 @@ The owner's wish of 27 December 2026. Two parts that do not depend on each other
 - On a computer the plainer shaders are made while one rides, the first time a rung asks for them, and all exchanged at once (`coarser`, `pipe` in `main.js`).
 - Measured at full speed on an Apple M1 Pro, mean of three places of Küblis: computer (1920 x 1080 at 2) 32 ms on the first rung to 12 on the last; phone 14.0 before, 11.4 on the rung it starts on, 8.5 on the last.
 
+**Safari and iPhones: `site/turns.js`** (31 December 2026). An iPhone 14 Pro stopped with "Range consisting of offset and length are out of bounds". WebKit makes the programs for the card one after the other in the place that does all its other work too. Many were asked for at once, the next mapped buffer waited behind them, and after 15 s WebKit gives up and all that is on the card is invalid. It happens to whoever comes for the first time or after a change to a shader; later the system has them in its cache.
+- In WebKit only, one program is asked for at a time for the whole page (`inTurn`), and buffers are filled with `writeBuffer` (`filled`). Whoever opens a card of his own calls `inTurn(D)`. Never `mappedAtCreation` elsewhere.
+- If a shader is refused, the message on the screen now names it, the line, and the version of iOS.
+- `k2/webkit.swift` opens the game in WebKit on the Mac, with the cache out of the way.
+- **Checked** in WebKit of macOS 27.2 on the Apple M1 Pro, with nothing in the cache: the version before stops with the same message as the iPhone; now Küblis starts, as on a phone (about 35 s the first time) and as on a computer (about 50 s, 6 s the next time). The shaders of all 16 roads are accepted. **Not seen:** the iPhone itself.
+
 **Checked** in a simulated phone (headless Chromium, Apple M1 Pro): `phone.py` upright and sideways, buttons, tilt, without a sensor, and from the start screen by taps; the start by keys on a desktop with one and two players (`begin.py`). **Not seen: a real phone.** Whether 740 MB is little enough, how fast it runs there, and which way iPhones count the turned screen for tilting are open.
 
 ## 19. Three builds: slim, strong, heavy
