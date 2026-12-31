@@ -19,7 +19,7 @@ const ground=(ice,dice)=>{const n=METRES*STEPS_,o=new Float32Array(n),wave=(m,a)
 // ---------- how loud and how bright. ROAR: at this speed all of it is there, m/s: 80 km/h
 const ROAR=22.2,NONE={ice:0,snow:0,grit:0},SIDE=.34,LONG=.8,STILL=.042,TOP=k=>1-.46*sst(.48,1.1,k);   // SIDE: how far apart the two runners are heard. STILL: a breath of wind that is always there, for with nothing at all it is as if the sound had failed. LONG: how far their front is before their rear, m: every bump is heard twice. TOP: from 45 km/h on it grows less and less, for above the ride there has to be room for what happens (the limiter in sound.js would else be at work all the time, and everything would drown)
 // from here to there a drift grows, then it is lost (drift.js: it runs out at 12 degrees, can be held up to some 40, and goes round by itself from 57 on)
-const TORN=[6*DEG,40*DEG],LOSES=[36*DEG,56*DEG],across_=x=>pow(clamp((x-TORN[0])/(TORN[1]-TORN[0]),0,1),.62);   // it starts steeply: a small drift is told from riding straight, a third of it is there at 12 degrees
+const TORN=[6*DEG,40*DEG],LOSES=[36*DEG,56*DEG],across_=x=>pow(clamp((x-TORN[0])/(TORN[1]-TORN[0]),0,1),.42);   // it starts steeply, for the ride goes on beside it: with a third of it at 12 degrees nothing was to be told from riding straight, so it is half
 const dev=()=>{let u=0;for(let i=0;i<4;i++)u+=random();return(u-2)*1.73};   // about as the bell curve
 export const sledge=Sound=>class extends Sound{
   get files(){return FILES}
@@ -110,8 +110,8 @@ export const sledge=Sound=>class extends Sound{
     const side=clamp(-sin(turned)*.55,-.6,.6),brake=on*clamp(g.brakes??(this.vb!==undefined&&dt>0?(this.vb-v)/dt/4:0),0,1);this.vb=v;
     // one heel steers: it goes into the snow as far as he leans (v-davos.js), on that side. both: he brakes
     const lean=g.feel?.bank?.x??g.lean??0,one=on*.55*sst(.05,.30,abs(lean))*(1-brake)*(1-across),H=max(brake,one)*pow(clamp(v/14,0,1.3),.6)*sst(.2,1.5,v),hp=(1-brake)*sign(lean)*.55;
-    S(this.torn?.g,1.6*T*TOP(k)*(1-.72*i)*(1+.15*wave(4.3,7.9)),.04);S(this.torn?.r,low*(.74+.30*across+.12*k),.06);S(this.tornF.frequency,1300+7200*pow(across,1.15)*(.55+.45*k)-1500*lost,.06);S(this.tornP.pan,T>.02?side:hp,.08);
-    S(this.scr?.g,i*(1.25*T+.85*H*(1-across))+.18*W.grit*A,.04);S(this.scr?.r,low*(mix(1.18,.82,across)+.2*k),.06);S(this.scrF.frequency,mix(3100,1700,across)+900*k,.08);
+    S(this.torn?.g,1.65*T*mix(1.05,.4+.6*TOP(k),across)*(1-.5*i)*(1+.15*wave(4.3,7.9)),.04);S(this.torn?.r,low*(.74+.30*across+.12*k),.06);S(this.tornF.frequency,1300+7600*pow(across,1.5)*(.6+.4*k)-1500*lost,.06);S(this.tornP.pan,T>.02?side:hp,.08);
+    S(this.scr?.g,i*(1.65*T*mix(1,.75,across)+.85*H*(1-across))+.18*W.grit*A,.04);S(this.scr?.r,low*(mix(1.18,.82,across)+.2*k),.06);S(this.scrF.frequency,mix(3100,1700,across)+900*k,.08);
     S(this.biteG.gain,.85*lost,.06);S(this.bite,1.0+1.25*lost,.1);if(lost>.12&&(this.rattle=(this.rattle||0)-dt)<0){this.rattle=mix(.22,.075,lost)*(.6+.8*random());this.put(ASH,(.12+.42*lost)*(.6+.7*random()),{low:900+1100*lost,rate:1.12,p:side*.5})}
     S(this.heel?.g,1.15*H*(1-i),.045);S(this.heel?.r,low*(.82+.34*clamp(v/18,0,1.2)),.08);S(this.heelP.pan,hp,.06);
     // along the bank: soft, on that side, with what is heard of his body in a fall
