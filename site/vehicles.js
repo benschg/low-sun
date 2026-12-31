@@ -23,9 +23,9 @@ const TIMES=['air','kick','turn','quick','grip','brake','care','wake','firm','pu
 export const riding=(b,v)=>{if(v===BOARD)return b;const k=b.key+' '+v.key;let o=both.get(k);if(!o){o={...b,on:v};for(const n of TIMES)o[n]=b[n]*v[n];for(const n of PLUS)o[n]=b[n]+v[n];both.set(k,o)}return o};
 // build and vehicle in one word, for the others in a race, and out of it again. a game that knows no vehicles takes such a word for no build of its own, and shows somebody strong on a longboard
 export const worded=(build,v)=>v&&v!=='board'?build+v:build,unworded=w=>{const v=VEHICLES.find(v=>v!==BOARD&&typeof w==='string'&&w.endsWith(v.key));return v?[w.slice(0,-v.key.length),v.key]:[w,'board']};
-// what has been fetched of them. need: fetches it, and again when it is asked for once more after it failed. here: what is there now, or nothing: until then he is seen on the longboard
-const had={},asked={};
-export const need=x=>{const v=mount(x);if(!v.load)return Promise.resolve(null);return asked[v.key]??=v.load().then(m=>had[v.key]={...m,key:v.key,size:v.size}).catch(e=>{delete asked[v.key];throw e})};
+// what has been fetched of them. need: fetches it. if it did not come it says so once, and whoever asks AGAIN seconds later or more sets off another try. that one goes to another address: a browser remembers a script that failed, and does not ask the network for it a second time. here: what is there now, or nothing: until then he is seen on the longboard
+const had={},asked={},missed={},AGAIN=4;
+export const need=x=>{const v=mount(x),k=v.key,n=missed[k];if(!v.load)return Promise.resolve(null);return asked[k]??=(n?import(`./v-${k}.js?again=${n}`):v.load()).then(m=>had[k]={...m,key:k,size:v.size}).catch(e=>{missed[k]=(n||0)+1;console.warn(k,e.message);setTimeout(()=>delete asked[k],AGAIN*1e3);throw e})};
 export const here=x=>had[mount(x).key]||null;
 // it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes
 const GONE=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],pieces={};
