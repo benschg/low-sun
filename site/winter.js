@@ -18,6 +18,8 @@ export const winter=(l,c,shade)=>{
   const HZ='let k=1.-exp(-e);var hz=';if(c.includes(HZ))c=swap(swap(c,HZ,'let k=1.-exp(-e*.35);var hz='),'vec3f(.90,1.,1.17)','vec3f(.95,1.,1.08)');
   // the camera's blue for what is far (post) is for the sky alone
   if(l==='post')c=swap(c,'mix(vec3f(.97,1.,1.06),vec3f(.79,1.,1.35),','mix(vec3f(.97,1.,1.06),mix(vec3f(.87,1.,1.20),vec3f(.79,1.,1.35),smoothstep(6e4,1.2e5,zc_)),');
+  // what flies up when somebody falls or drags his heels is snow and no earth
+  const DU='o.l.rgb*vec3f(.88,.76,.63)';if(c.includes(DU))c=swap(swap(c,DU,'o.l.rgb*vec3f(1.04,1.08,1.13)'),'select(mix(vec3f(.16,.115,.078),vec3f(.34,.29,.235),h*h),mix(vec3f(.37,.285,.135),vec3f(.17,.165,.070),h),k.w>2.5)','vec3f(1.5,1.55,1.62)*(.8+.3*h)');
   if(l==='world'){
     c=swap(c,'fn alp(P:vec3f',LIB()+'fn alp(P:vec3f');
     c=swap(c,'let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);','ru_=o.a.xy;let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);');
