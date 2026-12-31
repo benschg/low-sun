@@ -1,6 +1,6 @@
 // Plays the ride on screen: keys, even frame pacing, the small display, starting over.
 import {say as signed} from './icons.js';import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
-import {Sound,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';
+import {listen,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read} from './pad.js';import {busy,open as menu} from './menu.js';import {pause,pauser,live as chosen_} from './panels.js';import {clock,exact,ToGo} from './clock.js';import {here} from './who.js';import {Rumble} from './rumble.js';
@@ -22,7 +22,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
   // HDR: the sun and its glints brighter than white, on screens that can show it. X turns it off and on, and the choice is kept
   let hdr=Q.get('hdr')!=='0';try{if(localStorage.getItem('low-sun-hdr')==='0')hdr=false}catch(e){}const lit=()=>light(hdr&&!filming);matchMedia('(dynamic-range: high)').addEventListener?.('change',lit);
   lit();fit();let sized=0;addEventListener('resize',()=>{clearTimeout(sized);sized=setTimeout(()=>{fit();cut()},180)});
-  const g=new Ride(),snd=new Sound(),hands=new Rumble(),talk=new Talk(snd,true),map=new RoadMap($('map'),g.path),fork=RUN.FORK?new Fork({prepare,go}):null;g.reset(...START);
+  const g=new Ride(),snd=listen(),hands=new Rumble(),talk=new Talk(snd,true),map=new RoadMap($('map'),g.path),fork=RUN.FORK?new Fork({prepare,go}):null;g.reset(...START);
   // ---------- how long a picture takes on this card, timed at the start of the road behind the loading text. how much longer the slowest place takes is known (hard.js), and nothing stalls where a place is seen for the first time: the pipelines are ready before that
   let period=refresh()||1/60;   // how often the screen is refreshed. it is measured on while one rides (pace)
   say('Warming up');LOAD.push(['Warming up',performance.now()/1e3]);
