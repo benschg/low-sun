@@ -132,7 +132,7 @@ export class Figure{
     if(an){const c=cos(an/2),s=sin(an/2),W=c*w-s*y,X=c*x+s*z,Y=c*y+s*w,Z=c*z-s*x,ca=cos(an),sa=sin(an),h=t2-this.pv,n0=t0*ca+h*sa;t2=-t0*sa+h*ca+this.pv;t0=n0;w=W;x=X;y=Y;z=Z}
     r[0]=w;r[1]=x;r[2]=y;r[3]=z;r[4]=t0;r[5]=A[o+5];r[6]=t2;return r}
   // all bones of the rider as he is in this view: v.lean, v.life, v.r (where he is on the road) and v.fall. path: the road under his hand
-  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return stand(this,Q,v.rest)}for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
+  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return(v.rest.lay||stand)(this,Q,v.rest)}for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
     for(const a of this.arms){const z=v.r&&!v.fall?xf(this.leaned(0,a.hand,a.flat),a.puck)[2]:1;a.near=1-sst(.02,.14,z);a.touch=v.r&&!v.fall&&v.life?.side===-a.side?v.life.touch:0;a.down=max(a.near,a.touch);if(a.down>0){a.at=xf(Q[a.hand],a.puck);a.wrist=xf(Q[a.hand],a.W);const road=a.at[2]-aloft(v.r,path,a.at);a.wrist[2]+=road;a.foot=.05+road}}
     if(v.life){let l=v.life;
       // pushing with a foot: that is a pose of its own (push.js), and what the ride does to him shows less in it

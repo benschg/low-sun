@@ -18,7 +18,7 @@ const KICK=41.5*DEG,CATCH=69*DEG;   // how far the longboard tips until its tail
 // the same for another board: round its back axle until the end of the tail is down
 const tips=Z=>{let a=0,b=80*DEG;for(let i=0;i<40;i++){const m=(a+b)/2;Z.r+(Z.hub-LOW+Z.tail)*cos(m)-(Z.half-Z.axle)*sin(m)>0?a=m:b=m}return a};
 // a weight on a spring that never swings past, worked out exactly for a goal that holds still
-class Go{constructor(x=0){this.x=x;this.v=0}to(goal,w,dt){const e=exp(-w*dt),d=this.x-goal,c=(this.v+w*d)*dt;this.v=(this.v-w*c)*e;this.x=goal+(d+c)*e;return this.x}}
+export class Go{constructor(x=0){this.x=x;this.v=0}to(goal,w,dt){const e=exp(-w*dt),d=this.x-goal,c=(this.v+w*d)*dt;this.v=(this.v-w*c)*e;this.x=goal+(d+c)*e;return this.x}}
 // how far the ball of the foot is over the ground when the toes are up (p<0) and the heel stands on it
 const under=p=>max(SOLE,SOLE*cos(p)-HEEL*sin(p));
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
@@ -43,8 +43,8 @@ export class Rest{
   get crew(){return this.g.crew.filter(q=>q.rest&&q.rest!==this).map(q=>q.rest)}
   get rolls(){return this.phase==='roll'}
   // a place of his own, past everybody who was there before him: so nobody ever stands or walks between one of them and his camera, which looks at them from up the road
-  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.5);
-    const thin=halfAt(FINISH+first)<LANE,l=PLACES.map(x=>FINISH+first+x*(thin?THIN[0]:1)),S=l.find(free)??l.find(S=>crew.every(o=>abs(o.S-S)>1.5))??l[0];this.S=S;this.slot=l.indexOf(S);const at=thin?l[0]+(S-l[0])*THIN[1]/THIN[0]:S;this.stand=[at-.05+.10*this.own(2),halfAt(at)-BESIDE-(thin?.05:FAN)*max(0,S-l[0])+.06*this.own(3)]}
+  plan(){const first=RUN.REST??max(14,RUN.STOP-FINISH-6),crew=this.crew,free=S=>S-this.s>max(9,this.v*this.v/22)&&crew.every(o=>abs(o.S-S)>1.5+o.long);
+    const thin=halfAt(FINISH+first)<LANE,l=PLACES.map(x=>FINISH+first+x*(thin?THIN[0]:1)),S=l.find(free)??l.find(S=>crew.every(o=>abs(o.S-S)>1.5+o.long))??l[0];this.S=S;this.slot=l.indexOf(S);const at=thin?l[0]+(S-l[0])*THIN[1]/THIN[0]:S;this.stand=[at-.05+.10*this.own(2),halfAt(at)-BESIDE-(thin?.05:FAN)*max(0,S-l[0])+.06*this.own(3)]}
   // how high the ground is at a place in the world. it is looked for beginning at the metre where he is
   ground(x,y){const P=this.path;let s=this.s,p=P.at(s),u=0;for(let i=0;i<2;i++){s+=(x-p.x)*sin(p.h)+(y-p.y)*cos(p.h);p=P.at(s)}u=(x-p.x)*cos(p.h)-(y-p.y)*sin(p.h);return p.z+this.soil(s,u)}
   soil(s,u){const P=this.path,w=widthOf(P,s),a=abs(u),o=a<=w?0:over(P,s,u);if(o<.1)return lift(P,s,u);return mix(lift(P,s,sign(u)*(w+.1)),profile(s,u),sst(.1,.4,o))}
@@ -59,7 +59,7 @@ export class Rest{
   step(dt){const g=this.g;if(!this.me)dt=0;this.t+=dt;   // in the step in which he goes over the line the ride has moved him already
     if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
     // the clips and what moves on top of them, as in the ride
-    this.moves.step(dt,this.sl,1,false);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
+    this.play(dt);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},gaze:{value:this.eye(clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v))},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
     if(this.rolls&&this.t<3){const e=min(abs(this.u)-halfAt(this.s),RUN.SIDES?over(this.path,this.s,this.u):9);if(e>.2)this.fall()}}
   // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is. c: Nico has no camera of his own
@@ -70,16 +70,27 @@ export class Rest{
   get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
   apart(){let a=0;for(const o of this.crew)if(o.rolls){const d=this.u-o.u,w=d||this.no-o.no,k=sst(1.5,.7,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
-  // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
-  roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=halfAt(this.S)-ASIDE;let U=W;
-    // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
-    for(const o of this.crew){const a=o.at_;if(a[0]>this.s-(halfAt(this.S)<LANE?.8:1.2)&&a[0]<this.S+.9&&(!o.rolls||a[0]>this.s+1.4&&o.S<this.S||o.u>this.u+(o.no>this.no?-.05:.05)))U=min(U,(o.rolls?o.u:min(a[1],halfAt(a[0])+.3))-PASS)}
-    U=max(U,-halfAt(this.S)+(halfAt(this.S)<LANE?.6:1));this.U=U;
-    const peg=this.peg,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
+  // what takes the speed off on the last metres: how hard he brakes in this step, m/s2, and how hard he would have to for the way that is left (D). another vehicle may do it in its own way (ending in vehicles.js)
+  slows(dt,D,peg){const v=this.v,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
     // a hand down and the board across takes the speed off first, if there is a lot of it
     if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(this.sl)a=max(a,4*this.moves.depth);if(v<SLOW)this.fast=false}
     else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
       if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=v<VON&&D>ON&&!peg?-1:mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
+    return[a,full]}
+  // what another vehicle may have otherwise (ending). edge: how far from the middle of the road he stops. past: how far from it the others may come who roll past him where he stands, and tail: how long he himself keeps to that behind somebody. long: how much more room he needs along the road. ready: he may step off. play: what he does on it goes on. eye: how far he looks into the bend, x
+  get edge(){return halfAt(this.S)-ASIDE}
+  past(a){return min(a[1],halfAt(a[0])+.3)-PASS}
+  get long(){return 0}
+  get tail(){return halfAt(this.S)<LANE?.8:1.2}
+  get ready(){return true}
+  play(dt){this.moves.step(dt,this.sl,1,false)}
+  eye(x){return x}
+  // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
+  roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=this.edge;let U=W;
+    // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
+    for(const o of this.crew){const a=o.at_;if(a[0]>this.s-this.tail&&a[0]<this.S+.9&&(!o.rolls||a[0]>this.s+1.4&&o.S<this.S||o.u>this.u+(o.no>this.no?-.05:.05)))U=min(U,o.rolls?o.u-PASS:o.past(a))}
+    U=max(U,-halfAt(this.S)+(halfAt(this.S)<LANE?.6:1));this.U=U;
+    const peg=this.peg;let[a,full]=this.slows(dt,D,peg);
     // nobody rolls into the back of another. and on a lane nobody through one who steps off in the middle of it, nor onto the place behind him to which that one will walk
     const lane=halfAt(this.S)<LANE;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&to>this.s?min(o_,to):o_;if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+2.6&&abs(ou-this.u)<(r?.95:.75))a=max(a,(v-(r?o.v:0)+.6)*(3.4-os+this.s)*2.5)}
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
@@ -93,7 +104,7 @@ export class Rest{
     const held=lane&&D>1.5&&!peg;if(this.v<=.02&&(!held||a>0)||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
     // the last bit of the way: the foot stands still on the road, he comes to stand on it, and the board rolls on under the other one until its tail is beside him
     if(!peg&&this.foot>.99&&D<ON){const b=this.B=this.base();this.peg=this.out(this.feet[1].x,this.feet[1].y,b);this.hung=this.t}
-    if(this.v===0&&!held||this.v<.05&&D<.02){this.phase='off';this.q=0;this.go()}}
+    if((this.v===0&&!held||this.v<.05&&D<.02)&&this.ready){this.phase='off';this.q=0;this.go()}}
   // how far the foot is on its way down to the road, 0 to 1
   get foot(){return this.down?clamp((this.t-this.down)/(LEAD*(1+.08*this.own(4))),0,1):0}
   // stepping off: what comes when. in: the foot on the side of the road, out: the one toward the edge. who rides goofy has the braking foot on the side of the road: he puts the other one down beyond the board first and brings that one over
@@ -163,8 +174,11 @@ export class Rest{
     // the head: goes ahead of the shoulders when he looks round, but never farther round than a neck turns
     {const a=turn_((seen.a-c.c.x)*DEG)/DEG,w=seen.w;c.n.x=c.c.x+clamp(turn_((c.n.x-c.c.x)*DEG)/DEG,-69,69);to('n',c.c.x+clamp(a,-68,68),w);to('np',clamp(seen.b,-22,42),w);to('nr',clamp(a,-60,60)*-.045+2.2*drift(t*.17,34),5)}
     // the arm without the board hangs and swings a little with the steps
-    const g_=this.In,h_=this.Ou,moving=1-still,sw=moving*9*sin(this.q*7.4);
+    const h_=1-this.has,moving=1-still,sw=moving*9*sin(this.q*7.4);
     this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:[-16,12,52]).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+  // which hand has what he rode on, and how far he may turn toward the others with it, degrees
+  get has(){return this.In}
+  get turns(){return[-30,30]}
   // how high the hips are: as high as the legs that carry him reach, with the knees a little soft. load: how much stands on each foot
   height(dt,load){const c=this.c,q=qm(spin(UPW,PI-c.h.x*DEG),qm(spin(AX,c.hp.x*DEG),spin(AY,-c.hr.x*DEG)));let z=0;for(let i=0;i<2;i++){const f=this.feet[i],s=this.sole(f),o=i?-1:1,S=rotv(q,[o*.109,-.025,-.007]),A=rotv(qm(spin(UPW,PI-f.yaw*DEG),spin(AX,s.p*DEG)),[o*.0033,.1362,.0519]),L=.862*(1-c.fx.x*(.7+.3*sst(0,.4,load[i]))),d=hypot(s.x+A[0]-c.hx.x-S[0],s.y+A[1]-c.hy.x-S[1]);z+=exp(-(s.z+A[2]-this.B.z+sqrt(max(.2,L*L-d*d))-S[2]+.09*(f.air?1-sst(.30,.88,f.way):this.rolls?1-sst(0,.35,load[i]):0))/.008)}
     z=-.008*Math.log(z);if(this.tall===undefined){this.tall=1;c.hz.x=z}c.hz.to(z,22,dt)}
@@ -177,7 +191,7 @@ export class Rest{
     if(this.q>(this.idle??=this.busy+2.6+1.6*own(24))){this.hip=!this.hip&&own(floor(this.q*5))>-.55;this.idle=this.q+(this.hip?7:4)+2.5*own(floor(this.q*9))}this.akimbo=(this.ak??=new Go(0)).to(this.hip&&calm?1:0,4.6,dt);
     this.sh??=new Go(0);this.shift=this.sh.to(this.want||0,2.7,dt);
     // when all of them are there they turn to each other a little
-    const crew=this.crew,all=crew.length>=this.g.crew.length&&crew.every(o=>o.phase==='wait'&&o.q>o.busy);if(all&&!this.met&&this.q>this.busy+.7+.5*own(18)&&crew.length){this.met=1;const c=crew.reduce((p,o)=>{const a=this.in_(...o.pos);return[p[0]+a[0]/crew.length,p[1]+a[1]/crew.length]},[0,0]),a=atan2(c[0]-this.c.hx.x,c[1]-this.c.hy.x)/DEG,d=turn_((a-this.face)*DEG)/DEG,to=this.face+clamp(abs(d)>150?-this.M*abs(d):d,-30,30)*.85;if(abs(to-this.face)>12){const f=this.feet,x=(f[0].x+f[1].x)/2,y=(f[0].y+f[1].y)/2;this.load=[[this.q,line(this.load,this.q)]];this.begun=this.q+.12;this.turnTo(this.q+.18,{x,y,a:to})}}}
+    const crew=this.crew,all=crew.length>=this.g.crew.length&&crew.every(o=>o.phase==='wait'&&o.q>o.busy);if(all&&!this.met&&this.q>this.busy+.7+.5*own(18)&&crew.length){this.met=1;const c=crew.reduce((p,o)=>{const a=this.in_(...o.pos);return[p[0]+a[0]/crew.length,p[1]+a[1]/crew.length]},[0,0]),a=atan2(c[0]-this.c.hx.x,c[1]-this.c.hy.x)/DEG,d=turn_((a-this.face)*DEG)/DEG,to=this.face+clamp(abs(d)>150?-this.M*abs(d):d,...this.turns)*.85;if(abs(to-this.face)>12){const f=this.feet,x=(f[0].x+f[1].x)/2,y=(f[0].y+f[1].y)/2;this.load=[[this.q,line(this.load,this.q)]];this.begun=this.q+.12;this.turnTo(this.q+.18,{x,y,a:to})}}}
   // where he looks: [round, down] as the body has it. w: how fast the head goes there
   gaze(){const q=this.q,own=this.own,c=this.c,hd=[c.hx.x,c.hy.x],Z=this.B.z+1.62,to=(X,Y,z)=>{const[x,y]=this.in_(X,Y),d=hypot(x-hd[0],y-hd[1]);return{a:atan2(x-hd[0],y-hd[1])/DEG,b:-atan2(z-Z,d)/DEG}};
     // at the board while it comes up into his hand
