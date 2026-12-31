@@ -516,8 +516,10 @@ export class Ride{
     let b=0;for(let a=-3;a<this.v*1.5;a+=3)b=max(b,abs(this.path.at(this.s+a).k)*(a>this.v?1.5-a/this.v/2*1:1));c.bend=ease(c.bend||0,sst(1/150,1/70,b),3.2,dt);
     c.s=this.s-c.back;c.side=ease(c.side,mix(side*(1-d)*(1-.62*c.bend),-.75,c.tow||0),2.6,dt);
     if(RUN.SIDES){const x=this.yard(c.s+this.v*.35,this.u,this.yard(c.s,this.u,this.berth-RHW-.3));if(dt>1){c.room=x;c.room_=0}else{const w=3.5;c.room??=0;c.room_=(c.room_||0)+(w*w*(x-c.room)-2*w*(c.room_||0))*dt;c.room+=c.room_*dt}}
+    // past: how far it stands to the side of one who lies back, so that it sees his legs past his helmet. slowly, or it would swing each time he sits up, and not out over the edge of the road
+    const X=this.vehicle.seen[2];c.past=X?ease(c.past||0,X*this.tuck*(1-d)*(1-o)*clamp((halfAt(this.s)-this.u*sign(X))/1.2,0,1),1.6,dt):0;
     // it keeps up with the rider: aimed a little ahead of the sideways move, so that nothing trails behind
-    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,(-.055*k*44-.05*this.lean)*mix(.4,1,this.vehicle.hand),3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
+    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side+c.past,mix(8,3.4,o),dt);c.roll=ease(c.roll,(-.055*k*44-.05*this.lean)*mix(.4,1,this.vehicle.hand),3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
   // how far from the middle of the road the camera may be: over the road, and out beside it only as far as he himself is out there. in the mouth of the fork it goes with him. less: so much closer
   get berth(){return RHW+.3+(RUN.SIDES?max(0,abs(this.u)-widthOf(this.path,this.s)):0)}
   // and only as far as the paving goes where it stands itself, some metres behind him (c.room). RUN.EYE: where a wall stands in the lane it stays before that (stones.js)
