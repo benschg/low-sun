@@ -28,7 +28,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 export class Rest{
   // g: the ride that has just gone over the line
   constructor(g){const P=this.path=g.path,there=here(g.vehicle),Z=this.Z=(there||BOARD).size;/* what could not be fetched is not there: then he is seen on the longboard, and it counts */this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=there?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
-    this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
+    this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0)+(g.drift||0);this.acc=0;this.dec=0;
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
     // each has numbers of his own: from his style, and from which of them he is
@@ -67,7 +67,7 @@ export class Rest{
   // the ride below has met a car, or the edge of the road: that is not where he is seen. what he meets himself is a fall
   struck(by){const g=this.g,h=halfAt(g.s)-.05;if(!by){g.u=clamp(g.u,-h,h);g.vu*=.3}}
   // how he is heard: his own speed, his own slide
-  get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
+  get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,drift:0,spin:0,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
   apart(){let a=0;for(const o of this.crew)if(o.rolls){const d=this.u-o.u,w=d||this.no-o.no,k=sst(1.5,.7,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place

@@ -1,0 +1,66 @@
+// A sledge does not point where it slides. It has a heading of its own, and what turns that against its way is reckoned here: what the runners hold, front and rear, on ice, on trodden and on loose snow, his heel in the snow on one side, his weight, and how he steers. Whatever has drift in vehicles.js rides by it, everything else never comes here.
+// g.drift: how far it stands across the way it slides, radians, right is positive, beyond PI/2 it goes backwards. g.spin: how fast that changes, radians a second. g.tilt: how far it is tipped up over the runner that lies ahead, radians. there is no chance in any of it: the same keys on the same snow do the same
+// Four things can be felt, in this order. The rear holds: up to STUCK nothing comes of steering but the bend. It breaks out: by a heel in the snow on one side while he brakes (HEEL), or by steering hard when the bend asks for all there is (LOAD). It slides: then the runners pull it back only softly, more the farther across it is, so that a key held to and fro holds it anywhere between 15 and 40 degrees. And it is lost: from LOST on nothing brings it back but his own steering, and a little later not even that
+import {clamp,mix,sst} from './world.js';
+const {abs,sign,min,max,sin,cos,exp,round,PI}=Math,DEG=PI/180,turn=a=>a-2*PI*round(a/2/PI);
+// STUCK: up to so far across the rear holds, and from the second number on it slides. BACK: how hard it is pulled straight when it slides, at the second of these places and at the third, radians/s2 on trodden snow, all of it less on ice. LOST: from where on that is gone, and from where on it goes round by itself with all it has (OFF, radians/s2)
+const STUCK=[6*DEG,13*DEG],BACK=[1.1,3.6,42*DEG],LOST=[57*DEG,80*DEG],OFF=6;
+// FIRM: how much it takes to break the rear out. LOAD: how much less when the bend takes all the runners hold, and between which speeds, m/s, that begins to count
+const FIRM=6.2,LOAD=[.5,12,20];
+// STEERS: what his foot and his weight turn it with, HEEL: and how much more while he brakes. farther across, from the first to the second place, the heel turns it less, at a walk hardly at all any more, and at speed (SWIFT, m/s) it goes on: so whoever holds both keys too long is only turned round when he is fast
+const STEERS=3.6,HEEL=8.6,REACH=[9*DEG,42*DEG],SWIFT=[11,19];
+// DULL: how fast it stops turning, 1/s: on trodden snow, on ice, in loose snow, and when it is going round. FOLLOWS: how much of the turning of his way it does not follow by itself
+const DULL=[5.6,4.4,8.5,.9],FOLLOWS=.2;
+// REAR: how far off backwards it is taken for that, and after so many seconds of it he puts a foot down and comes round, if no key does it sooner
+const REAR=[30*DEG,1];
+// HOLD: what the runners hold across, m/s2 (times what the ground gives), against 9 when it runs straight. PULLS: how hard it draws him to the side it points to. STEER: what is left of steering itself. SCRAPE: how much of its speed that costs, m/s2, straight across, in deep snow, and going round
+const HOLD=13.4,PULLS=2.2,STEER=4,SCRAPE=[4.4,3,3];
+// TIPS: what the runners across the way may hold before it goes up on one of them, m/s2. BITES: how much they hold, and how much more in deep snow, and what a sudden change adds, from ice onto snow. at the speed FAST, m/s, they dig in twice as hard. OVER: from so far on nothing brings it back down, radians. QUICK: how fast it goes
+const TIPS=10.5,BITES=[8.2,3.6,3.6],FAST=23,OVER=.7,QUICK=3.2;
+// where it is out, and where it has caught again: that is told (events)
+const OUT=12*DEG,IN=6*DEG;
+// GLIDE: whoever brings it back without having lost it runs on: so much for a second, m/s2
+const GLIDE=1.1;
+export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,round:0,leads:0});
+// how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
+export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
+// how near to losing it, 0 to 1: for the camera, the pad and whoever listens
+export const warns=g=>{const x=abs(g.drift);return max(sst(40*DEG,58*DEG,x)*(1-sst(100*DEG,140*DEG,x)),sst(.04,.35,g.tilt))};
+// what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
+export const slides=(g,W)=>{const x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
+  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,.35,s*s)}};
+// how hard it is pulled straight again, x across, firm: what it takes to break it out
+const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],(x-STUCK[1])/(BACK[2]-STUCK[1])):BACK[1]*(1-sst(BACK[2],LOST[0],x));
+// one step. steer: how far his foot and weight are over by now, brake: how hard he brakes, 0 to 1, a: what turns his way, m/s2, grip: what the runners hold at most
+export const slews=(g,dt,steer,brake,a,grip)=>{const v=max(g.v,1),W=g.wx,q=W?.on,ice=q?.ice||0,snow=q?.snow||0,h=W?.grip??1,x=abs(g.drift),o=sign(g.drift)||sign(steer)||1,rear=PI-x<REAR[0];
+  g.load+=(min(1,abs(a)/max(.5,grip))-g.load)*min(1,dt*4);
+  const firm=FIRM*mix(h,1,.3)*(1-LOAD[0]*g.load**2*sst(LOAD[1],LOAD[2],v)),goes=sst(1.5,5,v),swift=sst(...SWIFT,v),
+    heel=HEEL*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
+  let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1)+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h)+(away?o*OFF*lost*(.5+.5*h)*goes:0);
+  // backwards it runs quite well by itself. after a moment he puts a foot down
+  if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.round||o)*4.2*goes}else g.behind=0;
+  const dull=mix(mix(mix(DULL[0],DULL[1],ice),DULL[2],snow),DULL[3],sst(55*DEG,75*DEG,x)*(rear?.4:1));
+  g.spin+=(m-dull*g.spin-FOLLOWS*DULL[0]*clamp(a/v,-1.2,1.2)*(1-lost)*min(1,x/STUCK[1]))*dt;if(v<1.6)g.spin-=(g.spin+g.drift*2)*min(1,dt*3);
+  g.drift=turn(g.drift+g.spin*dt);g.glide=max(0,g.glide-dt/1.1);
+  // up on one runner: what they hold across, against his weight. s: how far across the runners are
+  {const s=sin(g.drift)**2,k=max(0,h-g.held_)/dt;g.held_=h;g.jolt=g.jolt*exp(-dt/.12)+k*dt*BITES[2]/.12;const c=(BITES[0]*h*(1+(v/FAST)**2*(1-ice))+BITES[1]*snow*min(1.4,v/12)+g.jolt)*s;g.tips+=(QUICK*(c-TIPS*(1-.6*g.tilt/OVER))-3*g.tips)*dt;g.tilt+=g.tips*dt;if(!g.leads||g.tilt<=0)g.leads=sign(g.drift)||1;if(g.tilt<=0){g.tilt=0;g.tips=max(0,g.tips)}}
+  tells(g,dt)};
+const tells=(g,dt)=>{const x=abs(g.drift),o=sign(g.drift)||1;let q=g.out;
+  if(!q){if(x>OUT){g.out={o,t:0,most:x,spin:0,round:0};g.events.push(['drift',o])}}
+  else{q.t+=dt;q.most=max(q.most,x);q.spin=max(q.spin*exp(-dt*5),abs(g.spin));if(!q.round&&x>PI/2){q.round=1;g.round=sign(g.spin)||o;g.events.push(['spun',o])}
+    if(x<IN&&abs(g.spin)<2.5){g.events.push(['caught',q.o,min(1,q.spin/2.5)]);if(!q.round&&q.t>.5&&q.most>16*DEG)g.glide=1;g.out=null}}
+  if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
+// somebody's shoulder, o which way he is thrown, or the bank, turns it, and knocks it over if it stands across already
+export const knocked=(g,k,o)=>{g.spin+=o*k*1.3};
+export const banked=(g,out,o)=>{const s=sin(g.drift);if(-s*o>.3)g.tips+=out*abs(s)*.9;g.spin*=.6};
+// how much room it takes to the side as it stands, from its middle, a: how far it is turned against the road, metres
+export const takes=(g,a)=>{const Z=g.vehicle.size;return Z.half*abs(sin(a))+Z.wide*abs(cos(a))};
+// ---------- somebody who rides by himself (autopilot and nico in game.js) and knows all this. a: what he was about to do. in a needle where he is too fast to run round it he sets the rear out, holds it at about AIM and lets it catch where the bend ends. everywhere else he keeps it straight. rounds: how much faster he may come to such a bend for that
+const AIM=25*DEG,NEEDLE=[1/24,1/14];
+export const rounds=k=>1+.3*sst(...NEEDLE,abs(k));
+export const tames=(g,a)=>{if(g.done||g.crash||a.steer===undefined)return a;const P=g.path,v=g.v,x=abs(g.drift),W=g.wx,h=W?.grip??1,Y=g.build.grip;let k=0;for(let d=1;d<3+v*.5;d+=2){const q=P.at(g.s+d).k;if(abs(q)>abs(k))k=q}
+  const o=sign(k),far=P.at(g.s+v*.45).k*o,want=abs(k)>1/19&&far>1/32&&v>5&&v*v*abs(k)>.82*9*h*Y,aim=want?o*(AIM+clamp((a.line-g.u)*o*7,-7,7)*DEG):0;
+  if(!want&&x<4*DEG&&abs(g.spin)<.25)return a.slide&&abs(a.steer)>.35?{...a,steer:clamp(a.steer,-.35,.35)}:a;
+  if(want&&g.drift*o<11*DEG&&g.spin*o<1)return{...a,slide:true,tuck:false,steer:o,side:o};
+  const ice=W?.on.ice||0,dull=mix(DULL[0],DULL[1],ice),slide=want?v*v*abs(k)>HOLD*h*Y*.92:a.slide,m=dull*clamp((aim-g.drift)*3.2-g.spin*.4,-1.6,1.6)+sign(g.drift)*back(x,FIRM*h)*(x<STUCK[1]?1:h)*(aim?1:.3)+FOLLOWS*DULL[0]*clamp(v*k,-1.2,1.2)*(want?1:0);
+  return{...a,slide,tuck:false,steer:clamp(m/(STEERS+(slide?HEEL*.7:0)),-1,1)}};

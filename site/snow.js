@@ -4,7 +4,7 @@
 //   3 loose snow from the left edge, how far it reaches in, 25 cm each, 4 the same from the right, 5 how deep it lies there
 //   6 grit, 7 how clear the ice is: 0 white and dull, 15 dark and blue
 // Between two rows the parts are mixed, and noise of whole numbers frays the edges: so the shader (WGSL below) draws exactly what the runners feel, and every computer in a race has the same.
-import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';
+import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';import {banked,takes} from './drift.js';
 export const STEP=4;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const h2=(i,j)=>{let x=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);return((x^(x>>>16))>>>0)/4294967296};
@@ -40,7 +40,7 @@ fn surface(s:f32,u:f32,HW:f32,e:vec2f)->vec4f{
 `;
 export const packed=({from,rows,half,more})=>{const n=rows.length,a=new Uint32Array(2+3*n);a[0]=from;a[1]=n;a.set(rows,2);a.set(new Uint32Array(half.buffer),2+n);a.set(new Uint32Array(more.buffer),2+2*n);return a};
 // ---------- what the ground does to whoever slides on it. roll: what it takes from him, m/s2. grip, brake: how much of what he has on trodden snow the runners hold and his heels brake. plain: snow that has been ridden hard. grit lies on top of the rest: it brakes, and on ice it helps to hold
-export const GROUND={plain:{roll:.65,grip:1,brake:1},ice:{roll:.04,grip:.54,brake:.3},snow:{roll:1.9,grip:1.12,brake:1.35},grit:{roll:.5,grip:.12,brake:.25}};
+export const GROUND={plain:{roll:.5,grip:1,brake:1},ice:{roll:0,grip:.54,brake:.36},snow:{roll:2.2,grip:1.12,brake:1.3},grit:{roll:.5,grip:.12,brake:.25}};
 const KEYS=['roll','grip','brake'],LAG=.12;   // LAG: so many seconds until it is felt that the ground has changed
 // q: how much of each lies there (surface), Y: the numbers of whoever rides (sink, slick in vehicles.js)
 export const under=(q,Y={},o={},G=RUN?.GROUND||GROUND)=>{const{sink=1,slick=1}=Y;for(const k of KEYS){const p=G.plain[k];o[k]=p+(G.ice[k]-p)*q.ice*slick+(G.snow[k]-p)*q.snow*sink+G.grit[k]*q.grit*(k==='roll'?1:q.ice)}return o};
@@ -62,8 +62,8 @@ class Under{
 const RUB=1.6,BACK=1.4,HARD=4.5,LOSS=.06,SPRING=.3,NEAR=-.3,BESIDE=3,LOW=6,DEEP=6,OUT=.9,SOFT=.8;
 const bank=(r,e,dt)=>{const o=Math.sign(r.u),out=r.vu*o,s=r.s,low=r.build.floor??3;r.along=0;
   if(!RUN.SHUT(r.path,s,o)){const h=halfAt(s),x=Math.abs(r.u)-h;if(x<.1)return false;r.v=Math.max(low,r.v-DEEP*sst(0,.4,x)*dt);r.vu+=(-o*OUT-r.vu)*Math.min(1,10*dt);if(x>SOFT)r.u=o*(h+Math.max(SOFT,x-BESIDE*dt));r.hit=Math.max(r.hit||0,.2);return true}
-  const w=halfAt(s)+NEAR,x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
-  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o])}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
+  const w=halfAt(s)-Math.max(-NEAR,r.vehicle.drift?takes(r,r.slip+r.drift)+.03:0),x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
+  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o]);if(r.vehicle.drift)banked(r,out,o)}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
 // how high it lies above the edge of the road, d metres beyond that. sd: 1 right, -1 left. behind it the snow lies as deep as a winter leaves it, less and less toward where nobody has shovelled
 const h1=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return h1(i)+(h1(i+1)-h1(i))*f*f*(3-2*f)};
 export const heap=(s,sd,d)=>{const q=sd*41,H=.42+.30*n1(s*.021+q)+.22*n1(s*.23+q)+.12*n1(s*.9+q*3);return H*sst(.02,.46,d)*(1-sst(.75,2.1,d))+.34*sst(.5,2,d)*(1-sst(7,15,d))};
