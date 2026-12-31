@@ -28,6 +28,9 @@ with sync_playwright() as p:
             press(f'.w_kinds button:nth-child({i})');g.wait_for_timeout(700);ok(f'kind {i} fits',not fits(),fits())
             for r in range(J("document.querySelectorAll('.w_row').length")):
                 was=now()[0][:];k=J("r=>{const l=[...document.querySelectorAll('.w_row')[r].querySelectorAll('button')];return l.findIndex((b,i)=>i&&b.getAttribute('aria-checked')!=='true')}",r);press(f'.w_row:nth-child({r+1}) .w_set button:nth-child({k+1})');g.wait_for_timeout(60);ok(f'kind {i} row {r}',now()[0]!=was,was)
+            if i==1:   # every vehicle once: it is kept, nothing falls out of the screen, and there is a picture of him on it
+                for k in range(1,J("document.querySelectorAll('.r_vehicle .w_set button').length")+1):
+                    b_=f'.r_vehicle .w_set button:nth-child({k})';press(b_);g.wait_for_timeout(1300);ok(f'vehicle {k}',J("s=>document.querySelector(s).getAttribute('aria-checked')",b_)=='true' and now()[0][10]==k-1,now()[0]);ok(f'vehicle {k} fits',not fits(),fits());g.screenshot(path=f'{out}_v{k}.png')
             g.wait_for_timeout(900);ok(f'kind {i} fits after',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
         press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0,0],now()[1]);press('.w_done')
     else:

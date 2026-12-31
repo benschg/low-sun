@@ -4,8 +4,8 @@ import {RUN} from './world.js';import {rough} from './game.js';import {joint} fr
 const {max,min,abs,sin,pow,floor,exp}=Math,clamp=(x,a,b)=>min(b,max(a,x));
 // EVERY: at most so often a pad is told something, ms: over Bluetooth more would pile up. LAST: how long it goes on by itself. so it falls still when the game is held, hidden or stuck, without being told. FADE: how fast a knock dies away, a second
 const EVERY=30,LAST=180,FADE=13;
-// how strong: a slide at full speed, the board coming round, wheels that skip, gravel, a joint in the road, a rough spot. [low, high]
-const SLIDE=[.26,.62],BITE=[.55,.35],SKIP=[.10,.50],GRAVEL=[.05,.22],JOINT=[.24,.42],SPOT=[.16,.22];
+// how strong: a slide at full speed, the board coming round, brakes on the rims, wheels that skip, gravel, a joint in the road, a rough spot. [low, high]
+const SLIDE=[.26,.62],BITE=[.55,.35],BRAKE=[.05,.20],SKIP=[.10,.50],GRAVEL=[.05,.22],JOINT=[.24,.42],SPOT=[.16,.22];
 // a crash: [low, high, for how long at full strength, s, how fast it dies away then, a second]. both motors are at their end here, so what makes it hard is how long it lasts. BLOWS: how much stronger the blows of the body after it are than those on the board
 const CRASH={car:[1,1,.60,2.2],else:[1,.85,.25,4]},BLOWS=1.7;
 const PUNCH={swing:[0,.28],hit:[.45,.45],down:[.75,.60]};
@@ -22,7 +22,7 @@ export class Rumble{
     const q=g.crash?0:g.strain||0,c=g.cam?.hit||0,x=c>.36*(this.q=max(this.q*exp(-5*dt),q))+.01?c:0,hit=[.92*pow(x,.85),.70*pow(x,.8)];
     if(g.crash){if(this.slam&&g.crash<this.slam.c)this.slam=null;const F=g.fall,m=this.slam??={t:0,k:F?.by?1:clamp(Math.hypot(...(F?.v||[g.v]))/16,.6,1),w:F?.by?CRASH.car:CRASH.else};const e=m.k*exp(-m.w[3]*max(0,m.t-m.w[2]));m.t+=dt;m.c=g.crash;return[0,1].map(i=>max(m.w[i]*e,min(1,BLOWS*hit[i])))}
     this.slam=null;
-    const v=g.v,k=clamp(v/26,0,1.1),t=this.t,grain=.80+.13*sin(t*41)+.07*sin(t*67);
+    const v=g.v,k=clamp(v/26,0,1.1),t=this.t,grain=.80+.13*sin(t*41)+.07*sin(t*67),calm=1-.45*(g.vehicle?.soft||0),rub=(g.brakes||0)*clamp(.3+.7*k,0,1)*grain;   // calm: how much of the road comes through the tyres
     // the slide: a jerk as the board comes round, then a rough buzz as strong as he is fast and as far as it stands across
     if(d>d0&&d0<.6)this.knock(BITE,clamp((d-d0)/max(dt,.008)/6,0,1)*clamp(v/18,.25,1));
     const sl=pow(d,1.3)*clamp(.25+.75*k,0,1)*grain;
@@ -30,9 +30,9 @@ export class Rumble{
     const sk=q>.12?q*(1-d)*(sin(t*35.2)>0?1:.25):0;
     // the road: gravel, the joints between its slabs, and a rough spot now and then, where the camera is shaken as well. nothing after a jump to another place
     const G=RUN.GRAVEL,gr=G&&s>G[0]&&s<G[1]?clamp(v/12,.3,1)*grain:0;
-    if(s>s0&&s-s0<4){const j=joint(s0,s,g.u,v);if(j)this.knock(JOINT,j*clamp(.35+.65*k,0,1)*(1-.6*d));
-      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d))}
-    return[0,1].map(i=>max(hit[i],SLIDE[i]*sl,SKIP[i]*sk,GRAVEL[i]*gr))}
+    if(s>s0&&s-s0<4){const j=joint(s0,s,g.u,v);if(j)this.knock(JOINT,j*clamp(.35+.65*k,0,1)*(1-.6*d)*calm);
+      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d)*calm)}
+    return[0,1].map(i=>max(hit[i],SLIDE[i]*sl,BRAKE[i]*rub,SKIP[i]*sk,GRAVEL[i]*gr*calm))}
   // the strongest since it was last told, so that no knock falls between two messages
   send(l,i){this.top=this.top.map((x,j)=>max(x,l[j]));const n=performance.now(),[a,b]=this.top.map(x=>x<.03?0:x),[c,e]=this.sent;if(n-this.at<EVERY)return;const still=!a&&!b;
     if(still&&!c&&!e||abs(a-c)<.03&&abs(b-e)<.03&&n-this.at<LAST*.5){this.top=[0,0];return}

@@ -6,6 +6,8 @@ import {project} from './lane.js';import {roomAt} from './life.js';import {KINDS
 const {abs,min,max,sin,cos,exp,PI}=Math;
 // SPEED: how fast it goes with somebody behind it where the road is open, m/s: 80 km/h. before a bend it slows down like any car (TOWS in drive.js). PULL: how hard it picks up speed with him, m/s2. BACK: how far behind its middle he stands. RAIL: the upper edge of the tailgate, behind its middle and over the road (pickup.js)
 const K=KINDS[2],SPEED=22.3,PULL=2,BACK=K.long+.54,RAIL=[-2.473,1.118];
+// UNDER: whose vehicle reaches farther ahead of him than this (size.long in vehicles.js) stands that much farther back: its front wheel comes to stand under the edge of the bumper, not in it. he then reaches forward for the tailgate
+const UNDER=.583,behind=g=>BACK+max(0,(g.vehicle?.size.long?.[1]||0)-UNDER);
 // REACH: from so far behind his place he gets hold of it, that far to the side, and with so much difference in speed at most. SOFT: who rolls up to it no faster than that has hold of it without a key
 const REACH=[4.6,1.5,6.5],SOFT=4.5,BUMP=6,SIDE=.40,WIDE=.60,PLACE=.72;
 // HAIL: from how far off somebody can say that he wants to, and for how long that holds, s
@@ -87,11 +89,11 @@ export const under=q=>q.out&&q.edge?profile(q.s,q.u):crown(q.u);
 const body=(P,q)=>{const p=P.at(q.s),h=p.h+(q.yaw||0),r=[cos(h),-sin(h),0],f=nrm([sin(h),cos(h),-(p.g+(q.dip||0))]);return{h,r,f,up:cross(r,f),P:place(P,q.s,q.u,under(q))}},
   at=(b,x,y,z)=>add(b.P,add(mul(b.r,x),add(mul(b.f,y),mul(b.up,z))));
 // his place behind it, x to the right of its middle, as metres of the road
-const stands=(P,q,x)=>{const b=body(P,q),p=at(b,x,-BACK,0),[s,u]=project(P,p[0],p[1],q.s-BACK);return{s,u,h:b.h}};
+const stands=(P,q,x,back)=>{const b=body(P,q),p=at(b,x,-back,0),[s,u]=project(P,p[0],p[1],q.s-back);return{s,u,h:b.h}};
 // ---------- one rider and the truck he holds on to
 export class Tow{
   // x: where along the tailgate. ds, du: how far he is from that place yet, vs, vu: how fast that changes
-  constructor(g,q,x){this.q=q;this.x=x;this.t=0;this.w=0;const S=stands(g.path,q,x);this.ds=min(g.s-S.s,.3);this.du=g.u-S.u;this.vs=g.v-q.v;this.vu=g.vu;this.kick=1}
+  constructor(g,q,x){this.q=q;this.x=x;this.t=0;this.w=0;const S=stands(g.path,q,x,behind(g));this.ds=min(g.s-S.s,.3);this.du=g.u-S.u;this.vs=g.v-q.v;this.vu=g.vu;this.kick=1}
   // his place if others hang there too: [the middle of it, how far he can go to either side]. two have a half each, more of them stand PLACE metres apart, in the order in which they came up from left to right
   share(g){const l=g.others.filter(r=>r.tow?.q===this.q);if(!l.length)return[0,WIDE];const k=l.filter(r=>r.tow.x<this.x||r.tow.x===this.x&&r.no<g.no).length,n=l.length;return n===1?[k?.47:-.47,.13]:[(k-n/2)*PLACE,.04]}
   // dt later: where he is, how fast, and which way he points
@@ -100,12 +102,12 @@ export class Tow{
     const pull=(d,v,w)=>{const a=(this[v]+w*this[d])*dt,e=exp(-w*dt),n=(this[d]+a)*e;this[v]=(this[v]-w*a)*e;this[d]=n};pull('ds','vs',3.4);pull('du','vu',3.8);if(this.ds>.05&&this.vs>0)this.vs*=exp(-30*dt);
     // how firm his hand is on it: not before it is within reach of his arm
     const near=1-clamp((abs(this.ds)+.8*abs(this.du)-.12)/.45,0,1);this.w+=(near-this.w)*(1-exp(-dt*9));
-    const S=stands(g.path,q,this.x);return{s:S.s+this.ds,u:S.u+this.du,v:max(1,q.v+this.vs),h:S.h}}
+    const S=stands(g.path,q,this.x,behind(g));return{s:S.s+this.ds,u:S.u+this.du,v:max(1,q.v+this.vs),h:S.h}}
   // where the hand lies, in the world: on the steel edge, a little to the side of his feet
   hand(g){return at(body(g.path,this.q),clamp(this.x,-.84,.84),...RAIL)}
 }
 // ---------- which one he could take hold of now, and which one he could ask for
-export const within=(g,gentle)=>{if(!takes(g)||g.tow)return null;for(const q of g.traffic.list){if(!q.tow||q.gone||gentle&&q===g.freed)continue;const d=q.s-g.s-BACK,du=abs(q.u-g.u),w=g.v-q.v;
+export const within=(g,gentle)=>{if(!takes(g)||g.tow)return null;for(const q of g.traffic.list){if(!q.tow||q.gone||gentle&&q===g.freed)continue;const d=q.s-g.s-behind(g),du=abs(q.u-g.u),w=g.v-q.v;
     if(gentle?d<.30&&d>-.6&&du<K.half+.27&&w>-1&&w<SOFT:d<REACH[0]&&d>-.45&&du<REACH[1]&&abs(w)<REACH[2]){const h=(g.others||[]).filter(r=>r.tow?.q===q);if(h.length<MOST)return[q,h.length===1?h[0].tow.x+(g.u-q.u<h[0].tow.x?-.5:.5):h.length?clamp(g.u-q.u,-1.2,1.2):clamp(g.u-q.u,-SIDE,SIDE)]}}return null};
 // the one that sets out for him comes first
 export const hail=g=>takes(g)&&!g.tow&&g.traffic.list.filter(q=>q.tow&&!q.gone&&q.s-g.s>BACK-.6&&q.s-g.s<BACK+HAIL[0]).sort((a,b)=>(a.wait||0)-(b.wait||0)||a.s-b.s)[0]||null;
