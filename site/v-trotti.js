@@ -40,11 +40,11 @@ const SHIFT=entry('trotti').size.shift,sole=({ball:[x,y],a},heel=0,turn=0)=>[x,y
 const both=(up,fore)=>({upL:up,upR:up,foreL:fore,foreR:fore});
 // upright, knees soft, the elbows loosely bent
 const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,4),hips:[.004,-.128,1.050],pelvis:[8,13,0],chest:[2,22,0],head:[0,5,0],kneeF:[-.10,1,0],kneeR:[.42,1,0],...both([.45,.10,-.88],[.06,.88,-.46])};
-const STAND2={...STAND,hips:[-.010,-.118,1.044],pelvis:[9,14,1.5],chest:[1,24,1.5]},STAND3={...STAND,hips:[.016,-.135,1.050],pelvis:[7,12,-1.5],chest:[3,21,-1.5]};
+const STAND2={...STAND,hips:[.004,-.114,1.041],pelvis:[8,14,0],chest:[2,24,0]},STAND3={...STAND,hips:[.004,-.139,1.052],pelvis:[8,12,0],chest:[2,21,0]};
 // small behind the bar: hips far back over the rear wheel, the back flat, the elbows in, the chin over the bar
-const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,24,-8),hips:[.006,-.350,.762],pelvis:[5,42,0],chest:[1,64,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,-.10,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.002,-.342,.770],chest:[1,62,1],head:[0,6,0]};
+const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,24,-8),hips:[.006,-.350,.762],pelvis:[5,42,0],chest:[1,64,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,-.10,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.006,-.342,.770],chest:[1,62,0],head:[0,6,0]};
 // he brakes: up, arms and legs braced against it, the weight as far back as the arms are long
-const BRAKE={...STAND,front:sole(SOLES.front),rear:sole(SOLES.rear,6),hips:[.004,-.395,.868],pelvis:[6,24,0],chest:[1,31,0],head:[0,3,0],kneeF:[-.12,1,0],kneeR:[.40,1,0],...both([.34,.42,-.84],[.06,.90,-.42])},BRAKE2={...BRAKE,hips:[.010,-.378,.852],chest:[2,33,1.5]};
+const BRAKE={...STAND,front:sole(SOLES.front),rear:sole(SOLES.rear,6),hips:[.004,-.395,.868],pelvis:[6,24,0],chest:[1,31,0],head:[0,3,0],kneeF:[-.12,1,0],kneeR:[.40,1,0],...both([.34,.42,-.84],[.06,.90,-.42])},BRAKE2={...BRAKE,hips:[.004,-.378,.852],chest:[1,33,0]};
 // the ride is over: tall and easy
 const WIDE={...STAND,hips:[.006,-.082,1.058],pelvis:[8,8,0],chest:[2,12,0],head:[0,2,0]},WIDE2={...WIDE,hips:[-.008,-.077,1.053],chest:[1,13,1.5]};
 const idle=[[0,TUCK],[.06,TUCK],[.55,TUCK2],[1.04,TUCK],[1.15,TUCK]],stop=[...idle,[2.30,BRAKE],[2.80,BRAKE2],[3.26,BRAKE],[5.2,BRAKE]];
@@ -86,7 +86,7 @@ function hold(fig,Q,i,g,G,D,ahead,lever,on,beside=0,behind=0,far=0){const a=fig.
   h.fingers.forEach((f,k)=>{let c=h.round[k];const w=on[k]||0;if(w>.001){const l=reach(h,f,blade,o);c=c.map((x,j)=>x+(l[j]-x)*w)}if(far)c=c.map((x,j)=>h.over[k][j]+(x-h.over[k][j])*g);let r=[1,0,0,0],at=xf(H,f.p[0]);f.l.forEach((b,j)=>{r=qm(r,spin(h.ax,c[j]));put(b,r,at);at=xf(Q[b],f.p[j+1])})});
   let at=xf(H,fig.skel.J[h.thumb[0].b]);h.thumb.forEach(({b,q,lies},j)=>{put(b,far?between(lies,q,g):q,at);if(j<2)at=xf(Q[b],fig.skel.J[h.thumb[j+1].b])})}
 // how it stands in this view, with what his hands do to it
-const rolling=v=>{const s=stance(v),L=v.life;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=.55*(L.deck||0)+.045*drift((v.t||0)*.9,71)*(1-sst(3,9,v.v||0));return s};
+const rolling=v=>{const s=stance(v),L=v.life;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=L.bar||0;return s};
 // knees for feet and hips that have been moved: as they were, and in a bend the inner one goes out
 const knees=(fig,Q,lean)=>fig.legs.forEach((g,j)=>{const S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),W0=xf(Q[g.ca],g.W),W=xf(Q[g.ft],g.W),v=sub(W,S),n=nrm(v),d=min(len(v),g.A+g.B-.0015),c=clamp((g.A*g.A+d*d-g.B*g.B)/(2*g.A*d),-1,1),o=j?1:-1,u0=part(sub(E,S),n),u=part(add(u0,[o*.75*max(0,o*lean),0,0]),n),E1=add(S,add(mul(n,g.A*c),mul(u,g.A*sqrt(1-c*c)))),h0=nrm(cross(sub(E,S),sub(W0,E))),h1=nrm(cross(sub(E1,S),sub(W,E1)));
     const K0=xf(Q[g.ca],g.E);turned(Q[g.th],hinged(sub(E,S),h0,sub(E1,S),h1),S,S);turned(Q[g.ca],hinged(sub(W0,K0),h0,sub(W,E1),h1),K0,E1)});
