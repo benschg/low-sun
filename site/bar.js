@@ -50,7 +50,7 @@ export function seat(fig,Q,v,{D0,lean,pull,step,GRIPS,LEVERS,LEANS}){const L=v.l
   if(len(e)>1e-5)for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)){Q[b][4]+=e[0];Q[b][5]+=e[1];Q[b][6]+=e[2]}
   if(far>=0){const a=fig.arms[far],h=Q[a.hand],W=xf(h,a.W);fig.elbow(Q,a,W.map((x,j)=>x+(edge[j]-x)*rail.w),[h[0],h[1],h[2],h[3]],sub(xf(Q[a.up],a.S),xf(Q[fig.arms[1-far].up],fig.arms[1-far].S)),1)}
   knees(fig,Q,lean);
-  const lever=LEVERS.map(({c,pull,far},i)=>rotv(F,sub(off(c,pull,far*pull),GRIPS[i].c)));
+  const lever=LEVERS.map(({c,pull:way_,far},i)=>rotv(F,sub(off(c,way_,far*pull),GRIPS[i].c)));
   // the first finger lies on the lever all the time, the second one comes to it when he brakes
   fig.arms.forEach((_,i)=>hold(fig,Q,i,1-free[i],grips[i].G,grips[i].D,ahead,lever[i],[1,sst(0,1,pull)],0,far>=0&&i!==far?rail.w:0,i===far?sst(0,.3,rail.w):0))}
 // his hands come open as he lets go of it: over so many seconds every finger goes from round the bar to half bent
