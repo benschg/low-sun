@@ -415,18 +415,19 @@ export class Ride{
     const g=this.guide;if(g){a=need+clamp((-g*4.4*sst(-.2,2.4,this.u*g-w+1.2)-this.vu)*5,-12,12);if(this.u*g<w-1)this.guide=0}
     // where the road forks he may stand far across the line he is measured by, so there it is reckoned with his real heading. and as long as it is open which way they go, whoever steers toward the other road is no longer led along this one: all the grip there is goes where he steers
     let head=0;{const o=M?.toward(this)||0;if(steer*o>0)a=o*max(o*a,mix(o*a,o*steer*grip,min(1,abs(steer)*1.5)))}
-    this.acc=a;if(M){const q=Math.asin(clamp(this.vu/v,-.98,.98));head=clamp(q+(a/v-k*v*cos(q)/max(.3,1-k*this.u))*dt,-1.37,1.37);this.vu=v*sin(head)}else this.vu+=(a-need)*dt;this.u+=this.vu*dt;
+    // acc: what pulls at him, for the way he leans. whoever slides along a bank of snow is held by that, whatever he steers: he sits upright, a little away from it
+    this.acc=this.along?-.5*this.along:a;if(M){const q=Math.asin(clamp(this.vu/v,-.98,.98));head=clamp(q+(a/v-k*v*cos(q)/max(.3,1-k*this.u))*dt,-1.37,1.37);this.vu=v*sin(head)}else this.vu+=(a-need)*dt;this.u+=this.vu*dt;
     {const w=this.done?0:this.wake;this.draft=ease(this.draft||0,w,w>this.draft?3.4:1.15,dt);if(this.draft>.5&&!this.drafted){this.drafted=1;this.events.push(['draft'])}else if(this.draft<.12)this.drafted=0}
     const pull=G*p.g*steep(p.g),drag=mix(DRAG[0],DRAG[1]*(this.small||1),this.tuck)*v*v*(1-WAKE[1]*this.draft*Y.wake)*Y.air+Y.wheels+(W?.roll??0),scrub=(d*stops(v,1)+b*stops(v,0))*(W?.brake??1)*Y.brake+(L&&L*(1+SWAY[2]*v));this.v=this.done?ease(v,15,.9,dt):max(Y.floor??3,v+(pull-drag-scrub-(abs(a)>5?.5:0)+(this.push||0))*dt+foot);if(g)this.v=min(this.v,max(3.4,v-13*dt));
     if(!this.done)this.top=max(this.top,this.v);if(M){this.vu*=this.v/v;this.s+=this.v*cos(head)*dt/max(.3,1-k*this.u)}else this.s+=this.v*cos(atan2(this.vu,this.v))*dt/max(.6,1-k*this.u);
-    this.lean=ease(this.lean,clamp(atan2(a,G)*(1-sst(0,.85,d)),-.52,.52),mix(7,14,d),dt);this.slip=M?head:atan2(this.vu,this.v);
+    this.lean=ease(this.lean,clamp(atan2(this.acc,G)*(1-sst(0,.85,d)),-.52,.52),mix(7,14,d),dt);this.slip=M?head:atan2(this.vu,this.v);
     this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);
     if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;
     // brakes are paid like a slide, but by how late he is with them: how hard he has to brake for the bend that comes
     if(d>.5||b>.5){this.slideM+=this.v*dt;this.slideRun+=this.v*dt;const q=this.v*dt*worth(this.v,b>.5?this.late:need)*(W?.pay??1);this.score+=q;this.runPts+=q;this.slides+=q}else if(d<.05&&b<.05&&this.slideRun){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}
     if(RUN.CUT)this.lane();along(this.path);
-    // edges: nothing holds the rider in. a warning shiver on the white line, and the first wheel in the gravel ends the ride
-    const e=min(abs(this.u)-halfAt(this.s)-this.spare,free?over(this.path,this.s,this.u):9);if(e>-.28&&!(g&&this.v<7))this.hit=max(this.hit||0,.10+.5*(min(e,.3)+.28));if(e>.20&&RUN.BANK?.(this,e,dt));else if(e>.20&&!(g&&this.v<7)){this.tumble();if(this.crash)return}
+    // edges: nothing holds the rider in. a warning shiver on the white line, and the first wheel in the gravel ends the ride. on snow there may be a bank that holds him after all (snow.js)
+    const e=min(abs(this.u)-halfAt(this.s)-this.spare,free?over(this.path,this.s,this.u):9);if(e>-.28&&!(g&&this.v<7))this.hit=max(this.hit||0,.10+.5*(min(e,.3)+.28));const held=RUN.BANK?.(this,e,dt);if(!held&&e>.20&&!(g&&this.v<7)){this.tumble();if(this.crash)return}
     // on the way back, once he is slow, he keeps off the edges of the paving and glides along them
     if(g&&this.v<7&&e>-.4){const f=(s,u)=>over(this.path,s,u),a=(f(this.s+.4,this.u)-f(this.s-.4,this.u))/.8,b=(f(this.s,this.u+.4)-f(this.s,this.u-.4))/.8,q=min(e+.4,6*dt)/max(a*a+b*b,.2);this.s-=a*q;this.u-=b*q}
     this.traffic.step(dt,this);this.after(dt)}
