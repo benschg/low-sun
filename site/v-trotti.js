@@ -95,6 +95,17 @@ export function move(fig,Q,v){const L=v.life,s=stance(v),D0=[...Q[fig.deck]],ste
   const lever=LEVERS.map(({c,pull,far},i)=>rotv(F,sub(off(c,pull,far*s.pull),GRIPS[i].c)));
   // the first finger lies on the lever all the time, the second one comes to it when he brakes
   fig.arms.forEach((_,i)=>hold(fig,Q,i,1-free[i],grips[i].G,grips[i].D,ahead,lever[i],[1,sst(0,1,s.pull)]))}
+// ---------- how it falls (build_ in body.js): two parts that turn against each other about the line of the fork, wheels to roll on, what else of it touches the road, and what of it he does not fall through. kg and turn: of real ones, estimated part by part
+const TYRE=.0245,ends=[-1,1].flatMap(s=>[[1,off(GRIPS[s<0?0:1].c,GRIPS[s<0?0:1].d,.044),.0165,'grip'],[1,at(s*.066,F.y,F.r),.009,'steel'],[0,at(s*.072,R.y,R.r),.009,'steel'],[0,at(s*.066,.235,.112),.014,'steel'],[0,at(s*.066,-.222,.112),.014,'steel']]);
+export const solid={frame:{kg:6.8,c:at(0,-.10,.20),turn:[.31,.10,.31]},fork:{kg:4.2,c:at(0,.55,.50),turn:[.33,.35,.13],axis:STEER,most:1.4,bones:['wheel_fl','wheel_fr','wheel_br']},
+  wheels:[[1,wheels[0],F.r-TYRE,TYRE,'wheel_fl'],[0,wheels[2],R.r-TYRE,TYRE,'wheel_bl']],
+  knobs:[...ends,[1,ax(TOP+.01),.022,'steel'],[0,at(0,.16,.1035),.021,'steel'],[0,at(0,-.22,.1035),.021,'steel'],[0,at(0,-.655,.335),.024,'steel'],[0,at(0,-.350,.400),.040,'steel']],
+  rods:[[1,ax(.36),ax(TOP-.02),.020,/hand|foot/],[1,bar(.30,-1),bar(.30,1),.016,/hand|foot/],[0,ax(.36),at(0,.283,.1035),.022,/hand|foot/],[0,at(0,-.24,.112),at(0,.24,.112),.045,/hand|foot/],[0,at(0,-.66,.30),at(0,-.33,.36),.030,/hand|foot/],[0,at(0,-.68,.2),at(0,-.30,.2),.030,/hand|foot/],[1,at(0,.41,.25),at(0,.87,.25),.028,/hand|foot/],[1,at(0,.64,.02),at(0,.64,.48),.028,/hand|foot/]],
+  // how it leaves him, from and to: roll: tips over, bar: the fork turns away to that side, yaw, nod: the rear wheel comes up, radians a second. keeps: share of its speed. up, out: m/s
+  kick:{roll:[1.8,3.2],bar:[1,4],yaw:[.3,1.2],nod:[.2,1.1],keeps:[.90,.97],up:[.1,.5],out:[.2,.8]}};
+// his hands come open as he lets go of it: over so many seconds every finger goes from round the bar to half bent
+const LETS=[.05,.40];
+export function fell(fig,Q,v){const w=sst(...LETS,v.t-(v.fall.t0??v.t));if(!w)return;const J=fig.skel.J;for(const a of fig.arms){const H=Q[a.hand],q0=[H[0],H[1],H[2],H[3]],ax=nrm(cross(rotv(H,a.along),rotv(H,a.palm))),l=[...a.chains,holds(fig)[a.side<0?1:0].thumb.map(t=>t.b)];l.forEach((c,k)=>{let at=xf(H,J[c[0]]),x=0;c.forEach((b,j)=>{x+=k<4?[.35,.55,.35][j]:0;const o=Q[b],r=between([o[0],o[1],o[2],o[3]],qm(spin(ax,x),q0),w),t=rotv(r,J[b]);for(let i=0;i<4;i++)o[i]=r[i];for(let i=0;i<3;i++)o[4+i]=at[i]-t[i];if(c[j+1]!==undefined)at=xf(o,J[c[j+1]])})})}}
 // ---------- what it is made of
 const RED=[.365,.021,.010],CREAM=[.66,.56,.40],ALU=[.60,.60,.60],DIRT=[.20,.165,.12],BLACK=[.013,.013,.0135];
 // paint that has been hired out for some summers: dull with fine dust, chipped down to the grey primer and the steel in a few places
