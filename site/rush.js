@@ -49,7 +49,8 @@ export const rush=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),T=table
       const b=min(brk,max(.4,RUSH.brake[0][at(T.ice,q.s+o*20)]-o*G*at(T.g,q.s)));if(leant&&free<.35&&r.time-l[0]>RUSH.stands)r.vu=max(r.vu,.6);if(e>RUSH.late&&free<(leant?.35:.12)&&gap<(q.v*q.v/(2*b)+max(0,r.v)*max(r.vu>.3?.3:min(2.5,q.v/b*.7),(.12-free)/1.2)+4)*1.5+4){to=0;stop=true;if(gap<.05){q.v=max(0,q.v-6*dt);if(q.v<.6)q.v=0}}}   // and whoever leans against it already is not pushed along
     else{// it comes from behind: stays at his heels until he is over on the right and the road ahead leaves room for both. never past where a bend to the right is about to carry him over to the left
       const e=q.eyes[no]=free>.2&&r.vu>-.8?(q.eyes[no]||0)+dt:max(0,(q.eyes[no]||0)-2*dt);let room=e>RUSH.sure&&at(T.down,q.s)>r.v;for(let d=0;d<=45&&room;d+=5){const k=at(R.k,r.s+d);if(k>1/60||d<=25&&2*at(R.half,r.s+d)-RUSH.bank-2*K.half-abs(k)*6<1.05)room=false}
-      if(!room){const w=3+.5*q.v;if(gap<w+max(0,q.v*q.v-r.v*r.v)/(2*brk*.8))to=min(to,max(0,r.v-(gap<w?1:0)))}
+      // and whoever swings back right before it gets his room at once: the camera rides four metres behind him, and would look out of the inside of the bus
+      if(!room){const w=3+.5*q.v;if(gap<w+max(0,q.v*q.v-r.v*r.v)/(2*brk*.8))to=min(to,max(0,r.v-clamp((w-gap)*1.2,0,7)))}
       if(free<.1&&(!hard||r.s<hard.s))hard=r}}
   q.v=max(0,q.v+clamp(to-q.v,-brk*dt,RUSH.go[+(o>0)]*dt));q.touched=max(0,(q.touched||0)-dt);q.gives=stop;q.waits=stop&&q.v<1;let s=q.s+q.v*o*dt;
   // and whatever the brakes do: its nose never comes nearer than 1.2 m to somebody who is before it
