@@ -36,7 +36,7 @@ export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.
 // how far he turns his head after the way he really goes, against where it points, radians
 export const looks=g=>.42+.6*depth(g);
 // how far across it will stand in a moment (SOON, seconds) if he goes on like this, radians: whoever sees only where it stands now is warned when it is too late, for it turns fast then and he answers late
-const SOON=.3,TELLS=38*DEG,SURE=46*DEG,LONG=.2;
+const SOON=.3,TELLS=38*DEG,SURE=46*DEG,LONG=.3;
 const nears=g=>abs(g.drift)+max(0,g.spin*sign(g.drift))*SOON;
 // how near to losing it, 0 to 1: for the camera, the pad and whoever listens. tells_: whether it will soon stand too far across. says: whether that has to be said (play.js, duo.js): not to somebody who steers against it already, and to somebody who has just set the rear out only if the heel stays in for LONG, seconds, or if it is SURE to go
 export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2,says=g=>tells_(g)&&g.over!==-sign(g.drift)&&(g.braked>0&&g.kept>LONG||nears(g)>SURE);
