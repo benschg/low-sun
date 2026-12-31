@@ -61,14 +61,14 @@ const HOW={stays:1,ON:[.38,.90],SWEEP:entry('trike').sweep,HIPS:7,CHEST:3,TOES:4
 const CLEAR=-.117,WHEEL=2*R.r;
 export const pushing=(fig,Q,K,lean,high)=>{const g=fig.legs[1],D=Q[fig.deck],A=xf(Q[g.ft],g.W),w=push(fig,Q,K,lean,high,HOW);fig.step=w.back;if(w.back<=0)return w;
   let p=xf(Q[g.ft],g.W);const out=w.back<1?(p[0]-A[0])*(sst(0,.40,w.back)/w.back-1):0,x=p[0]+out-D[4],low=1-sst(WHEEL-.02,WHEEL+.16,p[2]),o=(CLEAR-(p[1]-D[5]))*sst(.07,.13,x)*max(low,.35),e=o>.02?o:o>-.02?(o+.02)**2/.08:0;for(const b of g.sole){Q[b][4]+=out;Q[b][5]+=e}return w};
-export const lunge=.6,towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.5};const LEANS=[.17,.30];
+export const lunge=.6,towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.55};const LEANS=[.17,.30,1];
 // ---------- in a bend he presses it over with his hips: they go in beyond the middle of the deck, and the chest stays more upright than what he stands on. PRESS: how far, metres for the sine of the lean, and what share of the lean the chest takes back. it comes with the bend and stays until that ends
 const PRESS=[.13,.24],press=(fig,Q,lean)=>{const x=PRESS[0]*sin(lean),turn=spin([0,1,0],-PRESS[1]*lean/3),up=[...fig.back.slice(1).map(q=>q[0]),fig.neck,fig.head,...fig.upper];for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x;for(let i=0;i<3;i++){const c=xf(Q[up[i]],fig.back[i+1][1]);for(const b of up.slice(i))turned(Q[b],turn,c,c)}};
 // how it stands in this view, with what his hands do to it. when the tail comes round (skew) he turns the bar against it: the front wheel goes on pointing where the ride goes
 const rolling=v=>{const s=stance(v);s.pull=v.brakes||0;if(!v.fall)s.steer=held(s.steer-(v.skew||0)+.35*(v.life?.deck||0),.55);return s};
 // and the rear wheels stand still as long as they slip. STOPS: from where on they do, radians. fig.slid: how far they have come without turning, metres
 const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,abs(v.skew||0)),o=fig.slid??={x,m:0},d=x-o.x;if(d>0&&d<3)o.m+=d*k;o.x=x;s.roll[1]=-((x-o.m)/R.r)%TAU;s.fast[1]*=1-k;return s};
-export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;press(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
+export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;press(fig,Q,s.lean*(1-(L?.rail?.w||0)));seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
 // in a fall the axle goes with the frame, as far as nobody says otherwise, and his hands come open
 export function fell(fig,Q,v){Q[fig.root].set(Q[fig.deck]);opens(fig,Q,v)}
 
