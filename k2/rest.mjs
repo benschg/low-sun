@@ -9,7 +9,7 @@ const list=cur=>cur.map(c=>{const k=c.clip*M.clip+min(M.clip-1.001,max(0,c.t*60)
 // the skin that must stay clear of the board: trousers, shirt, bare skin, but neither shoes nor the arms, one point of every few
 const own=N.map(n=>/^(thigh|calf|pelvis|spine)/.test(n)),skin=[];for(const p of M.parts)if(!/deck|wheel|truck|grip|puck/.test(p.name))for(let i=p.off;i<p.off+p.n;i+=5){let w=0;for(let k=0;k<4;k++)if(own[bi[i*4+k]])w+=bw[i*4+k];let t=0;for(let k=0;k<4;k++)t+=bw[i*4+k];if(w>.9*t)skin.push(i)}
 const at=(Q,i)=>{const p=[bnd[i*3],bnd[i*3+1],bnd[i*3+2]],o=[0,0,0];let t=0;for(let k=0;k<4;k++){const w=bw[i*4+k];if(!w)continue;const q=xf(Q[bi[i*4+k]],p);t+=w;for(let j=0;j<3;j++)o[j]+=w*q[j]}return o.map(x=>x/t)};
-const JOINTS=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','deck'],BAR=[Z_.axle,-.066],HOOK=[.118,.034],SOLE=.0201;
+const JOINTS=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','deck'],BAR=Z_.hold||[Z_.axle,-.066],HOOK=[.118,.034],SOLE=.0201;
 const ang=(a,b)=>acos(clamp(dot(a,b)/len(a)/len(b),-1,1))/DEG;
 // the limits. jumps are high because he stamps on the tail and catches the board, and a foot that comes down stops at once; without that nothing comes near them
 // ---------- one of them, from the line until he has waited a while. answers with what was worst, and when
@@ -30,7 +30,7 @@ function one(R,path,secs=17){const w={},top=(k,x,t,p='')=>{if(!(w[k]?.[0]>=x))w[
     // the hand and the bar it holds
     if(R.grip===1){const a=fig.arms[R.In],q=Q[a.hand],bar=add(c,add(mul(Y,BAR[0]),mul(U,BAR[1]))),hd=add(xf(q,a.W),add(mul(rotv(q,a.along),HOOK[0]),mul(rotv(q,a.palm),HOOK[1])));top('hand off the board, cm',len(sub(bar,hd))*100,t)}
     // how low the board goes
-    if(!R.rolls&&!T_.ending){for(const y of[-Z_.half,Z_.half])for(const x of[-.08,.08]){const p=go(add(c,add(mul(Y,y),add(mul(X,x),mul(U,-.012+(y<0?Z_.tail:0))))));top('board in the ground, cm',(R.ground(p[0],p[1])-p[2])*100,t,y<0?'tail':'nose')}}
+    if(!R.rolls&&!T_.GRIPS){for(const y of[-Z_.half,Z_.half])for(const x of[-.08,.08]){const p=go(add(c,add(mul(Y,y),add(mul(X,x),mul(U,-.012+(y<0?Z_.tail:0))))));top('board in the ground, cm',(R.ground(p[0],p[1])-p[2])*100,t,y<0?'tail':'nose')}}
     // and the skin in it: how many points, and how deep
     if(!R.rolls&&n++%4===0){let k=0,deep=0;for(const i of skin){const p=sub(at(Q,i),c),x=abs(dot(p,X)),y=abs(dot(p,Y)),z=dot(p,U);if(x<Z_.wide-.0035&&y<Z_.half-.01&&z>-.012&&z<.010){k++;deep=max(deep,min(Z_.wide-.0035-x,Z_.half-y))}}top('board in him, cm',k>2?deep*100:0,t,k+' points')}}
   return w}
@@ -68,13 +68,13 @@ for(const n of want){const run=(await import(S+`run-${n}.js`)).default;W.use(run
   for(const P of[1,2,3,4])for(const gap of[3,8,20,45])for(let k=0;k<4;k++){looks.forEach((l,i)=>l[5]=(k>>(i&1))&1);let A,step;const u=i=>[.5,-.6,.1,-.9][(i+k)%4],v=v0*(1-.06*k);
     if(P<2){const g=new G.Ride(new W.Path());g.vehicle=THEY[0];g.reset(F-30,v,u(0));const m=g.mate.r;m.s=m.ps=F-30+(k&1?gap:-gap);m.v=v;m.u=u(1);A=[g,m];step=()=>g.step(1/120,G.autopilot(g))}
     else{const R=new Race(new W.Path(),P);R.reset(9+k);A=R.all;A.forEach((q,i)=>{q.vehicle=THEY[(i+k)%THEY.length];q.reset(F-30-i*gap,v,u(i));q.own=q.mine=true});step=()=>R.step(1/120,...A.map(q=>G.autopilot(q)))}
-    let on=0;for(let i=0;i<120*30;i++){step();const C=A[0].traffic;if(W.halfAt(F)>2.6&&i%420===200&&A.every(q=>q.s>F-50))C.list.push({id:900+i,s:F-90,v:13,set:13,u:1.7,dir:1,col:[.5,.5,.5],seen:1});if(P<2)for(const q of C.list)if(q.id>=900&&q.id<999e3&&!q.parked)q.s+=q.v/120;   // in a race they drive by themselves
+    let calm=0;for(let i=0;i<120*30;i++){step();const C=A[0].traffic;if(W.halfAt(F)>2.6&&i%420===200&&A.every(q=>q.s>F-50))C.list.push({id:900+i,s:F-90,v:13,set:13,u:1.7,dir:1,col:[.5,.5,.5],seen:1});if(P<2)for(const q of C.list)if(q.id>=900&&q.id<999e3&&!q.parked)q.s+=q.v/120;   // in a race they drive by themselves
         // cars from behind besides, one every three and a half seconds. on a lane there are none
       A.forEach(q=>{q.events.length=0;if(q.crash>2.5){falls++;q.getUp?.()}});const L=A.filter(q=>q.rest).map(q=>q.rest),T=A[0].traffic;
       for(let a=0;a<L.length;a++)for(let b=0;b<a;b++){const d=hypot(L[a].pos[0]-L[b].pos[0],L[a].pos[1]-L[b].pos[1]);if(d<near){near=d;where=`${P} riders, gap ${gap}, ${k}, at ${L[a].t.toFixed(1)} s, ${L[a].phase} ${L[b].phase}`}}
       if(i%4===0)for(const q of T.list)if(!q.parked&&!T.off?.has(q))for(const r of L){const[s,u]=r.at_,d=abs(q.s-s)<2.4?abs(around(q,L)-u):9;if(d<car){car=d;cw=`${P} riders, gap ${gap}, ${k}, at ${r.t.toFixed(1)} s, ${r.phase}`}}
-      if(L.length===A.length&&L.every(r=>r.phase==='wait'))on++}
-    if(!on)left++}
+      if(L.length===A.length&&L.every(r=>r.phase==='wait'))calm++}
+    if(!calm)left++}
   looks.forEach(l=>l[5]=0);const no=near<(W.halfAt(F)<1.6?.35:.62)||car<1.15||left;   // on a lane three metres wide they come closer
   bad+=!!no;console.log(no?'WRONG':'ok   ',n,`together: closest ${near.toFixed(2)} m (${where}) | a car as near as ${car.toFixed(2)} m to the side (${cw}) | not all waiting after 30 s: ${left} of 64 | falls ${falls}`)}
 console.log('\nthe worst of everything:');for(const[k,[x,t,p,who]]of Object.entries(all_))console.log(`  ${k}: ${x.toFixed(2)} ${p} at ${t.toFixed(2)} s (${who})`);console.log(bad?`${bad} WRONG`:'all right')

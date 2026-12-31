@@ -3,7 +3,7 @@
 // Everything of the body is kept in the frame of the board: x to the side his toes point to while he rides, y ahead, z straight up. Once the board stands still that frame does too, and it stays the measure for every step after it. Knows nothing of the graphics card and runs in Node (k2/rest.mjs)
 import {kindOf} from './drive.js';import {RUN,FINISH,PARK,halfAt,clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,profile} from './world.js';
 import {over,lift,widthOf} from './sides.js';import {open,inWay} from './walls.js';
-import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';
+import {drift,rotv,xf,qm,about,spin,arc,hinged,between,part,len} from './motion.js';import {STANCE} from './moves.js';import {here,BOARD} from './vehicles.js';
 const {sin,cos,abs,min,max,sqrt,atan2,hypot,floor,sign,round,exp,PI}=Math,DEG=PI/180,UPW=[0,0,1],AX=[1,0,0],AY=[0,1,0],back_=q=>[q[0],-q[1],-q[2],-q[3]],turn_=a=>a-2*PI*round(a/2/PI),tan_=a=>Math.tan(clamp(a,-1.4,1.4));
 // ---------- numbers. metres, seconds, degrees, m/s
 // where they stand: how far behind the place of the first one the others do, in the order in which these are given away. ASIDE: how far inside the edge of the asphalt the board stops, BESIDE: and how far inside he then waits. FAN: how much farther from the edge than the one before each stands for every metre behind him, so that they stand in a bow and see each other. PASS: how much room is left to somebody who stands or steps off there. ROUND: how far from one who waits in his way he walks past him. LANE: a road that is narrower than this from its middle to its edge is a lane (Rüti): there they stop THIN[0] times as far apart, so that each is back at the edge before the next one has to get past, and then walk up until it is THIN[1] times, and stand in a line
@@ -27,7 +27,7 @@ const line=(l,t)=>{if(t<=l[0][0])return l[0][1];for(let i=1;i<l.length;i++)if(t<
 
 export class Rest{
   // g: the ride that has just gone over the line
-  constructor(g){const P=this.path=g.path,Z=this.Z=g.vehicle.size;this.g=g;this.KICK=g.vehicle.load?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
+  constructor(g){const P=this.path=g.path,there=here(g.vehicle),Z=this.Z=(there||BOARD).size;/* what could not be fetched is not there: then he is seen on the longboard, and it counts */this.g=g;this.bar=Z.hold||[Z.axle,BAR];this.KICK=there?tips(Z):KICK;this.pop=round(1000*max(0,.805-Z.half-Z.axle))/1000;/* pop: a shorter board does not reach his hand with its tail on the road: it jumps up into it, so far */this.t=0;this.M=g.goofy?-1:1;this.no=g.no??(g.alone?1:0);this.k=g.feel.k;
     this.s=g.s;this.u=g.u;this.v=this.v0=g.v;this.vu=g.vu;this.psi=g.slip+(g.jog||0);this.acc=0;this.dec=0;
     // the way he moves on top of the clips goes on without a break, and the ride below gets a new one
     this.feel=g.feel;g.feel=new g.feel.constructor(this.k);this.moves=Object.assign(new g.moves.constructor(),g.moves,{old:g.moves.old.map(o=>({...o}))});
@@ -304,7 +304,7 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
     set(a.cl,qm(spin(rotv(chest,AY),-s*(.6+.5*(R.breath||0))*DEG),P[up[a.cl]]),xf(P[up[a.cl]],J[a.cl]));set(a.up,qm(q,hinged(u0,h0,u,k)),xf(P[a.cl],J[a.up]));set(a.lo,qm(q,hinged(l0,h0,l,k)),xf(P[a.up],J[a.lo]))});
   const d=R.deck;{let q=hinged(AY,UPW,d.a,d.n),C=loc([0,0],B.z,d.c);
     // the hand that holds it hangs from an arm of a certain length: if it does not reach the truck, the board tips on its tail toward the hand
-    if(R.held>0){const a=arms[R.In],S=xf(P[a.up],a.S),L=a.A+a.B-.007;for(let i=0;i<3;i++){const A=rotv(q,AY),n=rotv(q,UPW),T=sub(C,mul(A,R.Z.half)),W=sub(add(C,mul(A,R.Z.axle+HOOK[0])),mul(n,HOOK[1]-BAR)),v=sub(W,S),l=len(v);if(l<=L)break;const t=nrm(sub(W,T)),e0=mul(v,(L-l)/l*R.held),e=sub(e0,mul(t,dot(e0,t))),k=arc(t,nrm(add(sub(W,T),mul(e,1.15))));q=qm(k,q);C=add(T,rotv(k,sub(C,T)))}}
+    if(R.held>0){const a=arms[R.In],S=xf(P[a.up],a.S),L=a.A+a.B-.007;for(let i=0;i<3;i++){const A=rotv(q,AY),n=rotv(q,UPW),T=sub(C,mul(A,R.Z.half)),W=sub(add(C,mul(A,R.bar[0]+HOOK[0])),mul(n,HOOK[1]-R.bar[1])),v=sub(W,S),l=len(v);if(l<=L)break;const t=nrm(sub(W,T)),e0=mul(v,(L-l)/l*R.held),e=sub(e0,mul(t,dot(e0,t))),k=arc(t,nrm(add(sub(W,T),mul(e,1.15))));q=qm(k,q);C=add(T,rotv(k,sub(C,T)))}}
     set(fig.deck,q,C)}
   feet.forEach((f,i)=>{set(legs[i].ft,f.q,f.W);set(f.ball,qm(f.q,spin(AX,-f.bend)),xf(P[legs[i].ft],J[f.ball]))});
   for(const i of order)if(!P[i]&&!legs.some(g=>g.th===i||g.ca===i))set(i,P[up[i]].slice(0,4),xf(P[up[i]],J[i]));
@@ -318,7 +318,7 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
     const v=sub(W,S),n=nrm(v),D=min(len(v),L),k=clamp((g.A*g.A+D*D-g.B*g.B)/(2*g.A*D),-1,1),a=c.h.x*.45+R.feet[j].yaw*.55+(j?5:-5);let u=part([sin(a*DEG),cos(a*DEG),0],n);if(knee[j])u=part(add(mul(nrm(part(knee[j],n)),1-w),mul(u,w)),n);const E=add(S,add(mul(n,g.A*k),mul(u,g.A*sqrt(1-k*k)))),n0=nrm(sub(g.W,g.S)),h0=cross(n0,part([0,-1,0],n0)),m=cross(n,u);
     put(g.th,hinged(sub(g.E,g.S),h0,sub(E,S),m),S);put(g.ca,hinged(sub(g.W,g.E),h0,sub(W,E),m),E)});
   // the hand closes round the front truck
-  const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,R.Z.axle),mul(n,BAR))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
+  const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,R.bar[0]),mul(n,R.bar[1]))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
     // the other one at the hip: its heel on the bone, the fingers ahead
     else if(R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
     fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):mix(.30,.12,R.akimbo||0)))});
