@@ -93,7 +93,7 @@ const blob=(b,n)=>new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?
   // an address with a room in it (?race=) goes there, and the room says which road it is
   if(!quiet&&CODE.test(Q.get('race')||'')&&rooms()&&await navigator.gpu?.requestAdapter()){start.party=await(await import('./online.js')).enter(Q.get('race'));road=start.party.room.road;link(road);start.only(road)}
   else if(!quiet&&asked){link(asked);start.only(asked)}else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false;files.clear()}
-  if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
+  if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}document.body.classList.toggle('white',!!RUN.SNOW);/* the writing over the picture needs a darker edge on snow */LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
 // BOTS: how many ride along by themselves (bots.js). they come behind the people, have no picture, and are drawn as people elsewhere are
 // PARTY: the room, in a race over the network. then PEOPLE are those at this screen, and there are others besides

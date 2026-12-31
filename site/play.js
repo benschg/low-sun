@@ -171,7 +171,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
         const why=mine&&!downs&&{fast:`too fast for the bend, ${slowing(g.vehicle).toLowerCase()} sooner`,cut:'too tight on the inside'}[g.why]||(g.fall.beast?g.fall.beast.k===4?'into a cow':'into a sheep':g.fall.by?g.fall.by.kind===6?'into a bus':'into a car':g.fall.rock?'into a rock':g.fall.mate?'into Nico':RUN.BANK?'into the bank':'off the road');
         pop('Crashed',why+(mine&&rides<4&&glass.on?'\ntap: get up':''),mine&&rides<4?2600:1900,2);if(mine)rides++}}
     // a fall is watched until the body lies still, or until it has gone far down the bank. a key held all the while shortens it, one pressed during the fall ends it
-    if(g.crash>(hurry?.8:mine&&down.size?2.4:g.gone?2.2:4.6)||g.fall?.still>.5)fadeTo=fadeTo||1;
+    if(g.crash>(hurry?RUN.FALLEN?.least??.8:mine&&down.size?2.4:g.gone?2.2:4.6)||g.fall?.still>.5)fadeTo=fadeTo||1;
     if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&g.slideW>.5&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.tips[0])}
     if(mine&&!downs&&!tucked&&!g.crash){if(glass.on?glass.stand:own.tuck&&g.tuck>.6&&!g.guided)tucked=true;else if(past(RUN.TIPS[0]))glass.on?pop('Hold '+g.vehicle.stands,'to keep your grip in the bends'):pop(tucking(g.vehicle),g.vehicle.tips[1])}
     // slow: how to get going again

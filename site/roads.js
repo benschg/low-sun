@@ -47,4 +47,6 @@ export const chosen=pick=>[pick,read(PICK)].find(rides)||ROADS[0].name;
 export const remember=n=>{try{localStorage.setItem(PICK,JSON.stringify(n))}catch(e){}};
 // back to the start screen, with road n picked, or, as long as it cannot be chosen there, the one from which it forks off or whose piece it is
 const out=n=>{for(let m=n;m;){if(rides(m))return m;const r=ROADS.find(r=>r.name===m);m=r?.from||r?.of}return n};
-export const back=n=>{n=out(n);remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};
+export const back=n=>{n=out(n);remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);const u=new URL(location);u.hash=h.toString();
+  // an address that asks for a road (?run=) would ride it again and again
+  if(u.searchParams.has('run'))try{u.searchParams.delete('run');history.replaceState(null,'',u)}catch(e){location.href=u;return}else location.hash=u.hash;location.reload()};
