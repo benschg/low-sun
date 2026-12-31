@@ -198,6 +198,8 @@ export class Fall{
     // hand and foot are light and lie between the ground and a heavy limb: their stops are asked again after the ground has pushed
     for(let i=0;i<ENDS;i++)for(const j of this.ends){this.see(j);this.halt(j);this.hang(j)}
     for(const b of whole){const q=b.q,o=b.oq,e=(q[0]*o[0]+q[1]*o[1]+q[2]*o[2]+q[3]*o[3]<0?-2:2)/h;for(let i=0;i<3;i++)b.v[i]=(b.x[i]-b.ox[i])/h;b.w[0]=e*(-q[0]*o[1]+q[1]*o[0]-q[2]*o[3]+q[3]*o[2]);b.w[1]=e*(-q[0]*o[2]+q[1]*o[3]+q[2]*o[0]-q[3]*o[1]);b.w[2]=e*(-q[0]*o[3]-q[1]*o[2]+q[2]*o[1]+q[3]*o[0]);setK(b)}
+    // a blow bends tubes and rims and does not only throw: up and round no faster than blow says, and along the road no faster than the car itself came
+    const m=this.solid?.blow,car=this.at.car,cv=car&&Math.hypot(car[0],car[1])||0;if(m)for(const b of[this.board,...pins.map(p=>p.b)]){const v=b.v,w=b.w,l=Math.sqrt(w[0]*w[0]+w[1]*w[1]+w[2]*w[2]);if(v[2]>m[0])v[2]=m[0];if(cv>1){const e=(v[0]*car[0]+v[1]*car[1])/cv-cv;if(e>0){v[0]-=e*car[0]/cv;v[1]-=e*car[1]/cv}}if(l>m[1])for(let i=0;i<3;i++)w[i]*=m[1]/l}
     for(const q of this.lean)if(q.hit===this.tick)this.still(q);
     for(const j of this.joins)this.brake(j);for(const p of pins)this.turns(p)}
   // grass, scrub and bushes drag at whatever goes through them, up to knee height: more on a steep bank, which nobody mows

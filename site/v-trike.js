@@ -210,6 +210,8 @@ export const solid={frame:{kg:7.6,c:at(0,.17,.27),turn:[.27,.13,.26]},fork:{kg:5
   wheels:[[1,wheels[0],F.r-TYRE,TYRE,'wheel_fl'],...side(R.x,R.y,R.r).map((c,i)=>[2,c,R.r-FAT,FAT,i?null:'wheel_bl'])],
   knobs:[...knobs(1,GRIPS.map(g=>off(g.c,g.d,.050)),.0175,'grip'),...knobs(1,side(.072,F.y,F.r),.010,'steel'),[1,ax(TOP+.012,0,.03),.024,'steel'],...knobs(2,side(R.x+.030,R.y,R.r),.012,'steel'),...knobs(0,[...side(.128,-.215,.184),...side(.082,.375,.184),...side(.080,.390,.122),at(0,-.318,.184)],.011,'steel'),[0,ax(.590),.026,'steel'],[0,at(0,.415,.300),.034,'steel']],
   rods:[[1,ax(.45),ax(TOP),.022,/hand|foot/],[1,bar(.33,-1),bar(.33),.016,/hand|foot/],...[-1,1].map(s=>[1,HOLD,bar(.150,s),.014,/hand|foot/]),[0,ax(.55),at(0,FOOT,.150),.046,/hand|foot/],...[-1,1].map(s=>[0,at(s*.080,-.23,.172),at(s*.055,.37,.172),.030,/hand|foot/]),...[-1,1].flatMap(s=>[[2,at(s*.185,R.y,R.r),at(s*.245,R.y,R.r),.105,/hand|foot/]]),[1,at(0,F.y-.225,F.r),at(0,F.y+.225,F.r),.031,/hand|foot/],[1,at(0,F.y,F.r-.225),at(0,F.y,F.r+.225),.031,/hand|foot/]],
+  // however hard a car hits it, it goes up no faster than so, m/s, and round no faster, radians a second: it weighs 18 kg, and frame and rims bend
+  blow:[7,14],
   // how it leaves him, from and to: roll: tips over, bar: the fork turns away to that side, yaw, nod: the rear wheels come up, radians a second. keeps: share of its speed. up, out: m/s
   kick:{roll:[2.2,3.2],bar:[1,3.2],yaw:[.2,.9],nod:[.1,.7],keeps:[.88,.96],up:[.05,.3],out:[.2,.7]}};
 // in a fall his hands come open
@@ -217,5 +219,5 @@ export {fell} from './bar.js';
 // ---------- the end of a ride (parks in bar.js). he brakes, steps down on the side of the grass, ahead of the rear wheel, and lets it stand: it needs nobody. one hand stays on the grip, not to hold it but because it is his for today
 // as he puts his weight on the edge of the deck to step down it gives way to that side (GIVES, radians), and springs back once he is off: how fast, 1/s, and how much of the swing is braked
 const GIVES=.075,SWING=[12,.24];
-const rests=parks({SPACE:3,BOW:.10,INSIDE:.75,PAST:.92,SOFT:2.3,HARD:6,TILT:0,FLOP:-.2,ONTO:.007,TREAD:.78,FIRST:{x:.320,y:[.07,.05],a:10},OTHER:{x:.205,y:[.04,.03],a:2},AWAY:{x:.50,y:-.02,a:-40},AT:{x:.58,y:-.08,a:115},BACK:.11,LIFT:.055,EARLY:.5,SINK:.13,DOWN:[.05,.5],GOES:[.2,.9],STEP:.18,track:R.x,SOLES,SHIFT,GRIPS,LEVERS,front:F.y,rear:R.y,axle:fig=>fig.root,mount,rolling});
+const rests=parks({SPACE:3,BOW:.10,INSIDE:.75,PAST:.92,SOFT:2.3,HARD:6,TILT:0,FLOP:-.2,ONTO:.007,TREAD:.78,FIRST:{x:.320,y:[.07,.05],a:10},OTHER:{x:.225,y:[.08,.08],a:0},AWAY:{x:.50,y:-.02,a:-40},AT:{x:.62,y:-.14,a:108},BACK:.11,LIFT:.055,EARLY:.5,SINK:.13,DOWN:[.05,.5],GOES:[.2,.9],STEP:.08,OVER:.70,FORE:.02,track:R.x,SOLES,SHIFT,GRIPS,LEVERS,front:F.y,rear:R.y,axle:fig=>fig.root,mount,rolling});
 export const ending=Rest=>class extends rests(Rest){leans(dt,off){const q=this.tread,g=this.tilts,[w,z]=SWING;g.v+=((this.M*GIVES*(off?0:sst(0,.55,q)*(1-sst(.72,.95,q)))-g.x)*w*w-2*z*w*g.v)*dt;g.x+=g.v*dt}};
