@@ -84,7 +84,9 @@ export class Scene{
         const x=there(lo)?lo:a,y=there(hi-1)?hi:b;yield*this.send(vb,x*cols*48,V.subarray(at(x,0),at(y,0)));
         for(let q=Math.floor(lo/Sheet.row),e=Math.ceil(cut.rows/Sheet.row);q<e&&q*Sheet.row<b;q++){if(!(q&31))yield;if(there(q*Sheet.row)&&there(Math.min(rows-1,(q+1)*Sheet.row)))cut.lay(V,q)}}}}
   // plants, stones and the like: runs of a list have come
+  // RUN.GONE: places, metre and to the right of the middle, whose things are left out: for a run on which rider and camera get where nobody gets on the other runs of this road
   *stand(k,runs){const{path,WB}=this,l=this.lists[k],rim=RIM[k],bins=l.bins,F=new Float32Array(WB,l.raw.byteOffset,l.raw.length);
+    for(const[s,u]of RUN.GONE||[]){const[x,y]=place(path,s,u);for(let r=0;r<runs.length;r+=2)for(let i=runs[r];i<runs[r+1];i++)if(Math.hypot(F[i*7]-x,F[i*7+1]-y)<.4)F[i*7+3]=0}
     for(let r=0;r<runs.length;r+=2)for(let i=runs[r],e=runs[r+1];i<e;i+=4096){const j=Math.min(e,i+4096);this.show(l,i,j);for(const p of this.posts(k,i,j))this.things.push(p);yield;if(!rim)continue;
       const[keep,lo,hi,z0,z1,dirt]=rim,D=new Float32Array(l.rim.raw.buffer);let b=0,any=false;for(let a=0,c=bins.length-1;a<c;){const m=a+c+1>>1;if(bins[m]<=i)a=m;else c=m-1;b=a}   // b: which four metres it stands in
       for(let n=i;n<j;n++){if(!(n&1023))yield;while(b<bins.length-1&&bins[b+1]<=n)b++;const x=F[n*7],y=F[n*7+1];let s=b*4+2,u=0;for(let j=0;j<2;j++){const p=path.at(s),dx=x-p.x,dy=y-p.y;s=clamp(s+dx*Math.sin(p.h)+dy*Math.cos(p.h),0,path.len-2);u=dx*Math.cos(p.h)-dy*Math.sin(p.h)}
