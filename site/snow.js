@@ -4,7 +4,7 @@
 //   3 loose snow from the left edge, how far it reaches in, 25 cm each, 4 the same from the right, 5 how deep it lies there
 //   6 grit, 7 how clear the ice is: 0 white and dull, 15 dark and blue
 // Between two rows the parts are mixed, and noise of whole numbers frays the edges: so the shader (WGSL below) draws exactly what the runners feel, and every computer in a race has the same.
-import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';
+import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';import {sledge} from './sledge.js';
 export const STEP=4;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const h2=(i,j)=>{let x=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);return((x^(x>>>16))>>>0)/4294967296};
@@ -72,7 +72,7 @@ export const heap=(s,sd,d)=>{const q=sd*41,H=.42+.30*n1(s*.021+q)+.22*n1(s*.23+q
 export const snowed=(road,{from,rows:t,line,WIDE,OPEN=[],LIFT=0})=>{const T={from,rows:rows(t),line:Int8Array.from(atob(line),c=>c.charCodeAt(0))},h=T.half=Float32Array.from(T.rows,(_,i)=>WIDE(road.HALF(from+i*STEP))),HALF=s=>{const f=clamp((s-from)/STEP,0,h.length-1.001),i=f|0;return h[i]+(h[i+1]-h[i])*(f-i)},
   SHUT=(path,s,o)=>!OPEN.some(([a,b,d])=>s>a&&s<b&&(!d||d===o))||over(path,s,o*(HALF(s)+.8))>0;
   T.more=h.map((x,i)=>x-road.HALF(from+i*STEP));T.data=packed(T);
-  return{...road,SNOW:true,HALF,BUILT:road.HALF,TABLE:T,SHUT,BANK:bank,ICE:(s,u)=>surface(T.rows,from,s,u,HALF(s)).ice,weather:r=>new Under(T,r),FOLK:false,HERDS:false,TOW:[],CARS:[],MEET:[],PAIRS:[],WILD:undefined,WILDS:undefined,BUSY:undefined,FLOCKS:[],EVENTS:{},PARKED:false,MILD:undefined,SKIP:/^g[A-E]$/,shaders:(l,c)=>winter(l,road.shaders?road.shaders(l,c):c,LIFT),   // SKIP: no grass looks out of it
+  return{...road,SNOW:true,SOUND:sledge,HALF,BUILT:road.HALF,TABLE:T,SHUT,BANK:bank,ICE:(s,u)=>surface(T.rows,from,s,u,HALF(s)).ice,weather:r=>new Under(T,r),FOLK:false,HERDS:false,TOW:[],CARS:[],MEET:[],PAIRS:[],WILD:undefined,WILDS:undefined,BUSY:undefined,FLOCKS:[],EVENTS:{},PARKED:false,MILD:undefined,SKIP:/^g[A-E]$/,shaders:(l,c)=>winter(l,road.shaders?road.shaders(l,c):c,LIFT),   // SKIP: no grass looks out of it
     // HEAP: how much higher the ground lies than in summer, at metre s, u from the middle: level where the road has been ploughed wider, then the bank
     HEAP:(path,s,u)=>{const o=Math.sign(u),d=Math.abs(u)-HALF(s);return d<0||!SHUT(path,s,o)?0:heap(s,o,d)},
     make(kit){const q=road.make(kit);return{...q,profile:(s,u)=>{const d=Math.abs(u)-HALF(s);return d<0?-.02:Math.max(q.profile(s,u),d<.5?-.05:-9)+heap(s,Math.sign(u),d)}}}}};
