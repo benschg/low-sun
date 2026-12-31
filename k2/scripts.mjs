@@ -3,7 +3,7 @@
 import fs from 'fs';
 const S=new URL('../site/',import.meta.url),read=n=>fs.readFileSync(new URL(n,S),'utf8'),CHECK=process.argv.includes('check'),{ROADS}=await import(new URL('roads.js',S));
 // what a script imports by itself, and everything behind that, in the order in which it is found
-const direct=n=>[...read(n).matchAll(/(?:^|[;\n])\s*(?:import|export)\s*(?:[\w*{}\s,$]+?from\s*)?['"]\.\/([\w-]+\.js)['"]/g)].map(m=>m[1]),all=(l,o=[])=>{for(let at=l;at.length;)at=[...new Set(at.flatMap(n=>o.includes(n)?[]:(o.push(n),direct(n))))];return o};
+const direct=n=>[...read(n).matchAll(/(?:^|[;\n])\s*(?:import|export)\s*(?:[\w*{}\s,$]+?from\s*)?['"]\.\/([\w-]+\.m?js)['"]/g)].map(m=>m[1]),all=(l,o=[])=>{for(let at=l;at.length;)at=[...new Set(at.flatMap(n=>o.includes(n)?[]:(o.push(n),direct(n))))];return o};
 // main.js, and what it asks for later: the ride alone and with several, the clothes that move
 const page=all(['main.js']),later=all(['play.js','duo.js','drape.js']).filter(n=>!page.includes(n)),roads=Object.fromEntries(ROADS.map(r=>[r.name,all([`run-${r.name}.js`]).filter(n=>!page.includes(n)&&!later.includes(n))]));
 const tags=[...page,...later].map(n=>`<link rel="modulepreload" href="${n}">`).join('');

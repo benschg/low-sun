@@ -3,7 +3,7 @@ import {mirror} from './fitting.js';import {unpacking} from './unpack.js';
 import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {KINDS as CARS} from './kinds.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
-import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';import {filled,browser,turns,WEBKIT} from './turns.js';
+import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';import {filled,browser,turns,WEBKIT} from './turns.js';import {begin as watch,failed,riding as tells,onCard} from './report.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
@@ -19,7 +19,7 @@ import {upload,round as ring,pieces as islands,laid} from './pictures.js';import
 import {Scene} from './scene.js';import {Arrivals,SOON} from './arrivals.js';import {opened,needs,HEAD} from './pieces.js';import {Supply} from './supply.js';import {Stacks,stacks,litIn as litAt,dirOf as lies} from './stacks.js';import {FIRST,SHEETS} from './first.js';import {SCRIPTS} from './scripts.js';
 const Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),STEP=!!Q.get('step'),OFF=STEP||!!Q.get('off');(Q.get('build')||'').split(',').forEach((b,i)=>{if(BUILDS[b])MOVES.build[i]=b});const Fall=Q.get('fall')==='old'?Points:Body;   // ?fall=old: the crash of points and rods, for comparison
 for(const n of[0,1,2])if(Q.get('cam')===String(n)||Q.has('cam'+n))HAND.k=n;   // ?cam=2, or #cam2 where nothing with = gets through
-const cv=document.getElementById('c'),say=(t,bad)=>{if(start.on){if(!bad)return start.tell(t);start.close()}const e=document.getElementById('msg');if(e&&(bad||!e.classList.contains('bad'))){e.textContent=t;e.hidden=!t;if(bad)e.classList.add('bad')}};
+const cv=document.getElementById('c'),say=(t,bad)=>{if(bad)failed(t);if(start.on){if(!bad)return start.tell(t);start.close()}const e=document.getElementById('msg');if(e&&(bad||!e.classList.contains('bad'))){e.textContent=t;e.hidden=!t;if(bad)e.classList.add('bad')}};
 const NEAR=.05,BU=globalThis.GPUBufferUsage??{},TU=globalThis.GPUTextureUsage??{};
 // ---------- matrices, column major
 const m4=(...r)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=r[i][j];return o};
@@ -89,6 +89,7 @@ start.rider=rider;OWN.source(async n=>(await fetched('assets/own/'+n)).slice().b
 const blob=(b,n)=>new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?'image/webp':'image/jpeg'}),load=async(n,k,run)=>{if(PACKED&&k==='arrayBuffer')return pixels(n.replace('.bin',''),run);const b=await fetched(n.includes('/')?n:dirOf(n,run)+n);return k==='json'?JSON.parse(new TextDecoder().decode(b)):k==='blob'?blob(b,n):b.buffer};
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
+watch(()=>start.on);   // what may have gone wrong the last time (report.js)
 {const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||rides(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
   // an address with a room in it (?race=) goes there, and the room says which road it is
   if(!quiet&&CODE.test(Q.get('race')||'')&&rooms()&&await navigator.gpu?.requestAdapter()){start.party=await(await import('./online.js')).enter(Q.get('race'));road=start.party.room.road;link(road);start.only(road)}
@@ -101,9 +102,10 @@ const PARTY=start.party,PEOPLE=PARTY?Math.max(1,PARTY.folk):clamp(Math.round(+(Q
 if(BOTS){const worn=looks.slice(0,PEOPLE).map(l=>l[1]);for(let i=0;i<BOTS;i++){const l=[...bot(i).look];while(worn.includes(l[1]))l[1]=(l[1]+1)%10;worn.push(l[1]);dress(PEOPLE+i,l)}}   // each in a shirt that nobody else here wears
 if(PARTY)PARTY.fixed=true;   // from here on another number of players means loading the page again (online.js)
 const leave=()=>{PARTY?.leave();document.getElementById('meet')?.remove()};   // what went wrong is not to stand behind the lobby, and the others are not to wait
+tells(()=>({road:RUN?.name,light:LIGHT,players:PEOPLE,bots:BOTS||undefined}));
 async function boot(){
   const card_=await card(),{ad,ts,D,glowF}=card_;
-  const ai=ad.info||{},who=`${ai.vendor||''} ${ai.architecture||''} ${ai.description||''}, ${navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Version\/[\d.]+|Firefox\/[\d.]+).*$/,'$1')}`;let nbad=0;const bad=t=>{console.error(t);window.GPUERR=(window.GPUERR||'')+t+'\n';if(++nbad<=4)say(`The graphics card reported a problem (${who}):\n\n${window.GPUERR.slice(0,2400)}`,1)};D.lost.then(i=>{if(i.reason!=='destroyed'){leave();bad('The connection to the graphics card was lost: '+i.message)}});D.addEventListener('uncapturederror',e=>bad(e.error.message));
+  const ai=ad.info||{};onCard(`${ai.vendor||''} ${ai.architecture||''} ${ai.description||''}`);const who=`${ai.vendor||''} ${ai.architecture||''} ${ai.description||''}, ${navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Version\/[\d.]+|Firefox\/[\d.]+).*$/,'$1')}`;let nbad=0;const bad=t=>{console.error(t);window.GPUERR=(window.GPUERR||'')+t+'\n';if(++nbad<=4)say(`The graphics card reported a problem (${who}):\n\n${window.GPUERR.slice(0,2400)}`,1)};D.lost.then(i=>{if(i.reason!=='destroyed'){leave();bad('The connection to the graphics card was lost: '+i.message)}});D.addEventListener('uncapturederror',e=>bad(e.error.message));
   // ---------- sizes: the picture is drawn at RW x RH and shown at the canvas size
   let CW,CH,RW,RH,S=null,prev=null;
   const buf=(a,usage)=>filled(D,a,usage);
