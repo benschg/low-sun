@@ -41,15 +41,20 @@ const SIT={...base,front:F(-.225,.625,-8,46,.172),rear:F(.225,.625,8,46,.172),hi
   BRAKE={...SIT,front:F(-.255,.555,-10,14,.095),rear:F(.255,.555,10,14,.095),hips:[0,-.30,.228],pelvis:[0,-20,0],chest:[0,-6,0],head:[0,8,0]};
 // to the right: that heel goes down into the snow, the other foot presses the horn, and he turns and leans that way. mirrored: the same to the left
 const RIGHT={...SIT,rear:F(.290,.545,24,22,.108),front:F(-.215,.655,-4,40,.200),hips:[.02,-.285,.226],pelvis:[6,-16,5],chest:[14,2,16],head:[14,2,-4]};
+// the sledge stands across and slides on over its left runner: he works against it. his weight goes over to the inner side, that heel ploughs far out in the snow, the other foot presses the horn, shoulders and head stay turned to where he is going. mirrored: across to the left
+const WORK={...SIT,rear:F(.420,.480,40,18,.080),front:F(-.220,.665,-6,42,.200),hips:[.045,-.300,.226],pelvis:[1,-22,10],chest:[-9,-3,27],head:[-14,4,8],kneeR:[.85,.2,1]};
 // and braking across: both heels in, that one deeper, and the sledge comes round a little under him. BEND: so far, degrees
 const BEND=16,swung=(p,a)=>{const[x,y,z]=p.hips,c=cos(a*DEG),s=sin(a*DEG);return{...p,board:[0,0,a,0],hips:[x*c+y*s,y*c-x*s,z]}},SKID=swung({...BRAKE,rear:F(.290,.530,22,12,.085),front:F(-.245,.590,-4,20,.110),pelvis:[12,-20,4],chest:[10,-6,12],head:[2,6,-2]},BEND);
-const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.slice(3)];o[a]=f(p[b]);o[b]=f(p[a])},n=k=>o[k]=[-p[k][0],p[k][1],-p[k][2]];m('front','rear');{const k=v=>[-v[0],v[1],v[2]];o.kneeF=k(p.kneeR);o.kneeR=k(p.kneeF);o.hips=k(p.hips)}n('pelvis');n('chest');n('head');o.board=[0,0,-p.board[2],0];return o},LEFT=mirrored(RIGHT);
-export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,SKID,DIKS:mirrored(SKID)};
-// braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and two that only hold a pose: steering. HALT: when in the third one he brakes
+const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.slice(3)];o[a]=f(p[b]);o[b]=f(p[a])},n=k=>o[k]=[-p[k][0],p[k][1],-p[k][2]];m('front','rear');{const k=v=>[-v[0],v[1],v[2]];o.kneeF=k(p.kneeR);o.kneeR=k(p.kneeF);o.hips=k(p.hips)}n('pelvis');n('chest');n('head');o.board=[0,0,-p.board[2],0];return o},LEFT=mirrored(RIGHT),KROW=mirrored(WORK);
+export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,WORK,KROW,SKID,DIKS:mirrored(SKID)};
+// braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and four that only hold a pose: steering, and working while it stands across. HALT: when in the third one he brakes
 const HALT=4.6,over=P=>[[0,LIE],[1.15,LIE],[1.8,P],[2.34,P],[3.26,P]],still=P=>[[0,P],[5.2,P]];
-export const tracks=[over(BRAKE),over(BRAKE),[[0,LIE],[.2,LIE],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT)];
-// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans, and while the sledge stands across (drift.js) the one on the side its nose points to, even when he brakes. braking straight on both do. halt: he brakes with both heels because the ride is over, 0 to 1
-export const mixes=v=>{const across=sin(v.drift||0),l=(v.lean||0)+.32*across,slid=v.cur.reduce((a,c)=>a+(c.clip<2&&c.t>1.15?c.w:0),0),k=v.fall?0:.85*sst(.05,.30,abs(l))*(1-min(1,slid)*(1-min(1,abs(across)*2.5))),h=v.halt||0;return k<.01&&!h?v.cur:[...v.cur.map(c=>({...c,w:c.w*(1-k)*(1-h)})),{clip:l>0?3:4,t:1,w:k*(1-h)},{clip:2,t:HALT,w:h}]};
+export const tracks=[over(BRAKE),over(BRAKE),[[0,LIE],[.2,LIE],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT),still(WORK),still(KROW)];
+// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans. braking straight on both do. halt: he brakes with both heels because the ride is over, 0 to 1
+const steers=v=>{const l=v.lean||0,slid=v.cur.reduce((a,c)=>a+(c.clip<2&&c.t>1.15?c.w:0),0),k=.85*sst(.05,.30,abs(l))*(1-min(1,slid)),h=v.halt||0;return k<.01&&!h?v.cur:[...v.cur.map(c=>({...c,w:c.w*(1-k)*(1-h)})),{clip:l>0?3:4,t:1,w:k*(1-h)},{clip:2,t:HALT,w:h}]};
+// and over all of that, while the sledge stands across (drift.js), he works against it: from 3 degrees on, from 20 wholly. the ride says nothing of leaning there, he would sit bolt upright in the middle of a drift. when it goes round he gives that up beyond a right angle, sits while it runs backwards and comes over to the other side. a fall begins as he sat a moment before (fall in game.js)
+const ACROSS=5;
+export const mixes=v=>{const a=(v.fall||v).drift||0,x=abs(a),w=.92*sst(.06,.34,sin(min(x,PI/2)))*(1-sst(PI*.55,PI*.98,x))*(1-(v.halt||0)),l=steers(v);return w<.01?l:[...l.map(c=>({...c,w:c.w*(1-w)})),{clip:ACROSS+(a>0?0:1),t:1,w}]};
 // both hands hold the cord between the knees. lying back one of them holds the edge of the seat behind him. when he strikes at somebody he lets go
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),lie=max(0,min(1,(-up[1]-.25)/.35)),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
   const G=xf(D,[0,mix(.15,.16,lie),mix(.335,.27,lie)]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(on<=0)return;
