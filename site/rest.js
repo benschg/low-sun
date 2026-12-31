@@ -70,16 +70,19 @@ export class Rest{
   get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
   apart(){let a=0;for(const o of this.crew)if(o.rolls){const d=this.u-o.u,w=d||this.no-o.no,k=sst(1.5,.7,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
+  // what takes the speed off on the last metres: how hard he brakes in this step, m/s2, and how hard he would have to for the way that is left (D). another vehicle may do it in its own way (ending in vehicles.js)
+  slows(dt,D,peg){const v=this.v,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
+    // a hand down and the board across takes the speed off first, if there is a lot of it
+    if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(this.sl)a=max(a,4*this.moves.depth);if(v<SLOW)this.fast=false}
+    else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
+      if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=v<VON&&D>ON&&!peg?-1:mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
+    return[a,full]}
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
   roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=halfAt(this.S)-ASIDE;let U=W;
     // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
     for(const o of this.crew){const a=o.at_;if(a[0]>this.s-(halfAt(this.S)<LANE?.8:1.2)&&a[0]<this.S+.9&&(!o.rolls||a[0]>this.s+1.4&&o.S<this.S||o.u>this.u+(o.no>this.no?-.05:.05)))U=min(U,(o.rolls?o.u:min(a[1],halfAt(a[0])+.3))-PASS)}
     U=max(U,-halfAt(this.S)+(halfAt(this.S)<LANE?.6:1));this.U=U;
-    const peg=this.peg,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
-    // a hand down and the board across takes the speed off first, if there is a lot of it
-    if(this.fast){const rest=SLOW*SLOW/(2*FOOT*.92)+SLOW*.5,need=(v*v-SLOW*SLOW)/(2*max(3,D-rest));if(!this.sl&&this.t>.22&&need>6.4)this.sl=1;if(this.sl){a=need*sst(.1,.9,this.moves.depth);if(v<SLOW+.5){this.sl=0;this.fast=false}}else a=.6;if(this.sl)a=max(a,4*this.moves.depth);if(v<SLOW)this.fast=false}
-    else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
-      if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=v<VON&&D>ON&&!peg?-1:mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
+    const peg=this.peg;let[a,full]=this.slows(dt,D,peg);
     // nobody rolls into the back of another. and on a lane nobody through one who steps off in the middle of it, nor onto the place behind him to which that one will walk
     const lane=halfAt(this.S)<LANE;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&to>this.s?min(o_,to):o_;if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+2.6&&abs(ou-this.u)<(r?.95:.75))a=max(a,(v-(r?o.v:0)+.6)*(3.4-os+this.s)*2.5)}
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
@@ -164,7 +167,9 @@ export class Rest{
     {const a=turn_((seen.a-c.c.x)*DEG)/DEG,w=seen.w;c.n.x=c.c.x+clamp(turn_((c.n.x-c.c.x)*DEG)/DEG,-69,69);to('n',c.c.x+clamp(a,-68,68),w);to('np',clamp(seen.b,-22,42),w);to('nr',clamp(a,-60,60)*-.045+2.2*drift(t*.17,34),5)}
     // the arm without the board hangs and swings a little with the steps
     const g_=this.In,h_=this.Ou,moving=1-still,sw=moving*9*sin(this.q*7.4);
-    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:[-16,12,52]).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:this.carries).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+  // how the arm hangs that has the board: ahead, out, bent at the elbow
+  get carries(){return[-16,12,52]}
   // how high the hips are: as high as the legs that carry him reach, with the knees a little soft. load: how much stands on each foot
   height(dt,load){const c=this.c,q=qm(spin(UPW,PI-c.h.x*DEG),qm(spin(AX,c.hp.x*DEG),spin(AY,-c.hr.x*DEG)));let z=0;for(let i=0;i<2;i++){const f=this.feet[i],s=this.sole(f),o=i?-1:1,S=rotv(q,[o*.109,-.025,-.007]),A=rotv(qm(spin(UPW,PI-f.yaw*DEG),spin(AX,s.p*DEG)),[o*.0033,.1362,.0519]),L=.862*(1-c.fx.x*(.7+.3*sst(0,.4,load[i]))),d=hypot(s.x+A[0]-c.hx.x-S[0],s.y+A[1]-c.hy.x-S[1]);z+=exp(-(s.z+A[2]-this.B.z+sqrt(max(.2,L*L-d*d))-S[2]+.09*(f.air?1-sst(.30,.88,f.way):this.rolls?1-sst(0,.35,load[i]):0))/.008)}
     z=-.008*Math.log(z);if(this.tall===undefined){this.tall=1;c.hz.x=z}c.hz.to(z,22,dt)}
@@ -304,6 +309,6 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
   // the hand closes round the front truck
   const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,R.Z.axle),mul(n,BAR))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
     // the other one at the hip: its heel on the bone, the fingers ahead
-    else if(R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
+    else if(i!==R.In&&R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
     fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):mix(.30,.12,R.akimbo||0)))});
   return Q}

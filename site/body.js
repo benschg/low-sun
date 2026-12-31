@@ -22,6 +22,8 @@ const push=(b,rx,ry,rz,px,py,pz)=>{const i=b.i,K=b.K,x=b.x;x[0]+=i*px;x[1]+=i*py
 const ease=(b,rx,ry,rz,x,y,z)=>{const K=b.K,a=ry*z-rz*y,c=rz*x-rx*z,d=rx*y-ry*x;return b.i+a*(K[0]*a+K[3]*c+K[4]*d)+c*(K[3]*a+K[1]*c+K[5]*d)+d*(K[4]*a+K[5]*c+K[2]*d)};
 // turns part b against part a by t about the axis u, both as their inertia lets them. give: how soft (0 stiff), most: the largest pull. what one gets the other loses
 const spin=(a,b,x,y,z,t,give,most)=>{const A=a.K,B=b.K,ax=A[0]*x+A[3]*y+A[4]*z,ay=A[3]*x+A[1]*y+A[5]*z,az=A[4]*x+A[5]*y+A[2]*z,bx=B[0]*x+B[3]*y+B[4]*z,by=B[3]*x+B[1]*y+B[5]*z,bz=B[4]*x+B[5]*y+B[2]*z;let l=t/(x*(ax+bx)+y*(ay+by)+z*(az+bz)+give);if(l>most)l=most;else if(l<-most)l=-most;turn(b,bx*l,by*l,bz*l);turn(a,-ax*l,-ay*l,-az*l)};
+// a piece of a kilogram that is suddenly deep in an edge of the ground would be shot out of it. nothing it meets gives it much more speed than it had (v0), in one small step, and it spins no faster than so
+const tame=(b,v0)=>{const v=len(b.v),w=len(b.w),k=(v0+.25)/v,l=45/w;if(k<1)for(let i=0;i<3;i++)b.v[i]*=k;if(l<1)for(let i=0;i<3;i++)b.w[i]*=l};
 const M6=F64(6),S3=F64(3),add6=(b,x,y,z)=>{const K=b.K,i=b.i,a=K[0],c=K[1],d=K[2],e=K[3],f=K[4],g=K[5],c0=z*c-y*g,c1=z*g-y*d,a0=-z*a+x*f,a1=-z*e+x*g,a2=-z*f+x*d;M6[0]+=i+z*c0-y*c1;M6[1]+=i-z*a0+x*a2;M6[2]+=i+y*(y*a-x*e)-x*(y*e-x*c);M6[3]+=-z*(z*e-y*f)+x*c1;M6[4]+=y*(z*e-y*f)-x*c0;M6[5]+=y*a0-x*a1};
 const solve3=(a,b,c)=>{const[p,q,r,d,e,f]=M6,A=q*r-f*f,B=e*f-d*r,C=d*f-q*e,D=1/(p*A+d*B+e*C);S3[0]=(A*a+B*b+C*c)*D;S3[1]=(B*a+(p*r-e*e)*b+(d*e-p*f)*c)*D;S3[2]=(C*a+(d*e-p*f)*b+(p*q-d*d)*c)*D};
 // ---------- the man
@@ -69,7 +71,7 @@ const ROW=.6,EDGE=RHW+.32,COLS=[[130,1.065],[48,1.045]].map(([to,wider])=>{const
 export class Fall{
   // Q: every bone's turn and shift in the rider's own frame, m: that frame in the world, J: resting joints, wheels: the four wheels {c,b}, at: how it began (see Ride.tumble). at.seed: other luck for the same fall
   // every field is there from the start, also those that are filled in later: added one by one they give each fall another make of object, and the browser compiles all of this anew in the picture of the hit (15 ms instead of 9 for two riders)
-  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,houses:null,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
+  constructor(Q,m,J,bone,wheels,path,at,tools){Object.assign(this,{m,path,bone,at,J,...tools,t:0,over:0,age:0,hits:[],blows:[],jolt:0,rest:0,go:0,lax:0,tight:.6,hold:null,P:null,V:null,Car:undefined,slip:null,near:undefined,houses:null,look:0,tick:0,hurt:0,brakes:0,over_:0,side:0,turnt:0,long:0,reach:0,spent:0,live:0,Mq:null,apart:0,b0:undefined,more:null});this.corners=new Map();this.Q0=Q.map(q=>Float64Array.from(q));
     // luck comes from the place and the speed of the crash: the same crash falls the same way again
     let seed=(Math.floor(Math.abs(at.s*7919+at.u*104729+at.v[0]*1299709+at.v[1]*15485863)*64)+(at.seed||0)*48271)%2147483646+1;const luck=this.luck=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<5;i++)luck();
     const {xf,rotv}=this,out=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),way=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]),on=(b,p)=>out(xf(Q[bone(b)],p)),along=(b,p)=>way(rotv(Q[bone(b)],p)),B=this.parts={},all=this.all=[],C=this.C=[],N=this.N={};
@@ -106,12 +108,18 @@ export class Fall{
       for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const p=S[i],q=S[j],same=p.s===q.s,t=p.n+' '+q.n;if(p.b===q.b||p.only&&!p.only.test(q.n)||q.only&&!q.only.test(p.n)||/^(pelvis|belly|chest|head) (pelvis|belly|chest|head)$|^pelvis thigh/.test(t)||same&&/^(thigh shin|thigh foot|shin foot|upperarm forearm|upperarm hand|forearm hand)$/.test(t))continue;this.lean.push({p,q,g:t==='chest upperarm'?.025:0,fat:/head|shin/.test(t)?FAT/2:FAT,u:-1})}}
     // the board: 4 kg, .95 m long, or what else he rides on (falls in vehicles.js: more: what of it touches the road besides wheels and ends: to the side, ahead, up from the middle of the wheels, radius). its wheels roll along it and hold sideways
     const F=at.falls||{kg:4,half:.45},kg_=F.kg/4,long=kg_*(F.half/.45)**2,w=wheels.map(q=>out(q.p)),c=mul(w.reduce(add),.25),bx=sub(add(w[1],w[3]),add(w[0],w[2])),fw=sub(add(w[0],w[1]),add(w[2],w[3])),bz=nrm(cross(bx,fw)),bd=this.board=part('board','',add(c,mul(bz,.05)),axes(bz,bx),[F.kg,.27*long,.09*kg_,.28*long]);all.pop();this.B=w.map((x,i)=>ball('board','board',x,wheels[i].r||.035,{board:1}));this.B.push(ball('board','board',add(c,mul(bz,.16)),.03,{board:1}));for(const e of[-1,1])ball('board','board',add(add(c,mul(bz,.07)),mul(nrm(fw),F.half*e)),.03,{board:1});for(const[x,y,z,r]of F.more||[])ball('board','board',add(add(c,mul(nrm(bx),x)),add(mul(nrm(fw),y),mul(bz,z))),r,{board:1});
+    // more: everything he rides on, each a body for itself. most often that is the board alone. what comes in several pieces is told by pieces(Q) in vehicles.js: {bones, kg, turns: radii of gyration, at: its middle, x and z: its own right and up, all in the rider's own frame, wheels and corners: [right, ahead, up, radius, friction] in its own, rod: what of it he cannot go through, [one end, the other, radius]}. the first piece takes the place of the board
+    const more=this.more=[bd];if(this.pieces){while(C.at(-1).board)C.pop();delete B.board;more.length=0;const shapes=new Set(this.lean.flatMap(q=>[q.p,q.q])),rods=[],ends=[];
+      for(const o of this.pieces(Q,this)){const n=o.bones[0],b=part(n,'',out(o.at),axes(way(o.z),way(o.x)),[o.kg,...o.turns]),on=([x,y,z,r,rub])=>{const R=b.R;return ball('board',n,[0,1,2].map(i=>b.x[i]+R[3*i]*x+R[3*i+1]*y+R[3*i+2]*z),r,{board:1,rub})};all.pop();b.bones=o.bones;more.push(b);o.wheels.forEach(on);ends.push(()=>o.corners.forEach(on));const[a,e,r]=o.rod;rods.push({n,s:'',b,a:Float64Array.from(a),e:Float64Array.from(e),r,k:0,R:Math.max(len(a),len(e))+r})}
+      this.board=more[0];this.B=C.slice(-more.length*2);for(const f of ends)f();rods.forEach((p,i)=>{for(const q of[...shapes,...rods.slice(i+1)])if(!q.only)this.lean.push({p:q,q:p,g:0,fat:FAT/2,u:-1})})}
     // how he moves in that moment: at the speed of the ride, turning with the road. the parts have no speed of their own against each other
     const V=this.V0v=at.v.slice(),car=at.car,k0=path.at(at.s).k||0,yaw=-k0*len(V);this.V0=len(V);for(const b of all){const r=sub(Array.from(b.x),Array.from(pel.x));b.v.set([V[0]-yaw*r[1],V[1]+yaw*r[0],V[2]]);b.w[2]=yaw}
     this.head=!!car&&dot(V,car)<0;const r=(a,b)=>a+(b-a)*luck();this.o=luck()<.5?-1:1;this.late=luck()<.5?'l':'r';this.mood={};for(const k of'lr')this.mood[k]={a:r(0,6.28),b:r(0,6.28),wa:r(5,9),wb:r(4,8),slow:r(.8,1.35),f:.6,c:0,r:0};
     this.back();this.start(r);
     // the board. off a car it goes end over end. else the feet kick it away: it shoots off low and out from under him, over its long side like a rolling log, or flat on its wheels and spinning. end over end it would come down on its tail a quarter of a turn later and stand there
-    {const f=nrm(fw),x=nrm(bx);if(car){const nose=r(3.6,4.8),tail=r(.6,1.4),side=r(-1.6,-.9);bd.v.set(add(add(mul(V,.25),[0,0,(nose+tail)/2*.55]),mul(at.out,side)));bd.w.set(add(mul(x,(nose-tail)/.62*.55),mul(f,this.o*r(1.5,4))))}
+    {const f=nrm(fw),x=nrm(bx);if(car&&this.pieces)for(const b of more){b.v.set(add(add(mul(V,r(.15,.35)),[0,0,r(1.2,2.8)]),mul(at.out,r(-2.4,-.5))));b.w.set([r(-12,12),r(-12,12),r(-8,8)])}else if(car){const nose=r(3.6,4.8),tail=r(.6,1.4),side=r(-1.6,-.9);bd.v.set(add(add(mul(V,.25),[0,0,(nose+tail)/2*.55]),mul(at.out,side)));bd.w.set(add(mul(x,(nose-tail)/.62*.55),mul(f,this.o*r(1.5,4))))}
+      // pieces go apart: the one that a foot still holds back as the other has left is thrown over, end over end or like a coin, and the other runs on ahead on its wheels, slower to one side the longer it goes
+      else if(this.pieces){const slow=luck()<.5?0:1,X=nrm([V[0],V[1],0]);more.forEach((b,i)=>{const o=i===slow,S=cross(X,[0,0,1]);b.v.set(o?add(add(mul(V,r(.62,.82)),[0,0,r(1.3,2.6)]),mul(at.out,r(-1.5,.5))):add(add(mul(V,r(.98,1.09)),[0,0,r(.1,.5)]),mul(at.out,-r(.6,1.9))));b.w.set(o?add(add(mul(S,-r(9,20)),mul(X,r(-5,5))),[0,0,r(-7,7)]):add(mul(X,r(-1.2,1.2)),[0,0,(luck()<.5?-1:1)*r(1,6)]))})}
       else{const flat=luck()<KICK.flat,k=flat?KICK.spins:KICK.rolls;bd.v.set(add(add(mul(V,.97),[0,0,r(...k.up)]),mul(at.out,-r(...KICK.out))));bd.w.set(add(add(mul(f,this.o*r(...k.roll)),[0,0,(luck()<.5?-1:1)*r(...k.yaw)]),mul(x,r(-.6,.6))))}}
     this.sync()}
   // what a blow or a hold does to him in the first moments
@@ -160,7 +168,7 @@ export class Fall{
   // where the car is that he ran into, which way it points (f) and what is its right (e), how fast it goes
   where(){const by=this.at.by;if(by){shaped(by);const s=by.s-by.dir*by.v*this.over,c=this.path.at(s),S=Math.sin(c.h)*by.dir,K=Math.cos(c.h)*by.dir;this.Car={x:c.x+Math.cos(c.h)*by.u,y:c.y-Math.sin(c.h)*by.u,z:c.z,f:[S,K],e:[K,-S],v:[S*by.v,K*by.v]}}}
   // the ride knows a crash by the distance to the car, and by then he can be partly in it. the fall begins where he first touched it: back along the way he came, as the car sees it, for 4 hundredths of a second at most. what is still in its flank goes out sideways within .05 s, without any speed from it
-  back(){this.where();const K=this.Car;if(!K)return;const all=[...this.all,this.board],v=[K.v[0]-this.V0v[0],K.v[1]-this.V0v[1]],deep=(tx,ty)=>{let m=0;for(const c of this.C){if(c.board)continue;const b=c.b,R=b.R,l=c.l,r=c.r,X=b.x[0]+R[0]*l[0]+R[1]*l[1]+R[2]*l[2]+tx-K.x,Y=b.x[1]+R[3]*l[0]+R[4]*l[1]+R[5]*l[2]+ty-K.y,z=b.x[2]+R[6]*l[0]+R[7]*l[1]+R[8]*l[2]-K.z,a=X*K.f[0]+Y*K.f[1],s=X*K.e[0]+Y*K.e[1];for(let i=0;i<2;i++)if(!i||z>BONNET)m=Math.max(m,Math.min((i?SCREEN:NOSE)+r-a,(i?BACK:NOSE)+r+a,HALF+r-Math.abs(s),(i?ROOF:BONNET)+r-z))}return m};
+  back(){this.where();const K=this.Car;if(!K)return;const all=[...this.all,...this.more],v=[K.v[0]-this.V0v[0],K.v[1]-this.V0v[1]],deep=(tx,ty)=>{let m=0;for(const c of this.C){if(c.board)continue;const b=c.b,R=b.R,l=c.l,r=c.r,X=b.x[0]+R[0]*l[0]+R[1]*l[1]+R[2]*l[2]+tx-K.x,Y=b.x[1]+R[3]*l[0]+R[4]*l[1]+R[5]*l[2]+ty-K.y,z=b.x[2]+R[6]*l[0]+R[7]*l[1]+R[8]*l[2]-K.z,a=X*K.f[0]+Y*K.f[1],s=X*K.e[0]+Y*K.e[1];for(let i=0;i<2;i++)if(!i||z>BONNET)m=Math.max(m,Math.min((i?SCREEN:NOSE)+r-a,(i?BACK:NOSE)+r+a,HALF+r-Math.abs(s),(i?ROOF:BONNET)+r-z))}return m};
     let t=0;while(t<.04&&deep(v[0]*t,v[1]*t)>.015)t+=.002;const d=deep(v[0]*t,v[1]*t),p=this.parts.pelvis.x,s=(p[0]-K.x)*K.e[0]+(p[1]-K.y)*K.e[1],o=(s<0?-1:1)*Math.min(.3,d>.02?d:0);const z=q=>this.ground({x:[p[0]+v[0]*q,p[1]+v[1]*q,p[2]],s:this.at.s,u:this.at.u}).z,up=z(t)-z(0);for(const b of all){b.x[0]+=v[0]*t;b.x[1]+=v[1]*t;b.x[2]+=up}this.slip=o?[K.e[0]*o,K.e[1]*o]:null}
   step(){const C=this.C,N=this.N,near=this.near;this.age+=STEP;
     // trunks, poles and boulders: upright cylinders [x, y, radius, top]. only those close by are asked
@@ -171,10 +179,10 @@ export class Fall{
     for(const q of this.lean){const a=q.p.b.x,b=q.q.b.x,x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2],r=q.p.R+q.q.R+.05;q.on=false;if(x*x+y*y+z*z<r*r)this.rest_(q,1);if(!q.on)q.u=0}
     for(let i=0;i<SUB;i++)this.small();
     this.sync();this.feel()}
-  small(){this.tick=(this.tick||0)+1;const all=this.all,bd=this.board,H=this.hold,held=H&&this.age<H.t;
+  small(){this.tick=(this.tick||0)+1;const all=this.all,more=this.more,m=all.length,last=m+more.length,H=this.hold,held=H&&this.age<H.t;
     // what of him lies too deep in him moves apart before the step begins, so that no speed comes of it
     let deep=0;for(const q of this.lean)if(q.on&&q.u>q.fat){this.rest_(q,2);deep=1}if(deep)for(let i=0;i<2;i++)for(const j of this.joins)this.hang(j);
-    for(let k=0;k<=all.length;k++){const b=k<all.length?all[k]:bd,v=b.v,w=b.w,J=b.J,R=b.R;b.ox.set(b.x);b.oq.set(b.q);v[2]-=G*h;b.x[0]+=v[0]*h;b.x[1]+=v[1]*h;b.x[2]+=v[2]*h;
+    for(let k=0;k<last;k++){const b=k<m?all[k]:more[k-m],v=b.v,w=b.w,J=b.J,R=b.R;b.ox.set(b.x);b.oq.set(b.q);v[2]-=G*h;b.x[0]+=v[0]*h;b.x[1]+=v[1]*h;b.x[2]+=v[2]*h;
       // a part that turns about none of its own axes wobbles
       const a=R[0]*w[0]+R[3]*w[1]+R[6]*w[2],c=R[1]*w[0]+R[4]*w[1]+R[7]*w[2],d=R[2]*w[0]+R[5]*w[1]+R[8]*w[2],A=a/J[0],B=c/J[1],D=d/J[2],p=-h*J[0]*(c*D-d*B),q=-h*J[1]*(d*A-a*D),s=-h*J[2]*(a*B-c*A);w[0]+=R[0]*p+R[1]*q+R[2]*s;w[1]+=R[3]*p+R[4]*q+R[5]*s;w[2]+=R[6]*p+R[7]*q+R[8]*s;turn(b,w[0]*h,w[1]*h,w[2]*h);setK(b)}
     if(this.slip&&this.age<=.05+STEP)for(const b of all){const x=this.slip[0]*h/.05,y=this.slip[1]*h/.05;b.x[0]+=x;b.x[1]+=y;b.ox[0]+=x;b.ox[1]+=y}
@@ -190,7 +198,7 @@ export class Fall{
     for(const j of this.joins)this.hang(j);
     // hand and foot are light and lie between the ground and a heavy limb: their stops are asked again after the ground has pushed
     for(let i=0;i<ENDS;i++)for(const j of this.ends){this.see(j);this.halt(j);this.hang(j)}
-    for(let k=0;k<=all.length;k++){const b=k<all.length?all[k]:bd,q=b.q,o=b.oq,e=(q[0]*o[0]+q[1]*o[1]+q[2]*o[2]+q[3]*o[3]<0?-2:2)/h;for(let i=0;i<3;i++)b.v[i]=(b.x[i]-b.ox[i])/h;b.w[0]=e*(-q[0]*o[1]+q[1]*o[0]-q[2]*o[3]+q[3]*o[2]);b.w[1]=e*(-q[0]*o[2]+q[1]*o[3]+q[2]*o[0]-q[3]*o[1]);b.w[2]=e*(-q[0]*o[3]-q[1]*o[2]+q[2]*o[1]+q[3]*o[0]);setK(b)}
+    for(let k=0;k<last;k++){const b=k<m?all[k]:more[k-m],q=b.q,o=b.oq,e=(q[0]*o[0]+q[1]*o[1]+q[2]*o[2]+q[3]*o[3]<0?-2:2)/h,V0=b.bones?len(b.v):0;for(let i=0;i<3;i++)b.v[i]=(b.x[i]-b.ox[i])/h;b.w[0]=e*(-q[0]*o[1]+q[1]*o[0]-q[2]*o[3]+q[3]*o[2]);b.w[1]=e*(-q[0]*o[2]+q[1]*o[3]+q[2]*o[0]-q[3]*o[1]);b.w[2]=e*(-q[0]*o[3]-q[1]*o[2]+q[2]*o[1]+q[3]*o[0]);if(b.bones)tame(b,V0);setK(b)}
     for(const q of this.lean)if(q.hit===this.tick)this.still(q);
     for(const j of this.joins)this.brake(j)}
   // grass, scrub and bushes drag at whatever goes through them, up to knee height: more on a steep bank, which nobody mows
@@ -227,7 +235,7 @@ export class Fall{
   // a sphere against everything round him: ground, the rock beside the road, trunks, poles and boulders, the car
   meet(c){const b=c.b,R=b.R,l=c.l,g=c.g,n=g.n,r=c.r;let x=b.x[0]+R[0]*l[0]+R[1]*l[1]+R[2]*l[2],y=b.x[1]+R[3]*l[0]+R[4]*l[1]+R[5]*l[2],z=b.x[2]+R[6]*l[0]+R[7]*l[1]+R[8]*l[2];
     const d=r-((x-c.x[0])*n[0]+(y-c.x[1])*n[1]+(z-g.z)*n[2]);if(d>0){const w=c.board;   // a steep bank is overgrown and holds more
-      if(this.touch(c,0,n[0],n[1],n[2],d,w?(g.soft?.45:.14):(g.soft?RUB.earth*(1+clamp((.93-n[2])/.18,0,1)):RUB.road)*(this.at.slip||1),0,0,0))c.what=g.soft?'earth':'road'}
+      if(this.touch(c,0,n[0],n[1],n[2],d,w?(g.soft?.45:c.rub??.14):(g.soft?RUB.earth*(1+clamp((.93-n[2])/.18,0,1)):RUB.road)*(this.at.slip||1),0,0,0))c.what=g.soft?'earth':'road'}
     if(g.far<90){const o=c.u<0?-1:1,e=g.e,u=c.u+(x-c.x[0])*e[0]+(y-c.x[1])*e[1],d=Math.abs(u)+r-g.far;if(d>0&&!(this.wall.behind&&d>.6)&&this.touch(c,1,-o*e[0],-o*e[1],0,d,RUB.thing,0,0,0)){c.what='rock';c.wall=1}}
     for(const T of this.near){const X=x-T[0],Y=y-T[1],a=Math.sqrt(X*X+Y*Y),O=T[6];if(a>(O?O.most*T[8]:T[2])+r||z>T[3]+r)continue;let nx=X/(a||1),ny=Y/(a||1),nz=0,e;
       if(O){const q=bark(O,(z-T[7])/T[8],Math.atan2(Y,X)-T[9]),l=q[1],m=1/Math.sqrt(1+l*l);e=r-(a-q[0]*T[8])*m;if(e>0&&this.touch(c,2,nx*m,ny*m,l*m,e,RUB.thing,0,0,0))c.what=T[5];continue}   // a trunk as it is drawn: its roots spread and slope
@@ -293,5 +301,5 @@ export class Fall{
       const q=J['hip '+k],kn=J['knee '+k],a=J['ankle '+k];go('thigh_'+k,T['thigh '+k].R,q.p0,joint(q));go('calf_'+k,T['shin '+k].R,kn.p0,joint(kn));go('foot_'+k,T['foot '+k].R,a.p0,joint(a));go('ball_'+k,T['foot '+k].R,a.p0,joint(a))}
     // how far the thighs stand apart, 0 to 1: the seam of the trousers is pulled up by it (see the skinning in shaders.js)
     {const l=B['thigh l'].R,r=B['thigh r'].R;this.apart=clamp((.90-(l[2]*r[2]+l[5]*r[5]+l[8]*r[8]))/.65,0,1)}
-    for(const n of['deck','wheel_fl','wheel_fr','wheel_bl','wheel_br'])put(n,'board')}
+    if(this.pieces)for(const b of this.more)for(const n of b.bones)put(n,b.n);else for(const n of['deck','wheel_fl','wheel_fr','wheel_bl','wheel_br'])put(n,'board')}
 }
