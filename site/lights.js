@@ -4,20 +4,23 @@
 // for the builder: sun: its bearing by the compass and its height. E: what of it reaches a surface that faces it. table: the sky as numbers (sky-*.f32), else it is the calculated one of the evening, Es bright. shade: how much brighter than calculated the light from the sky is, and with what power what is dark gets more of it, and how many times at most. a light without a sun is the one land.mjs has in it; with `from` its shade gets as bright as `shade` says between these two metres of the road, for a village that lies in the shade of its mountain
 import {ROADS} from './roads.js';
 const ALPS={morning:{sky:'sky-morning.jpg',far:[19,29],sun:[113,8.5],E:[12.4,6.75,3.05],table:'morning',shade:[1.25,.4,3]},evening:{sky:'sky.jpg'},low:{sky:'sky.jpg',turn:48,far:[19,29],sun:[320,9],E:[12.9,7.0,2.6],Es:[.585,.72,.965],shade:[1.12,.4,3]}};
-// for the winter rides (snow), on the worlds of the summer: the land throws the light back white (schiers/k2/rays.mjs) and the sky is clear and cold. not in NAMES, so no summer ride offers them
-const COLD={snow:true,sky:'sky-winter.jpg',Es:[.74,.98,1.34]};
 // the road from the Heuberge lies in a valley that is open to the north only, and high ridges stand round its start. so its suns stand higher, or two thirds of it would lie in the shade: those of the morning and the evening are true ones of a day in June. the higher the sun, the less red it is. much of it runs through closed wood, so dark places get more of the sky's light than on the other roads its world is turned by 63 degrees and not by 119, and with it every sky by 56
-const HEU={morning:{...ALPS.morning,shade:[1.3,.52,4.5],turn:261,far:[19,31],sun:[70,11.3],E:[12.6,7.5,3.7]},evening:{...ALPS.low,shade:[1.25,.52,4.5],turn:318,far:[19,31],sun:[286,15.1],E:[13.1,8.7,4.6]},low:{...ALPS.low,shade:[1.25,.52,4.5],turn:8,far:[19,31],sun:[336,11.5],E:[12.9,7.8,3.4]},
-  // the first of February at eleven: the alp in the sun, the wood below in the shade of its mountain
-  winter:{...COLD,shade:[1.02,.45,3],turn:188,far:[19,31],sun:[156,23],E:[13.6,11.3,8.5]}};
+const HEU={morning:{...ALPS.morning,shade:[1.3,.52,4.5],turn:261,far:[19,31],sun:[70,11.3],E:[12.6,7.5,3.7]},evening:{...ALPS.low,shade:[1.25,.52,4.5],turn:318,far:[19,31],sun:[286,15.1],E:[13.1,8.7,4.6]},low:{...ALPS.low,shade:[1.25,.52,4.5],turn:8,far:[19,31],sun:[336,11.5],E:[12.9,7.8,3.4]}};
 const DEEP={first:'low',...ALPS,evening:{...ALPS.evening,shade:[1.25,.4,3],from:[3000,5000]}};   // Schiers and Rüti share one world, so they share its lights as well
 // the south side of the Albula pass falls to the east, into the Engadin. its low sun is that of an early morning in summer, straight ahead over the valley, and reaches two thirds of the road; the evening one stands behind the rider
 const LAP={morning:{...ALPS.morning,shade:[1.3,.48,4],turn:11,far:[19,31],sun:[124,16],E:[13.0,8.9,5.0]},evening:{...ALPS.low,shade:[1.25,.48,4],turn:0,far:[19,31],sun:[272,15],E:[13.1,8.6,4.5]},low:{...ALPS.low,shade:[1.25,.48,4],turn:172,far:[19,31],sun:[84,8.5],E:[12.8,7.0,2.7]}};
 // the north side falls to the west and lies between high mountains: with a sun lower than these most of it would lie in the shade. the low one stands farther north than it ever does so high, as on the other roads: it shines up the valley, towards the rider. the morning has the sky of the evening, turned round: that of the other mornings is one at dawn. two kilometres of closed wood lie in the shade of the mountain in the morning: the sky gives much more there than it does elsewhere, or the spruces would be black
-const FIL={morning:{...ALPS.low,shade:[2.2,.62,8],turn:200,far:[19,46],sun:[112,25],E:[13.6,10.8,7.0]},evening:{...ALPS.low,shade:[2.0,.6,7],turn:8,far:[19,46],sun:[280,18],E:[13.2,9.2,5.1]},low:{...ALPS.low,shade:[2.0,.6,7],turn:32,far:[19,46],sun:[304,12],E:[12.9,7.9,3.5]},
-  // the first of February at noon, the one hour in which the sun reaches nearly all of the valley
-  winter:{...COLD,shade:[1.05,.48,4],turn:259,far:[19,46],sun:[171,25.5],E:[13.6,11.2,8.2]}};
+const FIL={morning:{...ALPS.low,shade:[2.2,.62,8],turn:200,far:[19,46],sun:[112,25],E:[13.6,10.8,7.0]},evening:{...ALPS.low,shade:[2.0,.6,7],turn:8,far:[19,46],sun:[280,18],E:[13.2,9.2,5.1]},low:{...ALPS.low,shade:[2.0,.6,7],turn:32,far:[19,46],sun:[304,12],E:[12.9,7.9,3.5]}};
 export const NAMES={morning:'Morning',evening:'Evening',low:'Low sun'},LIGHTS={kueblis:{first:'evening',...ALPS},schiers:DEEP,rueti:DEEP,heuberg:{first:'low',...HEU},lapunt:{first:'morning',...LAP},filisur:{first:'morning',...FIL}};
 // a short ride (parts.js) has the lights of its road
 const litBy=road=>LIGHTS[road]||LIGHTS[ROADS.find(r=>r.name===road)?.of];
-export const lightsOf=road=>Object.keys(NAMES).filter(l=>litBy(road)?.[l]),lightOf=(road,l)=>Object.hasOwn(NAMES,l)&&litBy(road)?.[l]?l:litBy(road)?.first||'';
+// The light of the winter rides (snow): the land throws it back white (schiers/k2/rays.mjs) and the sky is clear and cold. It is worked out on the world of the summer road and lies in its folder, so that road has the row as well, for the builder. It is ridden in on the winter ride only
+const COLD={snow:true,sky:'sky-winter.jpg',Es:[.74,.98,1.34]};
+for(const[ride,road,winter]of[
+  // the first of February at eleven: the alp in the sun, the wood below in the shade of its mountain
+  ['heusnow','heuberg',{...COLD,shade:[1.02,.45,3],turn:188,far:[19,31],sun:[156,23],E:[13.6,11.3,8.5]}],
+  // the same day at noon, the one hour in which the sun reaches nearly all of the valley
+  ['preda','filisur',{...COLD,shade:[1.05,.48,4],turn:259,far:[19,46],sun:[171,25.5],E:[13.6,11.2,8.2]}]]){LIGHTS[road].winter=winter;LIGHTS[ride]={first:'winter',winter}}
+// has: whether a road can be ridden in that light. a ride in summer has none with snow, and one in winter no other
+const has=(q,l)=>l!=='first'&&Object.hasOwn(q||{},l)&&!q[l].snow===!q[q.first].snow;
+export const lightsOf=road=>Object.keys(NAMES).filter(l=>has(litBy(road),l)),lightOf=(road,l)=>has(litBy(road),l)?l:litBy(road)?.first||'';
