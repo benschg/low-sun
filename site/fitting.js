@@ -3,7 +3,7 @@
 import {COMMON,NORM} from './shaders.js';import {SKIN,told,PRINT,Closet,folds,blow} from './own.js';
 import {MOVES} from './motion.js';import {rig,NC} from './moves.js';
 import {Soft,SOFT} from './light.js';
-import {NOISE} from './noise.js';
+import {NOISE} from './noise.js';import {inTurn,filled} from './turns.js';
 import {looks,DUMMY,packed,figure,high,suit,vehicle} from './looks.js';import {here,mount,piece} from './vehicles.js';import {Garments,ahead,runs} from './garments.js';import {upload,round as ring,layout as sheeted,laid} from './pictures.js';import {LITE} from './lite.js';
 const {sin,cos,PI,max,min,sqrt,exp,hypot,abs}=Math,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=hypot(...a)||1;return a.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mul=(a,k)=>a.map(x=>x*k);
@@ -75,12 +75,12 @@ const pause=()=>new Promise(f=>setTimeout(f)),SR=2048;
 // he: the rider as main.js fetches him. he(): his header and his lists, he.known(): what is known of him before that, he.file(name): one of his pictures
 const make=he=>{
   let gone=false,bad='',D=null,cur=null;const BU=GPUBufferUsage,TU=GPUTextureUsage,VF=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,ST=BU.STORAGE,hdr='rgba16float',fmt=navigator.gpu?.getPreferredCanvasFormat();
-  const buf=(a,usage)=>{const b=D.createBuffer({size:Math.ceil(a.byteLength/4)*4,usage:usage|BU.COPY_DST,mappedAtCreation:true});new Uint8Array(b.getMappedRange()).set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));b.unmap();return b},still=()=>{if(gone)throw new Error('the mirror is gone')};
+  const buf=(a,usage)=>filled(D,a,usage),still=()=>{if(gone)throw new Error('the mirror is gone')};
   const end=()=>{gone=true;one=null;const c=cur;cur=null;c?.failed?.();D?.destroy()};
   // ---------- the card and the programs, which take longest the first time. for these it is enough to know what he looks like (known in own.js), so they are made while his files are on their way
   let card=null;const first=()=>card??=(async()=>{
     const[K,ad]=await Promise.all([he.known(),navigator.gpu?.requestAdapter({powerPreference:'high-performance'})]);if(!ad)throw new Error('no graphics adapter');still();
-    D=await ad.requestDevice({requiredLimits:{maxStorageBuffersPerShaderStage:min(10,ad.limits.maxStorageBuffersPerShaderStage)}});if(gone)D.destroy();still();D.addEventListener('uncapturederror',e=>{bad=bad||e.error.message;console.error(e.error.message)});D.lost.then(()=>{if(!gone)end()});
+    D=await ad.requestDevice({requiredLimits:{maxStorageBuffersPerShaderStage:min(10,ad.limits.maxStorageBuffersPerShaderStage)}});if(gone)D.destroy();still();inTurn(D);D.addEventListener('uncapturederror',e=>{bad=bad||e.error.message;console.error(e.error.message)});D.lost.then(()=>{if(!gone)end()});
     const PICS=K.pics,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),a2={viewDimension:'2d-array'},dp={sampleType:'depth'};
     // nothing of the world's pictures for a rider who has some himself: a device need not offer more than sixteen at once
     const GREYS=PICS?[]:[8,9,12,13,15,16,18,19],bgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}},{binding:1,visibility:VF,sampler:{}},{binding:2,visibility:VF,sampler:{}},{binding:3,visibility:VF,sampler:{type:'comparison'}},tx(4),tx(5,a2),tx(6,dp),tx(7,dp),tx(10),tx(11,dp),...[...GREYS,17].map(i=>tx(i,a2))]}),sbgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}}]}),rbgl=D.createBindGroupLayout({entries:[...[0,1,2,3,4].map(b=>({binding:b,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}})),...(PICS?sheeted(GPUShaderStage.VERTEX,GPUShaderStage.FRAGMENT):[])]});
