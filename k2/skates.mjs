@@ -2,6 +2,7 @@
 // random keys through the whole chain of the game (Ride, Feel, Figure.pose), slowly and fast, regular and goofy, the player and Nico, with punches. looked at: how far each wheel is off the road, how far a plate is tilted, whether the foot lies flat on it, joints and limbs (limits.mjs), hands over the road, how fast and how suddenly he moves
 // a punch out of a slide goes through him here and there, on the longboard as well (Figure.fist in motion.js): that is told, but it does not count as wrong
 // road: no random keys but a whole ride there by the autopilot, with cars and Nico, up to the line. only there does he really brake and swerve, and swings his arms for it
+// and how he falls off them, 24 times from 20 to 80 km/h: do the plates part, does none sink into the road, fly up or get shot away
 // and how he gets going: evenly, as hard as the numbers in vehicles.js say, and without a shoe on the road
 const A=process.argv.slice(2),val=(n,d)=>A.find(x=>x.startsWith(n+'='))?.slice(n.length+1)??d,build=val('build','strong');
 const{measure,faults,M,spots,SITE}=await import('./limits.mjs'),mo=await import(SITE+'/motion.js'),W=await import(SITE+'/world.js'),ROAD=val('road',''),K=(await import(`${SITE}/run-${ROAD||'kueblis'}.js`)).default;W.use(K);
@@ -13,7 +14,7 @@ if(!ROAD){const still={list:[],step(){},clear(){},view:()=>[]},run=(on,v0)=>{con
   ok('no shoe on the road',p.said===0&&q.said>0,`${p.said}, longboard ${q.said}`);const s=p.l.slice(60,90).map(x=>x[1]);ok('he gains speed all the time and not in pushes',min(...s)>.4*max(...s),`${min(...s).toFixed(2)} to ${max(...s).toFixed(2)} m/s2`);
   const a=at(p.l,8),b=at(q.l,8);ok('from a walk to 29 km/h about as soon as on the longboard',a>0&&a<b*1.35,`${a.toFixed(1)} s, longboard ${b.toFixed(1)} s`)}
 // ---------- rides
-const aloft=(r,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);let s=r.s,u=r.u;for(let i=0;i<5;i++){const a=W.place(path,s,u,0),h=path.at(s).h,x=P[0]-a[0],y=P[1]-a[1];s+=x*sin(h)+y*cos(h);u+=x*cos(h)-y*sin(h)}return P[2]-W.place(path,s,u,lift(path,s,u))[2]};
+const aloft=(r,p)=>{const m=r.m,P=[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]);let s=r.s,u=r.u;for(let i=0;i<5;i++){const a=W.place(path,s,u,0),h=path.at(s).h,x=P[0]-a[0],y=P[1]-a[1];s+=x*sin(h)+y*cos(h);u+=x*cos(h)-y*sin(h)}aloft.off=abs(u)-W.halfAt(s);return P[2]-W.place(path,s,u,lift(path,s,u))[2]};
 const pose=v=>{fig.mix(v.cur.map(c=>{const k=c.clip*NC+min(NC-1.001,max(0,c.t*60)),i=floor(k);return{i,f:k-i,w:c.w}}),boneQ,boneT);return fig.pose(v,path)},WHEELS=['wheel_fl','wheel_fr','wheel_bl','wheel_br'].map(bone);
 // one picture: what is wrong in it goes to add, the worst of all into W_
 const W_={},look=(Q,o,at,add)=>{H.PLATES.forEach((P,i)=>{const z=Q[bone(P.bones[0])],F=Q[bone(P.foot)],B=Q[bone(P.foot.replace('foot','ball'))],a=rotv(z,P.ahead),u=rotv(z,[0,0,1]),yaw=atan2(a[0],a[1]),g=abs(asin(max(-1,min(1,u[0]*cos(yaw)-u[1]*sin(yaw)))))*DEG;W_.tilt=max(W_.tilt,g);if(g>29)add('a plate is tilted',g,at,'°');
@@ -27,6 +28,12 @@ const says=(o,when,v)=>`${when}, ${(v*3.6).toFixed(0)} km/h: ${o.cur.map(c=>['to
   fast=(x,p,q,at,add)=>PTS.forEach((n,k)=>{const v=hypot(...x[k].map((z,j)=>z-p[k][j]))*60;if(v>LIM[n][0])add(`${n} is fast`,v,at,'m/s');if(q){const a=hypot(...x[k].map((z,j)=>z-2*p[k][j]+q[k][j]))*3600;if(a>LIM[n][1])add(`${n} jerks`,a,at,'m/s2')}}),
   book=()=>{const w=new Map();Object.assign(W_,{off:0,tilt:0,low:9});return[w,(k,v,at,unit)=>{const q=w.get(k)??{n:0,v:0,at,unit};q.n++;if(v>q.v){q.v=v;q.at=at}w.set(k,q)}]},
   tell=(who,w,n)=>{const l=[...w].sort((a,b)=>b[1].n-a[1].n);ok(`${who}: ${n} pictures, wheels up to ${W_.off.toFixed(1)} mm off the road, plates tilted up to ${W_.tilt.toFixed(0)}°, hands ${(W_.low*100).toFixed(0)} cm over the road`,!l.some(q=>q[0][0]!=='('));for(const[k,q]of l.slice(0,A.includes('all=1')?99:12))console.log(`   ${k}: ${q.n} times, worst ${q.v.toFixed(1)} ${q.unit} at ${q.at}`)};
+// ---------- falls. h: how high a plate is over the road, by its middle, as long as it is on it
+if(!ROAD){const{Fall}=await import(SITE+'/body.js'),l=[];let low=9,top=0,fast=0,spin=0,broken=0;const T0=performance.now();
+  for(let k=0;k<24;k++){const v=[20,50,80][k%3]/3.6,g=new G.Ride(path);g.vehicle='skates';g.build=build;g.traffic.clear();g.traffic.step=()=>{};g.mate=null;g.reset(6400+k*7.7,v,0);looks[0][5]=k>>1&1;for(let i=0;i<170;i++){g.step(1/120,{steer:G.autopilot(g).steer,slide:k%4>1&&i>60,side:k&1?1:-1,tuck:k%4===1});g.events.length=0;g.v=v}g.tumble();const o=g.view(),Q=pose({...o,fall:null}),
+      f=new Fall(Q,o.r.m,joints,bone,spots.slice(0,4).map(q=>({...q,p:xf(Q[q.b],q.c)})),path,o.fall,{...mo,names:M.bones,pieces:q=>H.pieces(q,fig),wall:null,walls:null,land:null,things:[]});
+    for(let i=1;i<=960;i++){f.step();if(i%4===0)for(const b of f.more){const h=aloft({m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],s:g.s,u:g.u},b.x);if(!isFinite(h))broken++;if(aloft.off<-.1){low=min(low,h);top=max(top,h)}fast=max(fast,hypot(...b.v)-v);spin=max(spin,hypot(...b.w))}if(i===480)l.push(hypot(...f.more[0].x.map((x,j)=>x-f.more[1].x[j])))}}
+  looks[0][5]=0;l.sort((a,b)=>a-b);ok('falls: the plates part and stay on the road',!broken&&l[2]>.5&&low>.0&&top<2.5&&fast<4&&spin<46,`after 2 s ${l[0].toFixed(1)} to ${l.at(-1).toFixed(1)} m apart, a plate ${(low*100).toFixed(1)} to ${(top*100).toFixed(0)} cm over the road, at most ${fast.toFixed(1)} m/s faster than he was, ${spin.toFixed(0)} rad/s`)}
 // ---------- a whole ride down a road
 if(ROAD){const goofy=+val('goofy',0),[w,add]=book();looks.forEach(l=>l[5]=goofy);const r=new G.Ride();r.vehicle='skates';r.build=build;r.goal=K.NICO.DEMO;r.reset();r.mine=true;let n=0,falls=0,p=null,q=null;
   for(let f=0;f<60*1900&&!r.done;f++){r.step(1/60,G.autopilot(r));for(const e of r.events.splice(0))if(e[0]==='crash')falls++;if(r.crash>1.5)r.getUp();if(r.done)break;if(r.crash){p=q=null;continue}   // over the line it is rest.js that moves him (rest.mjs)
