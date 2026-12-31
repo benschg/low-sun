@@ -6,6 +6,8 @@ const {max,min,abs,sin,pow,floor,exp}=Math,clamp=(x,a,b)=>min(b,max(a,x));
 const EVERY=30,LAST=180,FADE=13;
 // how strong: a slide at full speed, the board coming round, brakes on the rims, wheels that skip, gravel, a joint in the road, a rough spot. [low, high]
 const SLIDE=[.26,.62],BITE=[.55,.35],BRAKE=[.05,.20],SKIP=[.10,.50],GRAVEL=[.05,.22],JOINT=[.24,.42],SPOT=[.16,.22];
+// TUG: his feet pulled in on two plates, twice in every wave (tug in pump.js). it swells and dies away with the pull, softer than a foot that pushes
+const TUG=[.20,.07];
 // a crash: [low, high, for how long at full strength, s, how fast it dies away then, a second]. both motors are at their end here, so what makes it hard is how long it lasts. BLOWS: how much stronger the blows of the body after it are than those on the board
 const CRASH={car:[1,1,.60,2.2],else:[1,.85,.25,4]},BLOWS=1.7;
 const PUNCH={swing:[0,.28],hit:[.45,.45],down:[.75,.60]};
@@ -23,6 +25,7 @@ export class Rumble{
     if(g.crash){if(this.slam&&g.crash<this.slam.c)this.slam=null;const F=g.fall,m=this.slam??={t:0,k:F?.by?1:clamp(Math.hypot(...(F?.v||[g.v]))/16,.6,1),w:F?.by?CRASH.car:CRASH.else};const e=m.k*exp(-m.w[3]*max(0,m.t-m.w[2]));m.t+=dt;m.c=g.crash;return[0,1].map(i=>max(m.w[i]*e,min(1,BLOWS*hit[i])))}
     this.slam=null;
     const v=g.v,k=clamp(v/26,0,1.1),t=this.t,grain=.80+.13*sin(t*41)+.07*sin(t*67),calm=1-.45*(g.vehicle?.soft||0),rub=(g.brakes||0)*clamp(.3+.7*k,0,1)*grain;   // calm: how much of the road comes through the tyres
+    if(g.kick?.tug>0)this.knock(TUG,g.kick.tug);
     // the slide: a jerk as the board comes round, then a rough buzz as strong as he is fast and as far as it stands across
     if(d>d0&&d0<.6)this.knock(BITE,clamp((d-d0)/max(dt,.008)/6,0,1)*clamp(v/18,.25,1));
     const sl=pow(d,1.3)*clamp(.25+.75*k,0,1)*grain;
