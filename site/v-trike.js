@@ -206,12 +206,14 @@ export const shape=()=>{const S=new Shape(mats,1024),flip=p=>[-p[0],p[1],p[2]],N
 const FAT=.037,side=(x,y,z)=>[at(-x,y,z),at(x,y,z)],knobs=(on,l,r,of)=>l.map(c=>[on,c,r,of]);
 export const solid={frame:{kg:7.6,c:at(0,.17,.27),turn:[.27,.13,.26]},fork:{kg:5.8,c:at(0,.62,.56),turn:[.36,.37,.14],axis:STEER,most:1.3,bones:['wheel_fl','wheel_fr','wheel_br']},axle:{kg:4.6,c:PIVOT,turn:[.09,.20,.19],axis:{o:PIVOT,d:AXIS},most:.55,spring:190,rub:6,bones:['wheel_bl','Root']},
   wheels:[[1,wheels[0],F.r-TYRE,TYRE,'wheel_fl'],...side(R.x,R.y,R.r).map((c,i)=>[2,c,R.r-FAT,FAT,i?null:'wheel_bl'])],
-  knobs:[...knobs(1,GRIPS.map(g=>off(g.c,g.d,.050)),.0175,'grip'),...knobs(1,side(.072,F.y,F.r),.010,'steel'),[1,ax(TOP+.012,0,.03),.024,'steel'],...knobs(2,side(R.x+.030,R.y,R.r),.012,'steel'),...knobs(0,[...side(.128,-.215,.184),...side(.082,.375,.184),...side(.080,.390,.122),at(0,-.318,.184)],.011,'steel'),[0,ax(.590),.026,'steel'],[0,at(0,.415,.300),.034,'steel']],
+  knobs:[...knobs(1,GRIPS.map(g=>off(g.c,g.d,.050)),.0175,'cap'),...knobs(1,side(.072,F.y,F.r),.010,'steel'),[1,ax(TOP+.012,0,.03),.024,'steel'],...knobs(2,side(R.x+.030,R.y,R.r),.012,'steel'),...knobs(0,[...side(.128,-.215,.184),...side(.082,.375,.184),...side(.080,.390,.122),at(0,-.318,.184)],.011,'steel'),[0,ax(.590),.026,'steel'],[0,at(0,.415,.300),.034,'steel']],
   rods:[[1,ax(.45),ax(TOP),.022,/hand|foot/],[1,bar(.33,-1),bar(.33),.016,/hand|foot/],...[-1,1].map(s=>[1,HOLD,bar(.150,s),.014,/hand|foot/]),[0,ax(.55),at(0,FOOT,.150),.046,/hand|foot/],...[-1,1].map(s=>[0,at(s*.080,-.23,.172),at(s*.055,.37,.172),.030,/hand|foot/]),...[-1,1].flatMap(s=>[[2,at(s*.185,R.y,R.r),at(s*.245,R.y,R.r),.105,/hand|foot/]]),[1,at(0,F.y-.225,F.r),at(0,F.y+.225,F.r),.031,/hand|foot/],[1,at(0,F.y,F.r-.225),at(0,F.y,F.r+.225),.031,/hand|foot/]],
   // however hard a car hits it, it goes up no faster than so, m/s, and round no faster, radians a second: it weighs 18 kg, and frame and rims bend
   blow:[7,14],
-  // how it leaves him, from and to: roll: tips over, bar: the fork turns away to that side, yaw, nod: the rear wheels come up, radians a second. keeps: share of its speed. up, out: m/s
-  kick:{roll:[2.2,3.2],bar:[1,3.2],yaw:[.2,.9],nod:[.1,.7],keeps:[.88,.96],up:[.05,.3],out:[.2,.7]}};
+  // it goes over on its side and does not stand on its bar with the rear wheels in the air (tips in body.js)
+  tips:[.05,.3,40,60],
+  // how it leaves him, from and to: roll: tips over, bar: the fork turns away to that side, yaw, nod: the rear wheels come up, below 0: they are pressed down, radians a second. keeps: share of its speed. up, out: m/s
+  kick:{roll:[2.2,3.2],bar:[1,3.2],yaw:[.2,.9],nod:[-.4,0],keeps:[.88,.96],up:[.05,.3],out:[.2,.7]}};
 // in a fall his hands come open
 export {fell} from './bar.js';
 // ---------- the end of a ride (parks in bar.js). he brakes, steps down on the side of the grass, ahead of the rear wheel, and lets it stand: it needs nobody. one hand stays on the grip, not to hold it but because it is his for today
