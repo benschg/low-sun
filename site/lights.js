@@ -14,4 +14,13 @@ const FIL={morning:{...ALPS.low,shade:[2.2,.62,8],turn:200,far:[19,46],sun:[112,
 export const NAMES={morning:'Morning',evening:'Evening',low:'Low sun'},LIGHTS={heusnow:{first:'low',low:HEU.low},preda:{first:'morning',morning:FIL.morning},kueblis:{first:'evening',...ALPS},schiers:DEEP,rueti:DEEP,heuberg:{first:'low',...HEU},lapunt:{first:'morning',...LAP},filisur:{first:'morning',...FIL}};
 // a short ride (parts.js) has the lights of its road
 const litBy=road=>LIGHTS[road]||LIGHTS[ROADS.find(r=>r.name===road)?.of];
-export const lightsOf=road=>Object.keys(NAMES).filter(l=>litBy(road)?.[l]),lightOf=(road,l)=>Object.hasOwn(NAMES,l)&&litBy(road)?.[l]?l:litBy(road)?.first||'';
+// The light of the winter rides (snow): the land throws it back white (schiers/k2/rays.mjs) and the sky is clear and cold. It is worked out on the world of the summer road and lies in its folder, so that road has the row as well, for the builder. It is ridden in on the winter ride only
+const COLD={snow:true,sky:'sky-winter.jpg',Es:[.74,.98,1.34]};
+for(const[ride,road,winter]of[
+  // the first of February at eleven: the alp in the sun, the wood below in the shade of its mountain
+  ['heusnow','heuberg',{...COLD,shade:[1.02,.45,3],turn:188,far:[19,31],sun:[156,23],E:[13.6,11.3,8.5]}],
+  // the same day at noon, the one hour in which the sun reaches nearly all of the valley
+  ['preda','filisur',{...COLD,shade:[1.05,.48,4],turn:259,far:[19,46],sun:[171,25.5],E:[13.6,11.2,8.2]}]]){LIGHTS[road].winter=winter;LIGHTS[ride]={first:'winter',winter}}
+// has: whether a road can be ridden in that light. a ride in summer has none with snow, and one in winter no other
+const has=(q,l)=>l!=='first'&&Object.hasOwn(q||{},l)&&!q[l].snow===!q[q.first].snow;
+export const lightsOf=road=>Object.keys(NAMES).filter(l=>has(litBy(road),l)),lightOf=(road,l)=>has(litBy(road),l)?l:litBy(road)?.first||'';
