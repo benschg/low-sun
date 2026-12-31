@@ -2,7 +2,7 @@
 // Measures from photographs of the ones that stand up there, by their 20 inch front wheel: 1.5 m long, 1.12 m from axle to axle, grips 1.14 m over the road with the stem pulled out for a grown-up, deck 19 cm high, rear wheels 26 cm, .43 m from middle to middle
 // It leans through its deck: frame, fork and front wheel tilt together about a line that runs from where the front tyre stands to the pivot over the rear axle. The axle and its two wheels stay flat on the road, and two springs between them push it upright again
 // Which bone carries what: deck: the frame. wheel_fr: all that steers (fork, stem, bar). wheel_fl: the front wheel. wheel_bl: both rear wheels, for they lie on one axle and turn as one. Root: the rear axle, level with the road; nothing of him hangs on that bone, so it is free. wheel_br: the two brake levers
-import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';import {unit,off,put,go,seat,fell as opens,through,hoop,rod,disc,wheel} from './bar.js';
+import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';import {unit,off,put,go,seat,parks,through,hoop,rod,disc,wheel} from './bar.js';
 import {qm,rotv,spin,xf} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
 const {abs,sin,cos,tan,PI,min,max,floor,hypot,sqrt}=Math,DEG=PI/180,TAU=2*PI;
 // ---------- the measures. UP: how high one stands. heights in what follows are over the road, at() makes places of them as they are at rest: x right, y ahead, from the middle of the deck. F, R: the wheels: how far ahead, how large, R.x: how far to the side. TYRE: how thick the front tyre is (radius)
@@ -69,8 +69,6 @@ const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,ab
 // the line about which the frame leans runs from the road in front up to the axle, so where he stands it lies RISE over the road, and what leans about it goes outward with its foot. his weight has to stay over the wheels: he comes in by as much, and leans in line with it about the road, as on two wheels
 const RISE=R.r*(F.y+.08)/(F.y-R.y),comes=(fig,Q,lean)=>{const x=RISE*sin(lean);for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x};
 export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
-// in a fall the axle goes with the frame, as far as nobody says otherwise, and his hands come open
-export function fell(fig,Q,v){Q[fig.root].set(Q[fig.deck]);opens(fig,Q,v)}
 
 // ---------- what it is made of
 const ORANGE=[.74,.092,.008],CREAM=[.66,.56,.40],ALU=[.60,.60,.60],DIRT=[.20,.165,.12],BLACK=[.013,.013,.0135],DUST=[.088,.082,.073];
@@ -206,3 +204,18 @@ export const shape=()=>{const S=new Shape(mats,1024),flip=p=>[-p[0],p[1],p[2]],N
   // ---------- the levers
   S.on('wheel_br');for(const s of[-1,1])S.tube('cast',through([off(bar(.1880,s),REACH,.036),off(bar(.208,s),REACH,.047),off(bar(.247,s),REACH,.0525),off(bar(.290,s),REACH,.0510),off(bar(.318,s),REACH,.0465)],4),t=>mix(.0052,.0040,sst(0,.5,t))+.0016*sst(.94,1,t),{n:9});
   return S.done()};
+// ---------- how it falls (build_ in body.js): the frame, the fork that turns in it, and the axle that gives way under it with a wheel at each end. what of it touches the road besides the wheels, and what of it he does not fall through. kg and turn: of real ones, estimated part by part. it is heavy and low and stands on three wheels: it rolls on for a moment, goes over on its side and slides
+const FAT=.037,side=(x,y,z)=>[at(-x,y,z),at(x,y,z)],knobs=(on,l,r,of)=>l.map(c=>[on,c,r,of]);
+export const solid={frame:{kg:7.6,c:at(0,.17,.27),turn:[.27,.13,.26]},fork:{kg:5.8,c:at(0,.62,.56),turn:[.36,.37,.14],axis:STEER,most:1.3,bones:['wheel_fl','wheel_fr','wheel_br']},axle:{kg:4.6,c:PIVOT,turn:[.09,.20,.19],axis:{o:PIVOT,d:AXIS},most:.55,spring:190,rub:6,bones:['wheel_bl','Root']},
+  wheels:[[1,wheels[0],F.r-TYRE,TYRE,'wheel_fl'],...side(R.x,R.y,R.r).map((c,i)=>[2,c,R.r-FAT,FAT,i?null:'wheel_bl'])],
+  knobs:[...knobs(1,GRIPS.map(g=>off(g.c,g.d,.050)),.0175,'grip'),...knobs(1,side(.072,F.y,F.r),.010,'steel'),[1,ax(TOP+.012,0,.03),.024,'steel'],...knobs(2,side(R.x+.030,R.y,R.r),.012,'steel'),...knobs(0,[...side(.128,-.215,.184),...side(.082,.375,.184),...side(.080,.390,.122),at(0,-.318,.184)],.011,'steel'),[0,ax(.590),.026,'steel'],[0,at(0,.415,.300),.034,'steel']],
+  rods:[[1,ax(.45),ax(TOP),.022,/hand|foot/],[1,bar(.33,-1),bar(.33),.016,/hand|foot/],...[-1,1].map(s=>[1,HOLD,bar(.150,s),.014,/hand|foot/]),[0,ax(.55),at(0,FOOT,.150),.046,/hand|foot/],...[-1,1].map(s=>[0,at(s*.080,-.23,.172),at(s*.055,.37,.172),.030,/hand|foot/]),...[-1,1].flatMap(s=>[[2,at(s*.185,R.y,R.r),at(s*.245,R.y,R.r),.105,/hand|foot/]]),[1,at(0,F.y-.225,F.r),at(0,F.y+.225,F.r),.031,/hand|foot/],[1,at(0,F.y,F.r-.225),at(0,F.y,F.r+.225),.031,/hand|foot/]],
+  // how it leaves him, from and to: roll: tips over, bar: the fork turns away to that side, yaw, nod: the rear wheels come up, radians a second. keeps: share of its speed. up, out: m/s
+  kick:{roll:[2.2,3.2],bar:[1,3.2],yaw:[.2,.9],nod:[.1,.7],keeps:[.88,.96],up:[.05,.3],out:[.2,.7]}};
+// in a fall his hands come open
+export {fell} from './bar.js';
+// ---------- the end of a ride (parks in bar.js). he brakes, steps down on the side of the grass, ahead of the rear wheel, and lets it stand: it needs nobody. one hand stays on the grip, not to hold it but because it is his for today
+// as he puts his weight on the edge of the deck to step down it gives way to that side (GIVES, radians), and springs back once he is off: how fast, 1/s, and how much of the swing is braked
+const GIVES=.075,SWING=[12,.24];
+const rests=parks({SPACE:3,BOW:.10,INSIDE:.75,PAST:.92,SOFT:2.3,HARD:6,TILT:0,FLOP:-.2,ONTO:.007,TREAD:.78,FIRST:{x:.320,y:[.07,.05],a:10},OTHER:{x:.205,y:[.04,.03],a:2},AWAY:{x:.50,y:-.02,a:-40},AT:{x:.58,y:-.08,a:115},BACK:.11,LIFT:.055,EARLY:.5,SINK:.13,DOWN:[.05,.5],GOES:[.2,.9],STEP:.18,track:R.x,SOLES,SHIFT,GRIPS,LEVERS,front:F.y,rear:R.y,axle:fig=>fig.root,mount,rolling});
+export const ending=Rest=>class extends rests(Rest){leans(dt,off){const q=this.tread,g=this.tilts,[w,z]=SWING;g.v+=((this.M*GIVES*(off?0:sst(0,.55,q)*(1-sst(.72,.95,q)))-g.x)*w*w-2*z*w*g.v)*dt;g.x+=g.v*dt}};

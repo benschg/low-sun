@@ -10,6 +10,7 @@ const list=cur=>cur.map(c=>{const k=c.clip*M.clip+min(M.clip-1.001,max(0,c.t*60)
 const own=N.map(n=>/^(thigh|calf|pelvis|spine)/.test(n)),skin=[];for(const p of M.parts)if(!/deck|wheel|truck|grip|puck/.test(p.name))for(let i=p.off;i<p.off+p.n;i+=5){let w=0;for(let k=0;k<4;k++)if(own[bi[i*4+k]])w+=bw[i*4+k];let t=0;for(let k=0;k<4;k++)t+=bw[i*4+k];if(w>.9*t)skin.push(i)}
 const at=(Q,i)=>{const p=[bnd[i*3],bnd[i*3+1],bnd[i*3+2]],o=[0,0,0];let t=0;for(let k=0;k<4;k++){const w=bw[i*4+k];if(!w)continue;const q=xf(Q[bi[i*4+k]],p);t+=w;for(let j=0;j<3;j++)o[j]+=w*q[j]}return o.map(x=>x/t)};
 const JOINTS=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','deck'],BAR=Z_.hold||[Z_.axle,-.066],HOOK=[.118,.034],SOLE=.0201;
+const wide_=typeof T_.SOLES?.wide==='function'?T_.SOLES.wide:()=>Z_.wide;   // how wide the deck is where it is not as wide everywhere
 const ang=(a,b)=>acos(clamp(dot(a,b)/len(a)/len(b),-1,1))/DEG;
 // the limits. jumps are high because he stamps on the tail and catches the board, and a foot that comes down stops at once; without that nothing comes near them
 // ---------- one of them, from the line until he has waited a while. answers with what was worst, and when
@@ -32,16 +33,17 @@ function one(R,path,secs=17){const w={},top=(k,x,t,p='')=>{if(!(w[k]?.[0]>=x))w[
     // how low the board goes
     if(!R.rolls&&!T_.GRIPS){for(const y of[-Z_.half,Z_.half])for(const x of[-.08,.08]){const p=go(add(c,add(mul(Y,y),add(mul(X,x),mul(U,-.012+(y<0?Z_.tail:0))))));top('board in the ground, cm',(R.ground(p[0],p[1])-p[2])*100,t,y<0?'tail':'nose')}}
     // and the skin in it: how many points, and how deep
-    if(!R.rolls&&n++%4===0){let k=0,deep=0;for(const i of skin){const p=sub(at(Q,i),c),x=abs(dot(p,X)),y=abs(dot(p,Y)),z=dot(p,U);if(x<Z_.wide-.0035&&y<Z_.half-.01&&z>-.012&&z<.010){k++;deep=max(deep,min(Z_.wide-.0035-x,Z_.half-y))}}top('board in him, cm',k>2?deep*100:0,t,k+' points')}}
+    if(!R.rolls&&n++%4===0){let k=0,deep=0;for(const i of skin){const p=sub(at(Q,i),c),x=abs(dot(p,X)),y=abs(dot(p,Y)),z=dot(p,U),WD=wide_(dot(p,Y));if(x<WD-.0035&&y<Z_.half-.01&&z>-.012&&z<.010){k++;deep=max(deep,min(WD-.0035-x,Z_.half-y))}}top('board in him, cm',k>2?deep*100:0,t,k+' points')}}
   return w}
 // what has a bar and wheels one behind the other, and an end of its own (ending in vehicles.js, trotti): the hands lie round the grips until they let go, for good. arms and wrists bend as far as they may. both tyres stand on the road. and of his skin nothing is in the frame, the fork or a wheel: those are the rods and wheels with which it falls (solid)
+const PART=['deck','wheel_fr','Root'];   // what a part of solid hangs on: frame, fork, axle
 function held(R,Q,go,top,t,n){const F=Q[ix('wheel_fr')],D=Q[ix('deck')],{GRIPS,solid}=T_;
   fig.arms.forEach((a,i)=>{const h=fig.holds?.[i],g=R.rolls||i===R.has?1:1-clamp((R.q-R.lets[0])/(R.lets[1]-R.lets[0]),0,1);if(!h||g<1)return;const q=Q[a.hand],e=xf(Q[a.lo],a.E),w=xf(q,a.W),l=nrm(sub(w,e)),al=rotv(q,a.along),pa=rotv(q,a.palm),k='lr'[i];
     top('hand off its grip, cm',len(sub(xf(q,h.c),xf(F,GRIPS[i].c)))*100,t,k);top('wrist bent up or down, degrees',abs(Math.asin(clamp(dot(l,pa),-1,1)))/DEG,t,k);top('wrist bent aside, degrees',abs(Math.atan2(dot(l,cross(al,pa)),dot(l,al)))/DEG,t,k)});
-  for(const[on,c,rad,r]of solid.wheels){const q=Q[ix(on?'wheel_fr':'deck')],m=go(xf(q,c)),x=nrm(rotv(q,[1,0,0])),low=rad*Math.sqrt(1-x[2]*x[2])+r;if(R.w===1)top('tyre over or in the road, cm',abs(m[2]-low-R.ground(m[0],m[1]))*100,t,on?'front':'rear')}
+  for(const[on,c,rad,r]of solid.wheels){const q=Q[ix(PART[+on])],m=go(xf(q,c)),x=nrm(rotv(q,[1,0,0])),low=rad*Math.sqrt(1-x[2]*x[2])+r;if(R.w===1)top('tyre over or in the road, cm',abs(m[2]-low-R.ground(m[0],m[1]))*100,t,on===1?'front':'rear')}
   if(n%4)return;
   if(!R.rolls){const a=fig.arms[R.has],e=xf(Q[a.lo],a.E),w=xf(Q[a.hand],a.W),d=sub(w,e);let deep=0,k=0;for(const j of skin){if(!TRUNK[bi[j*4]])continue;const p=at(Q,j),u=clamp(dot(sub(p,e),d)/dot(d,d),0,1),x=.036-len(sub(p,add(e,mul(d,u))));if(x>0){k++;deep=max(deep,x)}}top('arm in him, cm',k>2?deep*100:0,t,k+' points')}
-  const seg=(p,a,b)=>{const d=sub(b,a),k=clamp(dot(sub(p,a),d)/dot(d,d),0,1);return len(sub(p,add(a,mul(d,k))))},B=[D,F].map(q=>q),W_=solid.wheels.map(([on,c,rad,r])=>{const q=Q[ix(on?'wheel_fr':'deck')];return[xf(q,c),nrm(rotv(q,[1,0,0])),rad+r,r]}),L=solid.rods.filter(w=>w[4]!=='wheel').map(([on,a,b,r])=>[xf(B[on],a),xf(B[on],b),r]);let deep=0,kn=0,where='';
+  const seg=(p,a,b)=>{const d=sub(b,a),k=clamp(dot(sub(p,a),d)/dot(d,d),0,1);return len(sub(p,add(a,mul(d,k))))},B=PART.map(n=>Q[ix(n)]),W_=solid.wheels.map(([on,c,rad,r])=>{const q=Q[ix(PART[+on])];return[xf(q,c),nrm(rotv(q,[1,0,0])),rad+r,r]}),L=solid.rods.filter(w=>w[4]!=='wheel').map(([on,a,b,r])=>[xf(B[+on],a),xf(B[+on],b),r]);let deep=0,kn=0,where='';
   for(const i of skin){const p=at(Q,i);if(p[2]>1.3)continue;for(const[a,b,r]of L){const d=r-seg(p,a,b);if(d>.002){kn++;if(d>deep){deep=d;where='tube'}}}for(const[c,x,o,r]of W_){const v=sub(p,c),d=dot(v,x),e=len(sub(v,mul(x,d))),k=min(r-abs(d),o-e);if(k>.002){kn++;if(k>deep){deep=k;where='wheel'}}}}
   top('frame in him, cm',kn>2?deep*100:0,t,`${where} ${kn} points`)}
 const TRUNK=N.map(n=>/^(pelvis|spine)/.test(n));
