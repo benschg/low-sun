@@ -171,7 +171,7 @@ export const SHOE=.0155;
 const lowOf=(q,i)=>{const p=PLATES[i],c=xf(q,p.c),A=rotv(q,p.ahead)[2],T=rotv(q,p.toes)[2],U=rotv(q,UPW)[2];return min(lowest(q,i),lowest(q,i+2),c[2]-LONG*abs(T)*.97,c[2]-WIDE*abs(A),c[2]-hypot(.075*T,.06*A)*1.3)-max(0,U)*.004};
 const swell=(q,a,b)=>sst(a,b,q),turned_=a=>a-2*PI*Math.round(a/2/PI);
 export const ending=Rest=>class extends Rest{
-  constructor(g){super(g);this.w=0;this.feet=HALT.map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));this.In=this.M>0?0:1;this.Ou=1-this.In;if(this.sl!==this.M)this.sl=0;this.pump=Object.assign(new g.kick.constructor(),g.kick);this.sway_=[0,1].map(()=>new this.c.h.constructor());for(const[k,x]of[['h',FACE],['c',FACE-14],['n',FACE-60],['np',10]])this.c[k].x=x}
+  constructor(g){super(g);this.w=0;this.feet=HALT.map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));this.In=this.M>0?0:1;this.Ou=1-this.In;if(this.sl!==this.M)this.sl=0;{const m=this.moves;if(m.state==='in'&&m.t>2.34)m.state='hold'}/* he is deep in the slide already: going into it once more would throw the clip back by a quarter of a second, and his hand by 4 cm */this.pump=Object.assign(new g.kick.constructor(),g.kick);this.sway_=[0,1].map(()=>new this.c.h.constructor());for(const[k,x]of[['h',FACE],['c',FACE-14],['n',FACE-60],['np',10]])this.c[k].x=x}
   // the soles stand on the plates, and on the road with what a shoe has under it. low: how much lower a plate and its foot really stood on a tilted road than reckoned. stepping back he comes down on the balls of his feet, and crouching he stays on them
   z_(f){return f.on?this.B.z+UP+SOLE+this.slope(f.x,f.y):f.z}
   sole(f){const s=super.sole(f);if(!this.bare){s.z+=SHOE;if(f.low&&f.air)s.z-=f.low*(1-sst(0,.6,f.way))}return s}
