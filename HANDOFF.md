@@ -10,7 +10,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
 | Other things to ride: a Cruiser and a Downhill board so far, chosen under Style. Trottinett, freeskates and the three-wheeler of the Heuberge follow, each by itself | Cruiser and Downhill board done, 30 December 2026. Not yet ridden by hand | section 29 |
-| A winter: sledge runs from the Fideriser Heuberge and from Preda to Bergün, a Davoser, ice and snow, buses that come "crazy fast" | rideable from start to finish, 31 December 2026, not yet on the start screen, looks still rough. Not yet ridden by hand | section 30 |
+| A winter: sledge runs from the Fideriser Heuberge and from Preda to Bergün, a Davoser, ice and snow, buses that come "crazy fast" | both can be ridden by their address, 31 December 2026, and are not on the start screen yet. Bus, winter clothes, sound and menu are still to come. Not yet ridden by hand | section 30 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -466,7 +466,7 @@ The three lights of Schiers and Rüti in the folders belong to the shape with th
 **The light of the winter rides** is `winter`, with `snow:true`, at the end of `site/lights.js` (`COLD`). It is the only light of `heusnow` and `preda`, but it is worked out on the summer shape and lies in the folder of the summer road, so `heuberg` and `filisur` have the row as well, for the builder. A ride in summer never gets a light with snow, nor one in winter a light without (`has`). Sun: Heuberge 156, 23 (1 February, 11 h), Filisur 171, 25.5 (noon). In such a light the ground is white where it is not steep, woods stand dark in it, trees with leaves and bushes throw no baked shade, the road lights riders from below and the sky is that of a clear cold day (`rays.mjs`, `COLD` in `build.mjs`); its picture `sky-winter.jpg` has a few long thin streaks of ice cloud, drawn by `schiers/k2/sky-winter.py`; no light has to be built anew for another one. Build it in this order: `python3 far.py winter` (`heuberg/real`; for Filisur `ROAD=filisur` in `albula/real`; needs numpy, scipy, opencv, pillow), which also writes `range_winter.f32`, how much of this sun gets to the ranges beyond (their own list has an evening sun: a quarter of the slopes that face the winter sun were lit), then `node --max-old-space-size=6000 build.mjs heuberg light=winter`. The word `rough` in place of `quick` tries a light out on the full shape in a good minute. Checked: both built in full on 30 December 2026 (Heuberge 2.3 minutes and 2.4 GB of memory, Filisur 7.4 minutes and 5.4 GB); the light `low` of the Heuberge comes out of the changed builder byte for byte as stored; a copy of `enough.py` that takes this light, with trial snow, at 445 places of the Heuberge from metre 60 to 11165 and at 219 of Filisur from 7335 to 12790: nothing missing, so the pieces stay as they are cut. Still to be run when the rides are put together, in this order: `k2/first.py` (without its small pictures a winter ride waits for 71 MB instead of 12), `k2/lite.py`, `k2/total.py write=1`, `k2/hard.py heusnow preda`. The last two take a light with snow for the rides that have `snow` in `site/roads.js` only.
 
 **For the picture of winter** (`site/winter.js`), seen in this light and not a fault of it:
-- **The far mountains are pale blue** instead of white with hard shade. Two things do that. The haze: in `fog()`, which every text has, `let k=1.-exp(-e);var hz=` should be `let k=1.-exp(-e*.35);var hz=`, and `vec3f(.90,1.,1.17)` there `vec3f(.95,1.,1.08)`. And the camera's blue for what is far, in `comp` ('post'): `vec3f(.79,1.,1.35)` should be `mix(vec3f(.87,1.,1.20),vec3f(.79,1.,1.35),smoothstep(6e4,1.2e5,zc_))`, so that only the sky keeps it. Tried on both roads, from Preda in the version for phones too: the snow on the ranges goes from (162,179,191) to (195,196,195), a photograph has (239,240,240). The rest is exposure
+- The far mountains were pale blue instead of white with hard shade: `winter.js` takes a third of the summer's haze and leaves the camera's blue to the sky alone. The rest is exposure
 - Snow in the sun is too grey (exposure, `meter`), and its shade turns warm close by (`comp`)
 - Patches of brown and grey on steep banks and in the wood, bare grey green slopes opposite on the Albula at 7800, 8700 and 11000. The ice is greenish in the sun. Bushes keep brown leaves
 - Larches throw the baked shade of full spruces, for the shader picks them by the number of the tree and the builder does not know which
@@ -898,25 +898,49 @@ The red line in the grip is a pass road from truck to truck (`pass`: posts, and 
 
 The owner's wish of 30 December 2026: the way from the Fideriser Heuberge and the one from Preda to Bergün in winter, on sledges, above all the Davoser, with small buses going up and down in a hurry. Ice is fast, loose snow is slow, and it pays to pick one's line. **The summer is the ride of before to the last digit.**
 
-**To try it:** `python3 k2/serve.py`, then `http://localhost:8000/?run=heusnow&slow=1` (13 to 18 minutes), `run=preda` (closed road, no buses), and the short pieces `snowalp`, `snowfid`, `snowvia`; `&players=2` for two. They are hidden in `site/roads.js` (`hidden:true`), so the start screen does not show them and `?run=` without `slow=1` only opens it. Up lies back and paddles below about 15 km/h, left and right steer, Space or down brakes with the heels.
+### Riding it by hand
+
+- **https://low-sun-rose.vercel.app/?run=heusnow** Heuberge to Fideris, 11 km, 13 to 17 minutes, with buses. On a computer and on a phone
+- **https://low-sun-rose.vercel.app/?run=preda** Preda to Bergün, 5.5 km, 7 to 9 minutes, closed for cars. For computers: a phone gets the start screen, the world is too large for it
+- Shorter: `?run=snowalp` and `?run=snowfid` (upper and lower part of the Heuberge), `?run=snowvia` (the viaducts). For two: `&players=2`. At home: `python3 k2/serve.py`, then `http://localhost:8000/?run=heusnow`
+
+They are hidden: nobody finds them on the start screen, but whoever has the address rides at once (`trial:true` in `site/roads.js`; without it a hidden road is only shown, and rides with `&slow=1`). The page while it loads still has the picture and the numbers of the summer road.
+
+| Key | What it does |
+|---|---|
+| left, right | steers, with a foot in the snow |
+| up | lies back: faster, less grip. Below 15 km/h he paddles with his hands |
+| space or down | brakes with both heels |
+| E | punches |
+| R, esc | starts over, pause |
+
+On a phone: arrows or tilting, Brake, and Sit up for more grip.
+
+**What to look out for, and what we would like to know:**
+1. Blue is ice: fast, but it hardly steers and hardly brakes. White with furrows is loose snow: slow. Grey white with tracks is trodden snow. Does one see it early enough, in the shade too, and does ice feel fast enough?
+2. Does it pay to choose one's side? It should be about 6 % faster than staying in the middle, and whoever takes all the ice should be faster still but fall now and then
+3. Buses: keep right when it hoots. Are they too fast, too many, too few? Does the one from behind press too long?
+4. The bank: does it feel right to glide along it and to be thrown back by it?
+5. Preda: the flat first kilometre has been made quicker with ice and worn snow (1½ minutes; as it really is it would be 2½). Rather so?
+
+### What is where
 
 | File in `site/` | What |
 |---|---|
 | `season.js` | one switch, set when a ride begins: snow or not. Every season remembers its own vehicle |
 | `snow.js` | what lies where (`surface`), what it does (`GROUND`), the bank, and `snowed()`, which makes a winter road out of a summer one. The same reckoning once more in WGSL (`lane`, buffer at binding 14) |
 | `run-heusnow.js`, `run-preda.js`, `run-snow*.js` | the runs, cut out of the summer roads. `…-snow.js` the ground, `…-bus.js` what the drivers see, `…-paces.js` Nico's plan |
-| `winter.js` | the picture: road, bank, snow on land and trees. A first look |
+| `winter.js` | the picture: road, bank, snow on land and trees, snow that flies up. `LIFT` in the run file: how much more sky light the run gives its land in the shade (`WOOD` of the summer road), the road gets the same |
 | `v-davos.js` | the Davoser and how one sits on it, a first shape. Its numbers in `vehicles.js` |
-| `k2/ground.mjs` (not in `site/`) | writes `…-snow.js`: by hand stand the stretches of ice, worn and firm snow, the rest and the fast line come from the shape of the road |
+| `k2/ground.mjs` (not in `site/`) | writes `…-snow.js` from `k2/ground-<run>.txt` (the ground without ice) and from the stretches of ice, which stand in it by hand, and finds the fast line. Can be run as often as one likes |
+| `k2/picks.mjs` | three people with keys: one stays in the middle, one picks his line, one takes all the ice. The second has to be 5 % faster than the first, the third has to pay with falls or hard knocks at the bank |
 | `rush.js`, `skibus.js` | how the buses drive, when they hoot and how others make room; the bus itself, still a red box |
 
-**What was decided:** trodden snow takes .65 m/s², ice .04, loose snow 1.5. On ice the runners hold .62 and the heels brake .55 of what they do on trodden snow. The bank leads on who slides along it, throws back who comes at it with more than 1.4 m/s, and fells him only above 4.5. His middle glides .3 m inside the edge, for the bank rises from the edge itself. Where there is no bank the snow beside the road is deep: slower than 21 km/h he gets stuck in it a little and is led back, faster he falls.
+**What was decided:** trodden snow takes .65 m/s², ice .04, loose snow 1.9. On ice the runners hold .54 and the heels brake .30 of what they do on trodden snow. The bank leads on who slides along it, throws back who comes at it with more than 1.4 m/s, and fells him only above 4.5. His middle glides .3 m inside the edge, for the bank rises from the edge itself. Where there is no bank (squares, `OPEN` in the run files) the snow beside the road is deep: it brakes him, leads him back and lets nobody farther out than .8 m, for behind it stand houses. Before the parked cars of the Heuberge (543 to 611 m) he is held at the very edge, their noses reach that far.
 
-Ice lies in stretches one can see and use, not in patches: 15 on the Heuberge, 60 to 130 m each, and 18 on Preda. Most of them leave one side free.
+Ice lies in stretches of 60 to 150 m one can see coming, on changing sides, and ends .4 m (Heuberge) or .5 m (Preda) short of the middle: 49 of them, 4.8 km, on the Heuberge, 28, 3 km, below Preda. Only one and two go across the whole width, on straights where no bus meets him. On the other side of most of them lies loose snow, a little past the middle, so staying in the middle costs. There is always a firm strip of 1.25 or 1.6 m. Some stretches run on into the inside of a bend: that is what makes taking all of them dear.
 
-A bus keeps to the rider's left whichever way it goes, so **one always goes right**; up 50, down 70 km/h, never faster than it can stop within what the driver sees. It hoots 5.5 seconds before. Those coming up are sent off so that they meet him, at the pace he rides, where there is room. A bus never drives over somebody who stands before it: it stops a hand's breadth away, after 2.2 seconds he shuffles to the right, and it goes on. From behind it passes only once he has kept right for .8 seconds.
-
-Preda starts lively: worn snow and ice over the first kilometre, which is almost flat. **To be asked of the owner:** rather so, or as slow as it really is there (then the first kilometre takes 2½ minutes, now 1½)?
+A bus keeps to the rider's left whichever way it goes, so **one always goes right**; up 50, down 70 km/h, never faster than it can stop within what the driver sees. It hoots 5.5 seconds before. Those coming up are sent off so that they meet him, at the pace he rides, where there is room. A bus never drives over somebody who stands before it: it stops a hand's breadth away, after 2.2 seconds he shuffles to the right, and it goes on. From behind it passes as soon as he has made room; until then it presses and hoots, and does no harm. Never two buses in one place: while one from behind is on the road none is sent up, one that would come within 900 m waits at the next wide place, and a second one from behind waits as well.
 
 **Traps:**
 - After a change in `k2/ground.mjs`: `node k2/ground.mjs heusnow write` (or `preda`) first, then `paces.mjs`, then the times in `run-*.js` (PAR, NICO), then the tests below
@@ -925,12 +949,14 @@ Preda starts lively: worn snow and ice over the first kilometre, which is almost
 - `surface()` stands twice, in JavaScript and in WGSL. After any change: `k2/snow.py`, which compares 1000 places
 - The numbers of a vehicle for snow are called `sink` and `slick`, not `soft`: that is the softness of tyres
 - After a change of `GROUND`, of the Davoser or of the ground tables: `node k2/paces.mjs heusnow preda …`, `node k2/lasts.mjs davos`, `node k2/vehicles.mjs davos`. Lists of all roads leave the winter out; name its roads
+- `vercel.sh` looks whether the winter is whole before anything goes online: far mountains and sky of every light, every script a road names
+- A ride from Preda waits for 56 MB, 46 of the 57 pieces of the world of Filisur, and so does the summer ride `bergun`. The world is cut for one who comes from the pass: from Preda up to 8600 m nearly every piece holds something that is in sight. It would have to be cut anew with Preda as a second start (`schiers/k2/split.mjs`), which gives all pieces of that world and of its four lights new names. Not done
 - `paces.mjs check` says hundreds of seconds for `snowfid` and `snowvia`, as it does for `fideris` in summer: it starts at metre 0. No error
 - Noise in shaders with whole numbers (`snoise`): `vn2` draws stripes ten thousand metres down the road
 - What a bus is follows from its kind (`rush` in `kinds.js`), nothing more goes over the network
 
-**Tests:** `k2/snow.py`; `k2/vehicles.mjs davos`; `node k2/buses.mjs up`, `down`, `ride` (how often one is hit, how often in a good place, and whether one who brakes and waits is driven over); `k2/snowpic.py` and `k2/buspic.py` (frames in a row on the card). `node k2/scripts.mjs` after a new file.
+**Tests:** `k2/snow.py`; `k2/vehicles.mjs davos`; `node k2/buses.mjs up`, `down`, `ride` (how often one is hit, how often in a good place, whether one who brakes and waits is driven over, and that never two buses are in one place); `node k2/picks.mjs`; `k2/snowpic.py` and `k2/buspic.py` (frames in a row on the card). `node k2/scripts.mjs` after a new file.
 
-**Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): riding on snow and on ice at 20, 40 and 60 km/h, the change between them, bends, the bank, a bus from ahead and from behind, falling, the end of both runs, two and four riders, the real page with keys. Only simulated: all times, the bots, races, how often a bus hits somebody (none in some 790 meetings of people who make room within 2.5 s of the horn; 2 in 100 of those with slow or timid hands; of those who never do six in ten when it comes up, none from behind; of those who brake and wait in its track one in twenty, who slides into the standing bus). 97 of 100 meetings with a bus coming up lie in good places. Not seen: a phone, a race over the network, how it feels in the hand.
+**Checked on 31 December 2026.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal), frames in a row on both runs: snow and ice in sun and shade at 20, 40 and 60 km/h, the change between them, bends, gliding along the bank, the squares without a bank, a bus coming up, one from behind that goes past, a fall into the bank, the finish of both; the real page from the address into a ride, with keys, for two, and on a simulated phone. Only simulated: all times and everything with buses. Nico's rider takes 15:03 down the Heuberge and 7:13 from Preda (up to 75 km/h, no fall in six rides). People with keys, three rides each: middle 15:59 and 7:44, one who picks his line 14:57 and 7:13, one who takes all the ice 14:20 and 7:00 with .3 and .7 falls and 11 and 6 hard knocks at the bank a ride. Buses: never two in one place (some 900 meetings and 40 whole rides). Whoever makes room within 2.5 s of the horn was never hit; with very slow hands 1 of 70; whoever never makes room is hit by 6 of 10 that come up, never by one from behind; whoever brakes and waits in its track slides into the standing bus 15 times in 100, for heels hardly hold on ice. One from behind is on his heels for 5 s, 11 s in one case of ten. The summer: every ride on longboard, Cruiser and Downhill board as on `main` (170ccae) to the last digit, with and without cars. Not seen: a real phone, a race over the network, how it feels in the hand.
 
-**Not good yet:** the light is that of the summer, he rides in a T-shirt, green and brown patches on far slopes, the hints on the screen still say one should slide to slow down (`slowing()` knows the word), over the rise at 8.45 km Preda is slow (14 km/h), the texts after a fall are those of the longboard, the bus is a box and hoots like a car.
+**Not good yet:** he rides in a T-shirt. The bus is a box and hoots like a car, sledge, snow and ice make the sounds of the summer. Bushes and larches are brown clouds, slopes far off have green and brown patches, steep banks brown streaks. The bank ends as if cut with a knife where a square begins, and before the parked cars there is none to be seen, though he is held there. Taking all the ice is still the quickest for whoever does not mind falling. Over the rise at 8.45 km Preda is slow (13 km/h). On ice, staying in a bus's track and braking is worse than going right: nothing says so on the screen. A picture takes 17 ms on the Heuberge and 25 ms below Preda at 1920 x 1080 on this Mac, so the game will make it smaller by itself there.

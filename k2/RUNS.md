@@ -31,7 +31,7 @@ A road is one file, `site/run-<name>.js`. It hands the game everything that belo
   PARKED                         what stands behind the finish: false for nothing, or what is different about it from the small car of the summer, e.g. {kind:6,col:[...]}. left out: that car
   FOLK, HERDS                    false: nobody on foot, no animals. left out: both
   (winter, all but RUSH put in by snowed() in snow.js, never written by hand)
-  SNOW                           true: it lies under snow. sledges are ridden here and nothing else (season.js, vehicles.js), and the pictures come from winter.js
+  SNOW                           true: it lies under snow (handed to snowed(): WIDE, OPEN, LIFT, see there). sledges are ridden here and nothing else (season.js, vehicles.js), and the pictures come from winter.js
   BUILT                          half the width of the asphalt, by which the world was built; HALF is then how wide it has been ploughed
   weather(ride)                  what lies under one rider: roll, grip, brake at every moment, and ahead(s), line() for whoever rides by himself. TABLE, ICE(s, u): where it lies
   SHUT(path, s, side), BANK      where the bank of snow stands, and what it does to who comes at it: called at every step, true when it has held him, and then along says on which side he leans on it. HEAP(path, s, u): how much higher the ground lies than in summer. SKIP: names of plants that are left out
