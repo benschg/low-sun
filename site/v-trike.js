@@ -27,9 +27,9 @@ export const spots=[...[-1,1].map(s=>({c:at(s*.02,F.y,F.r),on:'wheel_fr',r:F.r})
 export const shade=[{on:'wheel_fr',a:at(0,F.y-.022,.0295),e:at(0,F.y+.022,.0295),r:.0285},{on:'wheel_fr',a:at(0,F.y,.085),e:at(0,F.y,2*F.r-.04),r:.036},...[-1,1].map(s=>({on:'Root',a:at(s*R.x,R.y-.022,.060),e:at(s*R.x,R.y+.022,.060),r:.056}))];
 // no bone has a twin on the other side: seen in a mirror each part is still the same one
 export const single=true;
-// ---------- how it moves. lean: how far it leans into the bend. steer: how far the bar is turned, to the right as seen by him: just as much as the bend asks for that he leans into, little at speed, clearly when slow. roll: how far each wheel has turned. fast: 0 to 1, how much of the spokes has run together, front and rear: the small wheels turn twice as fast
+// ---------- how it moves. lean: how far it leans into the bend. steer: how far the bar is turned, to the right as seen by him: just as much as the bend asks for that he leans into, little at speed, clearly when slow. roll: how far each wheel has turned: the rear ones not while they slip (slid: how many metres that was, stuck: how much they do just now, game.js). fast: 0 to 1, how much of the spokes has run together, front and rear: the small wheels turn twice as fast
 const BASE=F.y-R.y,held=(x,m)=>max(-m,min(m,x));
-export const stance=v=>{const lean=v.lean||0,s=v.s??v.r?.s??0,q=max(3,v.v||0),still=v.fall?1-sst(0,1.4,v.t-(v.fall.t0??v.t)):1;return{lean,steer:held(BASE*9.81*tan(lean)/(q*q)/cos(LEAN),.55),roll:[-(s/F.r)%TAU,-(s/R.r)%TAU],fast:[sst(1.7,4.6,v.v||0)*still,sst(.9,2.4,v.v||0)*still]}};
+export const stance=v=>{const lean=v.lean||0,s=v.s??v.r?.s??0,q=max(3,v.v||0),still=v.fall?1-sst(0,1.4,v.t-(v.fall.t0??v.t)):1;return{lean,steer:held(BASE*9.81*tan(lean)/(q*q)/cos(LEAN),.55),roll:[-(s/F.r)%TAU,-((s-(v.slid||0))/R.r)%TAU],fast:[sst(1.7,4.6,v.v||0)*still,sst(.9,2.4,v.v||0)*still*(1-(v.stuck||0))]}};
 // the rear axle, on the road and level with it. to be called again after everything that moves all of him above his feet (seat in bar.js): the bone it hangs on is counted as one of his there
 export const level=(fig,Q,shift)=>put(Q,fig.root,[1,0,0,0],PIVOT,[PIVOT[0],PIVOT[1]+shift,PIVOT[2]+UP]);
 // puts all of it where stance() says. shift: where the deck stands under him. pull: how firmly he brakes, 0 to 1
@@ -64,11 +64,9 @@ export const pushing=(fig,Q,K,lean,high)=>{const g=fig.legs[1],D=Q[fig.deck],A=x
 export const lunge=.5,towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.55};const LEANS=[.17,.30,1];
 // how it stands in this view, with what his hands do to it. when the tail comes round (skew) he turns the bar against it: the front wheel goes on pointing where the ride goes
 const rolling=v=>{const s=stance(v);s.pull=v.brakes||0;if(!v.fall)s.steer=held(s.steer-(v.skew||0)+(v.life?.bar??.35*(v.life?.deck||0)),.55);return s};
-// and the rear wheels stand still as long as they slip. STOPS: from where on they do, radians. fig.slid: how far they have come without turning, metres
-const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,abs(v.skew||0)),o=fig.slid??={x,m:0},d=x-o.x;if(d>0&&d<3)o.m+=d*k;o.x=x;s.roll[1]=-((x-o.m)/R.r)%TAU;s.fast[1]*=1-k;return s};
 // the line about which the frame leans runs from the road in front up to the axle, so where he stands it lies RISE over the road, and what leans about it goes outward with its foot. his weight has to stay over the wheels: he comes in by as much, and leans in line with it about the road, as on two wheels
 const RISE=R.r*(F.y+.08)/(F.y-R.y),comes=(fig,Q,lean)=>{const x=RISE*sin(lean);for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x};
-export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
+export function move(fig,Q,v){const L=v.life,s=rolling(v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
 
 // ---------- what it is made of
 const ORANGE=[.74,.092,.008],CREAM=[.66,.56,.40],ALU=[.60,.60,.60],DIRT=[.20,.165,.12],BLACK=[.013,.013,.0135],DUST=[.088,.082,.073];

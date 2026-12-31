@@ -121,7 +121,7 @@ export const parks=({SPACE,BOW,INSIDE,PAST,SOFT,HARD,TILT,FLOP,ONTO,TREAD,FIRST,
     to('hx',.7*F.x*over+mix(F.x,N.x,.55)*sst(...GOES,q),9);to('hy',mix(-BACK-.10*b+.8*this.fore,mix(F.y,N.y,.55)-.075,on),8);to('fx',.014+SINK*sst(...DOWN,q)*(1-on),10);to('h',mix(8,4,on),7);to('hp',8+6*b,8);to('hr',0,7);to('c',2*(1-on),6.5);to('cp',12+8*b+4*over,7);to('cr',0,6);
     to('n',e*20*look,7);to('np',4+22*look,7);to('nr',0,6);this.arm.forEach(a=>[-34,18,50].forEach((x,j)=>a[j].to(x,6,dt)));const o=[1,1];o[e>0?1:0]=max(1-sst(0,.2,q),sst(.75,1,q));this.height(dt,o)}
   get heard(){return Object.create(super.heard,{brakes:{value:this.pull_.x}})}
-  view(){return this.shown={...super.view(),brakes:this.pull_.x}}
+  view(){return this.shown={...super.view(),brakes:this.pull_.x,slid:this.g.slid}}
   // no farther from the bar than that arm is long, how: how firmly each hand has it: else all of him above the feet gives way
   comes(fig,Q,at,how){const e=[0,0,0],keep=(p,q,hi,k)=>{const d=sub(q,add(p,e)),l=len(d);if(l>hi)for(let i=0;i<3;i++)e[i]+=d[i]/l*(l-hi)*k},S=fig.arms.map(a=>xf(Q[a.up],a.S)),H=fig.legs.map(g=>xf(Q[g.th],g.S)),W=fig.legs.map(g=>xf(Q[g.ft],g.W));for(let n=0;n<6;n++){fig.arms.forEach((a,i)=>{if(how[i]>0)keep(S[i],at[i],(a.A+a.B)*.965,.7*how[i])});fig.legs.forEach((g,i)=>keep(H[i],W[i],(g.A+g.B)*.995,.6))}
     if(len(e)<1e-5)return;for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==axle(fig)){Q[b][4]+=e[0];Q[b][5]+=e[1];Q[b][6]+=e[2]}knees(fig,Q,0)}
