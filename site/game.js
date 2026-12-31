@@ -134,7 +134,7 @@ export class Traffic{
       const d0=b-g.ps,d1=q.s-g.s,K=kindOf(q),du=across(this.path,q,g)+(g.aside_?99:0);if(!g.crash&&!g.aside_&&g.tow?.q!==q&&hits(this.path,q,g)&&!leans(q,g)&&!bumps(q,g))g.tumble(q);// a hard stop once somebody lies in the road ahead: the nose goes down, and comes back up as the car stands
       const v0=q.v,far=(g.s-q.s)*q.dir;if(g.fall&&(g.fall.by===q||far>-2&&far<60)){q.v=max(0,q.v-(g.fall.by===q?11:8)*dt);q.stop=1}q.dip=ease(q.dip||0,clamp((v0-q.v)/dt,0,10)*.0036,q.v>0?9:6,dt);
       if(!q.seen&&passes(q,d0,d1)){q.seen=1;if(!g.crash&&du<K.half+(K.near??1.59)){const pts=round((K.half+1.74-du)*400*clamp(g.v/27,.2,1.3)/10)*10*g.link();g.score+=pts;g.passes+=pts;g.near={t:g.time,gap:max(0,du-K.half-.27),pts};g.close=min(g.close,g.near.gap);g.events.push(['near',q])}}
-      if((K.rush?gone(q,this.last(g),max(g.s,g.mate?.r?.s??g.s)):q.s<this.last(g)-45)||q.s>this.path.len-6||q.s<6)this.list.splice(this.list.indexOf(q),1)}
+      if((K.rush?gone(q,this.last(g),g.lead??g.s):q.s<this.last(g)-45)||q.s>this.path.len-6||q.s<6)this.list.splice(this.list.indexOf(q),1)}
     // whoever came to fetch the rider stands past the line. it moves for nobody and pays nothing. its number lies above those of the road's own cars: a long road has more than nine, and drove it out into the lane as one of them
     if(RUN.PARKED!==false&&g.s>FINISH-150&&this.list.length<(this.most||8)&&!this.list.some(q=>q.parked))this.list.push({id:999,s:PARK[0],u:PARK[1],v:0,dir:1,col:[.42,.40,.34],parked:1,stop:1,...RUN.PARKED})}
   // the road forks at F and goes on another way: what was to come up beyond it comes no more, what comes up on the new way does. whoever drives on this side of it drives on
@@ -470,10 +470,10 @@ export class Ride{
   tumble(by=null,hit=null){this.tow=this.grasp=null;this.brakes=0;if(this.rest){this.rest.struck(by);return}const p=this.path.at(this.s),h=p.h+this.slip,o=hit?.o||sign(this.u)||1;this.crash=1e-3;this.hit=1;
     this.fall={by,s:this.s,u:this.u,v:[sin(h)*this.v,cos(h)*this.v,-p.g*this.v],out:[cos(p.h)*o,-sin(p.h)*o,0],car:by?[sin(p.h)*by.v*by.dir,cos(p.h)*by.v*by.dir,0]:null,root:this.root(true),cur:this.moves.cursors(this.goofy),life:this.life(),lean:this.feel.bank.x,low:this.slideW,slip:this.build.slip,falls:this.vehicle.falls,P:null,V:null,...(hit?{mate:1,push:[cos(p.h)*hit.push[0]+sin(p.h)*hit.push[1],-sin(p.h)*hit.push[0]+cos(p.h)*hit.push[1],0]}:{})};
     this.punch=null;this.events.push(['crash',by])}
-  // after a fall: up again and back on the board, on the road where he came off it. the clock has run on and so has Nico, that is what a fall costs. points and everything met on the way stay
+  // after a fall: up again and back on the board, on the road where he came off it. the clock has run on and so has Nico, that is what a fall costs. points and everything met on the way stay. RUN.FALLEN: how fast he starts again (from), and how long he takes to get up however much in a hurry he is (least), where a road wants more than the usual
   getUp(){const was=along(this.path);this.up_();back_(was)}
   up_(){const f=this.fall,s=clamp(f?.s??this.s,START[0]+1,FINISH-6),h=halfAt(s),way=this.rocks?.way(s,6)||this.cones?.way(s,6)||this.beings?.way(s,6),u=way?clamp((way[0]+way[1])/2,-h+.6,h-.6):clamp((f?.u??0)*.35,-h+.8,h-.8);
-    Object.assign(this,{s,u,v:3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,brakes:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.falls=(this.falls||0)+1;
+    Object.assign(this,{s,u,v:RUN.FALLEN?.from??3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,brakes:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.falls=(this.falls||0)+1;
     this.traffic.list=this.traffic.list.filter(q=>q.parked||q.tow&&q.s>s+4||!q.stop&&Math.abs(q.s-s)>(q.dir<0?45:12));   // the car he lay under has driven off, and none is right upon him
     const m=this.mate;if(m&&!m.pal){m.since=9;m.by=m.o=0;m.past=[];if(m.r.crash){const a=clamp(s+7,s,FINISH-2);m.r.reset(a,4,clamp(-u||.6,-h+.8,h-.8));m.r.pose=null}}
     this.cam={s:s-3.1,u:u*.8,up:1.04,roll:-.03,fov:64,back:3.1,sh:0,look:0,side:fly(s)[0],lv:1};for(let i=0;i<30;i++)this.camera(1/60)}
@@ -520,8 +520,8 @@ export class Ride{
     c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,-.055*k*44-.05*this.lean,3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
   // how far from the middle of the road the camera may be: over the road, and out beside it only as far as he himself is out there. in the mouth of the fork it goes with him. less: so much closer
   get berth(){return RHW+.3+(RUN.SIDES?max(0,abs(this.u)-widthOf(this.path,this.s)):0)}
-  // and only as far as the paving goes where it stands itself, some metres behind him (c.room)
-  lens(u,s,less=0,most=min(this.berth,RHW+.3+(this.cam.room??9))){const w=max(most,RHW+.3+(this.path.mouth?.wide(s)||0))-less;return clamp(u,-w,w)}
+  // and only as far as the paving goes where it stands itself, some metres behind him (c.room). RUN.EYE: where a wall stands in the lane it stays before that (stones.js)
+  lens(u,s,less=0,most=min(this.berth,RHW+.3+(this.cam.room??9))){const w=max(most,RHW+.3+(this.path.mouth?.wide(s)||0))-less;u=clamp(u,-w,w);return RUN.EYE?RUN.EYE(u,s):u}
   // how far beside the road, on the side of u, the paving goes on at the metre s, m at most
   yard(s,u,m){if(m<=0)return 0;const P=this.path,o=sign(u),w=widthOf(P,s);let x=0;while(x<m&&over(P,s,o*(w+x+.5))<-.2)x+=.5;return min(x,m)}
   // how much higher than the middle of the road the ground lies beside it. M: the mouth of the fork, if it is near

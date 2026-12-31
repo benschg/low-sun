@@ -75,16 +75,18 @@ export const convoys=(path,luck)=>{const S=RUN.RUSH,from=RUN.START[0],L=FINISH-f
       const near=n=>S.MEET.filter(([x,y])=>y-x>=2*IN+NEXT*(n-1)).map(([x,y])=>clamp(s,...inside(x,y,NEXT*(n-1)))).filter(p=>p>=a&&p<=b).reduce((x,y)=>abs(y-s)<abs(x-s)?y:x,1e9);let p=near(many);while(many>1&&abs(p-s)>300)p=near(--many);if(p>1e8)return;s=p}
     for(let k=0;k<many;k++)o.push({at:s,dir,v:RUSH.top[dir<0?0:1],kind:KIND,nr:k+1,many,col:red()})});return o};
 // and from where it starts, for the traffic of the game: far enough down the road that the two are at that place together, or out of sight behind the last of the riders. nothing: not yet
-// it is one lane, and up and down they drive on the same side of it: so those that come up and one from behind are never on it together, or they would have to drive through each other. nor are two from behind. whichever is there already has the road. AHEAD: so many metres before the next ones that come up none is sent from behind any more, for it needs that long to get past and away. those that come up do not wait for it: they come at the next place where there is room for all of them, or not at all if the line is too near
-const AHEAD=900,LATE=200;
+// it is one lane, and up and down they drive on the same side of it: so those that come up and one from behind are never on it together, or they would have to drive through each other. nor are two from behind. whichever is there already has the road. AHEAD: so many metres before the next ones that come up none is sent from behind any more, for it needs that long to get past and away. AFAR: from so many metres on nobody sees one that was not there before. those that come up do not wait for it: they come at the next place where there is room for all of them, or not at all if the line is too near
+const AHEAD=900,LATE=200,AFAR=260;
 const busy=(tr,c,g)=>{const other=tr.list.some(q=>!q.parked&&(c.dir>0||q.dir>0)&&kindOf(q).rush),up=n=>tr.cars.some(x=>x!==c&&x.dir<0&&x.at-g.s>-60&&n(x));
   if(c.dir>0){if(!other&&!up(x=>x.at-g.s<AHEAD))return false;c.at=g.s+240;if(c.at>FINISH-150)c.at=-1e5;return true}
   if(!other)return false;if(c.at-g.s<LATE){const e=NEXT*(c.many-1),p=RUN.RUSH.MEET.filter(([x,y])=>y-x>=2*IN+e).map(([x,y])=>inside(x,y,e)[0]).find(p=>p>g.s+250&&p<FINISH-150&&!up(x=>x.at!==c.at&&abs(x.at-p)<350));for(const x of tr.cars)if(x!==c&&x.at===c.at)x.at=p??-1e5;c.at=p??-1e5}return true};
 export const sets=(tr,c,id,g)=>{if(c.at-g.s<240&&c.at-g.s>40&&busy(tr,c,g))return null;const d=c.at-g.s,T=tables(tr.path,road(tr.path)),f=g.folk?g.folk.reduce((a,b)=>b.s>a.s?b:a):g,k=d<600?T.pace(f):1;if(d>240||d<40)return null;const q={id,v:c.v,dir:c.dir,kind:c.kind,nr:c.nr,many:c.many,col:c.col,seen:0};
-  if(c.dir>0)q.s=tr.last(g)-110;else{let t=(at(T.plan,c.at)-at(T.plan,f.s))*k,s=c.at;for(;t>0&&s<tr.path.len-10;s+=3)t-=3/max(1,dash(tr.path,q,s)*.9);q.s=s+(c.nr-1)*SPAN}
+  if(c.dir>0)q.s=tr.last(g)-110;else{let t=(at(T.plan,c.at)-at(T.plan,f.s))*k,s=c.at;for(;t>0&&s<tr.path.len-10;s+=3)t-=3/max(1,dash(tr.path,q,s)*.9);
+    // Nico may be there already: never out of nothing before him or in him, but behind his back, where the player does not see that far yet, or so far ahead of him that he hears them in time
+    const r=g.mate?.r,end=(c.many-1)*SPAN;if(r&&!r.done&&r.s>g.s){const back=r.s-12-end,on=r.s+HEARS*(r.v+RUSH.top[0]);if(s>back&&s<on)s=back>g.s+AFAR?back:on}q.s=s+(c.nr-1)*SPAN}
   if(q.s<8||q.s>tr.path.len-8)return null;q.v=dash(tr.path,q,q.s);q.u=rushAt(tr.path,q.s);return q};
-// when it is of no more use: a good way behind everybody, or ahead of them
-export const gone=(q,last,first)=>q.dir>0?q.s<last-190||q.s>first+230:q.s<last-45;
+// when it is of no more use: a good way behind everybody, or, one from behind, ahead of the first of those who play (lead). not of Nico or a bot: it would stay at his heels far ahead, where nobody sees it, and as long as it is on the road none comes up (busy)
+export const gone=(q,last,lead)=>q.dir>0?q.s<last-190||q.s>lead+230:q.s<last-45;
 // ---------- how a rider that plays by itself makes room, a: what he was about to do. once it has sounded for him and he has had time to think he goes over to the right, sits up for it, and brakes when he is not there in time
 export const yields=(g,a)=>{let b=null;for(const q of g.traffic.list){const h=q.heard?.get(g);if(!h||q.parked||g.time-h[0]<(g.wits??.5))continue;const d=ahead(q,g);if(d>-2*kindOf(q).long-NOSE-(q.dir>0?30:1)&&d<160&&(!b||d<b.d))b={q,d}}if(!b)return a;
   const h=halfAt(g.s+g.v*.4),goal=h-.42,st=clamp((goal-g.u)*1.7-g.vu,-1,1),r={...a,line:goal,to:st,steer:st,tuck:a.tuck&&abs(st)<.35};
