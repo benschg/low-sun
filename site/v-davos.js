@@ -91,11 +91,11 @@ export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0
     if(snow>0){const S=xf(Q[a.up],a.S),X=S[0]+s*.18,t=snow,u=1-t,C=xf(D,[s*.70,.0,.50]),P=[X,S[1]+.09,.12],dn=(abs(X)+.16)*K.tilt,from=to,way=()=>{to=from.map((p,k)=>u*u*p+2*u*t*C[k]+t*t*P[k]);go()};way();
       const f=limp(PI);turn=between(turn,hinged(a.along,a.palm,nrm(add(mul(f,.6),mul(nrm([s*.42,-.45,-.62]),.4))),[-s,-.1,-.35]),sst(0,.35,t));limp(mix(1.6,WRIST,sst(0,LIMP,t)));way();
       // then all of it goes down until the ends of his fingers are in the snow, as far as the arm is long. as long as he only leans over it stays above it
-      const gap=min(...a.fingers.map(b=>xf(Q[b],fig.skel.J[b])[2]))+dn+.006,far=.985*(a.A+a.B);P[2]=max(P[2]-gap,S[2]-far*mix(.80,1,sst(0,.8,K.low)));way();limp(mix(1.6,WRIST,sst(0,LIMP,t)));go()}
+      const gap=min(...a.fingers.map(b=>xf(Q[b],fig.skel.J[b])[2]))+dn+.006-(K.floor||0)*low_(K),far=.985*(a.A+a.B);P[2]=max(P[2]-gap,S[2]-far*mix(.80,1,low_(K)));way();limp(mix(1.6,WRIST,sst(0,LIMP,t)));go()}
     else{go(ELBOW*s*lie*on);const l=max(sst(0,.4,off),back*(1-lost)*.55);if(l>0){limp(mix(1.6,WRIST,l));go()}}
     fig.clench(Q,a,mix(.95,.22,snow)*on)})}
 // WRIST: the most his hand may bend against his forearm, radians, and LIMP: how soon on its way. ELBOW: lying down his elbows point outward, so that his arms are seen beside him from behind and the shirt does not hang from one sleeve to the other, radians
-const WRIST=.42,LIMP=.02,ELBOW=-.8;
+const WRIST=.42,LIMP=.02,ELBOW=-.8,low_=K=>sst(0,.8,K.low);
 // ---------- getting going: both heels go down ahead of him, pull back beside the runners, come up and go forward again. push.js keeps the time, legs and back follow (live in motion.js)
 export function pushing(fig,Q,K,lean){const w=shares(K),D=Q[fig.deck],x=K.x,t=K.road?mix(.60,.20,x):mix(.20,.60,sst(0,1,x)),z=K.road?.075:.075+.16*sin(PI*min(1,x*1.02)),tip=K.road?mix(24,-6,x):mix(-6,24,sst(.1,.8,x));
   fig.legs.forEach((g,i)=>{const o=i?1:-1,b=g.sole.find(k=>k!==g.ft),f=Q[g.ft],J=fig.skel.J[b],B=xf(f,J),q=qm([D[0],D[1],D[2],D[3]],qm(spin([0,0,1],PI-o*10*DEG),spin([1,0,0],-tip*DEG))),R=between([1,0,0,0],qm(q,[f[0],-f[1],-f[2],-f[3]]),w.back),T=xf(D,[o*.275,t,z-UP]),to=B.map((p,k)=>mix(p,T[k],w.back));for(const k of g.sole)about(Q[k],R,B,to)});

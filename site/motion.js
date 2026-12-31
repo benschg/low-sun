@@ -1,9 +1,9 @@
 // How the riders' bodies move on top of their movements (moves.js: clips). Feel is what a body does from moment to moment: it follows the ride with springs, so that hips lead, shoulders come after and arms swing last.
 // Figure puts that on the bones: feet stay on the board, a hand that is down stays on the road, hands in the tuck stay on the back. Neither knows of the graphics card, both run in Node (test/motion.mjs).
-import {clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,crown} from './world.js';
+import {clamp,mix,sst,cross,nrm,sub,add,mul,dot,place,crown,profile,halfAt} from './world.js';
 import {Skeleton} from './skeleton.js';
 import {pushing} from './push.js';
-import {here} from './vehicles.js';import {lift} from './sides.js';import {stand} from './rest.js';import {trunk,seat,settle,pace} from './moves.js';
+import {here} from './vehicles.js';import {lift,over} from './sides.js';import {stand} from './rest.js';import {trunk,seat,settle,pace} from './moves.js';
 const {sin,cos,abs,min,max,sqrt,atan2,exp,floor,PI}=Math,G=9.81;
 // ---------- how each of them rides. a style of his own goes in here: every number is a share of what the other one does, seed sets when things happen to him
 export const STYLES={
@@ -18,6 +18,8 @@ const LEANS=[.045,.45,.25],GAZE=.05,MOST=[.445,.297],WEIGHT=[.75,3.6,.5],HEEDS=.
 // what he rides on stands across the way it slides (drift.js), degrees: ALONG: from where on his weight goes over to the inner side, and from where on wholly. LOW: the same for getting right down to it, with a hand in the snow. ROUND: for giving that up and holding on while it goes round. COMES: whoever steers against it comes up and over to the other side only when it has nearly come back: wholly below the first, not at all above the second. a key held to and fro holds a drift, and with that only his feet work, he does not go to and fro himself
 // AGAINST: how long he has to steer against it for all that, and for how long it stays, seconds. SETTING: so much of it he does before the rear comes out, while his heel digs in
 const ALONG=[3,13],LOW=[10,28],ROUND=[58,84],COMES=[12,24],AGAINST=[.5,.3],SETTING=.55;
+// PALM: where the hand is that he drags through the snow, metres to that side and ahead of him. beside: how much higher the snow lies there than under him: at the edge of the lane there is a groove, and then comes the bank, so steep that the lower one of two places counts: better his fingers in the bank than over it. no more than an arm can follow, HILLY, metres down and up
+const PALM=[.64,-.14],HILLY=[-.08,.10],{sign}=Math,beside=(g,x,y)=>{if(!g.path||g.path.main||g.mouth)return 0;const t=(g.slip||0)+(g.drift||0),c=cos(t),n=sin(t),a=y*c-x*n,z=(s,u)=>g.path.at(s).z+(abs(u)>halfAt(s)&&over(g.path,s,u)>0?profile(s,u):lift(g.path,s,u));return clamp(min(z(g.s+a,g.u+x*c+y*n),z(g.s+a+x*.14*n,g.u+x*.86*c+y*n))-z(g.s,g.u)+g.path.at(g.s).g*a,...HILLY)};
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
 export const drift=(x,k)=>{const i=floor(x),f=x-i;return mix(h1(i,k),h1(i+1,k),f*f*(3-2*f))};
@@ -68,9 +70,9 @@ export class Feel{
     // before anything turns he goes over to the side on which the heel digs in. once it stands across, that says where he belongs
     const sets=SETTING*o*(g.heel||0)*sst(.2,1,g.dug||0)*(g.brakes||0)*(1-in_);
     W.over.to(s*in_*(1-lost)+sets,1.5,1,h);W.deep.to(clamp(sst(...LOW,x)+.2*max(0,key*s)*in_+sst(.02,.2,g.tilt||0),0,1)*(1-lost),1.25,1,h);W.lost.to(lost,1.5,1,h);
-    const c=clamp(-1.3*key*s,0,1)*sst(3,9,x)*(1-lost);W.heel.to(c,2.2,1,h);W.anti+=clamp(c-W.anti,-dt/AGAINST[1],dt/AGAINST[0]);W.come.to(sst(.3,1,W.anti)*(1-sst(...COMES,x)),1.3,1,h);W.out=in_>(W.out?.12:.3);W.hand.to(W.out&&W.come.x<.15?1-lost:0,1.5,1,h);W.tilt=g.tilt||0;return min(1,abs(W.over.x)+W.lost.x)}
+    const c=clamp(-1.3*key*s,0,1)*sst(3,9,x)*(1-lost);W.heel.to(c,2.2,1,h);W.anti+=clamp(c-W.anti,-dt/AGAINST[1],dt/AGAINST[0]);W.come.to(sst(.3,1,W.anti)*(1-sst(...COMES,x)),1.3,1,h);W.out=in_>(W.out?.12:.3);W.hand.to(W.out&&W.come.x<.15?1-lost:0,1.5,1,h);W.tilt=g.tilt||0;W.floor=(W.floor||0)+((W.hand.x>.01?beside(g,PALM[0]*sign(g.drift||0),PALM[1]):0)-(W.floor||0))*(1-exp(-h/.04));return min(1,abs(W.over.x)+W.lost.x)}
   // the same as the picture needs it
-  get worked(){const W=this.work;if(!W)return null;const n=k=>clamp(W[k].x,0,1),x=clamp(W.over.x,-1,1),round=n('lost');return abs(x)<.004&&round<.004?null:{x,low:n('deep'),hand:n('hand'),foot:max(n('heel'),n('come')),back:n('come'),round,tilt:W.tilt}}
+  get worked(){const W=this.work;if(!W)return null;const n=k=>clamp(W[k].x,0,1),x=clamp(W.over.x,-1,1),round=n('lost');return abs(x)<.004&&round<.004?null:{x,low:n('deep'),hand:n('hand'),foot:max(n('heel'),n('come')),back:n('come'),round,tilt:W.tilt,floor:W.floor||0}}
   // his body at this moment: the same words as life() below has them, and sat: how upright he was when he began to brake. up: 0 while he lies. there his neck is bent, so a turn of the head would tip it to the other side first: it turns less, and leans against that
   seat(g){const S=this,t=S.t,n=(f,i)=>drift(t*f,i),r=S.shake||0,s=S.sink||0,up=g.moves.look,z=S.z.x*mix(.6,1,up)+r*(.0016*n(23,71)+.0011*n(37,72))+s*.0045*n(3.1,73),j=S.heave.x*mix(.25,1,up),e=S.eye.x,breath=.010*sin(t*1.7+S.k.seed);
     return{d:[S.x.x,S.y.x,clamp(z,-.012,.018)],hip:[.25*S.nod.x+.3*j,.3*S.roll.x,0],body:[-S.nod.x+j+breath+r*.0035*n(17,74)-.22*S.start.x,S.roll.x,-.10*e*up],head:[-.35*S.nod.x+.25*j-.4*breath-.10*S.start.x,.25*S.roll.x+.15*(1-up)*e,-mix(.35,.85,up)*e],deck:0,one:1,knee:[r*.006*n(15,75),r*.006*n(16,76)],low:.02,touch:0,side:1,arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],rest:0,sat:g.moves.from,work:S.worked}}
