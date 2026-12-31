@@ -518,6 +518,8 @@ export class Ride{
     const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck)+.45*(c.tow||0),3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);c.tow=ease(c.tow||0,this.tow?1:0,this.tow?1.6:1.1,dt);if(c.tow<1e-4)c.tow=0;
     c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck)+.62*c.tow,.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.v))+2*d,1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
     c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.climb(dt);this.hold(dt);this.free(dt)}
+  // how far over he is seen to lean, for the camera, which leans along a little. whoever holds a bar leans more calmly than what draws him to the side (holds in motion.js)
+  get leans(){return this.vehicle.bar?this.feel.bank.x*(this.goofy?-1:1):this.lean}
   // what of the camera goes by the line of the road: where it stands along and beside it, how it leans and where it looks
   aim(dt,o){const c=this.cam,d=this.slideW,k=this.path.at(this.s+4).k,side=fly(this.s)[0];
     // how much of a bend is coming up in the next second and a half: the camera then moves in behind the rider and turns to where the road goes, before the rider gets there
@@ -525,7 +527,7 @@ export class Ride{
     c.s=this.s-c.back;c.side=ease(c.side,mix(side*(1-d)*(1-.62*c.bend),-.75,c.tow||0),2.6,dt);
     if(RUN.SIDES){const x=this.yard(c.s+this.v*.35,this.u,this.yard(c.s,this.u,this.berth-RHW-.3));if(dt>1){c.room=x;c.room_=0}else{const w=3.5;c.room??=0;c.room_=(c.room_||0)+(w*w*(x-c.room)-2*w*(c.room_||0))*dt;c.room+=c.room_*dt}}
     // it keeps up with the rider: aimed a little ahead of the sideways move, so that nothing trails behind
-    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,-.055*k*44-.05*this.lean,3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
+    c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side,mix(8,3.4,o),dt);c.roll=ease(c.roll,-.055*k*44-.05*this.leans,3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
   // how far from the middle of the road the camera may be: over the road, and out beside it only as far as he himself is out there. in the mouth of the fork it goes with him. less: so much closer
   get berth(){return RHW+.3+(RUN.SIDES?max(0,abs(this.u)-widthOf(this.path,this.s)):0)}
   // and only as far as the paving goes where it stands itself, some metres behind him (c.room)
@@ -575,7 +577,7 @@ export class Ride{
     const near=2.5+1.4*sst(1.0,1.4,c.up-h.low),D=c.back*(1-h.in)+(h.gap+.9*K*q*wob(t,36,.13))*on,x=1-(near+.3*Math.log(1+Math.exp((D-near)/.3)))/c.back*on-(1-on)*(D/c.back),m=K*on*mix(.4,1,q),A=place(P,c.s,this.lens(c.u,c.s),0),B=place(P,c.s+x*c.back,this.lens(mix(c.u,this.u,x)+h.x+m*(.62*wob(t,21,.15)+.10*wob(t,22,.5)),c.s+x*c.back,.1),0);
     h.off=sub(B,A);h.off[2]+=h.z-h.low+m*.05*wob(t,23,.33)+on*Q*.006*wob(t,24,1.7);
     // the hand itself: it drifts, it corrects, it trembles. nothing of it is faster than thirty pictures a second can show
-    const g=Q*on*mix(.4,1,q)*(1+.9*d)*(1+1.8*h.gust);h.a=[h.yaw+m*.034*wob(t,25,.24)+g*(.0085*wob(t,26,.9)+.0016*wob(t,27,2.7)+.0006*wob(t,28,6.1)),h.nod+m*.010*wob(t,29,.3)+g*(.0045*wob(t,30,1.1)+.0014*wob(t,31,2.9)+.0008*wob(t,32,6.4)),h.tip+m*.016*wob(t,33,.35)+g*(.0045*wob(t,34,1.3)+.0012*wob(t,35,4.1))-(K-1)*on*1.5*(.040*P.at(this.s+4).k*44+.055*this.lean)];
+    const g=Q*on*mix(.4,1,q)*(1+.9*d)*(1+1.8*h.gust);h.a=[h.yaw+m*.034*wob(t,25,.24)+g*(.0085*wob(t,26,.9)+.0016*wob(t,27,2.7)+.0006*wob(t,28,6.1)),h.nod+m*.010*wob(t,29,.3)+g*(.0045*wob(t,30,1.1)+.0014*wob(t,31,2.9)+.0008*wob(t,32,6.4)),h.tip+m*.016*wob(t,33,.35)+g*(.0045*wob(t,34,1.3)+.0012*wob(t,35,4.1))-(K-1)*on*1.5*(.040*P.at(this.s+4).k*44+.055*this.leans)];
     // he looks down the road, to where it is in a second and a third, about as much as at the rider: so the rider wanders through the picture, and a bend opens before it is reached
     {const b=place(P,this.s+clamp(v*1.35,18,40),0);h.far=atan2(b[0]-A[0]-h.off[0],b[1]-A[1]-h.off[1]);h.road=ease(h.road,.5*on,1.6,dt)}}
   // the turn, to the right, that brings the road two thirds of a second to a second ahead toward the middle of the picture. only in bends: on a straight the picture stays as it was
@@ -584,7 +586,7 @@ export class Ride{
   // what his body does on top of the clip that runs (motion.js)
   // which way round he stands: chosen on the start screen, for each of the two. his movements are worked out as if he stood regular, on a road seen in a mirror, and the picture is turned over (root)
   get goofy(){return goofy(this.no??(this.alone?1:0))}
-  get mirrored(){if(!this.goofy)return this;const s=this.sway,m=this.moves;return Object.create(this,{acc:{value:-this.acc},gaze:{value:-this.gaze},moves:{value:Object.create(m,{clip:{value:1-m.clip}})},sway:{value:s&&{...s,o:-s.o}}})}
+  get mirrored(){if(!this.goofy)return this;const s=this.sway,m=this.moves;return Object.create(this,{acc:{value:-this.acc},vu:{value:-this.vu},gaze:{value:-this.gaze},moves:{value:Object.create(m,{clip:{value:1-m.clip}})},sway:{value:s&&{...s,o:-s.o}}})}
   life(){let l=this.feel.life(this.mirrored);const K=this.kick.now;if(K)l={...l,rest:l.rest*(1-shares(K).arms),kick:K};{const q=this.grip_;if(q)l={...l,rail:q}}return this.punch?{...l,jab:{t:this.punch.t/JAB.len,o:this.punch.o*(this.goofy?-1:1),q:this.punch}}:l}
   // where the rider's own frame sits in the world
   // the three directions stand exactly at right angles. a fall keeps this frame while the body slides on, and half a degree off had put him 30 cm into the bank after 40 m
@@ -641,6 +643,8 @@ const dodge=(g,u)=>{let lo=-9,hi=9;const far=g.room||g.vehicle.room;const own=g.
 const PULLS=7,SIGHT=100;
 // LOOKS: on a vehicle that comes round late (room in vehicles.js) he looks to both sides before he throws the board out to brake, for that pulls him a metre over at first. is a car on that side, or will it be in so many seconds, the first number, he throws it out to the other one. is one there as well, or in so many seconds, the second number, he waits until it is past. only where the road hardly bends: in a narrow bend the board has to go the way of the bend, or it carries him off the road
 const LOOKS=[2.2,1];
+// EVENLY: whoever holds a bar (bar in vehicles.js) goes over to the line that a bend asks for in one long soft move, and not all at once as soon as the bend is in sight. how fast, radians a second, and how far out before it and in on its inner side he goes, as a share of what one on a board does. on a straight he runs straight. Nico keeps to the outer half as ever. x: where to on a board, y: the same without weaving
+const EVENLY=[1.6,.45],evenly=(g,x,y)=>{if(!g.vehicle.bar)return x;const q=g.even,dt=q?g.time-q.t:9,w=EVENLY[0];if(!(dt>=0&&dt<.2)){g.even={x:g.u,v:g.vu,t:g.time};return g.u}q.v+=(w*w*(y*(g.wide?1:EVENLY[1])-q.x)-2*w*q.v)*dt;q.x+=q.v*dt;q.t=g.time;return q.x};
 export function autopilot(g){const was=along(g.path),a=steers(g);back_(was);return a}
 function steers(g){const P=g.path,v=g.v,Y=g.build,W=(g.wx?.grip??1)*Y.grip,skid=g.vehicle.skid,B=(g.brake||(skid?RUN.BRAKE:null)||[9,6.4,4.4,3,1.3]).map((x,i)=>i>1?x*Y.care:skid?x:x*.9),
     // C: what a bend may ask of the wheels when he comes to it, and for that he stays folded up. in a slide they hold more than upright, and with brakes there is no slide
@@ -651,7 +655,7 @@ function steers(g){const P=g.path,v=g.v,Y=g.build,W=(g.wx?.grip??1)*Y.grip,skid=
     can=(b,air,m,a,q=1)=>max(.8,b*stops(m,q)+DRAG[0]*air*m*m-G*P.at(g.s+a).g*2.9),
     asks=(a,k,c)=>{const vm=sqrt(c*W/max(1e-4,abs(k))),t=late(k),w=v+t*gains;if(w<=vm)return 0;const x=(w*w-vm*vm)/(2*max(2,a-v*t)),m=(w+vm)/2;return own?x*(skid?can(1,1,m,a):PULLS)/can(Y.brake,Y.air*(1-WAKE[1]*Y.wake*(g.draft||0)),m,a,skid):x};let kmax=0;for(let a=2;a<14+v*(g.wide?1.1:.55);a+=3){const k=P.at(g.s+a).k;if(abs(k)>abs(kmax))kmax=k}
   const now=P.at(g.s+3).k,H=RUN.HALF?min(halfAt(g.s),halfAt(g.s+v)):9,L=min(g.wide?2.6:2.5,H-(H<2.4?.95:1.15));let kk=now;for(const a of[7,12,17]){const k=P.at(g.s+a*v/22).k;if(abs(k)>abs(kk)&&(abs(now)<.004||sign(k)===sign(now)))kk=k}   // the bend it is in, or about to be in
-  const out=-sign(kmax)*min(g.wide?3:1.8,abs(kmax)*(g.wide?167:90)),apex=sign(now)*min(1.7,abs(now)*70),bend=sst(.004,.016,abs(now)),line=(x=>clamp(x,-H+.4,H-.4))((g.keep||(x=>x))(dodge(g,(g.aside||(x=>x))(clamp(mix(abs(kmax)>.006?out:.9*sin(g.s*.021),apex,bend)-(g.wide||0)*sign(now)*bend,-L,L),bend)))),steer=clamp((line-g.u)*(g.duck?.95:g.aside?1.1:.55)-g.vu*(g.duck?.5:g.aside?.55:.38),-1,1);
+  const out=-sign(kmax)*min(g.wide?3:1.8,abs(kmax)*(g.wide?167:90)),apex=sign(now)*min(1.7,abs(now)*70),bend=sst(.004,.016,abs(now)),line=(x=>clamp(x,-H+.4,H-.4))((g.keep||(x=>x))(dodge(g,(g.aside||(x=>x))(clamp(evenly(g,mix(abs(kmax)>.006?out:.9*sin(g.s*.021),apex,bend),mix(abs(kmax)>.006?out:0,apex,bend))-(g.wide||0)*sign(now)*bend,-L,L),bend)))),steer=clamp((line-g.u)*(g.duck?.95:g.aside?1.1:.55)-g.vu*(g.duck?.5:g.aside?.55:.38),-1,1);
   // a stiff board may be carried out at the very end of a hairpin, however he leans: then the bend counts in which he is, and not what comes three metres on
   if(g.vehicle.stiff&&!g.brake){const k=P.at(g.s).k;if(abs(k)>abs(kk)&&steer*sign(k)>.85)kk=k}
   // slide while a bend holds more than carving can take, or when there is only just room left to brake for the next one

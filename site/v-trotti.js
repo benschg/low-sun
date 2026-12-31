@@ -1,7 +1,7 @@
 // The Trottinett: what one hires at the top of a lift and rides down the road to the valley. A steel frame in madder red, one strong tube bent down from the head to a low footboard of chequer plate, spoked wheels with air tyres, the front one larger, a wide bar with two brakes. What it is like to ride stands in vehicles.js, how it is built up in shapes.js. Measures as of real ones with 20 and 16 inch wheels: 1.6 m long, bar at 1.02 m and .63 m wide, .45 m to stand on
 // Two wheels one behind the other take the bones otherwise than a board does: wheel_fl is the front wheel, wheel_bl the rear one, wheel_fr all that steers (fork, stem, bar, front mudguard), wheel_br the two brake levers. The frame hangs on the deck
 import {Shape,frame,bent,mix,sst,blend,noise,n2} from './shapes.js';import {unit,off,put,go,seat,parks,through,gutter,rod,disc,wheel} from './bar.js';export {fell} from './bar.js';
-import {qm,rotv,spin,xf,drift} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
+import {qm,rotv,spin,xf} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
 const {abs,sin,cos,tan,PI,min,max,floor,hypot,sqrt}=Math,DEG=PI/180,TAU=2*PI;
 // ---------- the measures. UP: how high one stands. heights in what follows are over the road, at() makes places of them as they are at rest: x right, y ahead, from the middle of the footboard
 const UP=.125,F={y:.64,r:.250},R={y:-.50,r:.200},at=(x,y,z)=>[x,y,z-UP];
@@ -37,11 +37,11 @@ const SHIFT=entry('trotti').size.shift,sole=({ball:[x,y],a},heel=0,turn=0)=>[x,y
 const both=(up,fore)=>({upL:up,upR:up,foreL:fore,foreR:fore});
 // upright, knees soft, the elbows loosely bent
 const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,4),hips:[.004,-.128,1.050],pelvis:[8,13,0],chest:[2,22,0],head:[0,5,0],kneeF:[-.10,1,0],kneeR:[.42,1,0],...both([.45,.10,-.88],[.06,.88,-.46])};
-const STAND2={...STAND,hips:[-.010,-.118,1.044],pelvis:[9,14,1.5],chest:[1,24,1.5]},STAND3={...STAND,hips:[.016,-.135,1.050],pelvis:[7,12,-1.5],chest:[3,21,-1.5]};
+const STAND2={...STAND,hips:[.004,-.114,1.041],pelvis:[8,14,0],chest:[2,24,0]},STAND3={...STAND,hips:[.004,-.139,1.052],pelvis:[8,12,0],chest:[2,21,0]};
 // small behind the bar: hips far back over the rear wheel, the back flat, the elbows in, the chin over the bar
-const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,24,-8),hips:[.006,-.350,.762],pelvis:[5,42,0],chest:[1,64,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,-.10,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.002,-.342,.770],chest:[1,62,1],head:[0,6,0]};
+const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,24,-8),hips:[.006,-.350,.762],pelvis:[5,42,0],chest:[1,64,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,-.10,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.006,-.342,.770],chest:[1,62,0],head:[0,6,0]};
 // he brakes: up, arms and legs braced against it, the weight as far back as the arms are long
-const BRAKE={...STAND,front:sole(SOLES.front),rear:sole(SOLES.rear,6),hips:[.004,-.395,.868],pelvis:[6,24,0],chest:[1,31,0],head:[0,3,0],kneeF:[-.12,1,0],kneeR:[.40,1,0],...both([.34,.42,-.84],[.06,.90,-.42])},BRAKE2={...BRAKE,hips:[.010,-.378,.852],chest:[2,33,1.5]};
+const BRAKE={...STAND,front:sole(SOLES.front),rear:sole(SOLES.rear,6),hips:[.004,-.395,.868],pelvis:[6,24,0],chest:[1,31,0],head:[0,3,0],kneeF:[-.12,1,0],kneeR:[.40,1,0],...both([.34,.42,-.84],[.06,.90,-.42])},BRAKE2={...BRAKE,hips:[.004,-.378,.852],chest:[1,33,0]};
 // the ride is over: tall and easy
 const WIDE={...STAND,hips:[.006,-.082,1.058],pelvis:[8,8,0],chest:[2,12,0],head:[0,2,0]},WIDE2={...WIDE,hips:[-.008,-.077,1.053],chest:[1,13,1.5]};
 const idle=[[0,TUCK],[.06,TUCK],[.55,TUCK2],[1.04,TUCK],[1.15,TUCK]],stop=[...idle,[2.30,BRAKE],[2.80,BRAKE2],[3.26,BRAKE],[5.2,BRAKE]];
@@ -55,7 +55,7 @@ export const lunge=.6;
 // behind a pickup he stands a wheel's length farther from its tailgate than on a board: hips and chest come forward, one shoulder goes ahead, and that arm is held out long. the other shoulder goes back, or it would hang over its own grip and the wrist would have to bend aside. numbers as in live (motion.js). lean: so much less he leans in a bend, for the truck draws him round it
 export const towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.5},LEANS=[.17,.30];   // LEANS: how far he leans after his hand at most while he reaches for it, and how much more once he holds on, metres: in a bend the scooter leans away under him, and the truck keeps him from going with it
 // how it stands in this view, with what his hands do to it
-const rolling=v=>{const s=stance(v),L=v.life;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=.55*(L.deck||0)+.045*drift((v.t||0)*.9,71)*(1-sst(3,9,v.v||0));return s};
+const rolling=v=>{const s=stance(v),L=v.life;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=L.bar||0;return s};
 // at the very end of a picture: the scooter where it belongs, his soles on it, his hands on the bar, and arms and legs so that they reach
 export function move(fig,Q,v){const L=v.life,s=rolling(v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0;mount(fig,Q,s,fig.on.size.shift);if(v.fall)return;
   seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS})}
