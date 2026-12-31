@@ -80,7 +80,8 @@ const AHEAD=900,LATE=200,AFAR=260;
 const busy=(tr,c,g)=>{const other=tr.list.some(q=>!q.parked&&(c.dir>0||q.dir>0)&&kindOf(q).rush),up=n=>tr.cars.some(x=>x!==c&&x.dir<0&&x.at-g.s>-60&&n(x));
   if(c.dir>0){if(!other&&!up(x=>x.at-g.s<AHEAD))return false;c.at=g.s+240;if(c.at>FINISH-150)c.at=-1e5;return true}
   if(!other)return false;if(c.at-g.s<LATE){const e=NEXT*(c.many-1),p=RUN.RUSH.MEET.filter(([x,y])=>y-x>=2*IN+e).map(([x,y])=>inside(x,y,e)[0]).find(p=>p>g.s+250&&p<FINISH-150&&!up(x=>x.at!==c.at&&abs(x.at-p)<350));for(const x of tr.cars)if(x!==c&&x.at===c.at)x.at=p??-1e5;c.at=p??-1e5}return true};
-export const sets=(tr,c,id,g)=>{if(c.at-g.s<240&&c.at-g.s>40&&busy(tr,c,g))return null;const d=c.at-g.s,T=tables(tr.path,road(tr.path)),f=g.folk?g.folk.reduce((a,b)=>b.s>a.s?b:a):g,k=d<600?T.pace(f):1;if(d>240||d<40)return null;const q={id,v:c.v,dir:c.dir,kind:c.kind,nr:c.nr,many:c.many,col:c.col,seen:0};
+export const sets=(tr,c,id,g)=>{if(c.at-g.s<=240&&c.at-g.s>=40&&busy(tr,c,g))return null;const d=c.at-g.s,   // 240 as well: for so long as one from behind has to wait busy() puts it just there, and he may stand still
+   T=tables(tr.path,road(tr.path)),f=g.folk?g.folk.reduce((a,b)=>b.s>a.s?b:a):g,k=d<600?T.pace(f):1;if(d>240||d<40)return null;const q={id,v:c.v,dir:c.dir,kind:c.kind,nr:c.nr,many:c.many,col:c.col,seen:0};
   if(c.dir>0)q.s=tr.last(g)-110;else{let t=(at(T.plan,c.at)-at(T.plan,f.s))*k,s=c.at;for(;t>0&&s<tr.path.len-10;s+=3)t-=3/max(1,dash(tr.path,q,s)*.9);
     // Nico may be there already: never out of nothing before him or in him, but behind his back, where the player does not see that far yet, or so far ahead of him that he hears them in time
     const r=g.mate?.r,end=(c.many-1)*SPAN;if(r&&!r.done&&r.s>g.s){const back=r.s-12-end,on=r.s+HEARS*(r.v+RUSH.top[0]);if(s>back&&s<on)s=back>g.s+AFAR?back:on}q.s=s+(c.nr-1)*SPAN}
