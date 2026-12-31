@@ -877,11 +877,21 @@ The owner's wish of 30 December 2026: the way from the Fideriser Heuberge and th
 | `run-heusnow.js`, `run-preda.js`, `run-snow*.js` | the runs, cut out of the summer roads. `…-snow.js` the ground, `…-bus.js` what the drivers see, `…-paces.js` Nico's plan |
 | `winter.js` | the picture: road, bank, snow on land and trees. A first look |
 | `v-davos.js` | the Davoser and how one sits on it, a first shape. Its numbers in `vehicles.js` |
+| `k2/ground.mjs` (not in `site/`) | writes `…-snow.js`: by hand stand the stretches of ice, worn and firm snow, the rest and the fast line come from the shape of the road |
 | `rush.js`, `skibus.js` | how the buses drive, when they hoot and how others make room; the bus itself, still a red box |
 
-**What was decided:** trodden snow takes .65 m/s², ice .04, loose snow 1.5. On ice the runners hold .62 and the heels brake .55 of what they do on trodden snow. The bank leads on who slides along it, throws back who comes at it with more than 1.4 m/s, and fells him only above 4.5. A bus keeps to the rider's left whichever way it goes, so **one always goes right**; up 50, down 70 km/h, never faster than it can stop within what the driver sees. It hoots 5.5 seconds before.
+**What was decided:** trodden snow takes .65 m/s², ice .04, loose snow 1.5. On ice the runners hold .62 and the heels brake .55 of what they do on trodden snow. The bank leads on who slides along it, throws back who comes at it with more than 1.4 m/s, and fells him only above 4.5. His middle glides .3 m inside the edge, for the bank rises from the edge itself. Where there is no bank the snow beside the road is deep: slower than 21 km/h he gets stuck in it a little and is led back, faster he falls.
+
+Ice lies in stretches one can see and use, not in patches: 15 on the Heuberge, 60 to 130 m each, and 18 on Preda. Most of them leave one side free.
+
+A bus keeps to the rider's left whichever way it goes, so **one always goes right**; up 50, down 70 km/h, never faster than it can stop within what the driver sees. It hoots 5.5 seconds before. Those coming up are sent off so that they meet him, at the pace he rides, where there is room. A bus never drives over somebody who stands before it: it stops a hand's breadth away, after 2.2 seconds he shuffles to the right, and it goes on. From behind it passes only once he has kept right for .8 seconds.
+
+Preda starts lively: worn snow and ice over the first kilometre, which is almost flat. **To be asked of the owner:** rather so, or as slow as it really is there (then the first kilometre takes 2½ minutes, now 1½)?
 
 **Traps:**
+- After a change in `k2/ground.mjs`: `node k2/ground.mjs heusnow write` (or `preda`) first, then `paces.mjs`, then the times in `run-*.js` (PAR, NICO), then the tests below
+- `slows` has to stand in the row of every vehicle that brakes otherwise than by sliding (`vehicles.js`); `slowing()` reads it and `k2/vehicles.mjs` checks it
+- `winter.js` changes the summer's shaders by their text, and the two roads do not have the same one: look at both
 - `surface()` stands twice, in JavaScript and in WGSL. After any change: `k2/snow.py`, which compares 1000 places
 - The numbers of a vehicle for snow are called `sink` and `slick`, not `soft`: that is the softness of tyres
 - After a change of `GROUND`, of the Davoser or of the ground tables: `node k2/paces.mjs heusnow preda …`, `node k2/lasts.mjs davos`, `node k2/vehicles.mjs davos`. Lists of all roads leave the winter out; name its roads
@@ -889,8 +899,8 @@ The owner's wish of 30 December 2026: the way from the Fideriser Heuberge and th
 - Noise in shaders with whole numbers (`snoise`): `vn2` draws stripes ten thousand metres down the road
 - What a bus is follows from its kind (`rush` in `kinds.js`), nothing more goes over the network
 
-**Tests:** `k2/snow.py`; `k2/vehicles.mjs davos`; `node k2/buses.mjs up`, `down`, `ride` (how often one is hit); `k2/snowpic.py` and `k2/buspic.py` (frames in a row on the card). `node k2/scripts.mjs` after a new file.
+**Tests:** `k2/snow.py`; `k2/vehicles.mjs davos`; `node k2/buses.mjs up`, `down`, `ride` (how often one is hit, how often in a good place, and whether one who brakes and waits is driven over); `k2/snowpic.py` and `k2/buspic.py` (frames in a row on the card). `node k2/scripts.mjs` after a new file.
 
-**Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): riding on snow and on ice at 20, 40 and 60 km/h, the change between them, bends, the bank, a bus from ahead and from behind, falling, the end of both runs, two and four riders, the real page with keys. Only simulated: all times, the bots, races, how often a bus hits somebody (1 in some 950 meetings of people who make room within 2.5 s of the horn; six in ten of those who do not when it comes up, one in nine when it comes from behind). Not seen: a phone, a race over the network, how it feels in the hand.
+**Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): riding on snow and on ice at 20, 40 and 60 km/h, the change between them, bends, the bank, a bus from ahead and from behind, falling, the end of both runs, two and four riders, the real page with keys. Only simulated: all times, the bots, races, how often a bus hits somebody (none in some 790 meetings of people who make room within 2.5 s of the horn; 2 in 100 of those with slow or timid hands; of those who never do six in ten when it comes up, none from behind; of those who brake and wait in its track one in twenty, who slides into the standing bus). 97 of 100 meetings with a bus coming up lie in good places. Not seen: a phone, a race over the network, how it feels in the hand.
 
-**Not good yet:** the light is that of the summer, he rides in a T-shirt, green and brown patches on far slopes, the sledge sinks halfway into the bank when it glides along it, the texts after a fall are those of the longboard, the bus is a box and hoots like a car.
+**Not good yet:** the light is that of the summer, he rides in a T-shirt, green and brown patches on far slopes, the hints on the screen still say one should slide to slow down (`slowing()` knows the word), over the rise at 8.45 km Preda is slow (14 km/h), the texts after a fall are those of the longboard, the bus is a box and hoots like a car.

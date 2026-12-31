@@ -56,14 +56,14 @@ class Under{
   line=()=>this.best(this.r.s+this.r.v*.45);
   view(){}   // nothing: that would be rain (main.js). what lies under him the picture and the sound get by a word of their own, under
 }
-// ---------- the bank of snow at the edge. it holds: whoever slides along it is led on and loses a little, whoever comes at an angle is thrown back into the road, and only who runs into it hard falls. RUB: what it takes along it, m/s2. BACK, HARD: how fast one comes at it, m/s, for the one and for the other. LOSS: how much of the speed goes for each m/s. SPRING: how much of it comes back
+// ---------- the bank of snow at the edge. it holds: whoever slides along it is led on and loses a little, whoever comes at an angle is thrown back into the road, and only who runs into it hard falls. RUB: what it takes along it, m/s2, and less of whoever only crawls, so that he gets away from it with a push or two. BACK, HARD: how fast one comes at it, m/s, for the one and for the other. LOSS: how much of the speed goes for each m/s. SPRING: how much of it comes back
 // NEAR: so far from the edge his middle is when his shoulder and his runner touch it: the bank rises from the edge itself, so whoever sat nearer would sit in it. BESIDE: so fast he is brought back to there, m/s: he may have come farther in. LOW: slower than that nobody falls at the edge, for it is snow. where there is no bank it is deep: DEEP is what it takes, m/s2, and OUT how fast it leads him back, m/s
 // along says on which side he leans on it, 0 on none: from that comes how he sits (acc in game.js)
 const RUB=1.6,BACK=1.4,HARD=4.5,LOSS=.06,SPRING=.3,NEAR=-.3,BESIDE=3,LOW=6,DEEP=6,OUT=.9;
 const bank=(r,e,dt)=>{const o=Math.sign(r.u),out=r.vu*o,s=r.s,low=r.build.floor??3;r.along=0;
   if(!RUN.SHUT(r.path,s,o)){if(e<.2||r.v>LOW)return false;r.v=Math.max(low,r.v-DEEP*dt);r.vu+=(-o*OUT-r.vu)*Math.min(1,8*dt);r.hit=Math.max(r.hit||0,.2);return true}
   const w=halfAt(s)+NEAR,x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
-  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o])}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*dt);r.along=o}return true};
+  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o])}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
 // how high it lies above the edge of the road, d metres beyond that. sd: 1 right, -1 left. behind it the snow lies as deep as a winter leaves it, less and less toward where nobody has shovelled
 const h1=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return h1(i)+(h1(i+1)-h1(i))*f*f*(3-2*f)};
 export const heap=(s,sd,d)=>{const q=sd*41,H=.42+.30*n1(s*.021+q)+.22*n1(s*.23+q)+.12*n1(s*.9+q*3);return H*sst(.02,.46,d)*(1-sst(.75,2.1,d))+.34*sst(.5,2,d)*(1-sst(7,15,d))};
