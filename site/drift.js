@@ -4,15 +4,16 @@
 import {RUN,clamp,mix,sst} from './world.js';
 const {abs,sign,min,max,sin,cos,exp,round,PI}=Math,DEG=PI/180,turn=a=>a-2*PI*round(a/2/PI);
 // STUCK: up to so far across the rear holds, and from the second number on it slides. BACK: how hard it is pulled straight when it slides, at the second of these places and at the third, radians/s2 on trodden snow, all of it less on ice. LOST: from where on that is gone, and from where on it goes round by itself with all it has (OFF, radians/s2)
-const STUCK=[6*DEG,13*DEG],BACK=[1.1,3.2,42*DEG],LOST=[60*DEG,86*DEG],OFF=6;
+const STUCK=[6*DEG,13*DEG],BACK=[1.1,4.2,42*DEG],LOST=[60*DEG,86*DEG],OFF=6;
 // FIRM: how much it takes to break the rear out. LOAD: how much less when the bend takes all the runners hold, and between which speeds, m/s, that begins to count
 const FIRM=6.2,LOAD=[.25,12,20];
 // STEERS: what his foot and his weight turn it with, SAVES: how much more than that against a drift that has gone far, for then he throws all his weight over. HEEL: how much more while he brakes. farther across (REACH) the heel turns it less, and at a walk hardly at all any more (SWIFT, m/s): nobody is turned round who has nearly stopped
-const STEERS=3.6,SAVES=1.7,HEEL=8.6,REACH=[9*DEG,42*DEG],SWIFT=[2.2,5];
-// a heel that is to turn it has to dig in first, and that takes a moment of leaning over to that side with the brake down: SETS[0] seconds where the road is straight, SETS[1] in a tight bend (TIGHT, 1/m), SETS[2] more for whoever was braking with both heels before he began to steer, and only so much of it as SETS[3] says for whoever is slow (below 30 km/h, less of that up to 50). so a correction of the line while he brakes stays one, and the rear comes out for whoever wants it
-const SETS=[1.3,.12,.4,.6],TIGHT=[1/50,1/22];
-// KEPT: whoever leaves the heel in while it slides puts more and more of his weight on it, and the runners let go: after the first number of seconds that begins, and from the second on only the third of what pulls it straight is left, the heel loses so much less of its hold farther across as the fourth says, and below 50 km/h, where there is little way to turn it with, it has so many times more as the fifth. that is what makes both keys held through a needle one second too long go round, and it was tried until steering against it a quarter of a second after the warning still saves it nearly always
-const KEPT=[.2,.6,.15,.6,2];
+const STEERS=3.6,SAVES=2.4,HEEL=8.6,REACH=[9*DEG,42*DEG],SWIFT=[2.2,5];
+// a heel that is to turn it has to dig in first, and that takes a moment of leaning over to that side with the brake down: SETS[0] seconds where the road is straight, SETS[1] in a tight bend (TIGHT, 1/m), SETS[2] more for whoever was braking with both heels before he began to steer, and only so much of it as SETS[3] says for whoever is slow (below 30 km/h, less of that up to 50). so a correction of the line while he brakes stays one, and the rear comes out for whoever wants it. on ice the heel slips: SETS[4] times as long again there, for hardly anything answers there and everybody holds both keys longer than he means to
+// LEANS: whoever leans into a wide bend first and brakes then wants a drift: from so many seconds of leaning on, all of it at the second number, only the third of that time, and only where the road bends as much as the last two say, 1/m
+const SETS=[1.3,.12,.4,.6,.9],TIGHT=[1/50,1/22],LEANS=[.2,.35,.45,1/60,1/45];
+// KEPT: whoever leaves the heel in while it slides puts more and more of his weight on it, and the runners let go: after the first number of seconds that begins, and from the second on only the third of what pulls it straight is left, the heel loses so much less of its hold farther across as the fourth says, and where he is slow (SLOW, m/s), with little way to turn it with, it has so many times more as the fifth. by then the heel turns it and brakes no more, and the runners scrape only so much of what they did as the sixth says: it goes round with some way left. that is what makes both keys held through a needle one second too long go round. until it begins the sledge hangs at some 40 degrees for a moment: that is the time to read the word and to answer it, and it was tried until that is half a second for most
+const KEPT=[.5,1,0,1,4,.75],SLOW=[10,18];
 // HOOKS: whoever glides along the bank with the nose in it is turned farther round by that, and with the rear in it straightened, radians/s2
 const HOOKS=4;
 // DULL: how fast it stops turning, 1/s: on trodden snow, on ice, in loose snow, and when it is going round. FOLLOWS: how much of the turning of his way it does not follow by itself
@@ -21,8 +22,8 @@ const DULL=[5.6,4.4,8.5,.9],FOLLOWS=.2;
 const REAR=[30*DEG,1];
 // HOLD: what the runners hold across, m/s2 (times what the ground gives), against 9 when it runs straight. PULLS: how hard it draws him to the side it points to. STEER: what is left of steering itself. SCRAPE: how much of its speed that costs, m/s2, straight across, in deep snow, and going round
 const HOLD=13.4,PULLS=2.2,STEER=4,SCRAPE=[4.4,3,3];
-// TIPS: what the runners across the way may hold before it goes up on one of them, m/s2. BITES: how much they hold, and how much more in deep snow, and what a sudden change adds, from ice onto snow. on trodden snow and ice that is so little that it goes round before it can tip, in deep snow it is not. at the speed FAST, m/s, they dig in twice as hard. OVER: from so far on nothing brings it back down, radians. QUICK: how fast it goes
-const TIPS=9,BITES=[8.2,11,6.5],FAST=23,OVER=.7,QUICK=3.2;
+// TIPS: what the runners across the way may hold before it goes up on one of them, m/s2. at a walk (WALK, m/s) nothing throws it over any more, it falls back. BITES: how much they hold, and how much more in deep snow, and what a sudden change adds, from ice onto snow. on trodden snow and ice that is so little that it goes round before it can tip, in deep snow it is not. at the speed FAST, m/s, they dig in twice as hard. OVER: from so far on nothing brings it back down, radians. QUICK: how fast it goes
+const TIPS=7.2,BITES=[8.2,11,6.5],FAST=23,OVER=.7,QUICK=4.5,WALK=[2.5,6];
 // where it is out, and where it has caught again: that is told (events)
 const OUT=12*DEG,IN=6*DEG;
 // GLIDE: whoever brings it back without having lost it runs on: so much for a second, m/s2
@@ -35,23 +36,25 @@ export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.
 // how far he turns his head after the way he really goes, against where it points, radians
 export const looks=g=>.42+.6*depth(g);
 // how far across it will stand in a moment (SOON, seconds) if he goes on like this, radians: whoever sees only where it stands now is warned when it is too late, for it turns fast then and he answers late
-const SOON=.3,TELLS=42*DEG;
+const SOON=.3,TELLS=38*DEG,SURE=46*DEG,LONG=.2;
 const nears=g=>abs(g.drift)+max(0,g.spin*sign(g.drift))*SOON;
-// how near to losing it, 0 to 1: for the camera, the pad and whoever listens. and whether it has to be said (play.js)
-export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2;
+// how near to losing it, 0 to 1: for the camera, the pad and whoever listens. tells_: whether it will soon stand too far across. says: whether that has to be said (play.js, duo.js): not to somebody who steers against it already, and to somebody who has just set the rear out only if the heel stays in for LONG, seconds, or if it is SURE to go
+export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2,says=g=>tells_(g)&&g.over!==-sign(g.drift)&&(g.braked>0&&g.kept>LONG||nears(g)>SURE);
+// how far the runners have let go because the heel stayed in, 0 to 1 (KEPT)
+const loose=g=>sst(KEPT[0],KEPT[1],g.kept);
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
-export const slides=(g,W,steer=0)=>{const x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
-  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,ACROSS,min(1,s*1.2))}};
+export const slides=(g,W,steer=0)=>{const l=loose(g),x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
+  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:mix(1,KEPT[5],l)*(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,ACROSS*(1-l),min(1,s*1.2))}};
 // how hard it is pulled straight again, x across, firm: what it takes to break it out
-const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],(x-STUCK[1])/(BACK[2]-STUCK[1])):BACK[1]*(1-sst(BACK[2],LOST[0],x));
+const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],((x-STUCK[1])/(BACK[2]-STUCK[1]))**1.6):BACK[1]*(1-sst(BACK[2],LOST[0],x));
 // how far a heel has dug in on one side, 0 to 1 (g.dug, and g.heel says for which way), key: what he steers, before it has gone through his body, on: whether he brakes. once the rear is out it holds at once, but never for the other side: whoever steers against a drift with the brake down does not throw it over
 const digs=(g,dt,key,on)=>{const w=abs(key)>.3?sign(key):0,P=g.path,k=max(P.at(g.s).k*w,P.at(g.s+g.v*.35).k*w,P.at(g.s+g.v*.7).k*w);if(w!==g.over){g.over=w;g.leant=g.dug=0;g.heel=w}else if(w)g.leant+=dt;g.braked=on?g.braked+dt:0;
-  g.dug=!on||!w?0:g.drift*w>STUCK[g.out?0:1]?1:g.drift*w<-STUCK[0]?0:min(1,g.dug+dt/mix(SETS[0]+(g.braked-g.leant>.2?SETS[2]:0),SETS[1],sst(...TIGHT,k))/mix(SETS[3],1,sst(8,14,g.v)));const d=sst(.5,1,g.dug);g.kept=d>.5&&abs(g.drift)>STUCK[1]?g.kept+dt:max(0,g.kept-2.5*dt);return d};
+  g.dug=!on||!w?0:g.drift*w>STUCK[g.out?0:1]?1:g.drift*w<-STUCK[0]?0:min(1,g.dug+dt/mix(SETS[0]*(1+SETS[4]*(g.wx?.on.ice||0))*mix(1,LEANS[2],sst(LEANS[0],LEANS[1],g.leant-g.braked)*sst(LEANS[3],LEANS[4],k))+(g.braked-g.leant>.2?SETS[2]:0),SETS[1],sst(...TIGHT,k))/mix(SETS[3],1,sst(8,14,g.v)));const d=sst(.5,1,g.dug);g.kept=d>.5&&abs(g.drift)>STUCK[1]?g.kept+dt:max(0,g.kept-2.5*dt);return d};
 // one step. key, on: his keys, steer: how far his foot and weight are over by now, brake: how hard he brakes, 0 to 1, a: what turns his way, m/s2, grip: what the runners hold at most
 export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt,key,on),v=max(g.v,1),W=g.wx,q=W?.on,ice=q?.ice||0,snow=q?.snow||0,h=W?.grip??1,x=abs(g.drift),o=sign(g.drift)||sign(steer)||1,rear=PI-x<REAR[0];
   g.load+=(clamp(need*sign(steer)/max(.5,grip),0,1)-g.load)*min(1,dt*4);
   const firm=FIRM*mix(h,1,.3)*(1-LOAD[0]*g.load**2*sst(LOAD[1],LOAD[2],v)),goes=sst(1.5,5,v),swift=sst(...SWIFT,v),
-    keeps=sst(KEPT[0],KEPT[1],g.kept),heel=(g.heel*steer>0?HEEL*digs_*(1+KEPT[4]*keeps*(1-sst(9,15,v))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
+    keeps=loose(g),heel=(g.heel*steer>0?HEEL*digs_*(1+KEPT[4]*keeps*(1-sst(...SLOW,v))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
   let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1+SAVES*sst(30*DEG,50*DEG,x))+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h*mix(1,KEPT[2],keeps))+(away?o*OFF*lost*(.5+.5*h)*goes:0)+(g.along||0)*HOOKS*sst(32*DEG,48*DEG,x)*(x<PI/2)*goes;
   // backwards it runs quite well by itself. after a moment he puts a foot down
   if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.round||o)*4.2*goes}else g.behind=0;
@@ -59,13 +62,13 @@ export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt
   g.spin+=(m-dull*g.spin-FOLLOWS*DULL[0]*clamp(a/v,-1.2,1.2)*(1-lost)*min(1,x/STUCK[1]))*dt;if(v<1.6)g.spin-=(g.spin+g.drift*2)*min(1,dt*3);
   g.drift=turn(g.drift+g.spin*dt);g.glide=max(0,g.glide-dt/1.1);
   // up on one runner: what they hold across, against his weight. s: how far across the runners are
-  {const s=sin(g.drift)**2,k=max(0,h-g.held_)/dt;g.held_=h;g.jolt=g.jolt*exp(-dt/.12)+k*dt*BITES[2]/.12;const c=(BITES[0]*h*(1+(v/FAST)**2*(1-ice))+BITES[1]*snow*min(1.4,v/12)*s+g.jolt)*s;g.tips+=(QUICK*(c-TIPS*(1-.42*g.tilt/OVER))-3*g.tips)*dt;g.tilt+=g.tips*dt;if(!g.leads||g.tilt<=0)g.leads=sign(g.drift)||1;if(g.tilt<=0||g.done){g.tilt=0;g.tips=max(0,g.done?0:g.tips)}}   // behind the line nobody falls any more
+  {const s=sin(g.drift)**2,k=max(0,h-g.held_)/dt;g.held_=h;g.jolt=g.jolt*exp(-dt/.12)+k*dt*BITES[2]/.12;const c=sst(...WALK,g.v)*(BITES[0]*h*(1+(v/FAST)**2*(1-ice))+BITES[1]*snow*min(1.4,v/12)*s+g.jolt)*s;g.tips+=(QUICK*(c-TIPS*(1-.42*g.tilt/OVER))-3*g.tips)*dt;g.tilt+=g.tips*dt;if(!g.leads||g.tilt<=0)g.leads=sign(g.drift)||1;if(g.tilt<=0||g.done){g.tilt=0;g.tips=max(0,g.done?0:g.tips)}}   // behind the line nobody falls any more
   tells(g,dt)};
 const tells=(g,dt)=>{const x=abs(g.drift),o=sign(g.drift)||1;let q=g.out;
   if(!q){if(x>OUT){g.out={o,t:0,most:x,spin:0,round:0};g.events.push(['drift',o])}}
   else{q.t+=dt;q.most=max(q.most,x);q.spin=max(q.spin*exp(-dt*5),abs(g.spin));if(!q.round&&x>PI/2){q.round=1;g.round=sign(g.spin)||o;g.events.push(['spun',o])}
     if(x<IN&&abs(g.spin)<2.5){g.events.push(['caught',q.o,min(1,q.spin/2.5)]);if(!q.round&&q.t>.5&&q.most>16*DEG)g.glide=1;g.out=null}}
-  if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
+  if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:g.kept>.1?2:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
 // somebody's shoulder, o which way he is thrown, or the bank, turns it. whoever comes into the bank standing far across sticks in it with one end, and the rest goes on: KNOCKS: how hard that throws it up on one runner, by how fast he comes at the bank and by how fast he goes. up to 40 degrees across it falls back, at 60 and 30 km/h it goes over
 const KNOCKS=[1.6,.36];
 export const knocked=(g,k,o)=>{g.spin+=o*k*1.3};
