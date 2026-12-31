@@ -84,7 +84,8 @@ export const sets=(tr,c,id,g)=>{if(c.at-g.s<240&&c.at-g.s>40&&busy(tr,c,g))retur
   if(c.dir>0)q.s=tr.last(g)-110;else{let t=(at(T.plan,c.at)-at(T.plan,f.s))*k,s=c.at;for(;t>0&&s<tr.path.len-10;s+=3)t-=3/max(1,dash(tr.path,q,s)*.9);
     // Nico may be there already: never out of nothing before him or in him, but behind his back, where the player does not see that far yet, or so far ahead of him that he hears them in time
     const r=g.mate?.r,end=(c.many-1)*SPAN;if(r&&!r.done&&r.s>g.s){const back=r.s-12-end,on=r.s+HEARS*(r.v+RUSH.top[0]);if(s>back&&s<on)s=back>g.s+AFAR?back:on}q.s=s+(c.nr-1)*SPAN}
-  if(q.s<8||q.s>tr.path.len-8)return null;q.v=dash(tr.path,q,q.s);q.u=rushAt(tr.path,q.s);return q};
+  // and none is set down in another one: it waits until that has driven on
+  if(q.s<8||q.s>tr.path.len-8||tr.list.some(o=>!o.parked&&kindOf(o).rush&&abs(o.s-q.s)<SPAN*.9))return null;q.v=dash(tr.path,q,q.s);q.u=rushAt(tr.path,q.s);return q};
 // when it is of no more use: a good way behind everybody, or, one from behind, ahead of the first of those who play (lead). not of Nico or a bot: it would stay at his heels far ahead, where nobody sees it, and as long as it is on the road none comes up (busy)
 export const gone=(q,last,lead)=>q.dir>0?q.s<last-190||q.s>lead+230:q.s<last-45;
 // ---------- how a rider that plays by itself makes room, a: what he was about to do. once it has sounded for him and he has had time to think he goes over to the right, sits up for it, and brakes when he is not there in time
