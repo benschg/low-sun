@@ -5,7 +5,7 @@ import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIM
 import {FINISH,RUN} from './world.js';
 import {RoadMap} from './map.js';import {read} from './pad.js';import {busy,open as menu} from './menu.js';import {pause,pauser,live as chosen_} from './panels.js';import {clock,exact,ToGo} from './clock.js';import {here} from './who.js';import {Rumble} from './rumble.js';
 import {Glass} from './touch.js';import {HARD,settled,glance} from './hard.js';
-import {slowing,tucking} from './vehicles.js';import {needle} from './drift.js';import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
+import {slowing,tucking} from './vehicles.js';import {needle,tells_} from './drift.js';import {ROADS,keyOf,back,rides as rideable} from './roads.js';import {start} from './start.js';import {Fork} from './fork.js';import {ended as listed,closed} from './board.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},num=x=>Math.round(x).toLocaleString('en');
 
 export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(await import('./duo.js')).duo(kit);const{frame,stats,D,cv,say,Q,setSize,cut,ts,light,bright,lab,size,prepare,go,reach,ease,coarser,quiet,refresh,lamp,parts:fx}=kit;
@@ -175,8 +175,8 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&g.slideW>.5&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.tips[0])}
     if(mine&&!downs&&!tucked&&!g.crash){if(glass.on?glass.stand:own.tuck&&g.tuck>.6&&!g.guided)tucked=true;else if(past(RUN.TIPS[0]))glass.on?pop('Hold '+g.vehicle.stands,'to keep your grip in the bends'):pop(tucking(g.vehicle),g.vehicle.tips[1])}
     // a sledge stands across (drift.js): how to do it, before a needle, and what to do when it comes round too far. each of it a few times at most, and not to somebody who knows it
-    if(mine&&g.vehicle.drift&&!g.crash&&!ended&&!g.guided){const o=g.out;if(o){if(o.t>.6&&Math.abs(g.drift)<.6&&!o.said)knows++;if(Math.abs(g.drift)>.8&&taught.over<3&&!o.said){o.said=true;taught.over++;pop('Steer against it','or it goes right round',1100,1)}}
-      else if(knows<60&&taught.how<3&&g.time>5&&now-taught.at>12e3&&needle(g)){taught.how++;taught.at=now;pop('Brake and steer','both at once: the rear comes out and takes you round',2200,1)}}
+    if(mine&&g.vehicle.drift&&!g.crash&&!ended&&!g.guided){const o=g.out;if(o){if(o.t>.6&&Math.abs(g.drift)<.6&&!o.said)knows++;if(tells_(g)&&taught.over<6&&!o.said){o.said=true;taught.over++;pop('Steer against it','or it goes right round',1100,2)}}   // at once, before every other word: he has about half a second
+      else if(knows<60&&taught.how<3&&g.time>5&&now-taught.at>12e3&&needle(g)){taught.how++;taught.at=now;pop('Brake and steer into it','both at once until the rear comes out, then let go of the brake',2400,1)}}
     // slow: how to get going again
     // the first time Nico is within reach: what one can do about him
     if(mine&&!shown_&&!g.crash&&punchWord(g)==='Punch'&&!ended&&!g.guided&&g.time>4&&g.foe&&Math.abs(g.mate.gap)<3&&Math.abs(g.mate.r.u-g.u)<2.6){shown_=true;pop('Nico beside you','a punch throws him off',1800,1)}
