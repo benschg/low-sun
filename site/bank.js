@@ -29,8 +29,8 @@ fn clod(P:vec3f,c:f32,m:f32)->vec4f{let p=P/c-.5;let i=vec3i(floor(p));var y=-1.
   if(q>y){y2=y;y=q;let d=a*b*(-2./(r*max(l,1e-4)));s=d*S+(d*T).zxy;}else{y2=max(y2,q);}}
  let l=.46-.44*m;let x=y-l;let u=sqrt(x*x+.0016);let z=max(y2,l);SHA=(1.-smoothstep(0.,.08,y-z))*smoothstep(-.02,.05,x)*.7+.45*(1.-smoothstep(-.05,.20,x))*m;return vec4f(s*(1.+x/u)*.39,(x+u)*.39*c);}
 fn clods(P:vec3f,m_:f32,w:f32,e:f32,fine:vec3f)->vec4f{var o=vec4f(0.);SHA=0.;if(w<=0.&&m_<=.01){return o;}let fw=1.-smoothstep(.05,.16,e);
- let a=sn3(P*1.9);let b=sn3(P*5.3);let Q=P+b.xyz*.08+fine*.03;o=vec4f(a.xyz*.285+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.35+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
- if(m>.01){let fa=1.-smoothstep(.07,.20,e);let fb=1.-smoothstep(.03,.09,e);let k=smoothstep(0.,.15,m);var s=.16*m;if(fa>0.){let a=clod(Q,.30,m);o+=vec4f(a.xyz*fa,a.w)*k;s=mix(s,SHA,fa);if(fb>0.){let b=clod(Q+vec3f(7.7,3.1,5.9),.12,m);o+=vec4f(b.xyz*fb,b.w*.5)*k;s=mix(s,max(s,SHA*.8),fb);}}SHA=s*k;}return o;}
+ let a=sn3(P*1.9);let b=sn3(P*5.3);let Q=P+b.xyz*.08+fine*.05;o=vec4f(a.xyz*.285+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.35+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
+ if(m>.01){let fa=1.-smoothstep(.07,.20,e);let fb=1.-smoothstep(.03,.09,e);let k=smoothstep(0.,.15,m);var s=.16*m;if(fa>0.){let a=clod(Q,.30,m);o+=vec4f(a.xyz*fa/(1.+.35*length(a.xyz)),a.w)*k;s=mix(s,SHA,fa);if(fb>0.){let b=clod(Q+vec3f(7.7,3.1,5.9),.12,m);o+=vec4f(b.xyz*fb/(1.+.35*length(b.xyz)),b.w*.5)*k;s=mix(s,max(s,SHA*.8),fb);}}o+=vec4f(fine*.22*k,0.);SHA=s*k;}return o;}
 `;
 // ---------- the shape of the bank at metre s of the road. sd: 1 right, -1 left. up: how steep the ground rises beyond it, less than 0 where it falls. most: no higher than this
 // H how high, W how far in from its foot the crest lies, foot: how much farther out than the edge of the lane it begins, for it is bitten, cut: 1 a face cut by the blade, steep and flat on top, 0 a heap that was thrown there, C how thick clods lie, back: how far it runs out behind
@@ -88,7 +88,8 @@ export class Ridge{
       put();[R.foot,R.foot+R.W,R.foot+R.W+.45,OUT].forEach((e,i)=>{for(let n=1;n<=K[i];n++){d=i<3?mix(a,e,n/K[i]):mix(a,e,(n/K[i])**1.25);put()}a=e})}
     const H=this.halves(V),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
     for(let r=0;r<=N;r++)for(let c=0;c<C;c++){const i=((r+1)*C+c)*3,p=i-C*3,n=i+C*3,l=i-(c?3:0),h=i+(c<C-1?3:0),ax=M[n]-M[p],ay=M[n+1]-M[p+1],az=M[n+2]-M[p+2],bx=M[h]-M[l],by=M[h+1]-M[l+1],bz=M[h+2]-M[l+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const w=(z<0?-1:1)/(hypot(x,y,z)||1);x*=w;y*=w;z*=w;
-      const[s,d,dz,m,k,...li]=Q[r*C+c],f=clods(M[i],M[i+1],M[i+2],m,uneven(d)*k),q=(r*C+c)*12,g=1+4*max(-.2,f),P=[M[i]+x*f,M[i+1]+y*f,M[i+2]+z*f];
+      // to: how far to the side, toward the lane, it is pushed out. nothing stands farther in than the edge the ride knows, or whoever glides along the bank would sit in it
+      const[s,d,dz,m,k,...li]=Q[r*C+c],L=hypot(bx,by)||1,to=max(.02,-(x*bx+y*by)/L),f=min(clods(M[i],M[i+1],M[i+2],m,uneven(d)*k),(max(d,0)+.01)/to),q=(r*C+c)*12,g=1+4*max(-.2,f),P=[M[i]+x*f,M[i+1]+y*f,M[i+2]+z*f];
       V[q]=P[0];V[q+1]=P[1];V[q+2]=P[2];V[q+3]=x*g;V[q+4]=y*g;V[q+5]=z*g;V[q+6]=s;V[q+7]=sd*(d+3.75+banks.HALF(s)-banks.BUILT(s));V[q+8]=dz?dz+z*f:0;V[q+9]=10+m;for(let e=0;e<4;e++)H[q*2+20+e]=half(li[e]);for(let e=0;e<3;e++){lo[e]=min(lo[e],P[e]);hi[e]=max(hi[e],P[e])}}
     return{ball:[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2,hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+.1]}}
   // whether a piece lies across paving somewhere: there is nothing else to see of the bank from afar

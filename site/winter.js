@@ -27,7 +27,7 @@ fn snowy(P:vec3f,G:vec3f,wd:f32,e:f32)->Gd{var o:Gd;let q=P+OFF;let d=past(ru_);
  FACE=normalize(G-(g-G*dot(g,G)));o.a=SNO*(.945+.03*(a.w-.5))*(1.-.10*wd);o.n=vec3f(0.,0.,1.-.85*sh_);o.k=1.;return o;}
 fn dot_(P:vec3f,G:vec3f)->f32{let v=F.cam.xyz-P;let l=length(v);return l*F.cR.w*F.cF.w/sqrt(max(abs(dot(G,v))/max(l,.01),.10));}
 // how much of the ground lies under snow: all but walls of rock and earth, and there it sticks where they are less steep, with an edge and no haze. the bank all over
-fn under_(P:vec3f,G:vec3f,wd:f32,e:f32)->f32{if(G.z>.60){return 1.;}let w=.03+.10*smoothstep(.1,1.5,e);return max(smoothstep(.36-w,.36+w,G.z+.26*(sn3(P*.45).w-.5)+.16*(sn3(P*1.7).w-.5)+.10*(sn3(P*6.1).w-.5)*(1.-smoothstep(.08,.3,e))),1.-smoothstep(2.2,3.4,past(ru_)));}
+fn under_(P:vec3f,G:vec3f,wd:f32,e:f32)->f32{if(G.z>.68){return 1.;}let w=.03+.10*smoothstep(.1,1.5,e);return max(smoothstep(.42-w,.42+w,G.z+.26*(sn3(P*.45).w-.5)+.16*(sn3(P*1.7).w-.5)+.10*(sn3(P*6.1).w-.5)*(1.-smoothstep(.08,.3,e))),1.-smoothstep(2.2,3.4,past(ru_)));}
 // the ground beside the road and the net of the bank (bank.js). near the camera the points of the ground under that net sink, and farther off the net comes down onto them
 @vertex fn vsTerr(v:VI,@location(5) l:vec4f)->VO{var P=v.p;var n=v.n;var a=v.a;var o=vec3f(0.);let r=distance(F.cam.xyz,P);if(a.w>8.){let k=length(n);n/=k;let B=P-n*(k-1.)*.25;P.z-=a.z*smoothstep(28.,50.,r);o=B-P;a=vec4f(a.xy,a.w-5.,0.);}else if(a.w<-15.){a.w=-20.-a.w;P.z-=1.1*(1.-smoothstep(36.,47.,r));}return fin(P,n,a,o,l);}
 `;
@@ -48,13 +48,13 @@ export const winter=(l,c,shade)=>{
     c=swap(c,'let N=alpN(G,g.n,1.1);','let N=normalize(mix(alpN(G,g.n,1.1),FACE,SNK));');c=swap(c,'N=alpN(G,g.n,1.1);soft=1.-g.k;','N=normalize(mix(alpN(G,g.n,1.1),FACE,SNK));soft=1.-g.k;');
     // snow in the shade is blue: what the sky gives is not greyed here
     c=swap(c,'let am=alb*mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45)*oc','let am=alb*mix(mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45),o.l.rgb*1.12*(1.+dot(N-G,vec3f(L.xy*.40,.55))),SNK)*oc');
-    c=swap(c,'soft_=mix(sat(nl),','soft_=mix(sat(mix(nl,nl*.84+.16,SNK)),');
+    c=swap(c,'soft_=mix(sat(nl),','soft_=mix(sat(mix(nl,mix(nl*.84+.16,nl*.74+.26,STR),SNK)),');
     // and so with the snow farther off, where the strip beside the road goes over into the land behind: two shades of white there would be a stain on the slope
     c=swap(c,'let c=alb/PI*E*lit*sh+am;','let c=alb/PI*E*lit*sh+mix(am,alb*mix(vec3f(lum3(o.l.rgb)),o.l.rgb,.60)*1.08*(1.+dot(N-G,vec3f(L.xy*.40,.55))),SNK);');c=swap(c,'let lit=mix(sat(nl),','let lit=mix(sat(mix(nl,nl*.84+.16,SNK)),');
     // the maps of the shade are read before anything sinks: what throws a bank's shade there is the net, and the strip under it keeps out of its way
     c=swap(c,'@vertex fn vsS(v:VI)->@builtin(position) vec4f{return wideP(v.p);}','@vertex fn vsS(v:VI)->@builtin(position) vec4f{return wideP(v.p-vec3f(0.,0.,select(0.,.20,v.a.w<-15.)));}');
     // the land far off
-    c=swap(c,/(?:var|let) sn=smoothstep\([^;]*;c=mix\(c,vec3f\(\.76,\.79,\.84\),sn\*\.92\);/,`let WF_=smoothstep(.25,.6,o.a.y)*smoothstep(2600.,1700.,d);var sn=smoothstep(.36,.60,e.n.z+.14*(m1-.5)+.08*(m2-.5))*(1.-.80*max(dkw,WF_))*(1.-.35*max(dkw,WF_)*m2);c=mix(mix(c,vec3f(lum3(c))*vec3f(.92,1.,1.12)*.8,.85),SNO*(.90+.10*m2),sn*.96);SNK=mix(SNK,sn,fr);`);
+    c=swap(c,/(?:var|let) sn=smoothstep\([^;]*;c=mix\(c,vec3f\(\.76,\.79,\.84\),sn\*\.92\);/,`let WF_=smoothstep(.45,.80,o.a.y+.22*(m2-.5)+.16*(m1-.5))*smoothstep(2600.,1700.,d);var sn=smoothstep(.36,.60,e.n.z+.14*(m1-.5)+.08*(m2-.5))*(1.-.80*max(dkw,WF_))*(1.-.35*max(dkw,WF_)*m2);c=mix(mix(c,vec3f(lum3(c))*vec3f(.92,1.,1.12)*.8,.85),SNO*(.90+.10*m2),sn*.96);SNK=mix(SNK,sn,fr);`);
     c=swap(c,/let line=[^;]*;/,'let line=-900.;');
     c=swap(c,'alb=mix(mix(low,stone,','let wo_=smoothstep(1250.,900.,P.z+300.*(r1-.5))*smoothstep(.42,.60,r2*.6+r3*.4);alb=mix(mix(low,stone,');c=swap(c,'mix(vec3f(.80,.83,.88),stone,rock*.80),sn);','mix(mix(vec3f(.80,.83,.88),stone,rock*.62),vec3f(.085,.10,.105),wo_*.8),sn);SNK=sn*(1.-rock*.62)*(1.-wo_*.8);');
     // the road
