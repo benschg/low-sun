@@ -13,8 +13,8 @@ export const STYLES={
 export const MOVES={build:[]};
 // the movements go down and out as far as they should by themselves. how much the ride adds to a slide besides: dip: the shoulder that goes down first, throw: how far he drops as the board comes round, stay: how low he is still after it, hang: the arms beside the shins, work: how much he moves about in the hold, arm: how far the free arm sinks there
 const O={dip:.2,throw:.25,stay:.3,work:.6,arm:.15};
-// one who sits: LEANS: from what lean on he takes it for a bend, radians, down to which share of the most it asked for he stays over, and for how long it has to ask for less until he sits up again, seconds. WEIGHT: how far he leans as a share of what the bend asks for, and how fast he makes up his mind to it: a tap on a key hardly moves him. the third: what of that he gives to a key alone, where the road does not bend: there he only crosses the lane, and leaning far over for each key would be swaying again. HEEDS: how much road and keys have to ask for before he leans at all, m/s². GAZE: how far aside the road may go before he turns his head after it, radians
-const LEANS=[.045,.45,.25],GAZE=.05,WEIGHT=[.75,3.6,.5],HEEDS=.3;
+// one who sits: LEANS: from what lean on he takes it for a bend, radians, down to which share of the most it asked for he stays over, and for how long it has to ask for less until he sits up again, seconds. WEIGHT: how far he leans as a share of what the bend asks for, and how fast he makes up his mind to it: a tap on a key hardly moves him. the third: what of that he gives to a key alone, where the road does not bend: there he only crosses the lane, and leaning far over for each key would be swaying again. HEEDS: how much road and keys have to ask for before he leans at all, m/s². GAZE: how far aside the road may go before he turns his head after it, radians. MOST: farther than this no bend and no key takes him over, sitting and lying, radians, and on ice less, as far as the runners hold: what a bend could ask of the slower sledges, whose lean the owner has seen and found right. these hold more, and for the same key he would go over farther
+const LEANS=[.045,.45,.25],GAZE=.05,MOST=[.445,.297],WEIGHT=[.75,3.6,.5],HEEDS=.3;
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
 export const drift=(x,k)=>{const i=floor(x),f=x-i;return mix(h1(i,k),h1(i+1,k),f*f*(3-2*f))};
@@ -40,7 +40,7 @@ export class Feel{
   // way, far: to which side he leans and how far, over: for how long the bend has asked for much less than that
   sit(dt,g){const S=this,m=g.moves,t=S.t+=dt,h=dt*pace(g),q=sst(2,15,g.v),on=g.wx?.on,ice=on?.ice||0,soft=on?.snow||0,firm=(1-ice)*(1-soft),still=g.still??(g.done?.45:1);S.was=m.state;S.sg=1;S.side.x=1;
     // which way the bend pushes, without the twitches of the steering. while the sledge stands across he leans as well, how far says the file of what he sits on (mixes)
-    const p=S.push+=(clamp(atan2(g.acc,G),-.55,.55)*(g.vehicle?.drift?1:1-sst(0,.85,g.slideW))-S.push)*min(1,dt*9);
+    const most=mix(...MOST,g.tuck||0)*(g.wx?.grip??1),p=S.push+=(clamp(atan2(g.acc,G),-most,most)*(g.vehicle?.drift?1:1-sst(0,.85,g.slideW))-S.push)*min(1,dt*9);
     // what he leans for is a bend of the road or a key that is down. when a key is let go the sledge swings back into line by itself, and that pushes the other way: from this he only comes back to the middle. at the end of the ride, along a bank and where he is turned round nobody asks, there it goes by the push alone
     const own=g.still!==undefined||g.along||g.guide,o=g.goofy?-1:1,road=own?p:atan2(o*g.path.at(g.s).k*g.v*g.v,G),asks=own?p*G:road*G+o*g.turns*9.4;
     if(!S.way&&abs(p)>LEANS[0]&&asks*p>0&&abs(asks)>HEEDS){S.way=Math.sign(p);S.far=S.most=0;S.over=0}
