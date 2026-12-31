@@ -49,8 +49,8 @@ export function seat(fig,Q,v,{D0,lean,pull,step,GRIPS,LEVERS,LEANS}){const L=v.l
   // w: how much of that hand is there. hold: which hands are not on the bar
   const gives=(w,edge,off_)=>{for(let n=0;n<6;n++){if(far>=0&&w>0)keep(S[far],edge,.3,(fig.arms[far].A+fig.arms[far].B)*.985,1-(1-.995*sst(.5,1,w))**(1/6));fig.arms.forEach((a,i)=>{if(off_[i]<.5)keep(S[i],grip[i].p,grip[i].lo,grip[i].hi,.6)});fig.legs.forEach((g,i)=>keep(hip[i],W[i],.27,(g.A+g.B)*.995,.6))}};
   const edge=far<0?null:behind(rail.w);
-  // LEANS[2]: for whoever has a long way between the two. he is worked out holding on and holding the bar with both hands, and goes from the one to the other as evenly as that hand does
-  if(far>=0&&LEANS[2]){gives(1,behind(1),free.map((x,i)=>i===far?1:x));const a=[...e];e.fill(0);gives(0,null,free.map((x,i)=>i===far?0:x));for(let i=0;i<3;i++)e[i]+=(a[i]-e[i])*rail.w}else gives(far<0?0:rail.w,edge,free);
+  // LEANS[2]: for whoever has a long way between the two. he is worked out holding on and holding the bar with both hands, and goes from the one to the other as evenly as that hand does. while he lets go he keeps the lean he had (rail.k is the hold in tow.js, its clock t stands still from then on): the truck draws away, and he would lean after it until his other shoulder is past the bar
+  if(far>=0&&LEANS[2]){gives(1,behind(1),free.map((x,i)=>i===far?1:x));const K=rail.k,a=K.leant?.t===K.t?K.leant.e:[...e];K.leant={t:K.t,e:a};e.fill(0);gives(0,null,free.map((x,i)=>i===far?0:x));for(let i=0;i<3;i++)e[i]+=(a[i]-e[i])*rail.w}else gives(far<0?0:rail.w,edge,free);
   if(len(e)>1e-5)for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)){Q[b][4]+=e[0];Q[b][5]+=e[1];Q[b][6]+=e[2]}
   if(far>=0){const a=fig.arms[far],h=Q[a.hand],W=xf(h,a.W);fig.elbow(Q,a,W.map((x,j)=>x+(edge[j]-x)*rail.w),[h[0],h[1],h[2],h[3]],sub(xf(Q[a.up],a.S),xf(Q[fig.arms[1-far].up],fig.arms[1-far].S)),1)}
   knees(fig,Q,lean);
