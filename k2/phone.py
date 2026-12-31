@@ -25,15 +25,15 @@ with sync_playwright() as p:
     t=time.time();g.wait_for_function('window.RIDE||window.GPUERR',timeout=50000);g.wait_for_selector('.g_first',state='visible',timeout=30000)
     if first:g.wait_for_function("!document.getElementById('start')",timeout=20000)
     g.wait_for_timeout(500);print(f'{W}x{H} {steer}: riding after {time.time()-t:.0f} s');pic('first')
-    ok('rides by itself until somebody taps',not G()['mine'])
+    ok('the slider is what comes first',J("[...document.querySelectorAll('.g_first [data-m]')].map(b=>b.dataset.m+b.getAttribute('aria-checked')).join()")=='slidertrue,buttonsfalse,tiltfalse');ok('rides by itself until somebody taps',not G()['mine'])
     if steer!='none':turn(0,-60)
-    g.tap(f'.g_first [data-m={"tilt" if steer=="none" else steer}]');g.wait_for_timeout(1500 if steer=='none' else 400);q=G();ok('the tap begins the ride',q['mine']);ok('steering',q['mode']==('buttons' if steer=='none' else steer),q['mode'])
+    g.tap(f'.g_first [data-m={"tilt" if steer=="none" else steer}]');g.wait_for_timeout(1500 if steer=='none' else 400);q=G();ok('the tap begins the ride',q['mine']);ok('steering',q['mode']==('slider' if steer=='none' else steer),q['mode'])
     if steer=='none':ok('says why',bool(J("document.querySelector('.g_no').textContent")))
     J('RIDE.go(560)');g.wait_for_timeout(150);q=G();ok('tucks by himself',q['own']['tuck'] and not q['own']['slide'],q['own'])
     # nothing lies over anything else, and everything is on the screen
     for l in J('''()=>{const q=['.g_l','.g_r','.g_track','.g_lean svg','.g_stand','.g_slide','.g_jab','.g_pause','#speed','#points','#clock','#map','#by'].map(s=>[s,document.querySelector(s)]).filter(([,e])=>e.offsetParent!==null||getComputedStyle(e).display!=='none').map(([s,e])=>[s,e.getBoundingClientRect()]).filter(([,r])=>r.width),o=[];q.forEach(([a,r],i)=>{if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(a+' off the screen');q.slice(i+1).forEach(([b,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)o.push(a+' over '+b)})});return o.filter(x=>!/g_track.*g_lean|g_lean.*g_track/.test(x))}'''):ok('room',False,l)
     pic('ride')
-    if steer=='slider':
+    if steer in('slider','none'):
         # t: how far the knob is from the middle of the slider at its ends. to(p): there
         x0,y0,t=J("()=>{const r=document.querySelector('.g_track').getBoundingClientRect(),k=document.querySelector('.g_knob').offsetWidth;return[r.left+r.width/2,r.top+r.height/2,(r.width-k)/2]}");told=lambda:J("[+document.querySelector('.g_man').getAttribute('transform').match(/-?[0-9.]+/)[0],+getComputedStyle(document.querySelector('.g_lean')).opacity]");to=lambda p,dx=0,dy=0:(1,x0+dx+p*t,y0+dy)
         ok('nothing is shown while nobody steers',told()[1]==0,told());touch('touchStart',[to(0)]);g.wait_for_timeout(200);g.wait_for_function("getComputedStyle(document.querySelector('.g_lean')).opacity==='1'",timeout=2000);q=G();ok('the thumb in the middle: straight on',q['x']==0 and told()==[0,1],(q['x'],told()))

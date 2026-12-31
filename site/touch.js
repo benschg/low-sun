@@ -14,13 +14,14 @@ export const steered=deg=>Math.sign(deg)*clamp((Math.abs(deg)-DEAD)/(FULL-DEAD),
 const STILL=.06;export const slid=p=>Math.sign(p)*clamp((Math.abs(p)-STILL)/(1-STILL),0,1);
 // the arc over the thumb, from straight up to so far to the side, and how far the small rider in it leans, degrees
 const ARC=66,LEANS=42,on=(x,r=50)=>{const a=x*ARC*D;return`${(60+r*Math.sin(a)).toFixed(2)} ${(60-r*Math.cos(a)).toFixed(2)}`},arc=(a,b)=>`M${on(a)}A50 50 0 0 ${b<a?0:1} ${on(b)}`;
-const KEPT='low-sun-steer',MODES=['buttons','slider','tilt'],el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e},arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+// who has not chosen yet steers with the first one
+export const MODES=['slider','buttons','tilt'];const KEPT='low-sun-steer',el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e},arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // the screen must not go dark on somebody who only tilts, or who waits for the start. a phone may allow it only from within a tap, so it is asked again
 let lock=null,asked=false;const stay=()=>{if(!document.hidden&&(!lock||lock.released))navigator.wakeLock?.request('screen').then(l=>{lock=l},()=>{})};export const awake=()=>{if(!GLASS)return;stay();if(!asked){asked=true;document.addEventListener('visibilitychange',stay)}};
 export class Glass{
   // take(k): something was pressed, k as for the keys: l, r, u or s. jab: a punch. wake: the sound may begin. pause: the button for it
-  constructor({take,jab,wake,pause}){Object.assign(this,{take,wake,on:false,mode:'buttons',left:false,right:false,slide:false,stand:false,tilt:null});this.hand=null;this.slid=0;try{const m=localStorage.getItem(KEPT);if(MODES.includes(m))this.mode=m}catch(e){}
+  constructor({take,jab,wake,pause}){Object.assign(this,{take,wake,on:false,mode:MODES[0],left:false,right:false,slide:false,stand:false,tilt:null});this.hand=null;this.slid=0;try{const m=localStorage.getItem(KEPT);if(MODES.includes(m))this.mode=m}catch(e){}
     document.head.append(el('style','',null,STYLE));const G=this.e=el('div');G.id='glass';document.getElementById('card').before(G);
     this.slider(G);this.b={};for(const[k,name,html]of[['l','Left',arrow('M15 4 7 12l8 8')],['r','Right',arrow('M9 4l8 8-8 8')],['stand','Stand'],['slide','Slide'],['jab','Punch']]){const b=this.b[k]=el('div','g_b g_'+k,G,html?'':name);b.setAttribute('role','button');b.setAttribute('aria-label',name);if(html)b.innerHTML=html;
       b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});   // or a long press brings up the magnifying glass
@@ -46,7 +47,7 @@ export class Glass{
   slide_(at){const h=this.hand,p=h?clamp((at-h.mid)/h.way,-1,1):0,x=this.slid=slid(p),t=this.track;t.style.setProperty('--p',p.toFixed(3));t.classList.toggle('full',Math.abs(x)===1);this.far.setAttribute('d',arc(0,x));const[a,b]=on(x).split(' ');this.tip.setAttribute('cx',a);this.tip.setAttribute('cy',b);this.man.setAttribute('transform',`rotate(${(x*LEANS).toFixed(1)} 60 60)`);
     t.setAttribute('aria-valuenow',Math.round(x*100));t.setAttribute('aria-valuetext',x?x<0?'left':'right':'straight on')}
   free(){if(!this.hand)return;this.hand=null;this.track.classList.remove('on');this.track.classList.add('back');this.track.style.translate='';this.slide_()}
-  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['slider','Steer with a slider'],['tilt','Steer by tilting']]){const b=say(el('button','',r),t,m);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
+  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['slider','Steer with a slider'],['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=say(el('button','',r),t,m);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
   read(){const h=new Set(this.pts.values());this.left=h.has('l');this.right=h.has('r');this.slide=h.has('slide');this.stand=h.has('stand');for(const k in this.b)this.b[k].classList.toggle('on',h.has(k))}
   clear(){this.free();this.pts.clear();this.read()}
   // what the button for the punch is good for at the moment, and what the one for the slide does on what he rides on
@@ -54,10 +55,10 @@ export class Glass{
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
   begin(){awake();this.take('s')}
-  // an iPhone asks its owner whether the page may feel how it is held, and only from within a tap, once each time the page is loaded. where there is nothing to feel it stays with the buttons, and says so
-  async steer(m){this.wake();let no='';if(m==='tilt'&&!this.feels){const E=globalThis.DeviceOrientationEvent;let ok=!!E;if(E?.requestPermission)try{ok=await E.requestPermission()==='granted';if(!ok)no='The phone does not allow it. Steering with buttons.'}catch(e){ok=false}
+  // an iPhone asks its owner whether the page may feel how it is held, and only from within a tap, once each time the page is loaded. where there is nothing to feel he steers with the slider, and it says so
+  async steer(m){this.wake();let no='';if(m==='tilt'&&!this.feels){const E=globalThis.DeviceOrientationEvent;let ok=!!E;if(E?.requestPermission)try{ok=await E.requestPermission()==='granted';if(!ok)no='The phone does not allow it. Steering with the slider.'}catch(e){ok=false}
       if(ok)ok=await new Promise(f=>{const t=setTimeout(()=>f(false),1200);addEventListener('deviceorientation',e=>{if(e.beta===null||e.gamma===null)return;this.tilt=level(e.beta,e.gamma,globalThis.orientation??screen.orientation?.angle??0);if(!this.feels){this.feels=true;clearTimeout(t);f(true)}})});
-      if(!ok){m='buttons';no||='This device does not feel how it is held. Steering with buttons.'}}
+      if(!ok){m='slider';no||='This device does not feel how it is held. Steering with the slider.'}}
     this.mode=m;this.no=no;this.clear();try{localStorage.setItem(KEPT,m)}catch(e){}this.draw()}
   draw(){for(const m of['tilt','slider'])document.body.classList.toggle(m,this.mode===m);for(const b of document.querySelectorAll('.g_steer button'))b.setAttribute('aria-checked',b.dataset.m===this.mode);for(const p of document.querySelectorAll('.g_no'))p.textContent=this.no||''}
 }
