@@ -56,8 +56,10 @@ export class Feel{
       // the grain of the road, fine and quick, and his breath. gust: the wind that he stands in
       r=q*still*l*mix(1,.6,fold),z=r*(.0024*n(6.5,22)+.0017*n(11,23)+.0012*n(17,24)),gust=q*q*(.6+.4*n(.42,20))*stand,air=sin(t*2.1+k.seed)*.009,
       // when the tyres are about to let go the front one skips from grip to grip: the fork judders, the rear one steps to and fro by a centimetre, the bar goes on into the bend without the wheel following it, and he gets down over it
-      skip=sk*(.65*sin(t*57)+.6*n(12.5,61)),nod=clamp(S.nod.x+air+.045*gust+r*.0065*n(8.5,27)+.010*skip,-.36,.30)+.042*S.start.x;
-    return{d:[S.x.x+.05*S.reel.x,S.y.x-.012*gust,clamp(S.z.x+z-stand*(.060+.030*q)*still-.014*sk+.007*skip,-.26,.16)+.015*S.start.x],hip:[.35*nod,.45*S.roll.x+.10*S.reel.x,.5*S.yaw.x],body:[nod+fold*.022*S.chin.x,S.roll.x+.52*S.reel.x,S.yaw.x-.22*S.reel.x],
+      skip=sk*(.65*sin(t*57)+.6*n(12.5,61)),nod=clamp(S.nod.x+air+.045*gust+r*.0065*n(8.5,27)+.010*skip,-.36,.30)+.042*S.start.x,
+      // how high he stands, along the line on which he leans: straight down his hips would hang to the inside of a bend
+      high=clamp(S.z.x+z-stand*(.060+.030*q)*still-.014*sk+.007*skip,-.26,.16)+.015*S.start.x;
+    return{d:[S.x.x+.05*S.reel.x+high*sin(L),S.y.x-.012*gust,high*cos(L)],hip:[.35*nod,.45*S.roll.x+.10*S.reel.x,.5*S.yaw.x],body:[nod+fold*.022*S.chin.x,S.roll.x+.52*S.reel.x,S.yaw.x-.22*S.reel.x],
       head:[.25*nod+k.head+.016*n(.55,30)+r*.004*n(5,31)+(.06*stand+.18*fold)*S.chin.x+.10*fold*bend+.07*S.start.x,.3*S.roll.x-(.28+.4*S.save.x)*L,clamp(.3*S.yaw.x-1.05*S.eye.x-.16*S.quick.x,-.75,.75)],
       deck:.028*skip,bar:.055*S.quick.x+.0035*r*n(9,71)+.095*skip+.10*sk*L+.11*S.twitch.x,one:1,knee:[0,0],low:.104,touch:0,side:1,arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],rest:0}}
   // everything here follows from the ride and changes nothing in it
