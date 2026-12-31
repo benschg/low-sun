@@ -65,7 +65,7 @@ export async function duo({people,bots=0,party,quiet,refresh,lamp,frame,stats,D,
   if(glass)chosen_.steer={get:()=>glass.mode,set:m=>glass.steer(m),say:()=>glass.no||''};
   let ripe=!glass?.on||!!party;if(glass&&!party){glass.first(!ripe);document.addEventListener('visibilitychange',()=>{if(document.hidden&&glass.on&&live&&ripe&&!over)hold(true)})}else if(glass){glass.first(false);
     // a phone feels how it is held only after a tap. until then the arrows are there, whatever was chosen the last time
-    const mode=glass.mode;glass.mode='buttons';glass.draw();addEventListener('pointerup',()=>{wake();if(glass.on)glass.steer(mode)},{once:true})}
+    const mode=glass.mode;if(mode==='tilt')glass.mode='slider';glass.draw();addEventListener('pointerup',()=>{wake();if(glass.on)glass.steer(mode)},{once:true})}
   const poll=()=>{share();if(busy()){for(const p of P){if(p.pad>=0)p.was=one(p.pad,p.was)||p.was;p.x=0;p.slide=p.tuck=false}return}   // a menu is open: stick and buttons belong to it
     for(const p of P){if(p.pad<0){const on=k=>[...p.down].some(c=>p.keys[c]===k);p.x=(on('r')?1:0)-(on('l')?1:0);p.slide=on('s');p.tuck=on('u');continue}
       const o=one(p.pad,p.was),w=p.was;if(!o)continue;p.was=o;if(glass?.on&&(Math.abs(o.x)>.3||o.slide||o.tuck))glass.show(false);p.x=o.x;p.slide=o.slide;p.tuck=o.tuck;if(p.watch&&w&&Math.abs(o.x)>.5&&Math.abs(w.x)<=.5)turn(Math.sign(o.x));const hit=k=>w&&o[k]&&!w[k];if(hit('pause')){wake();hold(!paused)}else if(hit('again')){if(paused||over)again()}else if(hit('leave')){if(paused||over)leave()}else if(hit('slide'))press(p,'s');else if(hit('tuck'))press(p,'u');if(hit('jab')&&!paused)press(p,'h')}};
