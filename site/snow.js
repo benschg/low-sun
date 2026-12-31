@@ -5,7 +5,7 @@
 // the second: 8 bits for the middle between the two tracks, 3 cm each from 4 m left of the road's, then four bits each: how far the tracks are from that, 10 cm each, half the width of one, 4 cm each, how clear the ice is, 0 white and dull, 15 dark, how much loose snow has been blown and scraped over the tracks, how rough it is between them
 // Ice never lies there as a band. the parts only say how much of a place is polished: whether a dot of it is ice comes from noise in three sizes, so it lies in patches of a metre to eight with torn edges, thin and white where it ends (ice in surface)
 // Between two rows the parts are mixed, and the noise is one of whole numbers: so the shader (WGSL below) draws exactly what the runners feel, and every computer in a race has the same.
-import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';import {Banks,Ridge,rise} from './bank.js';import {sledge} from './sledge.js';
+import {RUN,halfAt} from './world.js';import {over} from './sides.js';import {SNOW_AT} from './season.js';import {winter} from './winter.js';import {Banks,Ridge,rise} from './bank.js';import {sledge} from './sledge.js';import {banked,takes} from './drift.js';
 export const STEP=4;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const h2=(i,j)=>{let x=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;x=Math.imul(x^(x>>>13),1274126177);return((x^(x>>>16))>>>0)/4294967296};
@@ -49,7 +49,7 @@ fn surface(s:f32,u:f32,HW:f32,e:vec2f)->vec4f{
 `;
 export const packed=({from,rows,half,more})=>{const n=half.length,a=new Uint32Array(2+4*n);a[0]=from;a[1]=n;a.set(rows,2);a.set(new Uint32Array(half.buffer),2+2*n);a.set(new Uint32Array(more.buffer),2+3*n);return a};
 // ---------- what the ground does to whoever slides on it. roll: what it takes from him, m/s2. grip, brake: how much of what he has on trodden snow the runners hold and his heels brake. plain: snow that has been ridden hard. pack: what wheels have pressed smooth, where it is no ice: it glides a little better than that. grit lies on top of the rest: it brakes, and on ice it helps to hold
-export const GROUND={plain:{roll:.65,grip:1,brake:1},ice:{roll:.04,grip:.48,brake:.3},snow:{roll:1.9,grip:1.12,brake:1.35},grit:{roll:.5,grip:.12,brake:.25},pack:-.2};
+export const GROUND={plain:{roll:.8,grip:1,brake:1},ice:{roll:0,grip:.48,brake:.46},snow:{roll:3.4,grip:1.12,brake:1.3},grit:{roll:.5,grip:.12,brake:.25},pack:-.2};
 const KEYS=['roll','grip','brake'],LAG=.12;   // LAG: so many seconds until it is felt that the ground has changed
 // q: how much of each lies there (surface), Y: the numbers of whoever rides (sink, slick in vehicles.js)
 export const under=(q,Y={},o={},G=RUN?.GROUND||GROUND)=>{const{sink=1,slick=1}=Y;for(const k of KEYS){const p=G.plain[k];o[k]=p+(G.ice[k]-p)*q.ice*slick+(G.snow[k]-p)*q.snow*sink+G.grit[k]*q.grit*(k==='roll'?1:q.ice)}o.roll+=G.pack*(q.pack||0);return o};
@@ -71,8 +71,8 @@ class Under{
 const RUB=1.6,BACK=1.4,HARD=4.5,LOSS=.06,SPRING=.3,NEAR=-.3,BESIDE=3,LOW=6,DEEP=6,OUT=.9,SOFT=.8;
 const bank=(r,e,dt)=>{const o=Math.sign(r.u),out=r.vu*o,s=r.s,low=r.build.floor??3;r.along=0;
   if(!RUN.SHUT(r.path,s,o)){const h=halfAt(s),x=Math.abs(r.u)-h;if(x<.1)return false;r.v=Math.max(low,r.v-DEEP*sst(0,.4,x)*dt);r.vu+=(-o*OUT-r.vu)*Math.min(1,10*dt);if(x>SOFT)r.u=o*(h+Math.max(SOFT,x-BESIDE*dt));r.hit=Math.max(r.hit||0,.2);return true}
-  const w=halfAt(s)+NEAR,x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
-  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o])}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
+  const w=halfAt(s)-Math.max(-NEAR,r.vehicle.drift?takes(r,r.slip+r.drift)+.03:0),x=Math.abs(r.u)-w;if(x<=0||out>HARD&&r.v>LOW)return false;r.u=o*(w+Math.max(0,x-BESIDE*dt));
+  if(out>BACK){r.v=Math.max(low,r.v*(1-LOSS*out));r.vu=-o*out*SPRING;r.hit=Math.max(r.hit||0,.15+.1*out);r.events.push(['bank',out,o]);if(r.vehicle.drift)banked(r,out,o)}else{r.vu=Math.min(0,out)*o;r.v=Math.max(low,r.v-RUB*Math.min(1,r.v/LOW)*dt);r.along=o}return true};
 // how high it lies, and how it is drawn: bank.js
 // how far the wheels of a bus are from its middle: there it asks what is under it (ICE, for rush.js), and there its tracks lie (k2/ground.mjs)
 export const WHEEL=.8;

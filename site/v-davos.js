@@ -53,16 +53,19 @@ const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.sl
 export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,LRIGHT,LLEFT,SKID,DIKS:mirrored(SKID)};
 // braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and two that only hold a pose: steering. HALT: when in the third one he brakes
 const HALT=4.6,HELD=2.34,over=P=>[[0,LIE],[1.15,LIE],[2.05,P],[2.34,P],[3.26,P]],still=P=>[[0,P],[5.2,P]];
-export const tracks=[over(SKID),over(mirrored(SKID)),[[0,LIE],[.2,LIE],[.65,HALF],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT),still(LRIGHT),still(LLEFT)];
-// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans. halt: he brakes with both heels because the ride is over, 0 to 1
+export const tracks=[over(BRAKE),over(BRAKE),[[0,LIE],[.2,LIE],[.65,HALF],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT),still(LRIGHT),still(LLEFT)];
+// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans. braking straight on both do. halt: he brakes with both heels because the ride is over, 0 to 1
 // brakes: he is on his way from lying to braking. who sat when he began does not lie down first for that: so much of him (sat) is in the last pose at once
 const brakes=c=>c.clip<2&&c.t>1.15&&c.t<HELD;
 // a place of a track in three parts: down: how much of it is that he brakes, and that has a side of its own. of the rest lies says how much lies back, and so much of a bend he steers lying, the other part sitting.
 // only the rest leans into the bend, and wholly: when he lets go of the brake in a bend and lies down again, his shoulders stay on that side (from 3.26 on the way down runs backward, back_ in moves.js). were the bend taken out until he is down, his head would swing to the middle and back within a second
 const down=c=>c.clip<2?sst(1.15,2.05,c.t>3.26?back_(c.t):c.t):0,lies=c=>c.clip<2?1:c.clip===2?1-sst(.2,1.1,c.t):0;
-export const mixes=v=>{const l=v.lean||0,sat=v.life?.sat||0,cur=sat>.01&&v.cur.some(brakes)?v.cur.flatMap(c=>brakes(c)?[{...c,w:c.w*(1-sat)},{...c,t:HELD,w:c.w*sat}]:c):v.cur,k=v.fall?0:.9*sst(.03,.34,abs(l)),h=v.halt||0,o=l>0?0:1;if(k<.01&&!h)return cur;
+const steers=v=>{const l=v.lean||0,sat=v.life?.sat||0,cur=sat>.01&&v.cur.some(brakes)?v.cur.flatMap(c=>brakes(c)?[{...c,w:c.w*(1-sat)},{...c,t:HELD,w:c.w*sat}]:c):v.cur,k=v.fall?0:.9*sst(.03,.34,abs(l)),h=v.halt||0,o=l>0?0:1;if(k<.01&&!h)return cur;
   const parts=cur.flatMap(c=>{const d=down(c);return d>0&&d<1&&k>.01?[{...c,t:HELD,w:c.w*d,d:1},{...c,t:0,w:c.w*(1-d),d:0}]:{...c,d}}),turn=f=>parts.reduce((a,c)=>a+c.w*(1-c.d)*f(c),0)*k*(1-h);
   return[...parts.map(({d,...c})=>({...c,w:c.w*(1-k*(1-d))*(1-h)})),{clip:3+o,t:1,w:turn(c=>1-lies(c))},{clip:5+o,t:1,w:turn(lies)},{clip:2,t:HALT,w:h}].filter(c=>c.w>1e-4)}
+// and over all of that, while the sledge stands across (drift.js), the foot on the side its nose points to is in the snow and he leans over there, even when he brakes: from 3 degrees on, from 20 wholly. he has sat up by then (game.js). when it goes round he gives that up, and comes over to the other side while it runs backwards
+const ACROSS=3;
+export const mixes=v=>{const a=v.fall?0:sin(v.drift||0),w=.92*sst(.06,.34,abs(a))*(1-(v.halt||0)),l=steers(v);return w<.01?l:[...l.map(c=>({...c,w:c.w*(1-w)})),{clip:ACROSS+(a>0?0:1),t:1,w}]};
 // both hands hold the cord between the knees. lying back one of them holds the edge of the seat behind him. when he strikes at somebody he lets go
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),lie=sst(.15,.80,-up[1]),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
   const fat=max(0,fig.more?.belly||0),G=xf(D,[mix(0,-.055,lie),mix(.15,-.03,lie),mix(.335,.325+.6*fat,lie)]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(on<=0)return;

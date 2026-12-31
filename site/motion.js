@@ -39,8 +39,8 @@ export class Feel{
   // ---------- one who sits (sits, in the file of what he rides on: a sledge). nothing of what keeps somebody up on a board belongs to him: he does not balance, sways from no foot to the other and turns no shoulder ahead of a bend. he sits like a sack: into a bend he leans once and stays there until it is over, the ground comes up through the wood in short dull jolts, and his trunk gives a little forward when he is braked
   // way, far: to which side he leans and how far, over: for how long the bend has asked for much less than that
   sit(dt,g){const S=this,m=g.moves,t=S.t+=dt,h=dt*pace(g),q=sst(2,15,g.v),on=g.wx?.on,ice=on?.ice||0,soft=on?.snow||0,firm=(1-ice)*(1-soft),still=g.still??(g.done?.45:1);S.was=m.state;S.sg=1;S.side.x=1;
-    // which way the bend pushes, without the twitches of the steering
-    const p=S.push+=(clamp(atan2(g.acc,G),-.55,.55)*(1-sst(0,.85,g.slideW))-S.push)*min(1,dt*9);
+    // which way the bend pushes, without the twitches of the steering. while the sledge stands across he leans as well, how far says the file of what he sits on (mixes)
+    const p=S.push+=(clamp(atan2(g.acc,G),-.55,.55)*(g.vehicle?.drift?1:1-sst(0,.85,g.slideW))-S.push)*min(1,dt*9);
     // what he leans for is a bend of the road or a key that is down. when a key is let go the sledge swings back into line by itself, and that pushes the other way: from this he only comes back to the middle. at the end of the ride, along a bank and where he is turned round nobody asks, there it goes by the push alone
     const own=g.still!==undefined||g.along||g.guide,o=g.goofy?-1:1,road=own?p:atan2(o*g.path.at(g.s).k*g.v*g.v,G),asks=own?p*G:road*G+o*g.turns*9.4;
     if(!S.way&&abs(p)>LEANS[0]&&asks*p>0&&abs(asks)>HEEDS){S.way=Math.sign(p);S.far=S.most=0;S.over=0}

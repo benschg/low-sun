@@ -8,10 +8,13 @@ import * as SEASON from './season.js';
 // skid   how far a slide turns it across the road, 1 as far as the longboard. 0: it has brakes, and the key for the slide works those: it stays straight, and the rider can steer while he brakes. in between a part of each
 // soft   how much its tyres swallow of the road, 0 to 1: how loud they roll, and what is heard and felt of joints and pebbles
 // bar    1: he holds a bar with both hands and stands planted: he does not sway as on a board, leans into a bend once and stays there (holds in motion.js), and whoever rides by himself does not weave on a straight (evenly in game.js)
-// slows  what the key for the slide does on it, in a word, for the page: Slide or Brake. it does not follow from skid: a sledge comes round a little and is braked all the same. tucks: the same for the key to go faster, stands: for the button on a phone with which one does not
+// slows  what the key for the slide does on it, in a word, for the page: Slide or Brake. tucks: the same for the key to go faster, stands: for the button on a phone with which one does not
 // tips   what the hints on the first rides say behind the one, behind the other, and behind that when he hardly moves (play.js)
+// drift  1: it has a heading of its own beside the way it slides, and all that is reckoned in drift.js. 0: it stands across only as far as skid says
+// feels  how fast it feels against how fast it is, for the camera and what streaks past: whoever sits a hand over the snow feels more of it
+// pays   from which speed on a slide pays points, m/s, and over how many more it pays ever more
 // snow   it is for snow, and for nothing else (season.js). what follows only a sledge has, and without it everything is as on wheels:
-//        bite: how much it holds in a full slide, m/s2, 15 without it. least: how slow it still slides, or is braked, m/s. floor: so slow it never gets, 3 m/s without it. pushes: up to which speed he pushes it, m/s: when he begins, and once he is at it (PUSHES in game.js)
+//        least: how slow it still slides, or is braked, m/s. floor: so slow it never gets, 3 m/s without it. pushes: up to which speed he pushes it, m/s: when he begins, and once he is at it (PUSHES in game.js)
 //        sink, slick: how much of the loose snow and of the ice it feels, 1 as much as a Davoser (snow.js)
 // says   what it is good at, for the wardrobe: speed, handling, brakes, 1 to 5
 // lies   for somebody who does not fold up but lies back: what is then left of the air that holds him back, of the hold in a bend and of the steering, each as a share of what folding up on the longboard leaves (DRAG, HOLDS in game.js)
@@ -21,7 +24,7 @@ import * as SEASON from './season.js';
 // falls  what happens to it when he falls off: its weight in kg, and half its length for the way it tumbles (body.js)
 // gone   what of his own he leaves at home for it: the pucks under his gloves, where the hands hold a bar
 // load   fetches what belongs to it alone: its shape, its pictures and how one stands on it. nothing for the longboard, which is part of the rider's own file. what such a file has to bring is told in HANDOFF.md ("Vehicles")
-const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,stiff:0,room:0,skid:1,soft:0,bar:0,slows:'Slide',tucks:'Tuck',stands:'Stand',tips:['through the bend','to go faster','to push with your foot'],sink:1,slick:1,lies:[1,1,1],seen:[0,0,0],hand:1};
+const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,stiff:0,room:0,skid:1,soft:0,bar:0,slows:'Slide',tucks:'Tuck',stands:'Stand',drift:0,feels:1,pays:[13.4,14.8],tips:['through the bend','to go faster','to push with your foot'],sink:1,slick:1,lies:[1,1,1],seen:[0,0,0],hand:1};
 export const VEHICLES=[
   {key:'board',name:'Longboard',says:[4,3,4],size:{up:.118,half:.470,wide:.1185,axle:.335,track:.0895,hub:.083,r:.035,tail:0,shift:0},falls:{kg:4,half:.45}},
   // short and light, on soft wheels: it turns at once and is pushed along easily, but it is slower downhill, and a slide holds less
@@ -31,14 +34,14 @@ export const VEHICLES=[
   // what is hired at the top of a lift: large tyres with air in them, a bar to hold on to, the best brakes. it rolls calmly over everything and holds its line, but turns in softly, and he stands taller in the wind behind it. up, half, wide: of its footboard. axle, hub, r: of its front wheel, the rear one is smaller (v-trotti.js)
   {key:'trotti',name:'Trottinett',kg:7,air:1.06,wheels:-.01,kick:1.04,turn:.93,late:.02,quick:.92,grip:1.05,brake:1.25,care:.95,firm:1.04,wide:1.1,skid:0,slows:'Brake',tips:['late and hard before the bend','to go faster','to push with your foot'],soft:.75,bar:1,says:[3,3,5],size:{up:.125,half:.224,wide:.075,axle:.64,track:.02,hub:-.125,r:.25,tail:0,shift:.06,long:[-.67,.95]},gone:['puck_l','puck_r'],falls:{kg:11,half:.78,more:[[-.31,.24,.80,.022],[.31,.24,.80,.022],[-.075,-.07,-.115,.02],[.075,-.07,-.115,.02]]},load:()=>import('./v-trotti.js')},
   // what one has always gone down on up there: two runners of ash with steel under them, and somebody who sits on it. it steers slowly, with a foot in the snow, and brakes with both heels
-  {key:'davos',name:'Davoser',snow:true,kg:1.5,air:.62,kick:.8,turn:.62,late:.16,quick:.95,grip:.52,brake:.8,care:.7,skid:.25,slows:'Brake',tucks:'Lie back',stands:'Sit up',tips:['with your heels, before the bend','to go faster','to push with your heels'],bite:9.5,least:2.2,floor:1.5,pushes:[4.2,5.2],lies:[.75,.9,.85],seen:[.34,-.10,-.5],hand:.35,says:[3,3,4],size:{up:.232,half:.55,wide:.16,axle:.38,track:.145,hub:.197,r:.035,tail:0,shift:0},falls:{kg:6.5,half:.55},load:()=>import('./v-davos.js')}].map(v=>({...PLAIN,...v}));
+  {key:'davos',name:'Davoser',snow:true,kg:1.5,air:.56,kick:1.1,turn:.72,late:.14,quick:.9,grip:.9,brake:.95,care:.7,skid:0,drift:1,feels:1.3,pays:[6,9],slows:'Brake',tucks:'Lie back',stands:'Sit up',tips:['with your heels, before the bend','to go faster','to push with your heels'],least:2.2,floor:1.5,pushes:[5.4,6.6],lies:[.75,.9,.85],seen:[.34,-.10,-.5],hand:.35,says:[3,3,4],size:{up:.232,half:.55,wide:.16,axle:.38,track:.145,hub:.197,r:.035,tail:0,shift:0},falls:{kg:6.5,half:.55},load:()=>import('./v-davos.js')}].map(v=>({...PLAIN,...v}));
 export const BOARD=VEHICLES[0],GOOD=['Speed','Handling','Brakes'];
 // what there is to choose from in summer and in winter, and what somebody rides on who has chosen nothing. winter: which of the two is meant, if not the one it is now
 export const ROLLS=VEHICLES.filter(v=>!v.snow),SLEDGES=VEHICLES.filter(v=>v.snow),plainOf=(winter=SEASON.snow)=>(winter&&SLEDGES[0])||BOARD;
 // the one that is meant by a word, or by one of them. whatever is none, or missing, or not for this time of the year, is the longboard, on snow the Davoser
 export const mount=(x,winter=SEASON.snow)=>VEHICLES.find(v=>(v.key===x||v===x)&&!v.snow===!winter)||plainOf(winter);
 // the numbers of a rider on his vehicle. on the longboard they are those of his build themselves
-const TIMES=['air','kick','turn','quick','grip','brake','care','wake','firm','punch','wide','slip'],PLUS=['kg','wheels','late','lead'],ITS=['bite','least','floor','pushes','sink','slick'],both=new Map();
+const TIMES=['air','kick','turn','quick','grip','brake','care','wake','firm','punch','wide','slip'],PLUS=['kg','wheels','late','lead'],ITS=['least','floor','pushes','sink','slick'],both=new Map();
 export const riding=(b,v)=>{if(v===BOARD)return b;const k=b.key+' '+v.key;let o=both.get(k);if(!o){o={...b,on:v};for(const n of TIMES)o[n]=b[n]*v[n];for(const n of PLUS)o[n]=b[n]+v[n];for(const n of ITS)o[n]=v[n];both.set(k,o)}return o};
 // what the key for the slide does on it, in a word, and the one to go faster
 export const slowing=v=>v.slows,tucking=v=>v.tucks;

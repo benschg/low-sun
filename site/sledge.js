@@ -64,7 +64,7 @@ export const sledge=Sound=>class extends Sound{
     else if(what==='caught'){const h=clamp(((k??.4)-.15)/.35,.15,1);this.room(.4+.5*h);this.put(SNOW,(.60+.75*h)*f,{p:.2*x,rate:1.12,low:mix(700,2200,h),to});this.knock((.35+.75*h)*f,v,.15*x,1300,to);if(h>.4)this.creak(.4,to)}
     else if(what==='spun'){this.room(.5);this.put(STEPS,1.0*f,{p:-.4*x,rate:.9,to});this.knock(.6*f,v,-.3*x,1500,to)}                         // he is across and goes on round
     else if(what==='tipped'){this.room(1);this.tipped=t;this.put(ASH,1.5*f,{p:.35*x,low:3200,to});this.put(ASH,1.0*f,{p:.35*x,low:2400,wait:.09,rate:.86,to});this.put(HARD,1.1*f,{p:.35*x,wait:.05,to});this.creak(.45,to)}}
-  // he paddles: both hands go into the snow, not quite together, dig, and pull back
+  // he gets going: both heels go into the snow, not quite together, dig, and pull back
   kick(c=.16){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(.3);for(const s of[-1,1]){const w=s<0?0:.03+.03*random();this.put(STEPS,.5,{p:.45*s,wait:w,rate:1.12,low:2600,to:this.sum});this.put(GRAINS,.5,{p:.5*s,wait:w+c*.5,rate:.85,to:this.sum})}}
   // whatever strikes the board in summer strikes wood here, and at the end of a ride it is a boot in the snow
   pebble(v=1){if(!this.a)return;if(!this.on)return this.syn?.thud(v);if(this.vs>2)this.knock(.7*v,this.vs);else this.put(STEPS,.8*v,{low:3500,to:this.sum})}
