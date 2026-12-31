@@ -132,6 +132,53 @@ export const WAVE={
 // IDLE: how much of the wave there is as he only rolls along, slowly and fast. STEEP: how far at most a foot goes aside for each metre ahead: at a walk the wave gets narrower, or no ankle would follow it. LEAN: how much of the lean into a bend a plate takes part in
 // BENDS: from which lean to which the wave gets narrower, and by how much. EDGE_: with how much room beside him to the edge of the paving, metres, there is next to nothing of it, and all of it. whoever is far beyond that edge is on a side street
 const IDLE=[.15,.016],WIDTH=.38,STEEP=.60,LEAN=.72,BENDS=[.06,.32,.80],EDGE_=[.05,.62],MORE=5;
+// ---------- how his feet go while he only rolls
+// Nothing joins them, so each has a place of its own on the road, a tilt of its own and a spring of its own (Leg), and Legs says where the two want to go. Measured from people on such plates: the rear foot goes the same bend as the front one, but later and wider. so as he comes out of a bend it stands far out on the outer side, legs apart; only when he leans into the next one already do the feet close and pass each other in one line, and then it slides out to the other side. it is always the rear leg that reaches, the front one stays under him, bent, and carries. on a straight there is no stand at rest: one foot after the other drifts a hand's breadth aside
+// load: which leg carries him just now, 1 the front one, -1 the rear one. wide: how far the knee of the other one falls aside
+// All of it follows from how he leans, how fast he is and whether he is folded up, and from dice of his own (no: which rider), so nobody else moves like him and he never does the same twice. metres, seconds, radians, x to his right, y ahead. his weight stays in the middle, so when one foot goes out the other goes a little the other way
+// OUT_: how far the rear foot goes out in a bend: slowly and fast, up on them and folded up. FULL: with which lean nearly all of that. SHARE: how much of it the front foot goes the other way. LEAD: how far the front one is ahead: up, folded up, and how much farther as they pass. OFF_: how far one is beside the other's line on a straight, up slowly and fast, folded up. TILT: how much of his lean each plate takes: front and rear, leaning to his heels and to his toes. QUICK: how fast each spring is: the front foot, the rear one as it closes, as it opens to his heel side and to his toe side, on a straight
+const OUT_=[.45,.37,.38],FULL=.30,SHARE=.27,LEAD=[.340,.305,.050],OFF_=[.17,.15,.14],TILT=[[.50,.76],[.88,1.02]],QUICK=[8.5,8,5.2,8.5,5.5],TURNED=.05;
+class Leg{constructor(y){this.x=this.vx=this.vy=this.vt=this.tilt=0;this.y=y}
+  // most: how fast it may go aside, m/s: a plate only rolls where it points, and no farther round than an ankle follows
+  to(x,y,tilt,w,wt,most,dt){const f=(k,V,goal,w,e)=>{const d=goal-this[k];this[V]+=(w*w*(e?e*Math.tanh(d/e):d)-2*w*this[V])*dt;this[k]+=this[V]*dt};f('x','vx',x,w,2.7*most/w);f('y','vy',y,w,2.7*most/w);f('tilt','vt',tilt,wt)}}
+class Legs{
+  constructor(no){this.n=7919*(no+3);this.t=0;this.l=[new Leg(.17),new Leg(-.17)];this.s=0;this.a=0;this.b=0;this.away=9;this.big=1;this.late=1;this.open=0;this.go=[0,0,0,0,0,0];this.due=[0,.3,.1,.6,.2,.5];this.chest=this.chv=this.load=this.lov=this.wide=this.wiv=0}
+  any(){this.n=(this.n*48271+11)%2147483647;return this.n/2147483647}
+  // g: the ride (Ride in game.js), turned over for somebody goofy
+  step(dt,g,K){const m=g.moves,L=this.lean=g.feel.bank.x,v=max(2.6,g.v),fast=sst(5,19,v),up=m.up,A=abs(L),t=this.t+=dt,any=()=>this.any(),
+      // free: how much his feet have a life of their own. sliding, and while he gains speed, they have another
+      free=(m.state==='tuck'?1:0)*(1-sst(0,.5,K.k))*(K.mode==='go'?0:1)*sst(.3,2,g.v);
+    // a new bend: this time a little wider or narrower, sooner or later than the last one. how far out goes with the lean at once, and comes back slowly: until he is upright again and a little longer the foot stays where it is
+    if(A>TURNED&&sign(L)!==this.s){this.s=sign(L);this.a=this.b=0;this.big=mix(.82,1.15,any());this.late=mix(.86,1.16,any());this.more=mix(-.03,.045,any())}
+    if(A>TURNED){this.b+=dt;this.away=0}else this.away+=dt;
+    const wide=mix(OUT_[2],mix(OUT_[0],OUT_[1],fast),up)*Math.tanh(A/FULL)*this.big*(1+.10*sst(.6,2.2,this.b));this.a=wide>this.a?wide:this.a+(wide-this.a)*min(1,dt*(this.away?.15:.8));
+    this.open+=((this.away>.18?0:1)-this.open)*min(1,dt*(this.away?2.6:14));
+    // on a straight, and a little in a long bend too: every now and then one of them goes somewhere else, never both at once. sideways it goes over to the other side of the other one's line
+    const pace=mix(1,1.45,fast)*mix(1.25,1,up);for(let i=0;i<6;i++)if(t>this.due[i]){this.go[i]=(this.go[i]>0?-1:1)*(.6+.4*any());this.due[i]=t+pace*(i%2?mix(.55,1.15,any()):mix(.70,1.5,any()));const o=i^1;if(this.due[o]-t<.22)this.due[o]=t+.22+.2*any()}
+    const e=this.open,out=-this.s*this.a*e,w=(1-e)*mix(OFF_[2],mix(OFF_[0],OFF_[1],fast),up),r=out+w*this.go[1],own=mix(.024,.036,up),[F,R]=this.l,now=R.x-F.x,
+      closes=out*now<0||abs(out)<abs(now),apart=max(0,1-(now/.16)**2),lead=mix(LEAD[1],LEAD[0],up)+LEAD[2]*apart+(this.more||0)*up-.08*sst(.26,.52,now),
+      // as far as the paving goes to each side of him
+      side=g.goofy?-1:1,rim=halfAt(g.s),room=o=>{const q=rim-o*side*g.u;return q<-.25?9:max(.02,q-.13)},keep=x=>clamp(x,-room(-1),room(1)),
+      y0=.035*sst(.12,.42,abs(now)),rest=[SPAN,-SPAN],tilt=TILT.map(q=>L*q[L>0?1:0]),most=.40*v,fall=(k,i)=>mix(rest[i],k,free);
+    F.to(keep(free*(-SHARE*r+own*this.go[0]*1.2)),fall(lead/2-y0+own*this.go[2],0),free?tilt[0]+.05*F.vx:LEAN*L,QUICK[0],18,most,dt);
+    R.to(keep(free*((1-SHARE)*r)),fall(-lead/2-y0+1.5*own*this.go[3],1),free?tilt[1]+.05*R.vx:LEAN*L,(free?(e<.5?QUICK[4]:closes?QUICK[1]:out>0?QUICK[2]:QUICK[3])*this.late:K.mode==='go'?7:10),(L>0?12:9)*this.late,most,dt);
+    {const f=(k,V,goal,w)=>{this[V]+=(w*w*(goal-this[k])-2*w*this[V])*dt;this[k]+=this[V]*dt};f('chest','chv',now,7.7);f('load','lov',this.go[4]*(1-.55*e),3.6);f('wide','wiv',this.go[5],3.2)}
+    // how fast he himself turns: both plates roll on a curve of their own round the same middle
+    this.turns=9.81*Math.tan(L)/max(4,v);this.free=(this.free||0)+(free-(this.free||0))*min(1,dt*9)}
+}
+// what the rest of him does along with his feet. chest and hips turn with the line of the feet: they open to the road ahead as the rear leg reaches out behind his heels, and close as it is out on the other side, there only as far as his neck still lets him look down the road. his hips come so low or so high that the rear leg is as straight as it should be, and stay over the front one, which is bent by as much as is left
+// KNEE_: how far the rear knee is bent, degrees: upright with the feet in line and apart, in a bend as they pass, out to his heel side, out to his toe side. ROUND_: how far hips and chest turn, to the heel side and to the toe side, radians. OUTER: how much farther to the left his hips are than the lean brings them, metres: leaning back he sits down as on a chair, on his toes the chest goes into the bend and the hips stay out of it
+const KNEE_=[32,25,43,13,46],ROUND_=[[.28,.64],[.22,.24]],OUTER=[.05,.15],HIGHER=.22,LOW_=.6,FAR=.985,SOONER=[.5,.35],along=(fig,Q,l,G,W,K,p)=>{const f=G.free*(1-K.k),j=1-.7*sst(0,.9,abs(p)),r=G.l[1].x-G.l[0].x,up=1-l.rest,c=G.chest/.42,R_=ROUND_[c>0?0:1],lean=G.lean,aside=sst(0,.32,abs(r)),hz=R_[0]*c*f*j*mix(.45,1,up),bz=R_[1]*c*f*j*mix(.35,1,up),
+  n_=G.load*f,at_=G.l[n_>0?0:1].x,d=[l.d[0]-f*up*(OUTER[0]*sst(.05,.40,-lean)+OUTER[1]*sst(.05,.40,lean))+.35*abs(n_)*at_,l.d[1]+.03*f*up*sst(.1,.4,abs(r))+mix(.035,.055,up)*n_+.07*f*(1-up),l.d[2]+.02*n_*(1-up)],hip=[l.hip[0]-f*mix(.22,0,up)-mix(.12,.06,up)*n_,l.hip[1],l.hip[2]+hz+.07*n_],
+  // where the hip joint of the rear leg comes to be, and how much higher or lower it has to be for that knee
+  S=fig.legs.map(g=>xf(Q[g.th],g.S)),M=mul(add(S[0],S[1]),.5),v=rotv(qm(spin(UPW,hip[2]),spin([0,1,0],hip[1])),sub(S[1],M)),R=add(add(M,v),d),k=mix(mix(KNEE_[0]-9*n_,KNEE_[1],aside),mix(KNEE_[2],r*lean<0?KNEE_[r>0?3:4]:KNEE_[2],aside),sst(.03,.28,abs(lean))),g=fig.legs[1],n=sqrt(g.A*g.A+g.B*g.B+2*g.A*g.B*cos(k*DEG)),x=hypot(R[0]-W[1][0],R[1]-W[1][1]),e=W[1][2]+sqrt(max(.09,n*n-x*x))-R[2],m=HIGHER;
+  d[2]+=up*f*m*Math.tanh(e/m);
+  // a leg is only so long: where one would have to be longer his hips come to its foot, sooner aside than down
+  for(let i=0;i<2;i++){const g=fig.legs[i],u=rotv(qm(spin(UPW,hip[2]),spin([0,1,0],hip[1])),sub(S[i],M)),b=sub(add(add(M,u),d),W[i]),q=len(b),o=(q-FAR*(g.A+g.B))/.02,x=f*.02*(o>30?o:Math.log1p(Math.exp(o))),z=x*q/(b[0]*b[0]+SOONER[0]*b[1]*b[1]+SOONER[1]*b[2]*b[2]);d[0]-=z*b[0];d[1]-=z*SOONER[0]*b[1];d[2]-=z*SOONER[1]*b[2]}
+  // the arms: leaning back the rear one swings out and stays up, otherwise both hang, and nothing throws them up as he goes from one bend into the next
+  const low=1-LOW_*f*up,arm=l.arm.map(([a,...q],i)=>[a>0?a*(i?mix(low,1,sst(.02,.22,-lean)):low):a,...q]);return{...l,arm,d,hip,knee:l.knee.map((x,i)=>x+f*((i?.10:-.05)+.09*G.wide+.07*n_)),body:[l.body[0],l.body[1],l.body[2]+bz]}};
+// called with every step of a ride (game.js). what belongs to one rider is kept in his pump
+export const steps=(dt,g,K=g.kick)=>(K.legs??=new Legs(g.nr??g.no??(g.alone?1:0))).step(dt,g,K);
 // an arm that balances goes up and back only as far as a shoulder turns: these poses hold both arms out already, and higher in a slide than on a longboard, where one hand is on the road
 // AWAY: leaning to the left the rear arm goes up, and it would go up right behind his head, where one looks from. so the higher it is the farther it comes round to the side, radians
 const AWAY=.75,most=(x,l)=>l*Math.tanh(x/l),calmer=([up,round,...q],sl)=>[up>0?most(up,mix(.62,.42,sl)):up,most(round,mix(.55,.45,sl)),...q];
@@ -140,11 +187,11 @@ const DEEP_=[7,24],EASE={d:[0,.22,.03],hip:[-.15,0],body:[-.28,0]};
 export const pushing=(fig,Q,K,lean,high)=>{const D=rotv(Q[fig.deck],[0,1,0]),across=abs(atan2(D[0],D[1])),t=TAU*K.x,w=TAU*K.rate,v=max(1.2,K.v),on=(1-sst(.05,.5,across))*(1-BENDS[2]*sst(BENDS[0],BENDS[1],abs(lean))),edge=K.own?.room??9,
     full=K.w*on*mix(1,mix(.05,1,sst(...EDGE_,edge)),sst(-.6,-.25,edge))*mix(mix(...IDLE,sst(3,19,K.v)),1,K.k),a=full/(1+(full*WIDTH*w/STEEP/v)**6)**(1/6),o=new Float64Array(7);
   // b: how much he stands as one does who pumps, g: how much of the wave there is in hips, chest and arms. they work hard at a walk too, where the feet have little room
-  const b=K.k*K.w*on,g=mix(a,sqrt(a),b),s=fig.skates??={h:[0,0]},knees=[0,0];Object.assign(s,{t,b,g});
-  fig.legs.forEach((q,i)=>{const F=reads(fig.leaned(0,q.ft,o),i),e=i?-.5:.5,x=a*at(WAVE.right[i],t),y=a*e*(at(WAVE.lead,t)-2*SPAN),c=cos(F.yaw),n=sin(F.yaw),p=[F.at[0]+x*c+y*n,F.at[1]-x*n+y*c],h=s.h[i]=high?under_((x,y)=>-high([x,y,0]),p[0],p[1],F.yaw):0,S=xf(Q[q.th],q.S);
-    const yaw=atan2(a*w*slope(WAVE.right[i],t),v+a*w*e*slope(WAVE.lead,t));knees[i]=WAVE.turn*yaw+g*at(WAVE.knee[i],t)*DEG;place(Q[q.ft],i,p,F.yaw+yaw,F.tilt+LEAN*lean*c+a*at(WAVE.tilt[i],t)*DEG,h);for(const b of q.sole)if(b!==q.ft)Q[b].set(Q[q.ft]);bendTo(Q,q,S,xf(Q[q.ft],q.W))});
+  const b=K.k*K.w*on,g=mix(a,sqrt(a),b),s=fig.skates??={h:[0,0]},knees=[0,0];const G=K.own?.legs,W_=[];Object.assign(s,{t,b,g,own:G?G.free:0});
+  fig.legs.forEach((q,i)=>{const F=reads(fig.leaned(0,q.ft,o),i),e=i?-.5:.5,o_=G?.l[i],x=a*at(WAVE.right[i],t)+(o_?o_.x:0),y=a*e*(at(WAVE.lead,t)-2*SPAN)+(o_?o_.y-2*e*SPAN:0),c=cos(F.yaw),n=sin(F.yaw),p=[F.at[0]+x*c+y*n,F.at[1]-x*n+y*c],h=s.h[i]=high?under_((x,y)=>-high([x,y,0]),p[0],p[1],F.yaw):0,S=xf(Q[q.th],q.S);
+    const yaw=atan2(a*w*slope(WAVE.right[i],t)+(o_?o_.vx+(y+2*e*SPAN)*G.turns*G.free:0),v+a*w*e*slope(WAVE.lead,t)+(o_?o_.vy-x*G.turns*G.free:0));knees[i]=WAVE.turn*yaw+g*at(WAVE.knee[i],t)*DEG;place(Q[q.ft],i,p,F.yaw+yaw,F.tilt+mix(LEAN*lean,o_?.tilt||0,s.own)*c+a*at(WAVE.tilt[i],t)*DEG,h);for(const b of q.sole)if(b!==q.ft)Q[b].set(Q[q.ft]);W_[i]=xf(Q[q.ft],q.W);bendTo(Q,q,S,W_[i])});
   // rest: only one hand is on his back, and that one is brought there by laid() below
-  const U=UPRIGHT,sl=sst(.1,.9,across),of=(l,m,j)=>b*(l[0]-m)+g*at([0,...l.slice(1)],t),life=l=>{const yaw=atan2(D[0],D[1]),toe=sst(.3,1.1,yaw),[p,px]=strikes(l.jab,toe,max(0,yaw),rotv(Q[fig.back[3][0]],UPW)[2]),e=toe*(1-sst(...DEEP_,K.v)),less=1-.5*b;return{...l,jab:l.jab&&{...l.jab,t:soft(late(l.jab))},rest:0,knee:l.knee.map((q,i)=>q*(1-sl)+knees[i]),
+  const U=UPRIGHT,sl=sst(.1,.9,across),of=(l,m,j)=>b*(l[0]-m)+g*at([0,...l.slice(1)],t),life=l=>{const yaw=atan2(D[0],D[1]),toe=sst(.3,1.1,yaw),[p,px]=strikes(l.jab,toe,max(0,yaw),rotv(Q[fig.back[3][0]],UPW)[2]),e=toe*(1-sst(...DEEP_,K.v)),less=1-.5*b;if(G)l=G.free>.001?along(fig,Q,l,G,W_,K,p):l;return{...l,jab:l.jab&&{...l.jab,t:soft(late(l.jab))},rest:0,knee:l.knee.map((q,i)=>q*(1-sl)+knees[i]),
       d:[l.d[0]*less+px+of(WAVE.hip[0],U.hip[0])+EASE.d[0]*e,l.d[1]*less+of(WAVE.hip[1],U.hip[1])+EASE.d[1]*e,l.d[2]*less+of(WAVE.hip[2],U.hip[2])+EASE.d[2]*e],
       hip:[l.hip[0]+b*U.tip*DEG*cos(U.pelvis*DEG)+EASE.hip[0]*e,l.hip[1]-b*U.tip*DEG*sin(U.pelvis*DEG)+EASE.hip[1]*e,l.hip[2]*less+.35*p-of(WAVE.pelvis,U.pelvis)*DEG],
       body:[l.body[0]+b*U.bow*DEG*cos(U.chest*DEG)+EASE.body[0]*e,l.body[1]-b*U.bow*DEG*sin(U.chest*DEG)+EASE.body[1]*e,l.body[2]*less+p-of(WAVE.chest,U.chest)*DEG],
@@ -165,16 +212,19 @@ const THIGH=[.135,.105],past=(fig,Q)=>{const a=fig.arms[1],g=fig.legs[1],A=xf(Q[
 // folded up the rear hand lies on the small of his back, and stays there however the ride turns hips and chest: it goes where the clip has it on that part of him
 const laid=(fig,Q,v,on=1)=>{const w=v.life.rest*on,a=fig.arms[1],b=fig.back[1][0];if(w<.001)return;const L=fig.leaned(v.lean,b,new Float64Array(7)),h=fig.leaned(v.lean,a.hand,new Float64Array(7)),B=Q[b],t=qm(B,back_(L)),d=rotv(t,sub(xf(h,a.W),L.slice(4))),W=xf(Q[a.hand],a.W);fig.reach(Q,a,add(mul(W,1-w),mul(add([B[4],B[5],B[6]],d),w)),between([...Q[a.hand].slice(0,4)],qm(t,[...h.slice(0,4)]),w))};
 // both soles stay flat on their plates. when a knee would go farther over the foot than the ankle bends, the hips go back or up or aside, the knee opens, or the plate tilts a little more: whichever takes least. seven numbers: hips right, ahead, up (centimetres), each knee, each plate (degrees)
-const GIVE=[.22,.30,.22,.12,.12,.40,.40];
+const GIVE=[.22,.30,.22,.12,.12,.40,.40],AT_ONCE=[110,110,110,170,170,100,100];
 export const feet=(fig,Q,v)=>{const{t}=frames(fig),hq=qm(Q[fig.back[0][0]],t),W=v.life?.kick&&fig.skates,H=W?W.h:[0,0],L=fig.legs.map((g,i)=>{const F=Q[g.ft],p=PLATES[i],r=reads(F,i),S=xf(Q[g.th],g.S),K=xf(Q[g.ca],g.E),W=xf(F,g.W);return{g,i,r,S,W,axis:rotv(F,p.ahead)}});
   // while he gains speed the shins lean farther than in any pose he rides in, so his ankles may bend a little more (MORE, degrees)
-  const A_={...LIM.ankle,x:[LIM.ankle.x[0],LIM.ankle.x[1]+MORE*(W?W.b:0)]},at=v=>{const s=[v[0]*.01,v[1]*.01,v[2]*.01],l=[],r=[];for(const{g,i,r:P,S,W,axis}of L){const R=spin(axis,v[5+i]*DEG),W1=add(P.at,rotv(R,sub(W,P.at))),k=knee(Q,g,add(S,s),W1,v[3+i]),a=bends(qaxes(sub(k.E1,W1),k.h1),qm(qm(R,Q[g.ft]),t)),e=far(a,A_),h=far(bends(hq,qaxes(sub(k.S,k.E1),k.h1)),LIM.hip[i]);
-      r.push(1.5*e[0],1.5*e[1],...h,3*over((.270-k.l)*100),3*over((k.l-(g.A+g.B)*.99)*100),over(abs(P.tilt/DEG+v[5+i])-27))}
-    let low=0;for(const x of r)low+=x;for(let i=0;i<7;i++)r.push(GIVE[i]*v[i]);return{r,low,s}};
+  const own=W?W.own:0,A_={...LIM.ankle,x:[LIM.ankle.x[0],LIM.ankle.x[1]+MORE*(W?max(W.b,own):0)]},give=GIVE.map((x,i)=>i===1?mix(x,.55,own):x),long=x=>mix(3*over(x*100),1.2*over((x+.004)*400),own),at=v=>{const s=[v[0]*.01,v[1]*.01,v[2]*.01],l=[],r=[];for(const{g,i,r:P,S,W,axis}of L){const R=spin(axis,v[5+i]*DEG),W1=add(P.at,rotv(R,sub(W,P.at))),k=knee(Q,g,add(S,s),W1,v[3+i]),a=bends(qaxes(sub(k.E1,W1),k.h1),qm(qm(R,Q[g.ft]),t)),e=far(a,A_),h=far(bends(hq,qaxes(sub(k.S,k.E1),k.h1)),LIM.hip[i]);
+      r.push(1.5*e[0],1.5*e[1],...h,3*over((.270-k.l)*100),long(k.l-(g.A+g.B)*.99),over(abs(P.tilt/DEG+v[5+i])-27))}
+    let low=0;for(const x of r)low+=x;for(let i=0;i<7;i++)r.push(give[i]*v[i]);return{r,low,s}};
   // how much room there is beside him: for the next picture's wave
   if(W&&v.life.kick.own&&v.r?.at!==undefined)v.life.kick.own.room=halfAt(v.r.at)-abs(v.r.u);
-  const held=v.life?.rail&&fig.arms[v.life.rail.k.arm],rail=held&&[xf(Q[held.hand],held.W),[...Q[held.hand].slice(0,4)]],none=[0,0,0,0,0,0,0];let o=at(none);if(o.low>.01)o=least(at,7,24,25);const V=o.v||none,s=o.s;
-  if(V!==none)for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&!fig.legs.some(g=>b===g.th||b===g.ca)){Q[b][4]+=s[0];Q[b][5]+=s[1];Q[b][6]+=s[2]}
+  const held=v.life?.rail&&fig.arms[v.life.rail.k.arm],rail=held&&[xf(Q[held.hand],held.W),[...Q[held.hand].slice(0,4)]],none=[0,0,0,0,0,0,0];let o=at(none);if(o.low>.01)o=least(at,7,24,25);let V=o.v||none;
+  // sometimes two ways are as good as each other, and which is the better one changes from one picture to the next. AT_ONCE: how fast he may go over from one to the other, centimetres and degrees a second. in a slide all goes faster
+  if(W&&v.life.kick.own?.legs){const l=v.life.kick.own.legs,dt=l.t-l.at,most=dt*mix(4,1,own);if(dt>=0&&dt<.2)V=V.map((x,i)=>clamp(x,l.V[i]-most*AT_ONCE[i],l.V[i]+most*AT_ONCE[i]));l.V=V;l.at=l.t}
+  const s=[V[0]*.01,V[1]*.01,V[2]*.01];if(own)for(const{g,S,W}of L){const u=sub(add(S,s),W),q=len(u),o=own*max(0,q-.995*(g.A+g.B));for(let i=0;i<3;i++)s[i]-=u[i]/q*o}
+  if(V!==none||s.some(x=>x))for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&!fig.legs.some(g=>b===g.th||b===g.ca)){Q[b][4]+=s[0];Q[b][5]+=s[1];Q[b][6]+=s[2]}
   for(const{g,i,r,S}of L){place(Q[g.ft],i,r.at,r.yaw,clamp(r.tilt+V[5+i]*DEG,-28.5*DEG,28.5*DEG),H[i]);for(const b of g.sole)if(b!==g.ft)for(let k=0;k<7;k++)Q[b][k]=Q[g.ft][k];bendTo(Q,g,add(S,s),xf(Q[g.ft],g.W),V[3+i])}
   if(v.life){const j=v.life.jab,mine=j&&(j.q?.arm??1)===1,lies=v.life.rest,m=fig.more,l=j?late(j):0,w=mine?sst(0,.14,soft(l))*(1-sst(.62,1,l)):0;laid(fig,Q,v,1-w);if(W)swings(fig,Q,v,W);aside(fig,Q);past(fig,Q);if(mine||lies<1)round(fig,Q,mix(.205,.235,w),((m?.belly||0)+(m?.wide||0)*.5)*w,mix(sst(0,1,1-lies),1,mine?sst(0,.06,l):0),mine?FLING*lies*sst(0,.14,l)*(1-sst(.14,.30,l)):0,mine?1-sst(0,.10,l):1)}
   // the hand on a pickup's tailgate stays on it, though the hips have moved: the more firmly it holds, the less it goes along
@@ -225,7 +275,7 @@ export const ending=Rest=>class extends Rest{
   slows(dt,D){const v=this.v,full=v*v/(2*D);if(!this.sl&&this.t>.05&&D<v*ACROSS+v*v/(2*BRAKE)&&(D<6||v>3))this.sl=this.M;
     if(this.sl&&v<.6&&D>1.5)this.sl=0;   // somebody is in his way before that: he stands on them and waits
     return[this.sl?full*sst(.05,.8,this.moves.depth):v<4.6&&D>v*v/3+v?-1.3:.35,full>9?full:0]}
-  step(dt){super.step(dt);const p=this.pump;p.step(this.me?dt:0,this.v,false,true,false);
+  step(dt){super.step(dt);const p=this.pump;p.step(this.me?dt:0,this.v,false,true,false);if(this.me)steps(dt,this.me.mirrored,p);
     // rolling along he draws his S, narrower the slower he gets
     const k=sst(.4,2.2,this.v);Object.defineProperty(this.me,'kick',{configurable:true,value:{now:{...p.now,w:p.now.w*k}}})}
   get foot(){return 0}
