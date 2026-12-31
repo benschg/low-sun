@@ -1,5 +1,5 @@
 // The mountains of the start screen, first part: the roads as they are ridden, from START to FINISH, in the frame of their mountain, with their facts. Everything goes into k2/model/, which git leaves alone; model.py makes the files of the game from it
-// node k2/model.mjs, then .venv/bin/python k2/model.py [mountain ...]: with names only those are made anew, the others stay as they are in site/mountains.js. node k2/model.mjs short, then k2/model.py short: only the short rides (parts.js) are measured anew, everything else stays. a further road is one more line in MOUNTAINS, once its run file is there
+// node k2/model.mjs, then .venv/bin/python k2/model.py [mountain ...]: with names only those are made anew, the others stay as they are in site/mountains.js. node k2/model.mjs short, then k2/model.py short: only the short rides (parts.js), and what is only tried out (trial in roads.js), are measured anew, everything else stays. a further road is one more line in MOUNTAINS, once its run file is there
 import fs from 'node:fs';import {fileURLToPath} from 'node:url';
 const ROOT=fileURLToPath(new URL('..',import.meta.url)),OUT=ROOT+'k2/model/',D=Math.PI/180;fs.mkdirSync(OUT,{recursive:true});
 // frame: from the world of the roads into that of the mountain: x east, y north, z above the sea.
@@ -33,9 +33,13 @@ async function facts(name,from){const S=ROOT+from,W=await import(S+'world.js'),r
     const n=Math.round(L/(L>5000?5:4)),step=L/n;
     return{P,A,B,n,run,W,step,told:{title:said.title,say:said.say,km:r(L/1000,1),down:r(P.at(A).z-P.at(B).z),hairpins:turns.filter(q=>Math.abs(q.t)>100*D).length,longest:long[1]-long[0],nico:run.NICO.FIRST,steep:[r(st[1]),r(st[0]*100,1),over],tight:[t,r(1/Math.abs(k[t]),1)],step:r(step,5)}}}
 // the short rides (parts.js): how hard they are. they belong to the mountain of their road and take their line from its: at: from where to where, metres from its start
-const HARD={hairpins:2,lake:2,bergun:1},SHORT=process.argv[2]==='short';
+const HARD={hairpins:2,lake:2,bergun:1,preda:2,snowalp:2},SHORT=process.argv[2]==='short';
 for(const m of MOUNTAINS){for(const o of m.roads){const{P,A,B,n,run,W,step,told}=await facts(o.name,o.from),at=s=>{const p=P.at(s);return(o.frame||m.frame)(p.x,p.y,p.z)};delete o.from;Object.assign(o,told);console.log(JSON.stringify(o));
     o.points=Array.from({length:n+1},(_,i)=>at(A+i*step).map(v=>r(v,2)));o.fine=Array.from({length:Math.floor(P.len)},(_,i)=>[...at(i),run.HALF?.(i)??W.RHW].map(v=>r(v,2)));o.ends=[A,B];delete o.frame}   // fine: every metre of the whole road, also before the start and after the finish, and half its width
   m.short=[];for(const q of ROADS.filter(q=>m.roads.some(o=>o.name===q.of))){const{A,B,told}=await facts(q.name,'site/'),a=m.roads.find(o=>o.name===q.of).ends[0],o={name:q.name,of:q.of,level:HARD[q.name]||3,...told,at:[A-a,B-a]};console.log(JSON.stringify(o));m.short.push(o)}
   delete m.frame}
+// roads that are only tried out (trial in roads.js) stand on no mountain yet. the page shows them while they load, as a piece of the road in whose world they lie
+const tried=[],line=n=>{const m=MOUNTAINS.flatMap(m=>m.roads).find(o=>o.name===n);if(m)return m;const q=ROADS.find(q=>q.name===n);return line(q.from||q.of)};
+for(const q of ROADS.filter(q=>q.trial)){const{A,B,told}=await facts(q.name,'site/'),w=line(q.name),o={name:q.name,of:w.name,level:HARD[q.name]||3,...told,at:[A-w.ends[0],B-w.ends[0]]};if(SHORT)console.log(JSON.stringify(o));tried.push(o)}
+fs.writeFileSync(OUT+'tried.json',JSON.stringify(tried));
 fs.writeFileSync(OUT+(SHORT?'short.json':'mountains.json'),JSON.stringify(SHORT?MOUNTAINS.map(({name,short})=>({name,short})):MOUNTAINS));
