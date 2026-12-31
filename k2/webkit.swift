@@ -1,5 +1,5 @@
 // The game in WebKit, the engine of Safari and of every browser on an iPhone, for the tests in Chromium say nothing about it. Build: swiftc -O k2/webkit.swift -o /tmp/webkit. Then: webkit <address> <at most so many seconds> <picture.png> <width> <height> [three digits] [script]
-// It prints what the shader compiler says, how long each program takes, what makes the page wait for the card (BLOCKED) and how it ends. The digits change every shader a little, so that all are made anew as for somebody who comes for the first time: without them they come from the cache of the system and nothing is tested. Script: runs in the page after 5 s. &break=1 in the address breaks a shader on purpose
+// It prints what the shader compiler says, how long each program takes, what makes the page wait for the card (BLOCKED) and how it ends. The digits change every shader a little, so that all are made anew as for somebody who comes for the first time: without them they come from the cache of the system and nothing is tested. Script: runs in the page after 5 s. &touch=1 in the address makes it look like a phone, &break=1 breaks a shader on purpose. It goes on for 24 s after the start of a ride, and does so behind other windows too
 // The server must bear many connections at once (k2/serve.py does)
 import Cocoa
 import WebKit
@@ -12,6 +12,7 @@ class H:NSObject,WKScriptMessageHandler,WKNavigationDelegate{
   func webViewWebContentProcessDidTerminate(_ w:WKWebView){print("WEB PROCESS DIED")}
 }
 let js="""
+if(location.search.includes('touch=1')){const mm=window.matchMedia.bind(window);window.matchMedia=q=>{const m=mm(q);if(/coarse|hover: ?none/.test(q))return{matches:!/fine/.test(q),media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}};return m};for(const[k,v]of[['width',393],['height',852],['availWidth',393],['availHeight',852]])Object.defineProperty(screen,k,{get:()=>v});Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5})}
 (()=>{const T=performance.now(),P=(...x)=>webkit.messageHandlers.log.postMessage(((performance.now()-T)/1e3).toFixed(1)+' '+x.map(v=>v&&v.message?v.message+' @ '+(v.stack||'').slice(0,700):typeof v==='object'?JSON.stringify(v):String(v)).join(' ').slice(0,3000));
 for(const k of['error','warn'])console[k]=(...x)=>P(k,...x);
 const st=Uint8Array.prototype.set;Uint8Array.prototype.set=function(a,b){try{return st.call(this,a,b)}catch(e){P('set failed: room',this.length,'wanted',a.length,'at',b||0,new Error('x').stack.slice(0,500));throw e}};addEventListener('error',e=>P('pageerror',e.message,e.filename,e.lineno));addEventListener('unhandledrejection',e=>P('rejection',e.reason));
@@ -36,7 +37,7 @@ let c=WKWebViewConfiguration(),h=H();c.userContentController.add(h,name:"log")
 c.userContentController.addUserScript(WKUserScript(source:src,injectionTime:.atDocumentStart,forMainFrameOnly:false))
 c.websiteDataStore = .nonPersistent()
 let f=NSRect(x:40,y:40,width:Double(a[4])!,height:Double(a[5])!)
-let w=WKWebView(frame:f,configuration:c);w.navigationDelegate=h
+let w=WKWebView(frame:f,configuration:c);w.navigationDelegate=h;w.perform(NSSelectorFromString("_setWindowOcclusionDetectionEnabled:"),with:nil)
 let win=NSWindow(contentRect:f,styleMask:[.titled],backing:.buffered,defer:false);win.title="Low Sun WebKit test";win.contentView=w;win.orderFrontRegardless()
 w.load(URLRequest(url:URL(string:a[1])!))
 func finish(){
@@ -46,5 +47,5 @@ if a.count>7{DispatchQueue.main.asyncAfter(deadline:.now()+5){w.evaluateJavaScri
 let end=Date().addingTimeInterval(Double(a[2])!);var done=false
 Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in if done{return}
   if Date()>end{done=true;finish();return}
-  w.evaluateJavaScript("!!(window.GPUERR||window.RIDE||document.querySelector('#msg.bad:not([hidden])'))"){r,_ in if (r as? Bool)==true && !done{done=true;DispatchQueue.main.asyncAfter(deadline:.now()+6){finish()}}}}
+  w.evaluateJavaScript("!!(window.GPUERR||window.RIDE||document.querySelector('#msg.bad:not([hidden])'))"){r,_ in if (r as? Bool)==true && !done{done=true;DispatchQueue.main.asyncAfter(deadline:.now()+24){finish()}}}}
 app.run()

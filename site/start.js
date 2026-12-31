@@ -3,7 +3,7 @@
 import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {say} from './icons.js';import {signs,here as here_} from './who.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole,awake} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {say} from './icons.js';import {signs,here as here_} from './who.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -44,7 +44,7 @@ const tell_=()=>{here_.players=many();here_.choosing=!!$('s_crew').offsetParent;
 const ride=()=>{if(mode!=='pick'||page!=='plan'||!can(road())||asking)return;whole();start.players=many();start.bots=with_();const{name}=road();remember(name);wait();start.picked=true;pick(name)};
 // the same road in a race over the network: a room is opened, and while the road loads the others can come (online.js)
 let asking=false;const online=async()=>{if(mode!=='pick'||page!=='plan'||!can(road())||asking)return;whole();asking=true;const b=$('s_net'),n=$('p_note'),{name}=road();b.disabled=true;n.textContent='Opening a race';try{const p=await(await import('./online.js')).host({road:name,light:lightOf(name,lamp),players:many(),bots:with_()});start.party=p;start.players=Math.max(1,p.folk);remember(name);n.textContent='';wait();start.picked=true;pick(name)}catch(e){n.textContent=e.message||'That did not work.';b.disabled=false}asking=false};
-const wait=()=>{mode='load';shut();   // the mirror of the wardrobe gives back what it had on the card
+const wait=()=>{mode='load';awake();shut();   // the mirror of the wardrobe gives back what it had on the card
   for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);out?.();plan.spin=[0,0];plan.wait();
   // while the road loads: what each of them rides with. on the road itself nothing of it is shown
   const h=$('p_how');h.replaceChildren(...brief(start.players,plugged()));show(h)};
@@ -84,4 +84,6 @@ export const start={on:false,picked:false,players:1,bots:0,party:null,seen:null,
   fill(x){if(mode==='load')this.share(clamp(x,0,1)*FILES)},
   share(x){this.party?.loaded(Math.min(x,.98));if(!(x>plan.share))return;plan.share=x;$('p_load').setAttribute('aria-valuenow',Math.round(x*100))},
   tell(t){if(!t)return this.close();if(LATE[t]&&plan)this.share(LATE[t])},
+  // how many programs for the card there are, of how many: where they are made one by one that takes long the first time (turns.js)
+  count(n,of){if(!this.on||mode!=='load'||!of)return;this.share(.9+.05*n/of);$('p_note').textContent=n<of?`Getting the graphics ready, ${n} of ${of}. It takes this long only the first time`:''},
   close(){if(!this.on)return;this.on=false;mode='';removeEventListener('keydown',keys);out?.();plan.end();removeEventListener('keyup',let_go);removeEventListener('blur',let_go);const e=$('start');e.classList.add('gone');setTimeout(()=>{e.remove();plan.gone();views=rows=[]},900)}};
