@@ -5,25 +5,27 @@ const SNOW='vec3f(.80,.815,.84)',swap=(t,a,b,all)=>{const n=typeof a==='string'?
 // ICE, ROU, GRO: how much of a dot is ice, how rough that is and how its scratches lean, SNK: how much of it is snow. ru_: where on the ground beside the road it lies, along it and across it, as the ground counts that: from the edge of the asphalt as if this were 3.75 from the middle
 const LIB=()=>`
 const SNO=${SNOW};var<private> ICE:f32=0.;var<private> ROU:f32=.14;var<private> GRO:f32=0.;var<private> SNK:f32=0.;var<private> ru_:vec2f=vec2f(0.,99.);
-// OFF: how far the place before its clods were put on lies from where it is drawn, STR: how thick they lie there, FACE: which way the snow looks, with all that lies on it
-var<private> OFF:vec3f=vec3f(0.);var<private> STR:f32=0.;var<private> FACE:vec3f=vec3f(0.,0.,1.);
+// OFF: how far the place before its clods were put on lies from where it is drawn, STR: how thick they lie there, FACE: which way the snow looks, with all that lies on it, WAY: which way the road runs
+var<private> OFF:vec3f=vec3f(0.);var<private> STR:f32=0.;var<private> FACE:vec3f=vec3f(0.,0.,1.);var<private> WAY:vec2f=vec2f(0.,1.);
 ${WGSL}${BANK}
 // bare larches among the spruces: always the same trees, the more of them the higher it goes
 fn larch(b:f32,z:f32)->bool{return fract(b*7.7)<mix(.12,.55,smoothstep(640.,1050.,z));}
 fn twig(uv:vec2f)->f32{return vn2(uv*vec2f(520.,520.))*.55+vn2(uv*1450.+7.)*.45;}
+// a slope reckoned along the road, across it and up, as the world has it
+fn world_(g:vec3f)->vec3f{return vec3f(WAY*g.x+vec2f(WAY.y,-WAY.x)*g.y,g.z);}
 // snow beside the road. P: where, G: which way the ground looks there, wd: how much wood stands there, e: how large a dot is, metres. all of it goes by the place in space, so nothing is drawn out on a slope, and it is reckoned with whole numbers, so nothing breaks into stripes far from the middle of the world
 fn snowy(P:vec3f,G:vec3f,wd:f32,e:f32)->Gd{var o:Gd;let q=P+OFF;let d=past(ru_);
  // what the wind has made of it: long low drifts, all lying one way, and between them it is even
  let W=vec3f(dot(P.xy,vec2f(.27,.10)),dot(P.xy,vec2f(-.24,.65)),P.z*.55);let a=sn3(W);var g=vec3f(vec2f(.27,.10)*a.x+vec2f(-.24,.65)*a.y,a.z*.55)*.10;
  let fb=1.-smoothstep(.12,.45,e);if(fb>0.){let b=sn3(W*4.3+7.);g+=vec3f(vec2f(.27,.10)*b.x+vec2f(-.24,.65)*b.y,b.z*.55)*(.075*fb*smoothstep(.40,.75,a.w));}
  // its grain, near by
- let fc=1.-smoothstep(.02,.07,e);var fine=vec3f(0.);if(fc>0.){let c=sn3(q*11.3);fine=c.xyz*fc;g+=c.xyz*fc*mix(.055,.17,smoothstep(-.10,.12,d)*(1.-smoothstep(1.2,2.2,d)));let fd=1.-smoothstep(.006,.022,e);if(fd>0.){let h=sn3(q*41.);g+=h.xyz*(.15*fd);let fe=1.-smoothstep(.0025,.009,e);if(fe>0.){let j=sn3(q*103.);g+=j.xyz*(.16*fe);}}}
- var sh_=0.;var s_=0.;
+ let fc=1.-smoothstep(.02,.07,e);let on_=d<2.7;let r=select(q,vec3f(ru_*vec2f(.42,1.),q.z),on_);var fine=vec3f(0.);if(fc>0.){var g_=vec3f(0.);let c=sn3(r*11.3);fine=c.xyz*fc;g_+=c.xyz*fc*mix(.055,.17,smoothstep(-.10,.12,d)*(1.-smoothstep(1.2,2.2,d)));let fd=1.-smoothstep(.006,.022,e);if(fd>0.){let h=sn3(r*41.);g_+=h.xyz*(.15*fd);let fe=1.-smoothstep(.0025,.009,e);if(fe>0.){let j=sn3(r*103.);g_+=j.xyz*(.16*fe);}}if(on_){g_=world_(g_*vec3f(.42,1.,1.));}g+=g_;}
+ var sh_=0.;
  // the bank: uneven all over, and clods where they were thrown
- if(d<2.7){let w=smoothstep(-.10,.12,d)*(1.-smoothstep(1.6,2.5,d));let m=STR*(1.-smoothstep(2.5,2.7,d));let c=clods(q,m,w,e,fine);g+=c.xyz*.85;sh_=SHA;
+ if(d<2.7){let w=smoothstep(-.10,.12,d)*(1.-smoothstep(1.6,2.5,d));let m=STR*(1.-smoothstep(2.5,2.7,d));let c=clods(vec3f(ru_,q.z),m,w,e,fine);g+=world_(c.xyz)*.85;sh_=SHA;
   // where the blade has cut, it has left its marks: along the road, in steps a hand high and in fine lines. none where a piece has broken out
-  let cut=smoothstep(.80,.45,G.z)*smoothstep(.45,.15,m)*w;let ca=cut*(1.-smoothstep(.04,.14,e));if(ca>.01){let u=vec2f(ru_.x*.21,d*34.+.6*a.w);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*.75*ca;
-   let cb=cut*(1.-smoothstep(.008,.035,e))*smoothstep(.30,.60,snoise(vec2f(ru_.x*.8,d*9.+31.)));if(cb>.01){let u=vec2f(ru_.x*.9,d*120.);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*.70*cb;}}}
+  let cut=smoothstep(.80,.45,G.z)*smoothstep(.45,.15,m)*w;let ez=distance(F.cam.xyz,P)*F.cR.w*F.cF.w;let ca=cut*(1.-smoothstep(.05,.12,ez));if(ca>.01){let u=vec2f(ru_.x*.21,d*34.+.6*a.w);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*1.1*ca;
+   let cb=cut*(1.-smoothstep(.010,.035,ez))*smoothstep(.30,.60,snoise(vec2f(ru_.x*.8,d*9.+31.)));if(cb>.01){let u=vec2f(ru_.x*.9,d*120.);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*.70*cb;}}}
  FACE=normalize(G-(g-G*dot(g,G)));o.a=SNO*(.945+.03*(a.w-.5))*(1.-.10*wd);o.n=vec3f(0.,0.,1.-.85*sh_);o.k=1.;return o;}
 fn dot_(P:vec3f,G:vec3f)->f32{let v=F.cam.xyz-P;let l=length(v);return l*F.cR.w*F.cF.w/sqrt(max(abs(dot(G,v))/max(l,.01),.10));}
 // how much of the ground lies under snow: all but walls of rock and earth, and there it sticks where they are less steep, with an edge and no haze. the bank all over
@@ -40,7 +42,7 @@ export const winter=(l,c,shade)=>{
   const DU='o.l.rgb*vec3f(.88,.76,.63)';if(c.includes(DU))c=swap(swap(c,DU,'o.l.rgb*vec3f(1.04,1.08,1.13)'),'select(mix(vec3f(.16,.115,.078),vec3f(.34,.29,.235),h*h),mix(vec3f(.37,.285,.135),vec3f(.17,.165,.070),h),k.w>2.5)','vec3f(1.5,1.55,1.62)*(.8+.3*h)');
   if(l==='world'){
     c=swap(c,'fn alp(P:vec3f',LIB()+'fn alp(P:vec3f');
-    c=swap(c,'let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);','ru_=o.a.xy;OFF=o.sd;STR=clamp(o.a.z-5.,0.,1.);let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);');
+    c=swap(c,'let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);','{let p=dpdx(P);let q=dpdy(P);let a=cross(q,G);let b=cross(G,p);let w=(a*dpdx(o.a.x)+b*dpdy(o.a.x)).xy*sign(dot(p,a));WAY=w/max(length(w),1e-9);}ru_=o.a.xy;OFF=o.sd;STR=clamp(o.a.z-5.,0.,1.);let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);');
     // the ground near by
     c=swap(c,/o\.a=a;o\.n=nn;o\.k=max\(rk,wd\*\.5\);return o;}|o\.a=a;o\.n=nn;o\.k=max\(max\(rk,wd\*\.5\),hd_\);return o;}/,`let ag_=a;a=mix(mix(ag_,vec3f(lum3(ag_))*vec3f(1.05,1.,.95),.55)*.8,wn_.a,sW_);SNK=sW_;o.a=a;o.n=mix(nn,wn_.n,sW_);o.k=max(max(rk,wd*.5),sW_);return o;}`);
     // where all of it lies under snow, nothing of what is below has to be looked up: that is most of the ground, and it pays for the bank

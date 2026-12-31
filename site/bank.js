@@ -14,10 +14,11 @@ const Z=[0,0,0],n3=(x,y,z)=>{const i=floor(x),j=floor(y),k=floor(z),f=x-i,g=y-j,
 const clod=(x,y,z,c,m)=>{x=x/c-.5;y=y/c-.5;z=z/c-.5;const i=floor(x),j=floor(y),k=floor(z);let o=-1;for(let n=0;n<8;n++){const a=i+(n&1),b=j+(n>>1&1),d=k+(n>>2),h=h3(a,b,d);if((h&255)>225)continue;const g=imul(h,1597334677)>>>0,r=.30+.22*(h>>>8&255)/255,X=(g>>>16&255)/255,Y=(g>>>8&255)/255,W=(g&255)/255,
   u=x-a-((h>>>16&255)/255-.5)*.48,v=y-b-((h>>>24)/255-.5)*.48,w=z-d-((g>>>24)/255-.5)*.48,p=u*(.85+.5*X)+v*(Y-.5)*1.2,q=v*(.85+.5*Y)+w*(W-.5)*1.2,s=w*(.85+.5*W)+u*(X-.5)*1.2;o=max(o,r-sqrt(p*p*p*p+q*q*q*q+s*s*s*s)/r)}
   o-=.46-.44*m;return(o+sqrt(o*o+.0016))*.39*c};
+// x: metres along the road, y: across it, z: height. along the road all of it is drawn out to nearly twice its length, as the plough shoves it: one looks along a bank and not at it, and what is as long as high would stand there as a row of upright folds
 // m: how thick they lie there, 0 to 1. first the uneven snow itself, which is there without clods as well, w of it. it also bends the clods, and it says where they lie in heaps and where the snow between is even
-export const clods=(x,y,z,m,w)=>{if(w<=0&&m<=.01)return 0;const p=n3(x*1.9,y*1.9,z*1.9)-.5,q=n3(x*5.3,y*5.3,z*5.3)-.5,l=(p*.15+q*.05)*w;m=heaped(m,p);if(m<=.01)return l;x+=Z[0]*.08;y+=Z[1]*.08;z+=Z[2]*.08;return l+(clod(x,y,z,.30,m)+.5*clod(x+7.7,y+3.1,z+5.9,.12,m))*sst(0,.15,m)};
-const heaped=(m,p)=>clamp(m*1.5-.35+p*1.7*min(1,m*4),0,1)*sst(.02,.2,m);
-// the same for the card, with their slope. x, y, z: slope, w: height. e: how large a dot is there, metres: what is finer than that is left out. fine: the grain of the snow (sn3), it frays the edges of the clods. SHA: how much light the creases between them lose
+export const clods=(x,y,z,m,w)=>{if(w<=0&&m<=.01)return 0;x*=.55;const p=n3(x*1.1,y*1.9,z*1.9)-.5,q=n3(x*5.3,y*5.3,z*5.3)-.5,l=(p*.15+q*.05)*w;m=heaped(m,p);if(m<=.01)return l;x+=Z[0]*.08;y+=Z[1]*.08;z+=Z[2]*.08;return l+(clod(x,y,z,.30,m)+.5*clod(x+7.7,y+3.1,z+5.9,.12,m))*sst(0,.15,m)};
+const heaped=(m,p)=>clamp(m*1.5-.27+p*1.7*min(1,m*4),0,1)*sst(.02,.2,m);
+// the same for the card, with their slope. x, y, z: slope along the road, across it and up, w: height. e: how large a dot is there, metres: what is finer than that is left out. fine: the grain of the snow (sn3), it frays the edges of the clods. SHA: how much light the creases between them lose
 export const WGSL=`
 fn sh3(i:vec3i)->u32{var x=bitcast<u32>(i.x)*374761393u+bitcast<u32>(i.y)*668265263u+bitcast<u32>(i.z)*2246822519u;x=(x^(x>>13u))*1274126177u;return x^(x>>16u);}
 fn sn3(p:vec3f)->vec4f{let i=vec3i(floor(p));let f=p-floor(p);let u=f*f*(3.-2.*f);let w=6.*f*(1.-f);
@@ -28,17 +29,17 @@ fn clod(P:vec3f,c:f32,m:f32)->vec4f{let p=P/c-.5;let i=vec3i(floor(p));var y=-1.
   let H=vec3f(f32((g>>16u)&255u),f32((g>>8u)&255u),f32(g&255u))/255.;let v=p-vec3f(k)-(vec3f(f32((h>>16u)&255u),f32(h>>24u),f32(g>>24u))/255.-.5)*.48;let S=.85+.5*H;let T=(H.yzx-.5)*1.2;let a=v*S+v.yzx*T;let b=a*a;let l=sqrt(dot(b,b));let q=r-l/r;
   if(q>y){y2=y;y=q;let d=a*b*(-2./(r*max(l,1e-4)));s=d*S+(d*T).zxy;}else{y2=max(y2,q);}}
  let l=.46-.44*m;let x=y-l;let u=sqrt(x*x+.0016);let z=max(y2,l);SHA=(1.-smoothstep(0.,.08,y-z))*smoothstep(-.02,.05,x)*.7+.45*(1.-smoothstep(-.05,.20,x))*m;return vec4f(s*(1.+x/u)*.39,(x+u)*.39*c);}
-fn clods(P:vec3f,m_:f32,w:f32,e:f32,fine:vec3f)->vec4f{var o=vec4f(0.);SHA=0.;if(w<=0.&&m_<=.01){return o;}let fw=1.-smoothstep(.05,.16,e);
- let a=sn3(P*1.9);let b=sn3(P*5.3);let Q=P+b.xyz*.08+fine*.05;o=vec4f(a.xyz*.285+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.35+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
- if(m>.01){let fa=1.-smoothstep(.07,.20,e);let fb=1.-smoothstep(.03,.09,e);let k=smoothstep(0.,.15,m);var s=.16*m;if(fa>0.){let a=clod(Q,.30,m);o+=vec4f(a.xyz*fa/(1.+.35*length(a.xyz)),a.w)*k;s=mix(s,SHA,fa);if(fb>0.){let b=clod(Q+vec3f(7.7,3.1,5.9),.12,m);o+=vec4f(b.xyz*fb/(1.+.35*length(b.xyz)),b.w*.5)*k;s=mix(s,max(s,SHA*.8),fb);}}o+=vec4f(fine*.22*k,0.);SHA=s*k;}return o;}
+fn clods(R:vec3f,m_:f32,w:f32,e:f32,fine:vec3f)->vec4f{var o=vec4f(0.);SHA=0.;if(w<=0.&&m_<=.01){return o;}let P=R*vec3f(.55,1.,1.);let fw=1.-smoothstep(.05,.16,e);
+ let a=sn3(P*vec3f(1.1,1.9,1.9));let b=sn3(P*5.3);let Q=P+b.xyz*.08+fine*.05;o=vec4f(a.xyz*vec3f(.165,.285,.285)+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.27+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
+ if(m>.01){let fa=1.-smoothstep(.07,.20,e);let fb=1.-smoothstep(.03,.09,e);let k=smoothstep(0.,.15,m);var s=.16*m;if(fa>0.){let a=clod(Q,.30,m);o+=vec4f(a.xyz*fa/(1.+.35*length(a.xyz)),a.w)*k;s=mix(s,SHA,fa);if(fb>0.){let b=clod(Q+vec3f(7.7,3.1,5.9),.12,m);o+=vec4f(b.xyz*fb/(1.+.35*length(b.xyz)),b.w*.5)*k;s=mix(s,max(s,SHA*.8),fb);}}o+=vec4f(fine*.22*k,0.);SHA=s*k;}return o*vec4f(.55,1.,1.,1.);}
 `;
 // ---------- the shape of the bank at metre s of the road. sd: 1 right, -1 left. up: how steep the ground rises beyond it, less than 0 where it falls. most: no higher than this
 // H how high, W how far in from its foot the crest lies, foot: how much farther out than the edge of the lane it begins, for it is bitten, cut: 1 a face cut by the blade, steep and flat on top, 0 a heap that was thrown there, C how thick clods lie, back: how far it runs out behind
 // on the uphill side the blade cuts into deep snow, on the other it throws over the edge what it has: there it is lower, and here and there next to nothing
 export const ridge=(s,sd,up=0,most=9)=>{const q=sd*41,big=n1(s*.021+q,3),mid=n1(s*.13+q,11),sml=n1(s*.55+q,17),low=sst(.15,-.25,up),R={};
   let H=.20+.52*sst(.15,.85,big)+.34*(mid-.3)+.17*(sml-.5);H*=mix(1,.70,low);H=mix(H,.10+.10*sml,low*sst(.66,.82,n1(s*.045+q,23)));H=min(max(H,.09),1.02,most);
-  R.H=H;R.cut=sst(.36,.66,.42*n1(s*.06+q,29)+.55*(1-low)*n1(s*.017+q,31)+.45*sst(.25,.8,H))*sst(.25,.5,H);const bite=sst(.60,.78,n1(s*.42+q,37))*(.4+.6*n1(s*1.7+q,41));
-  R.foot=.02+.07*n1(s*.8+q,43)+.17*bite*R.cut;R.W=mix(.30+.42*H,.10+.13*H,R.cut)+.10*bite;R.C=clamp(mix(1.05,.60,R.cut)*(.30+1.2*n1(s*.19+q,47))+.35*bite,.08,1);R.bite=bite;R.back=mix(.75,1.25,R.cut)+.5*n1(s*.11+q,53);return R};
+  R.H=H;R.cut=sst(.36,.66,.42*n1(s*.06+q,29)+.55*(1-low)*n1(s*.017+q,31)+.45*sst(.25,.8,H))*sst(.25,.5,H);const bite=sst(.60,.78,n1(s*.30+q,37))*(.4+.6*n1(s*.9+q,41));
+  R.foot=.02+.07*n1(s*.27+q,43)+.17*bite*R.cut;R.W=mix(.30+.42*H,.10+.13*H,R.cut)+.10*bite;R.C=clamp(mix(1.05,.60,R.cut)*(.30+1.2*n1(s*.19+q,47))+.35*bite,.08,1);R.bite=bite;R.back=mix(.75,1.25,R.cut)+.5*n1(s*.11+q,53);return R};
 // d metres beyond the edge of the lane: how far the bank lies above the ground of the summer. behind it the snow lies as deep as a winter leaves it, less and less toward where nobody has shovelled, with a few drifts
 export const rise=(R,s,sd,d)=>{if(d<=0)return 0;const x=(d-R.foot)/R.W,t=clamp(x,0,1),round=t*t*(3-2*t),face=t*(1.55-.55*t*t*t),e=d-R.foot-R.W,b=1-sst(.05,R.back+.35,e);
   return R.H*mix(round,min(1,face),R.cut)*b+(R.deep??1)*sst(.45,1.9,d)*(1-sst(7,15,d))*(.30+.16*(n1(s*.09+d*.31+sd*7,59)-.5)*sst(1.5,4,d))};
@@ -89,7 +90,7 @@ export class Ridge{
     const H=this.halves(V),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
     for(let r=0;r<=N;r++)for(let c=0;c<C;c++){const i=((r+1)*C+c)*3,p=i-C*3,n=i+C*3,l=i-(c?3:0),h=i+(c<C-1?3:0),ax=M[n]-M[p],ay=M[n+1]-M[p+1],az=M[n+2]-M[p+2],bx=M[h]-M[l],by=M[h+1]-M[l+1],bz=M[h+2]-M[l+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const w=(z<0?-1:1)/(hypot(x,y,z)||1);x*=w;y*=w;z*=w;
       // to: how far to the side, toward the lane, it is pushed out. nothing stands farther in than the edge the ride knows, or whoever glides along the bank would sit in it
-      const[s,d,dz,m,k,...li]=Q[r*C+c],L=hypot(bx,by)||1,to=max(.02,-(x*bx+y*by)/L),f=min(clods(M[i],M[i+1],M[i+2],m,uneven(d)*k),(max(d,0)+.01)/to),q=(r*C+c)*12,g=1+4*max(-.2,f),P=[M[i]+x*f,M[i+1]+y*f,M[i+2]+z*f];
+      const[s,d,dz,m,k,...li]=Q[r*C+c],L=hypot(bx,by)||1,to=max(.02,-(x*bx+y*by)/L),f=min(clods(s,sd*(d+3.75+banks.HALF(s)-banks.BUILT(s)),M[i+2],m,uneven(d)*k),(max(d,0)+.01)/to),q=(r*C+c)*12,g=1+4*max(-.2,f),P=[M[i]+x*f,M[i+1]+y*f,M[i+2]+z*f];
       V[q]=P[0];V[q+1]=P[1];V[q+2]=P[2];V[q+3]=x*g;V[q+4]=y*g;V[q+5]=z*g;V[q+6]=s;V[q+7]=sd*(d+3.75+banks.HALF(s)-banks.BUILT(s));V[q+8]=dz?dz+z*f:0;V[q+9]=10+m;for(let e=0;e<4;e++)H[q*2+20+e]=half(li[e]);for(let e=0;e<3;e++){lo[e]=min(lo[e],P[e]);hi[e]=max(hi[e],P[e])}}
     return{ball:[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2,hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2+.1]}}
   // whether a piece lies across paving somewhere: there is nothing else to see of the bank from afar
