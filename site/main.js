@@ -4,7 +4,7 @@ import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup}
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';
-import {Fx,NP,NM,PS,MS} from './fx.js';import {flies} from './drift.js';
+import {Fx,NP,NM,PS,MS} from './fx.js';import {flies,tracks} from './drift.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
 import {MOVES,rotv,xf,qm,arc,about} from './motion.js';import {rig,BUILDS,NC} from './moves.js';import * as OWN from './own.js';
@@ -282,8 +282,8 @@ async function boot(){
     let n=70*q.grit*dt;for(n=Math.floor(n)+(Math.random()<n%1?1:0);n>0;n--)dust.puff(at(),go(.06,.55,.6,R(.15,1.1)),R(.09,.24),R(.9,2.1),R(.10,.24),0,R(.7,1.6),1);
     n=60*q.grit*dt;for(n=Math.floor(n)+(Math.random()<n%1?1:0);n>0;n--)dust.puff(at(),go(.4,1.05,1.3,R(.5,2.6)),R(.004,.014),R(.4,1.),1,0,0,2)};
   // crew: every rider there is, the first one first, null for one that is not drawn
-  const deep=o=>o.fall?0:o.depth*(o.flung?.5:1);   // what runners scrape into the snow is paler than what wheels leave on a road
-  let camV=[0,0,0],wake=0;const smoke=(crew,dt,duo)=>{const cur=crew[0],others=on('MATE')?crew.slice(1):[];pose(cur);for(const o of others)if(o?.grit>0)grit(o,dt);for(const o of crew)if(o?.flung){const t=of_(o);flies(dust,o.flung,o.r.m,o.v,t.h,t.g,dt)}const m=cur.r.m,w=spots.map(({p})=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i])),t=of_(cur),h=t.h+0,v=[Math.sin(h)*cur.v,Math.cos(h)*cur.v,-t.g*cur.v];camV=v;const c=cur.cur.reduce((a,b)=>b.w>a.w?b:a);if(duo)others.forEach((o,k)=>{if(!o)return;const m=o.r.m,h=of_(o),V=[Math.sin(h.h)*o.v,Math.cos(h.h)*o.v,-h.g*o.v];dust.slide(dt,spots.map(({at})=>[0,1,2].map(i=>m[i]*at[k+1][0]+m[4+i]*at[k+1][1]+m[8+i]*at[k+1][2]+m[12+i])),V,deep(o),o.depth>.05?o.side||1:0,o.r.up,k+1)});dust.step(dt,w,v,deep(cur),cur.depth>.05?(cur.side||(c.clip?-1:1)):0,cur.r.up);
+  const deep=o=>o.fall||o.drift?0:o.depth;   // what stands across on runners leaves other tracks than wheels (drift.js)
+  let camV=[0,0,0],wake=0;const smoke=(crew,dt,duo)=>{const cur=crew[0],others=on('MATE')?crew.slice(1):[];pose(cur);for(const o of others)if(o?.grit>0)grit(o,dt);crew.forEach((o,k)=>{if(!o)return;const q=o.fall?null:o.flung,l=dust.rails[k]||=[];if(q){const t=of_(o);flies(dust,q,o.r.m,o.v,t.h,t.g,dt)}if(q||l[0])tracks(dust,l,q?.k>.02?q:null,o.r.m)});const m=cur.r.m,w=spots.map(({p})=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i])),t=of_(cur),h=t.h+0,v=[Math.sin(h)*cur.v,Math.cos(h)*cur.v,-t.g*cur.v];camV=v;const c=cur.cur.reduce((a,b)=>b.w>a.w?b:a);if(duo)others.forEach((o,k)=>{if(!o)return;const m=o.r.m,h=of_(o),V=[Math.sin(h.h)*o.v,Math.cos(h.h)*o.v,-h.g*o.v];dust.slide(dt,spots.map(({at})=>[0,1,2].map(i=>m[i]*at[k+1][0]+m[4+i]*at[k+1][1]+m[8+i]*at[k+1][2]+m[12+i])),V,deep(o),o.depth>.05?o.side||1:0,o.r.up,k+1)});dust.step(dt,w,v,deep(cur),cur.depth>.05?(cur.side||(c.clip?-1:1)):0,cur.r.up);
     if(cur.knocks)for(const q of cur.knocks.splice(0))knock(q);
     // cars drag the dust of the road along behind them, low and wide, and now and then a dry stalk. h points the way they drive
     if(cur.cars&&!cur.fall)for(const q of cur.cars){if(!(q.v>6))continue;const f=[Math.sin(q.h),Math.cos(q.h)],r=(a,b)=>a+(b-a)*Math.random(),k=Math.min(1,q.v/20),d=Math.hypot(q.P[0]-w[0][0],q.P[1]-w[0][1]);if(d>95)continue;

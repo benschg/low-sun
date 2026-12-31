@@ -18,8 +18,21 @@ export const winter=(l,c,shade)=>{
   const HZ='let k=1.-exp(-e);var hz=';if(c.includes(HZ))c=swap(swap(c,HZ,'let k=1.-exp(-e*.35);var hz='),'vec3f(.90,1.,1.17)','vec3f(.95,1.,1.08)');
   // the camera's blue for what is far (post) is for the sky alone
   if(l==='post')c=swap(c,'mix(vec3f(.97,1.,1.06),vec3f(.79,1.,1.35),','mix(vec3f(.97,1.,1.06),mix(vec3f(.87,1.,1.20),vec3f(.79,1.,1.35),smoothstep(6e4,1.2e5,zc_)),');
-  // what flies up when somebody falls or drags his heels is snow and no earth
-  const DU='o.l.rgb*vec3f(.88,.76,.63)';if(c.includes(DU))c=swap(swap(c,DU,'o.l.rgb*vec3f(1.90,1.97,2.06)'),'select(mix(vec3f(.16,.115,.078),vec3f(.34,.29,.235),h*h),mix(vec3f(.37,.285,.135),vec3f(.17,.165,.070),h),k.w>2.5)','vec3f(1.5,1.55,1.62)*(.8+.3*h)');
+  // what flies up when somebody falls or drags his heels is snow and no earth. in the shade it has the light of the snow on the road there and a little more (SHD: what the sky gives, and what the run adds to that in the shade, LIFT), so that it is never darker than what lies behind it: a cloud darker than the snow is smoke. inside it is hardly darker than at its edge, for snow hands the light on
+  // crumbs are small, uneven and soft: hard and round they are confetti
+  const DU='o.l.rgb*vec3f(.88,.76,.63)';if(c.includes(DU)){const SHD=`env(vec3f(0.,0.,1.),0)*(1.+${shade.toFixed(3)}*(1.-vis))`;
+    c=swap(swap(c,DU,'o.l.rgb'),'vec3f(.80,.77,.73)*(F.sunE.rgb*select(ph,(ph-.05)*.7*smoothstep(.86,.985,c),mt)*vis+env(vec3f(0.,0.,1.),0)*select(.55,0.,mt))',`select(vec3f(1.52,1.52,1.50)*F.sunE.rgb*ph*vis+SNOWY*${SHD},vec3f(.80,.77,.73)*F.sunE.rgb*(ph-.05)*.7*smoothstep(.86,.985,c)*vis,mt)`);
+    c=swap(c,'o.l=vec4f(al*(F.sunE.rgb*vis*select(.115,.19,k.w>2.5)+env(vec3f(0.,0.,1.),0)*.7),',`o.l=vec4f((.85+.3*h)*(vec3f(1.50,1.55,1.60)*F.sunE.rgb*vis*.115+SNOWY*${SHD}),`);c=c.split('SNOWY').join('vec3f(1.30,1.34,1.39)');
+    c=swap(c,'lit=clamp(1.+2.1*(m-ms)+.35*dot(o.q,o.s),.42,1.7);','lit=clamp(1.+1.1*(m-ms)+.25*dot(o.q,o.s),.86,1.4);');
+    c=swap(c,'let r=length(q)*(1.+.45*(fb2(q*1.7+o.k.y*91.)-.5));let a=smoothstep(.92,.74,r)*o.l.w;return vec4f(o.l.rgb*(.75+.5*fb2(q*3.+o.k.y*17.))*a,a);','let r=length(q)*(1.+1.5*(fb2(q*2.3+o.k.y*91.)-.45));let a=smoothstep(1.,.45,r)*(1.-smoothstep(.85,1.,length(o.q)))*o.l.w;return vec4f(o.l.rgb*(.86+.28*fb2(q*3.+o.k.y*17.))*a,a);');
+    // what runners leave that stand across (drift.js, tracks): a band as wide as they are long across the way. the number says how wide, in centimetres past 4, and behind the point how deep it is scraped, from .5 on into ice. it is combed along the way he slid, with a rim on both sides
+    c=swap(swap(swap(c,'select(.031,.088,bo)','select(select(.031,.088,bo),floor(max(a.w,b.w)-4.)*.01,bd)'),'let bo=max(a.w,b.w)>1.5;','let bo=max(a.w,b.w)>1.5;let bd=max(a.w,b.w)>3.5;'),'o.b=vec3f(select(0.,1.,bo),d.xy);return o;','o.b=vec3f(select(0.,1.,bo),d.xy);if(bd){let f=fract(vec2f(a.w,b.w));o.a=mix(fract(f.x*2.),fract(f.y*2.),q.x);o.b.x=select(2.,3.,f.y>=.5);o.q.x=floor(max(a.w,b.w)-4.)*.01;}return o;');
+    c=swap(c,' if(o.b.x>.5){let al=',` let px=fwidth(dot(o.w.xy,vec2f(o.b.z,-o.b.y)));
+ if(o.b.x>1.5){let al=dot(o.w.xy,o.b.yz);let ac=dot(o.w.xy,vec2f(o.b.z,-o.b.y));let y=abs(o.q.y);let wd=o.q.x;let fi=smoothstep(.05,.012,px);let th=mix(.5,vn2(vec2f(ac*60.,al*1.3))*.6+vn2(vec2f(ac*150.,al*2.3))*.4,fi);let rag=(vn2(vec2f(al*7.,o.q.y*3.+o.b.y*9.))-.5)*min(.5,.03/max(wd,.01));
+  let ed=1.-smoothstep(.90,1.,y+rag);let rim=smoothstep(max(0.,1.-.05/max(wd,.01)),1.,y+rag)*ed;let foot=smoothstep(max(0.,1.-.10/max(wd,.01)),max(0.,1.-.055/max(wd,.01)),y+rag)*(1.-rim)*step(.06,wd);let far=smoothstep(70.,18.,distance(F.cam.xyz,o.w));let k=o.a*far*ed;
+  if(o.b.x>2.5){return vec4f(mix(vec3f(1.),vec3f(3.1,2.35,1.95),k*(.25+.75*smoothstep(.35,.75,th))),1.);}
+  return vec4f(mix(vec3f(1.),vec3f(1.17,1.155,1.13)*(.86+.28*th)*(1.+.16*rim)*(1.-.13*foot),k),1.);}
+ if(o.b.x>.5){let al=`)}
   if(l==='world'){
     c=swap(c,'fn alp(P:vec3f',LIB()+'fn alp(P:vec3f');
     c=swap(c,'let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);','ru_=o.a.xy;let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);');
