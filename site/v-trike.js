@@ -3,7 +3,7 @@
 // It leans through its deck: frame, fork and front wheel tilt together about a line that runs from where the front tyre stands to the pivot over the rear axle. The axle and its two wheels stay flat on the road, and two springs between them push it upright again
 // Which bone carries what: deck: the frame. wheel_fr: all that steers (fork, stem, bar). wheel_fl: the front wheel. wheel_bl: both rear wheels, for they lie on one axle and turn as one. Root: the rear axle, level with the road; nothing of him hangs on that bone, so it is free. wheel_br: the two brake levers
 import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';import {unit,off,put,go,seat,fell as opens,through,hoop,rod,disc,wheel} from './bar.js';
-import {qm,rotv,spin,xf,about as turned} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
+import {qm,rotv,spin,xf} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
 const {abs,sin,cos,tan,PI,min,max,floor,hypot,sqrt}=Math,DEG=PI/180,TAU=2*PI;
 // ---------- the measures. UP: how high one stands. heights in what follows are over the road, at() makes places of them as they are at rest: x right, y ahead, from the middle of the deck. F, R: the wheels: how far ahead, how large, R.x: how far to the side. TYRE: how thick the front tyre is (radius)
 const UP=.19,F={y:.745,r:.257},R={y:-.370,r:.130,x:.215},TYRE=.0285,at=(x,y,z)=>[x,y,z-UP];
@@ -62,13 +62,13 @@ const CLEAR=-.117,WHEEL=2*R.r;
 export const pushing=(fig,Q,K,lean,high)=>{const g=fig.legs[1],D=Q[fig.deck],A=xf(Q[g.ft],g.W),w=push(fig,Q,K,lean,high,HOW);fig.step=w.back;if(w.back<=0)return w;
   let p=xf(Q[g.ft],g.W);const out=w.back<1?(p[0]-A[0])*(sst(0,.40,w.back)/w.back-1):0,x=p[0]+out-D[4],low=1-sst(WHEEL-.02,WHEEL+.16,p[2]),o=(CLEAR-(p[1]-D[5]))*sst(.07,.13,x)*max(low,.35),e=o>.02?o:o>-.02?(o+.02)**2/.08:0;for(const b of g.sole){Q[b][4]+=out;Q[b][5]+=e}return w};
 export const lunge=.6,towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.55};const LEANS=[.17,.30,1];
-// ---------- in a bend he presses it over with his hips: they go in beyond the middle of the deck, and the chest stays more upright than what he stands on. PRESS: how far, metres for the sine of the lean, and what share of the lean the chest takes back. it comes with the bend and stays until that ends
-const PRESS=[.13,.24],press=(fig,Q,lean)=>{const x=PRESS[0]*sin(lean),turn=spin([0,1,0],-PRESS[1]*lean/3),up=[...fig.back.slice(1).map(q=>q[0]),fig.neck,fig.head,...fig.upper];for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x;for(let i=0;i<3;i++){const c=xf(Q[up[i]],fig.back[i+1][1]);for(const b of up.slice(i))turned(Q[b],turn,c,c)}};
 // how it stands in this view, with what his hands do to it. when the tail comes round (skew) he turns the bar against it: the front wheel goes on pointing where the ride goes
 const rolling=v=>{const s=stance(v);s.pull=v.brakes||0;if(!v.fall)s.steer=held(s.steer-(v.skew||0)+(v.life?.bar??.35*(v.life?.deck||0)),.55);return s};
 // and the rear wheels stand still as long as they slip. STOPS: from where on they do, radians. fig.slid: how far they have come without turning, metres
 const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,abs(v.skew||0)),o=fig.slid??={x,m:0},d=x-o.x;if(d>0&&d<3)o.m+=d*k;o.x=x;s.roll[1]=-((x-o.m)/R.r)%TAU;s.fast[1]*=1-k;return s};
-export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;press(fig,Q,s.lean*(1-(L?.rail?.w||0)));seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
+// the line about which the frame leans runs from the road in front up to the axle, so where he stands it lies RISE over the road, and what leans about it goes outward with its foot. his weight has to stay over the wheels: he comes in by as much, and leans in line with it about the road, as on two wheels
+const RISE=R.r*(F.y+.08)/(F.y-R.y),comes=(fig,Q,lean)=>{const x=RISE*sin(lean);for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x};
+export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean*(1-(L?.rail?.w||0)));seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
 // in a fall the axle goes with the frame, as far as nobody says otherwise, and his hands come open
 export function fell(fig,Q,v){Q[fig.root].set(Q[fig.deck]);opens(fig,Q,v)}
 
