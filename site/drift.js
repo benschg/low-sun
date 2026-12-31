@@ -22,13 +22,13 @@ const REAR=[30*DEG,1];
 // HOLD: what the runners hold across, m/s2 (times what the ground gives), against 9 when it runs straight. PULLS: how hard it draws him to the side it points to. STEER: what is left of steering itself. SCRAPE: how much of its speed that costs, m/s2, straight across, in deep snow, and going round
 const HOLD=13.4,PULLS=2.2,STEER=4,SCRAPE=[4.4,3,3];
 // TIPS: what the runners across the way may hold before it goes up on one of them, m/s2. BITES: how much they hold, and how much more in deep snow, and what a sudden change adds, from ice onto snow. on trodden snow and ice that is so little that it goes round before it can tip, in deep snow it is not. at the speed FAST, m/s, they dig in twice as hard. OVER: from so far on nothing brings it back down, radians. QUICK: how fast it goes
-const TIPS=9,BITES=[8.2,7,5.5],FAST=23,OVER=.7,QUICK=3.2;
+const TIPS=9,BITES=[8.2,11,6.5],FAST=23,OVER=.7,QUICK=3.2;
 // where it is out, and where it has caught again: that is told (events)
 const OUT=12*DEG,IN=6*DEG;
 // GLIDE: whoever brings it back without having lost it runs on: so much for a second, m/s2
 const GLIDE=1.1;
-// ONE: whoever brakes and steers has only one heel in the snow. so much of the brake is left then
-const ONE=.8;
+// ONE: whoever brakes and steers has only one heel in the snow. so much of the brake is left then, and less and less of it the farther across the sledge stands (ACROSS): then the heel turns it more than it brakes
+const ONE=.92,ACROSS=.4;
 export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,round:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
@@ -41,7 +41,7 @@ const nears=g=>abs(g.drift)+max(0,g.spin*sign(g.drift))*SOON;
 export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2;
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
 export const slides=(g,W,steer=0)=>{const x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
-  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,.4,s*s)}};
+  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,ACROSS,min(1,s*1.2))}};
 // how hard it is pulled straight again, x across, firm: what it takes to break it out
 const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],(x-STUCK[1])/(BACK[2]-STUCK[1])):BACK[1]*(1-sst(BACK[2],LOST[0],x));
 // how far a heel has dug in on one side, 0 to 1 (g.dug, and g.heel says for which way), key: what he steers, before it has gone through his body, on: whether he brakes. once the rear is out it holds at once, but never for the other side: whoever steers against a drift with the brake down does not throw it over
@@ -59,17 +59,17 @@ export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt
   g.spin+=(m-dull*g.spin-FOLLOWS*DULL[0]*clamp(a/v,-1.2,1.2)*(1-lost)*min(1,x/STUCK[1]))*dt;if(v<1.6)g.spin-=(g.spin+g.drift*2)*min(1,dt*3);
   g.drift=turn(g.drift+g.spin*dt);g.glide=max(0,g.glide-dt/1.1);
   // up on one runner: what they hold across, against his weight. s: how far across the runners are
-  {const s=sin(g.drift)**2,k=max(0,h-g.held_)/dt;g.held_=h;g.jolt=g.jolt*exp(-dt/.12)+k*dt*BITES[2]/.12;const c=(BITES[0]*h*(1+(v/FAST)**2*(1-ice))+BITES[1]*snow*min(1.4,v/12)+g.jolt)*s;g.tips+=(QUICK*(c-TIPS*(1-.42*g.tilt/OVER))-3*g.tips)*dt;g.tilt+=g.tips*dt;if(!g.leads||g.tilt<=0)g.leads=sign(g.drift)||1;if(g.tilt<=0||g.done){g.tilt=0;g.tips=max(0,g.done?0:g.tips)}}   // behind the line nobody falls any more
+  {const s=sin(g.drift)**2,k=max(0,h-g.held_)/dt;g.held_=h;g.jolt=g.jolt*exp(-dt/.12)+k*dt*BITES[2]/.12;const c=(BITES[0]*h*(1+(v/FAST)**2*(1-ice))+BITES[1]*snow*min(1.4,v/12)*s+g.jolt)*s;g.tips+=(QUICK*(c-TIPS*(1-.42*g.tilt/OVER))-3*g.tips)*dt;g.tilt+=g.tips*dt;if(!g.leads||g.tilt<=0)g.leads=sign(g.drift)||1;if(g.tilt<=0||g.done){g.tilt=0;g.tips=max(0,g.done?0:g.tips)}}   // behind the line nobody falls any more
   tells(g,dt)};
 const tells=(g,dt)=>{const x=abs(g.drift),o=sign(g.drift)||1;let q=g.out;
   if(!q){if(x>OUT){g.out={o,t:0,most:x,spin:0,round:0};g.events.push(['drift',o])}}
   else{q.t+=dt;q.most=max(q.most,x);q.spin=max(q.spin*exp(-dt*5),abs(g.spin));if(!q.round&&x>PI/2){q.round=1;g.round=sign(g.spin)||o;g.events.push(['spun',o])}
     if(x<IN&&abs(g.spin)<2.5){g.events.push(['caught',q.o,min(1,q.spin/2.5)]);if(!q.round&&q.t>.5&&q.most>16*DEG)g.glide=1;g.out=null}}
   if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
-// somebody's shoulder, o which way he is thrown, or the bank, turns it. whoever comes into the bank standing far across sticks in it with one end, and the rest goes on: KNOCKS: how hard that throws it up on one runner, by how fast he comes at the bank and by how fast he goes. up to 30 degrees across it falls back, at 50 and 30 km/h it goes over
-const KNOCKS=[1.3,.3];
+// somebody's shoulder, o which way he is thrown, or the bank, turns it. whoever comes into the bank standing far across sticks in it with one end, and the rest goes on: KNOCKS: how hard that throws it up on one runner, by how fast he comes at the bank and by how fast he goes. up to 40 degrees across it falls back, at 60 and 30 km/h it goes over
+const KNOCKS=[1.6,.36];
 export const knocked=(g,k,o)=>{g.spin+=o*k*1.3};
-export const banked=(g,out,o)=>{const s=abs(sin(g.drift));if(s>.4)g.tips+=s*(out*KNOCKS[0]+g.v*KNOCKS[1]);g.spin*=.6};
+export const banked=(g,out,o)=>{const s=abs(sin(g.drift));if(s>.4)g.tips+=s*s*(out*KNOCKS[0]+g.v*KNOCKS[1]);g.spin*=.6};
 // how much room it takes to the side as it stands, from its middle, a: how far it is turned against the road, metres
 export const takes=(g,a)=>{const Z=g.vehicle.size;return Z.half*abs(sin(a))+Z.wide*abs(cos(a))};
 // ---------- over the network there is a number from 0 to 1 for how deep somebody is in a slide, and of a sledge it says how far it stands across, all the way round (net.js, netrace.js). off: how far what was heard is from x, the shorter way round
