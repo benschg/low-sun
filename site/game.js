@@ -388,7 +388,7 @@ export class Ride{
     if(inp.hit)this.jab(inp.steer);if(this.punch){const q=this.punch;q.t+=dt;if(!q.met&&q.t>=JAB.land)this.strike(q);if(q.t>=JAB.len)this.punch=null;else inp={...inp,tuck:false}}
     if(this.tow){this.hang(dt,inp);this.after(dt);return}
     // slow and folding up: he pushes. one push is always finished, unless he slides or is struck
-    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
+    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45,this.vehicle.skid?undefined:false)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
     this.surge=foot;if(K.down)this.events.push(['push',v,K.c]);if(wants||K.mode&&!(K.mode==='out'&&K.o>.5))inp={...inp,tuck:false};
     let steer=inp.steer,skid=this.vehicle.skid,sl=inp.slide&&v>(skid?7:WALK)&&!this.guide;
     // a tap throws the board out for a moment and pulls the line in, holding on is the long slide that burns speed. which of the two it was is known when the key comes up
@@ -457,9 +457,9 @@ export class Ride{
     this.s=S.s;this.u=S.u;this.v=v;this.vu=clamp((S.u-u0)/dt,-3,3);this.turns=this.held=this.flick=this.down=this.guide=0;this.tuck=ease(this.tuck,0,3.4,dt);this.draft=ease(this.draft,0,2,dt);
     const p=P.at(this.s),a=this.acc=v*v*k;this.lean=ease(this.lean,clamp(atan2(a,G)*(1-sst(0,.85,d)),-.4,.4),6,dt);{const h=S.h-p.h;this.slip=ease(this.slip,h-2*PI*round(h/2/PI),7,dt)}
     this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;if(this.slideRun&&d<.05){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}}
-  // his hand on the tailgate, for his bones: where it lies, and how firmly. let go of, it stays a moment where it was
+  // his hand on the tailgate, for his bones: where it lies, and how firmly. let go of, it stays a moment where it was, longer for whoever has a bar to come back to: that is farther behind him
   get grip_(){const T=this.tow,G=this.grasp;if(T){const p=inOwn(T.hand(this),this.root(),this.goofy);this.grasp={p,w:T.w,t:this.time,k:T};return this.grasp}
-    if(!G)return null;const w=G.w*(1-sst(0,.35,this.time-G.t));if(w<=.01){this.grasp=null;return null}return{...G,w}}
+    if(!G)return null;const w=G.w*(1-sst(0,this.vehicle.size.long?.6:.35,this.time-G.t));if(w<=.01){this.grasp=null;return null}return{...G,w}}
   // people on foot, cows and sheep. in a race they belong to everybody, and are moved there (race.js)
   meet_(dt){const L=this.beings;if(!L)return;if(!this.mates&&!this.boss){L.step(dt,[this,this.mate?.r].filter(Boolean),this.traffic.list);this.hears(L);const o=!this.crash&&!this.done&&L.past(this);if(o){const pts=150*this.link();this.score+=pts;this.passes+=pts;this.events.push(['clear',o.kind,pts])}}
     if(this.crash||this.done||this.aside_)return;const q=L.touch(this);if(q&&!q.hit){this.tumble();if(this.crash){q.hit=1;q.goes=q.goes||1;q.wait=0;this.fall.beast=q;this.events.push([q.k===4?'moo':'baa',q])}}}
@@ -627,6 +627,8 @@ const dodge=(g,u)=>{let lo=-9,hi=9;const own=g.build!==STRONG,back=own?16:3;for(
   const w=g.rocks?.way(g.s,g.v)||g.cones?.way(g.s,g.v)||g.beings?.way(g.s,g.v);if(w){g.duck=true;return clamp(u,lo>-9?-.60:w[0]+.75,w[1]-(lo>-9?.35:.75))}
   g.duck=false;return u};
 // brake: from what force in a bend it slides and down to what, and how hard it lets itself have to brake for the next one, before and during a slide, and folded up, m/s2
+// PULLS, LOOKS: with brakes. how hard he has to brake is held against what they do on this very slope and not against a slide, which does next to nothing where it is steep: he begins when he needs a good six tenths of it (PULLS m/s2 stand for all of it), and looks LOOKS metres ahead for a bend that asks for it
+const PULLS=7,LOOKS=100;
 export function autopilot(g){const was=along(g.path),a=steers(g);back_(was);return a}
 function steers(g){const P=g.path,v=g.v,Y=g.build,W=(g.wx?.grip??1)*Y.grip,skid=g.vehicle.skid,B=(g.brake||(skid?RUN.BRAKE:null)||[9,6.4,4.4,3,1.3]).map((x,i)=>i>1?x*Y.care:skid?x:x*.9),
     // C: what a bend may ask of the wheels when he comes to it, and for that he stays folded up. in a slide they hold more than upright, and with brakes there is no slide
@@ -635,11 +637,11 @@ function steers(g){const P=g.path,v=g.v,Y=g.build,W=(g.wx?.grip??1)*Y.grip,skid=
     // against what a slide of theirs can do there, against the pull of the slope, compared with one of his (can), and with how long it takes until it does (late): who still has a slide to the other side going comes round first, and gets faster meanwhile (gains)
     M=g.moves,own=Y!==STRONG,rest=!own||M.state==='tuck'?0:M.state==='out'?max(0,HOME-M.t)/1.45+.34*M.w:.86,late=k=>own?Y.lead+(M.clip!==(k<0?1:0)?rest/Y.quick:0):0,gains=own?max(0,G*P.at(g.s).g*2.9-DRAG[0]*v*v)*.5:0,
     can=(b,air,m,a,q=1)=>max(.8,b*stops(m,q)+DRAG[0]*air*m*m-G*P.at(g.s+a).g*2.9),
-    asks=(a,k,c)=>{const vm=sqrt(c*W/max(1e-4,abs(k))),t=late(k),w=v+t*gains;if(w<=vm)return 0;const x=(w*w-vm*vm)/(2*max(2,a-v*t)),m=(w+vm)/2;return own?x*can(1,1,m,a)/can(Y.brake,Y.air*(1-WAKE[1]*Y.wake*(g.draft||0)),m,a,skid):x};let kmax=0;for(let a=2;a<14+v*(g.wide?1.1:.55);a+=3){const k=P.at(g.s+a).k;if(abs(k)>abs(kmax))kmax=k}
+    asks=(a,k,c)=>{const vm=sqrt(c*W/max(1e-4,abs(k))),t=late(k),w=v+t*gains;if(w<=vm)return 0;const x=(w*w-vm*vm)/(2*max(2,a-v*t)),m=(w+vm)/2;return own?x*(skid?can(1,1,m,a):PULLS)/can(Y.brake,Y.air*(1-WAKE[1]*Y.wake*(g.draft||0)),m,a,skid):x};let kmax=0;for(let a=2;a<14+v*(g.wide?1.1:.55);a+=3){const k=P.at(g.s+a).k;if(abs(k)>abs(kmax))kmax=k}
   const now=P.at(g.s+3).k,H=RUN.HALF?min(halfAt(g.s),halfAt(g.s+v)):9,L=min(g.wide?2.6:2.5,H-(H<2.4?.95:1.15));let kk=now;for(const a of[7,12,17]){const k=P.at(g.s+a*v/22).k;if(abs(k)>abs(kk)&&(abs(now)<.004||sign(k)===sign(now)))kk=k}   // the bend it is in, or about to be in
   const out=-sign(kmax)*min(g.wide?3:1.8,abs(kmax)*(g.wide?167:90)),apex=sign(now)*min(1.7,abs(now)*70),bend=sst(.004,.016,abs(now)),line=(x=>clamp(x,-H+.4,H-.4))((g.keep||(x=>x))(dodge(g,(g.aside||(x=>x))(clamp(mix(abs(kmax)>.006?out:.9*sin(g.s*.021),apex,bend)-(g.wide||0)*sign(now)*bend,-L,L),bend)))),steer=clamp((line-g.u)*(g.duck?.95:g.aside?1.1:.55)-g.vu*(g.duck?.5:g.aside?.55:.38),-1,1);
   // slide while a bend holds more than carving can take, or when there is only just room left to brake for the next one
-  const on=g.slideW>.3||g.held;let sl=v>min(12,sqrt(8/max(1e-4,abs(kk))))&&v*v*abs(kk)>(on?B[1]:B[0])*W;for(let a=6;a<62&&!sl;a+=4){const k=P.at(g.s+a).k;if(asks(a,k,C[0])>(on?B[3]:B[2])*W){sl=true;kk=k}}
+  const on=g.slideW>.3||g.held;let sl=v>min(12,sqrt(8/max(1e-4,abs(kk))))&&v*v*abs(kk)>(on?B[1]:B[0])*W;for(let a=6;a<(skid?62:LOOKS)&&!sl;a+=4){const k=P.at(g.s+a).k;if(asks(a,k,C[0])>(on?B[3]:B[2])*W){sl=true;kk=k}}
   // folded up where the road runs free, up on the board before a bend and while there is much to steer
   let soon=0;for(let a=0;a<v*1.1;a+=4)soon=max(soon,abs(P.at(g.s+a).k));let free=!sl;for(let a=4;a<v*2.6&&free;a+=5){if(asks(a,P.at(g.s+a).k,C[1])>B[4])free=false}let tuck=free&&v*v*soon<(g.fold||5.5)*W&&abs(steer)<(g.tuck>.5?.7:.4),sure=false;
   // carried toward a car although it leans all it can: the board is thrown out
