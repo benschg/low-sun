@@ -625,10 +625,12 @@ export class Glance{
 }
 // ---------- a rider that plays by itself: used before anyone takes over, and for test pictures
 // slim and heavy look farther back than the strong one always did, for they are slower in one place or another and are caught up there. and they leave more room for whoever cuts a bend: a slide may still pull them over that way
-const dodge=(g,u)=>{let lo=-9,hi=9;const far=g.room||g.vehicle.room;const own=g.build!==STRONG,back=own?16:3;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<(q.dir>0&&q.v>g.v?-back:-3)||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5+(own?.5:0);if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else{const w=max(0,kindOf(q).half-.80)*(kindOf(q).half>.87?1.4:0);if(q.dir<0)lo=max(lo,.05+w+far,RUN.HALF?1.38+w-abs(q.u):-9);else hi=min(hi,-.36-w-(g.room||0))}}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
+const PASS=[2.4,1.25],dodge=(g,u)=>{let lo=-9,hi=9;const far=g.room||g.vehicle.room;const own=g.build!==STRONG,back=own?16:3;for(const q of g.traffic.list){if(q.parked)continue;const d=q.s-g.s;if(d<(q.dir>0&&q.v>g.v?-back:-3)||d>(q.dir<0?95:46)+(g.room?25:0))continue;if(q.wild){const x=meetsAt(q,g),m=1.4+(g.room||0)*.5+(own?.5:0);if(x>.2)hi=min(hi,x-m);else lo=max(lo,x+m)}else{const w=max(0,kindOf(q).half-.80)*(kindOf(q).half>.87?1.4:0);if(q.dir<0)lo=max(lo,.05+w+far,RUN.HALF?1.38+w-abs(q.u):-9);else hi=min(hi,-.36-w-(g.room||0))}}u=lo>hi?(lo+hi)/2+.15:clamp(u,lo,hi);
+  // whoever pumps comes up behind the other one much faster than on a board: who rides PASS[0] seconds ahead of him or less is passed at PASS[1] metres, on the side where he already is, or on the other one if cars or the edge leave no room there
+  let by=false;if(g.vehicle.pump)for(const q of g.others){const d=q.s-g.s,w=g.v-q.v;if(q.crash||q.path!==g.path||d<0||w<1||d>w*PASS[0])continue;const at=q.u+q.vu*.4,H=min(halfAt(q.s)-.4,3),o=g.u<at?-1:1,fits=o=>{const x=at+o*PASS[1];return x>max(lo,-H)&&x<min(hi,H)},e=fits(o)||!fits(-o)?o:-o;if((u-at)*e<PASS[1]){u=at+e*PASS[1];by=true}}
   // stones or cones ahead leave one way past. with a car coming as well it goes between the two
   const w=g.rocks?.way(g.s,g.v)||g.cones?.way(g.s,g.v)||g.beings?.way(g.s,g.v);if(w){g.duck=true;return clamp(u,lo>-9?-.60:w[0]+.75,w[1]-(lo>-9?.35:.75))}
-  g.duck=false;return u};
+  g.duck=by;return u};
 // brake: from what force in a bend it slides and down to what, and how hard it lets itself have to brake for the next one, before and during a slide, and folded up, m/s2
 // PULLS, SIGHT: with brakes. how hard he has to brake is held against what they do on this very slope and not against a slide, which does next to nothing where it is steep: he begins when he needs a good six tenths of it (PULLS m/s2 stand for all of it), and looks SIGHT metres ahead for a bend that asks for it
 const PULLS=7,SIGHT=100;
