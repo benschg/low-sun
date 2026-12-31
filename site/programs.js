@@ -1,6 +1,6 @@
 // How the ride is drawn: what the programs on the graphics card are given (layouts), their texts, and the programs themselves (programs). To make them is the longest work before a ride, some sixty and up to two seconds each, for whoever comes for the first time or after a change to one of them. After that the browser keeps them.
 // So they are asked for as early as can be: a few at a time while somebody is still choosing a road (early in main.js), else while the files of the road are on their way. What has been asked for once is there for everybody who asks for the same: it goes by the texts, not by the names of the roads (Made)
-import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';import {inTurn,wrong} from './turns.js';
+import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';import {inTurn,wrong,WEBKIT} from './turns.js';
 import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';import {Beings,met} from './beings.js';
 export const hdrF='rgba16float';
 // what has been made on a card: shaders by their text, programs by all that is said of them. one that fails is forgotten, so that whoever needs it gets to hear why
@@ -48,8 +48,8 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   // ---------- what is asked for, and when it is there
   // P: how things are drawn, X: what is done with the whole picture afterwards, C: how he is moved
   const P={},X={},C={},wants=[],jobs=[];
-  // on a phone the ride does not wait for how cars, stones, gulls, wires, dust and marks are drawn: these are made one after the other while it rides already, and each is left out until it is there
-  const wait=[],late=f=>LITE?wait.push(f):f(),rest=async()=>{for(const f of wait.splice(0)){f();await ready().catch(e=>console.error(e.message));await new Promise(r=>setTimeout(r,60))}};
+  // on a phone the ride does not wait for how cars, stones, gulls, wires, dust and marks are drawn: these are made one after the other while it rides already, and each is left out until it is there. not in Safari (turns.js)
+  const wait=[],late=f=>LITE&&!WEBKIT?wait.push(f):f(),rest=async()=>{for(const f of wait.splice(0)){f();await ready().catch(e=>console.error(e.message));await new Promise(r=>setTimeout(r,60))}};
   // every way of drawing is kept with what it was made from. where effects come and go with the speed (play.js, ladder.js) all of them are made a second time from the plainer shaders, while the ride goes on, and then exchanged between two pictures
   const drawn=[];let coarse=false,asked=false,both=null;const pipe=async({kind,d,set})=>{if(kind==='Compute')return set(await made.get(kind,d));const q={d,set,full:await made.get(kind,d)};if(coarse)q.plain=await made.get(kind,twinOf(d));drawn.push(q);set(coarse?q.plain:q.full)},
     twinOf=d=>{const m=q=>q&&twins_.has(q.module)?{...q,module:twins_.get(q.module)()}:q;return{...d,vertex:m(d.vertex),fragment:m(d.fragment)}},
