@@ -34,18 +34,20 @@ export const winter=(l,c)=>{
   var tr_=0.;for(var i=0;i<11;i++){let f=f32(i);let y=su.y-(hw_-.4)*(fract(f*.381+.13)*2.-1.)-(.30+.2*fract(f*.7))*sin(su.x*(.043+.007*f)+f*2.1)-.12*sin(su.x*(.17+.03*f)+f);tr_+=stripe(abs(y)-.18,.016,e.y)*smoothstep(.25,.65,snoise(vec2f(su.x*.06+f*3.,f*7.)));}
   let wv=vec2f(max(e.x,.02),max(e.y,.02));let c1=snoise(su*vec2f(.9,1.6)+3.);let c2=mix(snoise(su*vec2f(3.1,5.3)+9.),.5,smoothstep(.12,.5,wv.x));let c3=mix(snoise(su*vec2f(9.,17.)),.5,smoothstep(.04,.16,wv.x));
   let cr_=(c1-.5)*.16+(c2-.5)*.16+(c3-.5)*.12;
-  let hard=SNO*vec3f(.78,.80,.825)*(.92+cr_)*(1.-.26*min(tr_,1.3))*mix(1.,.72+.28*det.g,.35);
-  // loose snow is whiter, without tracks, and lumpy: its edge throws a little shade
-  let e1=surface(su.x,su.y+.12,hw_,e+vec2f(0.,.04)).y-surface(su.x,su.y-.12,hw_,e+vec2f(0.,.04)).y;let lump=(snoise(su*vec2f(2.3,2.9)+5.)-.5)*.26*(1.-smoothstep(.2,.8,wv.x))+(c3-.5)*.24;
-  let soft=SNO*vec3f(1.09,1.08,1.07)*(.98+lump);let lq=su*vec2f(1.9,2.7)+5.;let lw=(1.-smoothstep(.25,.9,wv.x))*sn;let lr_=vec2f(snoise(lq+vec2f(0.,.2))-snoise(lq-vec2f(0.,.2)),snoise(lq+vec2f(.2,0.))-snoise(lq-vec2f(.2,0.)))*lw;
+  let hard=SNO*vec3f(.68,.71,.75)*(.92+cr_)*(1.-.26*min(tr_,1.3))*mix(1.,.72+.28*det.g,.35);
+  // loose snow is whiter and without tracks: a layer a hand high, thrown up in furrows along the road and in clods. far away one looks along the road so flat that only what changes across it is left to be seen: so the furrows are what tells it from the trodden snow there, and the edge, where it ends in a small step with a dark foot
+  let far_=1.-smoothstep(.35,1.6,wv.x);let fq=vec2f(su.x*.33+.7*c1,su.y*2.6);let fw=1.-smoothstep(.10,.30,e.y);let fu=(snoise(fq+11.)-.5)*fw;let fs=(snoise(fq+vec2f(0.,.35)+11.)-snoise(fq+vec2f(0.,-.35)+11.))*fw;
+  let lq=su*vec2f(2.3,3.1)+5.;let lw=1.-smoothstep(.25,.9,wv.x);let cl_=(snoise(lq)-.5)*lw;let lr_=(vec2f(snoise(lq+vec2f(0.,.2))-snoise(lq-vec2f(0.,.2)),snoise(lq+vec2f(.2,0.))-snoise(lq-vec2f(.2,0.)))*lw+vec2f(fs*.8,0.))*sn;
+  let wd_=max(.13,e.y);let up_=surface(su.x,su.y+wd_,hw_,e).y;let dn_=surface(su.x,su.y-wd_,hw_,e).y;let e1=(up_-dn_)*.26/(2.*wd_);let foot=(1.-smoothstep(.15,.65,sn))*smoothstep(.10,.55,max(up_,dn_));let lip=smoothstep(.55,.95,sn)*(1.-smoothstep(.35,.9,min(up_,dn_)));
+  let soft=SNO*vec3f(1.13,1.12,1.10)*(.96+fu*.30+cl_*.34+(c3-.5)*.20)*(1.+.10*lip);
   // ice: white and dull to dark and blue, by how clear it is. scratched along the road
   let cl=clamp(q_.w+(c1-.5)*.5,0.,1.);let gr=snoise(vec2f(su.x*.35,su.y*34.))*mix(1.,0.,smoothstep(.012,.06,e.y));let gr2=snoise(vec2f(su.x*.12,su.y*9.+3.));
   let ice_=mix(vec3f(.15,.245,.325),vec3f(.045,.115,.175),cl)*(.86+.28*gr2)*(1.+.38*min(tr_,1.)*(.4+.6*snoise(vec2f(su.x*.9,su.y*3.))));
   ROU=mix(.24,.13,cl)+.05*gr2;GRO=((gr-.5)*.16+(gr2-.5)*.07)*ICE;
-  let frost=smoothstep(.04,.25,ICE)*(1.-smoothstep(.35,.75,ICE));var a_=mix(mix(mix(hard,soft,sn),ice_,ICE),SNO*vec3f(1.02,1.04,1.06),frost*.75);
+  let frost=smoothstep(.04,.25,ICE)*(1.-smoothstep(.35,.75,ICE));var a_=mix(mix(mix(hard,soft,sn)*(1.-.34*foot),ice_,ICE),SNO*vec3f(1.02,1.04,1.06),frost*.75);
   // grit: grains of a centimetre or two, and from afar only a tinge. it sinks into loose snow
   let gf_=smoothstep(.035,.008,max(e.y,e.x*.5));let sp=smoothstep(.62,.86,snoise(su*vec2f(47.,53.)))*gf_+.16*(1.-gf_);a_=mix(a_,vec3f(.20,.155,.11),min(.85,q_.z*sp*1.1*(1.-.7*sn)));
-  rel=mix(rel,vec2f(0.,0.),max(ICE,sn))+lr_*.55*(1.-ICE)+vec2f(-e1*.30*smoothstep(hw_-.3,hw_-.7,ay_),0.)*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(.55,.15,sn),1.7,ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
+  rel=mix(rel,vec2f(0.,0.),max(ICE,sn))+(lr_*.62+vec2f(-e1*.55*smoothstep(hw_-.3,hw_-.7,ay_),0.))*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(.55,.15,sn),1.7,ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
     c=swap(c,'sunSpec(N0,V,L,.58,vec3f(.045))','sunSpec(normalize(N0+rt*GRO),V,L,mix(.62,ROU,ICE),vec3f(.045))');
     c=swap(c,'envR(normalize(reflect(-V,N0)+vec3f(0.,0.,.10)),.62)*envB(vec3f(.04),.62,max(dot(N0,V),.02))*ao*.45*m.k','envR(normalize(reflect(-V,N0)+rt*GRO*1.2+vec3f(0.,0.,mix(.10,.03,ICE))),mix(.62,ROU*.8,ICE))*envB(vec3f(.04),mix(.62,ROU*.8,ICE),max(dot(N0,V),.02))*ao*mix(.30,1.9,ICE)');c=swap(c,';c+=ev;',';let sl=lum3(SNO*.7*sk*ao);let el=lum3(ev);c+=ev*mix(1.,min(1.,(sl*.12+.03*max(el-sl,0.))/max(el,1e-5)),ICE)*mix(vec3f(1.),vec3f(.88,1.,1.16)*el/max(ev,vec3f(1e-5)),ICE);');
     c=swap(c,'let sk=mix(o.l.rgb,','let sk=o.l.rgb*1.10;let skO=mix(o.l.rgb,');
@@ -56,6 +58,7 @@ export const winter=(l,c)=>{
     c=swap(c,'if(o.uv.z<19.5&&a<.08+.84*ign(o.p.xy)){','if(o.uv.z<15.5||(o.uv.z<16.5&&broad(o.uv.xy))||(o.uv.z<19.5&&a<.08+.84*ign(o.p.xy))){');
     // stones, roofs and walls: snow on what looks up
     c=swap(c,/let rg=select\(select\(\.82,\.62,ly==5\),\.7,plant\);/,'let sP=smoothstep(.38,.66,G.z*.7+N.z*.3+.25*(vn2(o.w.xy*2.7+o.w.z)-.5));alb=mix(alb,SNO,sP);let rg=select(select(.82,.62,ly==5),.7,plant);');
-    c=swap(c,' var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8)',' let sU=smoothstep(.40,.60,G.z+.10*(n1-.5))*select(1.,0.,kind==8);if(sU>0.){alb=mix(alb,SNO*(.92+.12*n1),sU);tn=mix(tn,vec3f((vec2f(n1,n2)-.5)*.3,1.),sU);rough=mix(rough,.8,sU);gls*=1.-sU;}if(kind==8){let w_=smoothstep(.30,.62,vn2(P.xy*.45+3.)*.6+vn2(P.xy*1.7)*.4);alb=mix(alb*.6,SNO*.95,w_);tn=mix(tn,vec3f(0.,0.,1.),w_);rough=mix(rough,.8,w_);}\n var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8)');
+    // the drains of steel across the lane lie under the snow. they are part of the world of the summer: known by what they are made of, by lying flat, and by a texture that is counted in pieces of a few square decimetres and not in metres
+    c=swap(c,' var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8)',' {let p_=dpdx(P.xy);let q_=dpdy(P.xy);let s_=dpdx(o.a.xy);let t_=dpdy(o.a.xy);if((kind==5||(kind==11&&abs(o.a.w-547.)<.5))&&abs(fract(o.a.z)-.4)<.02&&G.z>.9&&abs(p_.x*q_.y-p_.y*q_.x)<.08*abs(s_.x*t_.y-s_.y*t_.x)){discard;}}let sU=smoothstep(.40,.60,G.z+.10*(n1-.5))*select(1.,0.,kind==8);if(sU>0.){alb=mix(alb,SNO*(.92+.12*n1),sU);tn=mix(tn,vec3f((vec2f(n1,n2)-.5)*.3,1.),sU);rough=mix(rough,.8,sU);gls*=1.-sU;}if(kind==8){let w_=smoothstep(.30,.62,vn2(P.xy*.45+3.)*.6+vn2(P.xy*1.7)*.4);alb=mix(alb*.6,SNO*.95,w_);tn=mix(tn,vec3f(0.,0.,1.),w_);rough=mix(rough,.8,w_);}\n var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8)');
   }
   return c};
