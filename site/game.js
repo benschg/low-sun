@@ -378,10 +378,10 @@ export class Ride{
     // slow and folding up: he pushes. one push is always finished, unless he slides or is struck
     const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
     this.surge=foot;if(K.down)this.events.push(['push',v,K.c]);if(wants||K.mode&&!(K.mode==='out'&&K.o>.5))inp={...inp,tuck:false};
-    let steer=inp.steer,sl=inp.slide&&v>7&&!this.guide;
+    const last=this.held?this.vehicle.ends:7;let steer=inp.steer,sl=inp.slide&&v>last&&!this.guide;
     // a tap throws the board out for a moment and pulls the line in, holding on is the long slide that burns speed. which of the two it was is known when the key comes up
     if(sl)this.down=this.down||this.time;else if(this.down){if(this.time-this.down<TAP&&this.held)this.flick=.40-(this.time-this.down);this.down=0}
-    if(this.flick>0){this.flick-=dt;sl=v>7}
+    if(this.flick>0){this.flick-=dt;sl=v>last}
     // up on the board the wind brakes and there is room to lean, folded up small it hardly does either
     this.tuck=ease(this.tuck,inp.tuck&&!sl?1:0,(inp.tuck?4.5:3.4)*Y.quick,dt);
     // which way to throw it: where the rider steers, else where the road goes
