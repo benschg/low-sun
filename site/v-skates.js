@@ -122,12 +122,12 @@ export const WAVE={
   right:[[-.012,.372,-.010,0,0],[.022,-.400,-.043,0,0]],  // how far to the right the front and the rear plate are
   lead:[.315,0,.040,-.035,.078],  // how far the front one is ahead of the rear one: more where they cross, so that they pass each other
   tilt:[[3.7,-19.3,-6.1,-1.6,0],[1.6,17.4,6.8,-1,0]],  // how far each is tilted to its right: the edges toward the middle are down, most of all as he is widest
-  hip:[[-.092,-.030,-.047,0,0],[.084,0,0,0,0],[.937,.013,0,-.009,.021]],  // the middle between his hips: right, ahead, over the road. the middle between his feet lies SHIFT ahead of where that is counted from
+  hip:[[-.092,-.030,-.047,0,0],[.072,0,0,0,0],[.937,.013,0,-.009,.021]],  // the middle between his hips: right, ahead, over the road. the middle between his feet lies SHIFT ahead of where that is counted from
   knee:[[.6,0,1,0,.6],[2.6,4,.8,0,.7]],turn:.6,  // how far each knee is turned farther round than it would be by itself. turn: how much of the way its foot turns a knee goes with it, or the ankle would have to do all of it
   pelvis:[84,9,0,0,0],chest:[74,0,17,0,2],head:[27,0,6,0,0],  // which way they face, clockwise from straight ahead
   arm:[[[-.05,-.12,.39,0,0],[.02,0,0,.02,-.08],[-.46,.03,.03,0,.05]],[[-.08,0,-.47,0,0],[-.27,.04,-.05,0,.05],[-.43,-.03,.02,0,.07]]],  // from the shoulder to the hand: right, ahead, up. only the direction counts
   elbow:[[26,0,6,0,0],[18,0,-6,0,0]]},  // how far they are bent
-  UPRIGHT={hip:[-.150,-.018,.939],pelvis:78,chest:57,head:4,tip:14,bow:10},  // what the pose has that he rides in (STAND), and by how much hips and chest are more upright
+  UPRIGHT={hip:[-.150,-.018,.939],pelvis:78,chest:57,head:4,tip:14,bow:10,back:[7,11]},  // what the pose has that he rides in (STAND), and by how much hips and chest are more upright. back: and how far they come back from leaning down the road, hips and chest: his head stays over the middle between his feet
   at=([m,a,b,c,d],t,k=1)=>m+k*(a*sin(t)+b*cos(t)+c*sin(2*t)+d*cos(2*t)),slope=([,a,b,c,d],t)=>a*cos(t)-b*sin(t)+2*c*cos(2*t)-2*d*sin(2*t);
 // HANGS: how far his chest hangs over his toes, and which way as he turns it as in UPRIGHT, degrees. as it turns with the wave it goes on hanging that way, or his head would swing back and forth: leans gives what that takes, to the right and ahead
 const HANGS=[30*DEG,65*DEG],leans=y=>[HANGS[0]*(sin(HANGS[1]+y)-sin(HANGS[1])),HANGS[0]*(cos(HANGS[1]+y)-cos(HANGS[1]))];
@@ -146,8 +146,8 @@ export const pushing=(fig,Q,K,lean,high)=>{const D=rotv(Q[fig.deck],[0,1,0]),acr
   // rest: only one hand is on his back, and that one is brought there by laid() below
   const U=UPRIGHT,sl=sst(.1,.9,across),of=(l,m,j)=>b*(l[0]-m)+g*at([0,...l.slice(1)],t),life=l=>{const yaw=atan2(D[0],D[1]),toe=sst(.3,1.1,yaw),[lx,ly]=leans(-g*at([0,...WAVE.chest.slice(1)],t)*DEG),[p,px]=strikes(l.jab,toe,max(0,yaw),rotv(Q[fig.back[3][0]],UPW)[2]),e=toe*(1-sst(...DEEP_,K.v)),less=1-.5*b;return{...l,jab:l.jab&&{...l.jab,t:soft(late(l.jab))},rest:0,knee:l.knee.map((q,i)=>q*(1-sl)+knees[i]),
       d:[l.d[0]*less+px+of(WAVE.hip[0],U.hip[0])+EASE.d[0]*e,l.d[1]*less+of(WAVE.hip[1],U.hip[1])+EASE.d[1]*e,l.d[2]*less+of(WAVE.hip[2],U.hip[2])+EASE.d[2]*e],
-      hip:[l.hip[0]+b*U.tip*DEG*cos(U.pelvis*DEG)+EASE.hip[0]*e,l.hip[1]-b*U.tip*DEG*sin(U.pelvis*DEG)+EASE.hip[1]*e,l.hip[2]*less+.35*p-of(WAVE.pelvis,U.pelvis)*DEG],
-      body:[l.body[0]-ly+b*U.bow*DEG*cos(U.chest*DEG)+EASE.body[0]*e,l.body[1]+lx-b*U.bow*DEG*sin(U.chest*DEG)+EASE.body[1]*e,l.body[2]*less+p-of(WAVE.chest,U.chest)*DEG],
+      hip:[l.hip[0]+b*(U.tip*cos(U.pelvis*DEG)+U.back[0])*DEG+EASE.hip[0]*e,l.hip[1]-b*U.tip*DEG*sin(U.pelvis*DEG)+EASE.hip[1]*e,l.hip[2]*less+.35*p-of(WAVE.pelvis,U.pelvis)*DEG],
+      body:[l.body[0]-ly+b*(U.bow*cos(U.chest*DEG)+U.back[1])*DEG+EASE.body[0]*e,l.body[1]+lx-b*U.bow*DEG*sin(U.chest*DEG)+EASE.body[1]*e,l.body[2]*less+p-of(WAVE.chest,U.chest)*DEG],
       head:[l.head[0],l.head[1],l.head[2]-of(WAVE.head,U.head)*DEG],
       arm:l.arm.map((q,i)=>{q=calmer(q,sl);return[q[0],q[1]+(i?AWAY*sst(.12,.50,q[0])*(1-sl)*(1-b):0),q[2],q[3]]})}};
   return{front:0,back:0,high:0,body:0,arms:.5*b,life}};
@@ -173,7 +173,7 @@ export const feet=(fig,Q,v)=>{const{t}=frames(fig),hq=qm(Q[fig.back[0][0]],t),W=
     let low=0;for(const x of r)low+=x;for(let i=0;i<7;i++)r.push(GIVE[i]*v[i]);return{r,low,s}};
   // how much room there is beside him: for the next picture's wave
   if(W&&v.life.kick.own&&v.r?.at!==undefined)v.life.kick.own.room=halfAt(v.r.at)-abs(v.r.u);
-  const held=v.life?.rail&&fig.arms[v.life.rail.k.arm],rail=held&&[xf(Q[held.hand],held.W),[...Q[held.hand].slice(0,4)]],none=[0,0,0,0,0,0,0];let o=at(none);if(o.low>.01)o=least(at,7,24,25);const V=o.v||none,s=o.s;
+  const held=v.life?.rail&&fig.arms[v.life.rail.k.arm],rail=held&&[xf(Q[held.hand],held.W),[...Q[held.hand].slice(0,4)]],none=[0,0,0,0,0,0,0];let o=at(none);if(o.low>.01)o=least(at,7,24,25,null,.05);const V=o.v||none,s=o.s;
   if(V!==none)for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&!fig.legs.some(g=>b===g.th||b===g.ca)){Q[b][4]+=s[0];Q[b][5]+=s[1];Q[b][6]+=s[2]}
   for(const{g,i,r,S}of L){place(Q[g.ft],i,r.at,r.yaw,clamp(r.tilt+V[5+i]*DEG,-28.5*DEG,28.5*DEG),H[i]);for(const b of g.sole)if(b!==g.ft)for(let k=0;k<7;k++)Q[b][k]=Q[g.ft][k];bendTo(Q,g,add(S,s),xf(Q[g.ft],g.W),V[3+i])}
   if(v.life){const j=v.life.jab,mine=j&&(j.q?.arm??1)===1,lies=v.life.rest,m=fig.more,l=j?late(j):0,w=mine?sst(0,.14,soft(l))*(1-sst(.62,1,l)):0;laid(fig,Q,v,1-w);if(W)swings(fig,Q,v,W);aside(fig,Q);past(fig,Q);if(mine||lies<1)round(fig,Q,mix(.205,.235,w),((m?.belly||0)+(m?.wide||0)*.5)*w,mix(sst(0,1,1-lies),1,mine?sst(0,.06,l):0),mine?FLING*lies*sst(0,.14,l)*(1-sst(.14,.30,l)):0,mine?1-sst(0,.10,l):1)}
