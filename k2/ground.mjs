@@ -56,7 +56,9 @@ for(let i=0;i<n;i++){const{q,p,br,x,y,work}=o[i],s=S_(i),w=bus?clamp(.24+1.1*abs
 const GR=N.GROUND,LAT=4.7,USE=.86,AIR=.62,PULL=run.PULL,DU=.1,V=5,w_=V*2+1,big=1e15;
 // what lies there on the four metres of a row, for patches are shorter than that
 const lies=(i,u)=>{const o={ice:0,snow:0,grit:0,pack:0},t={};for(const x of[-1.5,-.5,.5,1.5])for(const a of[-.17,.17]){const q=N.surface(R,from,from+i*STEP+x,u+a,h[i],t);for(const z in o)o[z]+=q[z]/8}return o},of=q=>N.under(q,{},{},GR);
-const M=round((max(...h)-.42)/DU),C=2*M+1,map=h.map((x,i)=>Array.from({length:C},(_,j)=>{const u=(j-M)*DU;return abs(u)>x-.42?null:of(lies(i,u))}));
+// how far out he gets on either side: a hand's breadth before the bank, and before a wall that reaches into the lane (STONE, site/stones.js) as far as that lets him
+const most=(i,o)=>(run.STONE||[]).reduce((m,[a,b,d,reach,high])=>d===o&&S_(i)>a-8&&S_(i)<b+5?min(m,h[i]-reach-(high>.45?.5:.35)-.05):m,h[i]-.42);
+const M=round((max(...h)-.42)/DU),C=2*M+1,map=h.map((x,i)=>Array.from({length:C},(_,j)=>{const u=(j-M)*DU;return abs(u)>most(i,sign(u))?null:of(lies(i,u))}));
 const line=cost=>{let F=new Float64Array(C*w_).fill(big);const B=[];for(let j=0;j<C;j++)if(map[0][j])F[j*w_+V]=abs(j-M)*.1;
   for(let i=1;i<n;i++){const E=new Float64Array(C*w_).fill(big),b=new Int8Array(C*w_);for(let j=0;j<C;j++){if(!map[i][j])continue;const c=cost(i,map[i][j]);for(let d=-V;d<=V;d++){const p=j-d;if(p<0||p>=C||!map[i-1][p])continue;let m=big,to=0;for(let e=max(-V,d-3);e<=min(V,d+3);e++){const f=F[p*w_+e+V];if(f>=big)continue;const K=(d-e)*DU/STEP/STEP+k[i-1],q=f+K*K*1e4*STEP/4;if(q<m){m=q;to=e}}if(m<big){E[j*w_+d+V]=m+c;b[j*w_+d+V]=to}}}F=E;B.push(b)}
   let z=0;for(let i=1;i<F.length;i++)if(F[i]<F[z])z=i;const u=new Array(n);let j=(z/w_)|0,d=z%w_-V;for(let i=n-1;i>=0;i--){u[i]=(j-M)*DU;if(i){const e=B[i-1][j*w_+d+V];j-=d;d=e}}return u};
