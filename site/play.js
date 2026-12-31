@@ -69,7 +69,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
   const showBest=()=>{$('clock').children[1].textContent=top.t?`best ${clock(top.t)}`:''};   // the best time on the road that is ridden
   const fresh=()=>{closed();endMenu?.();endMenu=null;g.falls=0;ended=0;seenAt=g.s;word=null;queue=null;stays=0;popE.style.opacity=TRACE;panel.shown=false;panel.e.classList.add('off');document.body.classList.remove('over');whole=true;showBest();$('clock').classList.toggle('off',!mine);if(mine&&rides)pop(next?'Next ride':'Same ride','',1300);next=false};
   let endMenu=null;const togo=new ToGo($('togo'));
-  let told_=0,toldAt=-1e9;   // how often he has been told that he can push
+  let told_=0,toldAt=-1e9;   // how often he has been told that he can push. whoever pumps with both feet (pump in vehicles.js) begins at a higher speed, and is told so there
   let next=false;   // Nico was beaten, so another ride comes
   // the words in the middle. their layer is there all the time, at least a trace of it, and only its opacity changes with the pictures: an animation that ends, or a layer that comes and goes over an HDR canvas, cost one picture of 65 ms each time
   let told=['',-1e9],word=null,stays=0;let queue=null;const popE=$('pop'),TRACE=.006,silent=Q.has('nopop'),show=now=>{if(queue&&now>=queue[4]){const q=queue;queue=null;pop(...q)}if(!word)return;const k=(now-word.at)/word.ms;if(k>=1){told=['end of '+told[0],now];word=null;popE.style.opacity=TRACE;return}
@@ -177,7 +177,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     // slow: how to get going again
     // the first time Nico is within reach: what one can do about him
     if(mine&&!shown_&&!g.crash&&punchWord(g)==='Punch'&&!ended&&!g.guided&&g.time>4&&g.foe&&Math.abs(g.mate.gap)<3&&Math.abs(g.mate.r.u-g.u)<2.6){shown_=true;pop('Nico beside you','a punch throws him off',1800,1)}
-    if(mine&&told_<2&&!g.crash&&!ended&&g.time>2&&g.v<7.5&&!g.guided&&!own.tuck&&!own.slide&&now-toldAt>9e3){told_++;toldAt=now;pop(glass.on?'Let go of Stand':'Tuck','to push with your foot',1700,1)}
+    if(mine&&told_<2&&!g.crash&&!ended&&g.time>2&&g.v<(g.vehicle.pump?9.5:7.5)&&!g.guided&&!own.tuck&&!own.slide&&now-toldAt>9e3){told_++;toldAt=now;pop(glass.on?'Let go of Stand':'Tuck',g.vehicle.pump?'to pump with both feet':'to push with your foot',1700,1)}
     // both hairpins, for whoever has not come down yet, until they are round them, and is too fast for them
     if(mine&&!downs)for(const b of bends){if(g.crash){if(g.s>b.at&&g.s<b.end)b.new=true}else if(g.s>b.end){if(seenAt<=b.end&&!fadeTo)b.new=false}else if(b.new&&past(b.at)&&g.v>b.v)pop('Sharp bend',slowing(g.vehicle).toLowerCase()+' early to slow down',1700,1)}
     seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle));
