@@ -91,7 +91,11 @@ const TURN=.62;
 const FRAME=.90;
 // how strongly the camera is held by hand: 0 glides, 1 as somebody who rides along holds it, 2 rougher
 // measured against a real run filmed from a board: that hand is steady, hardly tips in the bends and looks down the road, and it is the rider who wanders through the picture
-export const HAND={k:1};const SIDES=.85,FOOT=.91,LAG=.25;const GRASP=[0,1,1.65],ROUGH=[0,1,2.6];
+export const HAND={k:1};const SIDES=.85,FOOT=.91,FLAT=.5625,LAG=.25;const GRASP=[0,1,1.65],ROUGH=[0,1,2.6];
+// how much of the picture may be used: the camera of old reckons with a window of 16 to 9. a phone held sideways is lower than that and one held upright has its buttons beside him, and on a sledge that stands across (drift in vehicles.js) he takes up more room than on a board: for that one it goes by the true picture. sides: how far out from the middle, a share of half the width, and low: how far down, the same measure at one metre
+// shaped: w, h: the window, boxes: what lies over it {x,y,w,h} (the buttons in touch.js). held sideways they keep him from the sides, held upright from below
+export const SHAPE={sides:SIDES,low:FOOT*FLAT};
+export const shaped=(w,h,boxes=[])=>{let sides=SIDES,foot=h/w<FLAT-.02?.89:FOOT;for(const b of boxes)if(w>h)sides=min(sides,abs(b.x+b.w/2-w/2)*2/w-b.w/w-.02);else foot=min(foot,b.y*2/h-1);return{sides,low:min(FOOT*FLAT,foot*h/w)}};
 // PUSHES: slower than the first number, m/s, whoever wants to go faster pushes with a foot instead of folding up, until the second is reached. KICK: how hard that is at a walk, m/s every second. how it goes is in push.js
 // WAKE: close behind the other rider the air is already moving. how far back that can be felt, m, how much of the wind it takes away at most, and half its width, right behind him and for every metre farther back
 const WAKE=[22,.48,.42,.045];
@@ -613,9 +617,11 @@ export class Ride{
   // what the others are told of it in the place of slideW (net.js), by a sledge
   get across(){return this.vehicle.drift?DRIFT.sent(this):undefined}
   get sideways(){const c=this.cam;return this.vehicle.drift?0: this.slideW+(c.lag?c.lag*(1-sst(0,LAG,c.lagged)):0)}
-  fit(r,at,R,U,F,T){const d=this.sideways,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;
-    for(const[x,y,z]of[[-mix(.18,.61,d),mix(-.35,.05,d),0],[-mix(.10,.45,d),mix(min(-.47,this.vehicle.size.long?.[0]||0),-.11,d),(this.vehicle.size.long?-.06:.11)*(1-d)],[mix(.10,.86,m),-.05,0],[mix(.20,.95,m),.42,.75],[-.45*m,.2,1]]){const q=sub(add(add(add(r.P,mul(r.r,x*g)),mul(r.f,y)),mul(r.up,z)),at),n=dot(q,F),a=dot(q,R)/n;lo=min(lo,a);hi=max(hi,a);low=min(low,dot(q,U)/n)}
-    const b=Math.atan(SIDES*T);return[soft(Math.atan(hi)-b)-soft(-Math.atan(lo)-b),soft(-Math.atan(low)-Math.atan(FOOT*T*.5625))]}
+  fit(r,at,R,U,F,T){const S=this.vehicle.drift?SHAPE:null,d=this.sideways,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;
+    // across on a sledge: its end sticks out to the outer side, and on the inner side foot and hand are out in the snow
+    const w_=S?sst(.05,.4,abs(this.drift||0)):0,o=(this.drift||0)*g>0?w_:-w_;
+    for(const[x,y,z]of[...w_?[[.45*o,.5,0],[.66*o,-.2,0],[.16*w_,-.56,0],[-.16*w_,-.56,0]]:[],[-mix(.18,.61,d),mix(-.35,.05,d),0],[-mix(.10,.45,d),mix(min(-.47,this.vehicle.size.long?.[0]||0),-.11,d),(this.vehicle.size.long?-.06:.11)*(1-d)],[mix(.10,.86,m),-.05,0],[mix(.20,.95,m),.42,.75],[-.45*m,.2,1]]){const q=sub(add(add(add(r.P,mul(r.r,x*g)),mul(r.f,y)),mul(r.up,z)),at),n=dot(q,F),a=dot(q,R)/n;lo=min(lo,a);hi=max(hi,a);low=min(low,dot(q,U)/n)}
+    const b=Math.atan((S?S.sides:SIDES)*T);return[soft(Math.atan(hi)-b)-soft(-Math.atan(lo)-b),soft(-Math.atan(low)-Math.atan(S?S.low*T:FOOT*T*.5625))]}
   view(){if(this.rest){const o=this.rest.view();return RUN.shot?RUN.shot(this,o):o}const c=this.cam,t=this.time,P=this.path,fall=this.fall,h=c.h,e=h?fall?1-sst(0,.45,this.crash):1:0,sh=mix(.55,1.6,sst(12,34,this.felt))*(1+.5*this.slideW)*(1-e)+3*(c.hit||0),r=this.root();   // e: how much of the hand is in it. in a crash it lets go within half a second
     const at=c.at?[c.at[0]+c.av[0],c.at[1]+c.av[1],c.z]:place(P,c.s,this.lens(c.u+.05+.08*wob(t,5,.5),c.s),0);at[2]+=c.up+(c.at?0:c.rise||0)+.025*wob(t,1,1.1)+sh*(.005*wob(t,2,6.5)+.0020*wob(t,3,17));const from=at.slice();if(e)for(let i=0;i<3;i++)at[i]+=h.off[i]*e;const w0=c.free,mid=w0&&(fall?.P||r.P),near=w0?r=>({...r,...Object.fromEntries(['r','f','up'].map(k=>[k,spun([0,0,1],w0.a)(r[k])]))}):r=>r;if(w0){for(const p of[at,from]){for(let i=0;i<2;i++)p[i]=mid[i]+(p[i]-mid[i])*w0.k;p[2]+=w0.z}}
     const ah=place(P,this.s+7,mix(this.u,.5,.35)+c.look*.5,.55),w=mix(.28,.23,sst(0,1.6,c.side))*(fall?mix(1,.4,sst(.15,1,this.crash)):1),lift=this.level()*(fall?mix(1,.42,sst(.05,.5,this.crash)):1),l=add(mul(add(fall?.P||r.P,mul(r.up,fall?mix(.56,.12,sst(0,.6,this.crash)):.56+.20*(1-this.tuck)*(1-this.sideways))),1-w),mul(ah,w));l[2]+=lift;let f=nrm(sub(l,from));   // how far up or down it looks goes by the place on its path, not by where the hand is: the horizon holds still, and the rider sinks in the picture as he comes near
@@ -627,7 +633,7 @@ export class Ride{
     let q=turn;if(e&&!fall){const b=sub(r.P,at),g=sub(l,at),to=a=>a-2*PI*round(a/2/PI),y=atan2(g[0],g[1]),z=atan2(b[0],b[1]),k=Math.atan(.62*Math.tan(zoom*PI/360));let a=to(y+q+h.road*to(h.far-y-q)-z);a/=(1+(abs(a)/k)**4)**.25;h.more=to(z+a-atan2(f[0],f[1])-q)}if(e)q+=(h.more||0)*e;   // never so far that he leaves the picture
     if(q){const x=f[0],y=f[1];f=[x*cos(q)+y*sin(q),y*cos(q)-x*sin(q),f[2]]}
     // the board never leaves the picture at the bottom: on a steep hairpin the aim gives way, and the horizon moves up instead. in the hand, fit() sees to that and to the sides as well
-    if(!fall&&!e){const q=sub(sub(r.P,mul(r.f,max(.5,-(this.vehicle.size.long?.[0]||0)))),at),R=nrm(cross(f,[0,0,1])),U=cross(R,f),a=-Math.atan2(dot(q,U),dot(q,f)),b=Math.atan(Math.tan(zoom*PI/360)*.5625)*FRAME,o=a-b,w=.05,x=o>w?o:o<-w?0:(o+w)**2/(4*w);if(x)f=nrm(sub(mul(f,cos(x)),mul(U,sin(x))))}
+    if(!fall&&!e){const q=sub(sub(r.P,mul(r.f,max(.5,-(this.vehicle.size.long?.[0]||0)))),at),R=nrm(cross(f,[0,0,1])),U=cross(R,f),a=-Math.atan2(dot(q,U),dot(q,f)),b=Math.atan(Math.tan(zoom*PI/360)*(this.vehicle.drift?SHAPE.low/FOOT:.5625))*FRAME,o=a-b,w=.05,x=o>w?o:o<-w?0:(o+w)**2/(4*w);if(x)f=nrm(sub(mul(f,cos(x)),mul(U,sin(x))))}
     const roll=c.roll+.009*wob(t,12,1.3)*(1-e)+.003*sh*wob(t,13,8)+(e?h.a[2]*e:0),R0=nrm(cross(f,[0,0,1])),U0=cross(R0,f),cr=cos(roll),sr=sin(roll);let R=add(mul(R0,cr),mul(U0,sr)),U=sub(mul(U0,cr),mul(R0,sr));
     if(e){if(!fall)h.fit=this.fit(near(r),at,R,U,f,Math.tan(zoom*PI/360));const[x,y]=h.fit||[0,0],turn=(a,b,q)=>[add(mul(a,cos(q)),mul(b,sin(q))),sub(mul(b,cos(q)),mul(a,sin(q)))];[f,R]=turn(f,R,x*e);[U,f]=turn(U,f,y*e)}
     if(w0){const t=spun([0,0,1],-w0.a),o=t(sub(at,mid));for(let i=0;i<3;i++)at[i]=mid[i]+o[i];[R,U,f]=[R,U,f].map(t);if(fall?.sim)for(const k of['f','R','U'])c.seen[k]=t(c.seen[k])}

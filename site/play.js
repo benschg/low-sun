@@ -1,5 +1,5 @@
 // Plays the ride on screen: keys, even frame pacing, the small display, starting over.
-import {say as signed} from './icons.js';import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
+import {say as signed} from './icons.js';import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf,SHAPE,shaped} from './game.js';
 import {listen,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
@@ -37,6 +37,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
   // ---------- keys, gamepad, touch
   const down=new Set(),K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',Space:'s',ArrowDown:'s',KeyS:'s',ShiftLeft:'s',ShiftRight:'s'};let mine=false,steer=0,paused=false,rides=0,downs=0;   // rides: how often the person has already come to the end of one, down or in the gravel. downs: how often down
   // hurry: a fall is over at .9 s. the jump keys ask for that from the moment the fall can be seen, a steering key only later, since most of those are still an answer to the bend
+  let lies='';   // how the picture lay and where the buttons were when the camera was last told (SHAPE in game.js)
   let hurry=false,jabs=false,shown_=false;const take=(again,k)=>{snd.wake();const early=glass.on&&ended<2;   // a thumb that was still riding when the line came does not wipe the end away
     if(!again&&g.crash>(k==='s'||k==='u'?.35:.8))hurry=true;if(!again&&ended&&!early&&panel.shown&&k!=='l'&&k!=='r')restart();if(!mine){mine=true;$('tip').classList.add('off');$('clock').classList.remove('off');if(g.s>START[0]+85||g.ride!==road)restart();else g.ease()}};
   const SIZES={1:[.7,30],2:[.85,30],3:[1,30],4:[.85,40],5:[.7,40]};   // for timing on another machine: with the F display open, 1 to 5 fix the drawing size and the pace, 6 turns building up to the screen's own pixels off and on
@@ -183,7 +184,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(mine&&told_<2&&!g.crash&&!ended&&g.time>2&&g.v<7.5&&!g.guided&&!own.tuck&&!own.slide&&now-toldAt>9e3){told_++;toldAt=now;pop(glass.on?'Let go of '+g.vehicle.stands:tucking(g.vehicle),g.vehicle.tips[2],1700,1)}
     // both hairpins, for whoever has not come down yet, until they are round them, and is too fast for them
     if(mine&&!downs)for(const b of bends){if(g.crash){if(g.s>b.at&&g.s<b.end)b.new=true}else if(g.s>b.end){if(seenAt<=b.end&&!fadeTo)b.new=false}else if(b.new&&past(b.at)&&g.v>b.v)pop('Sharp bend',slowing(g.vehicle).toLowerCase()+' early to slow down',1700,1)}
-    seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle),g.vehicle);
+    seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle),g.vehicle);if(g.vehicle.drift&&glass.lies!==lies){lies=glass.lies;Object.assign(SHAPE,shaped(innerWidth,innerHeight,glass.boxes))}
     if(ended){if(!panel.shown&&ended>.35){panel.shown=true;panel.e.classList.remove('off');document.body.classList.add('over');$('e_go').classList.add('early');setTimeout(()=>$('e_go').classList.remove('early'),900);   // a finger still at the steering must not press what comes up under it, as little as a key (wait)
       if(mine)endMenu=menu(panel.e,{first:()=>$('e_do'),wait:900,pad:{leave,again:restart}})}
       if(filming?.grab||filming?.stop&&!prep){if(ended>11)filming.stop()}else if(!mine&&ended>12)fadeTo=1}

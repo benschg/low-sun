@@ -34,6 +34,9 @@ export class Glass{
   clear(){this.pts.clear();this.read()}
   // what the button for the punch is good for at the moment, and what the one for the slide does on what he rides on. who can lie on it (seen in vehicles.js) lies so low in the picture that on a phone held sideways the speed would stand on his body: there it goes up to the clock
   names(t,slow='Slide',{tucks='Tuck',stands='Stand',seen}={}){document.body.classList.toggle('lying',!!seen?.[0]);for(const[k,x]of[['jab',t],['slide',slow],['stand',stands]]){const b=this.b[k];if(b.told===x)continue;b.told=x;b.textContent=x;b.setAttribute('aria-label',x);if(k==='slide')this.how.textContent=`You ${tucks.toLowerCase()} and push automatically. Hold ${stands} for grip in the bends, ${x} to ${x==='Slide'?'brake':'slow down'}.`}}
+  // where the buttons are at the moment, for a camera that has to see past them (SHAPE in game.js), and a word that changes whenever they can have moved
+  get boxes(){return this.on?Object.values(this.b).map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>({x:r.left,y:r.top,w:r.width,h:r.height})):[]}
+  get lies(){return[innerWidth,innerHeight,this.on,this.mode,document.body.classList.contains('watching')].join()}
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
   begin(){awake();this.take('s')}
