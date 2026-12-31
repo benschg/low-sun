@@ -17,8 +17,8 @@ const TOP=.785,HOLD=ax(TOP,0,.030),BAR=[[0,0,0],[.074,-.003,.016],[.142,-.036,.1
 const OUT=unit(BAR[3].map((x,i)=>x-BAR[2][i])),bar=(x,s=1)=>{const t=(x-BAR[2][0])/OUT[0];return[s*x,BAR[2][1]+OUT[1]*t,BAR[2][2]+OUT[2]*t]},REACH=[0,cos(32*DEG),-sin(32*DEG)];   // OUT: which way the right grip points. bar(x): a place on that last part of it. REACH: from the bar to the brake lever
 // ---------- for whoever stands on it (all at rest, metres, the left one first): the middle of each grip, which way it points (outward), how thick and long it is. the levers: the middle of the blade and which way it is pulled, and how far
 export const GRIPS=[-1,1].map(s=>({c:bar(.289,s),d:[s*OUT[0],OUT[1],OUT[2]],r:.0158,l:.116})),LEVERS=[-1,1].map(s=>({c:off(bar(.272,s),REACH,.052),pull:REACH.map(x=>-x),far:.012}));
-// where the soles stand, for a regular rider: the ball of the foot (right, ahead of the middle of the deck), which way the toes point (degrees to the right), and the deck itself: from where to where soles find room on it, how wide it is on each side at such a place. BRACE: the thin tube that comes down between his feet and the front of the deck: he must not stand nearer to it than that
-export const SOLES={front:{ball:[-.038,.142],a:-4},rear:{ball:[.054,-.118],a:28},from:-.300,to:.330,wide:y=>half(y)},BRACE={y:.236,r:.0135};
+// where the soles stand, for a regular rider: the ball of the foot (right, ahead of the middle of the deck), which way the toes point (degrees to the right): as far apart sideways as the deck is wide enough for, so that from behind one sees daylight and the frame between his shins, and the deck itself: from where to where soles find room on it, how wide it is on each side at such a place. BRACE: the thin tube that comes down between his feet and the front of the deck: he must not stand nearer to it than that
+export const SOLES={front:{ball:[-.050,.142],a:-4},rear:{ball:[.063,-.118],a:20},from:-.300,to:.330,wide:y=>half(y)},BRACE={y:.236,r:.0135};
 // what the ride asks of the vehicle alone. the bones: joints of the four in their order
 export const wheels=[at(0,F.y,F.r),STEER.o,PIVOT,off(HOLD,REACH,.03)],deck={c:[0,.02,-.022],h:[.105,.345,.022]};
 // where it touches the road: the front tyre stands for two of the wheels of a board (dust, marks, falls). the middle of the wheel, what it hangs on without turning, how large it is
@@ -44,9 +44,9 @@ export const about=.078;
 const SHIFT=entry('trike').size.shift,sole=({ball:[x,y],a},heel=0,turn=0)=>[x,y+SHIFT,a+turn,heel],LOOSE={board:[0,0,0,0],bladeL:[0,0],bladeR:[0,0],roadL:[0,-.5,0,-60],roadR:[0,.5,0,60],backL:[0,.085,.165,.965],backR:[0,-.085,.165,.965],palmL:[0,-.5,-.85],palmR:[0,-.5,-.85],wristL:[0,0,.9],wristR:[0,0,.9]};
 const both=(up,fore)=>({upL:up,upR:up,foreL:fore,foreR:fore});
 // upright and at ease, as the grown-ups on the photographs: the hips over the rear foot, knees soft, the chest a little forward to the high bar, the elbows loose. he stands as on a cart that carries him and looks about
-const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,4),hips:[.004,-.190,1.075],pelvis:[9,13,0],chest:[2,21,0],head:[0,4,0],kneeF:[-.14,1,0],kneeR:[.46,1,0],...both([.44,.16,-.88],[.06,.92,-.38])};
+const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear),hips:[.004,-.190,1.075],pelvis:[9,13,0],chest:[2,21,0],head:[0,4,0],kneeF:[-.14,1,0],kneeR:[.46,1,0],...both([.44,.16,-.88],[.06,.92,-.38])};
 // three wheels carry him: he has nothing to balance and does not sway from side to side. what moves goes up and down, back and forth: once he pushes himself up on the bar, once he sinks into his knees
-const STAND2={...STAND,rear:sole(SOLES.rear,6),hips:[.004,-.174,1.083],pelvis:[9,12,0],chest:[2,19.5,0]},STAND3={...STAND,rear:sole(SOLES.rear,3),hips:[.004,-.200,1.066],pelvis:[9,14,0],chest:[2,23,0],head:[0,6,0]};
+const STAND2={...STAND,hips:[.004,-.174,1.083],pelvis:[9,12,0],chest:[2,19.5,0]},STAND3={...STAND,hips:[.004,-.200,1.066],pelvis:[9,14,0],chest:[2,23,0],head:[0,6,0]};
 // small behind the bar, for the wind has all of him: knees deep, the hips back over the axle, he pulls himself in under his hands, the chin just over the bar
 const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,22,-6),hips:[.006,-.372,.775],pelvis:[5,40,0],chest:[1,58,0],head:[0,8,0],kneeF:[-.20,1,.2],kneeR:[.36,1,0],...both([.40,.05,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.006,-.362,.785],chest:[1,56,0],head:[0,6,0]};
 // he brakes: sits back against it with long arms, low over the rear wheels, so that these hold
