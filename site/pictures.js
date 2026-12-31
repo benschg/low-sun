@@ -50,7 +50,8 @@ fn pictured(o:VO,px:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.sheen=vec3f(0.);m.sr=.
  case 15u:{ // pads: a says what it is made of, 0 cloth, 1 the hard shell, halfway a rivet
   let hard=smoothstep(.62,.95,c.a);let metal=smoothstep(.25,.45,c.a)*(1.-smoothstep(.55,.75,c.a));let w=(o.uv.xy-.5)*.434;let kn=sin((w.x+w.y)*5200.)*sin((w.x-w.y)*5200.)*fine(.0012,g);
   m.alb=c.rgb*(1.+.30*kn*(1.-hard)*(1.-metal));m.f0=mix(vec3f(.040),vec3f(.42,.40,.37),metal);m.sheen=vec3f(.010)*(1.-hard)*(1.-metal);m.sr=.5;}
- case 16u:{ // what he rides on (shapes.js): a says how much of it is bare metal, blue in the second picture how rough it is. what is smooth has a clear coat over its colour
+ case 16u,17u,18u:{ // what he rides on (shapes.js): a says how much of it is bare metal, blue in the second picture how rough it is. what is smooth has a clear coat over its colour
+  /* how fast its wheel turns, 0 to 1: spokes go, dot by dot, and a veil comes in their place, as thick as the alpha of the second picture says, and only on the side one looks at. only where GAPS is set (vs in shaders.js) */if(GAPS&&o.id==17u&&o.rn.y>noiseT(o.p.xy+vec2f(29.,11.))){discard;}if(GAPS&&o.id==18u){if(dot(o.n,F.cam.xyz-o.w)<0.){discard;}sheer_=o.rn.y*q.a;m.occ=1.;}
   m.alb=c.rgb*(1.-.92*c.a);m.f0=mix(vec3f(.040),c.rgb,c.a);m.coat=(1.-c.a)*smoothstep(.40,.22,m.rough);}
  default:{m.alb=c.rgb;}}
  return m;}

@@ -21,6 +21,8 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 {name:'snowalp',of:'heusnow',title:'The alp in snow',say:'The first bends of the sledge run, high up in the sun',snow:true,hidden:true,trial:true},
 {name:'snowfid',of:'heusnow',title:'Down to the sawmill',say:'The lower half of the sledge run, through the cold wood',snow:true,hidden:true,trial:true},
 {name:'snowvia',of:'preda',title:'Viaducts in snow',say:'The steepest piece of the run from Preda, round and round among the viaducts',snow:true,hidden:true,trial:true}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
+// those with a small picture in the list, assets/ride_<name>.webp (k2/ridepics.py)
+export const PICTURED=/^(kueblis|schiers|rueti|heuberg|lapunt|filisur|pany|buchen|lane|alp|fideris|hairpins|lake|viaducts|bergun|rock)$/;
 // what the browser keeps of a road (told in play.js): every road its own
 // and every vehicle its own as well: a road ridden on something else goes by its name with that behind it, kueblis~cruise, wherever times are kept (board.js). on the longboard it is the name alone. v: which vehicle, if not the one the first player has chosen
 // what is plain, and so is not named, on a road for sledges (snow) is the Davoser

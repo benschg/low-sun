@@ -1,5 +1,5 @@
 // Plays the ride on screen: keys, even frame pacing, the small display, starting over.
-import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
+import {say as signed} from './icons.js';import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
 import {Sound,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
@@ -102,7 +102,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(rec){if(newT)top.t=t;if(newP)top.p=sum;delete top.d;if(first){road++;next=true;meet()}else top.l++;keep();map.mark(0)}
     const put=(k,v,w,best)=>{$(k).textContent=v;$(k+'_').textContent=w;$(k+'_').classList.toggle('new',!!best)};$('e_who').textContent=!m?exact(t):first?'You beat Nico':'Nico wins';$('e_by').textContent=!m?'':`by ${lead<.1?Math.max(.01,lead).toFixed(2):lead.toFixed(1)} s`;
     put('e_t',exact(t),!rec||oldT===undefined?'time':newT?'your best time':`time, best ${exact(oldT)}`,newT&&oldT!==undefined);put('e_a',num(sum),!rec||oldP===undefined?'points':newP?'points, your most':`points, most ${num(oldP)}`,newP&&oldP!==undefined);
-    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');$('e_do').textContent=first&&rec?'Next ride':'Same ride again';$('e_go').style.visibility=mine?'':'hidden';if(rec)listed(RUN.name,[{no:0,time:t,falls:g.falls,before:$('e_go')}])};
+    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');signed($('e_do'),first&&rec?'Next ride':'Same ride again',first&&rec?'play':'again');$('e_go').style.visibility=mine?'':'hidden';if(rec)listed(RUN.name,[{no:0,time:t,falls:g.falls,before:$('e_go')}])};
   // ---------- film a clip: C starts the ride over and records the live picture and sound at 1920 x 1080. C again, or the end of the road, stops it
   const saver=window.claude?.use?.('downloads');let dl=null;saver?.then?.(d=>dl=d,()=>{});const card=$('card');let prep=false,rolled=0;
   const filmed=()=>{filming=null;lit();if(!force)rate=best=pick();ladder.rest();cv.style.objectFit='';fit();cut()};
@@ -172,7 +172,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
         pop('Crashed',why+(mine&&rides<4&&glass.on?'\ntap: get up':''),mine&&rides<4?2600:1900,2);if(mine)rides++}}
     // a fall is watched until the body lies still, or until it has gone far down the bank. a key held all the while shortens it, one pressed during the fall ends it
     if(g.crash>(hurry?RUN.FALLEN?.least??.8:mine&&down.size?2.4:g.gone?2.2:4.6)||g.fall?.still>.5)fadeTo=fadeTo||1;
-    if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&g.slideW>.5&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.tips[0])}
+    if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&(g.slideW>.5||g.brakes>.5)&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.tips[0])}
     if(mine&&!downs&&!tucked&&!g.crash){if(glass.on?glass.stand:own.tuck&&g.tuck>.6&&!g.guided)tucked=true;else if(past(RUN.TIPS[0]))glass.on?pop('Hold '+g.vehicle.stands,'to keep your grip in the bends'):pop(tucking(g.vehicle),g.vehicle.tips[1])}
     // slow: how to get going again
     // the first time Nico is within reach: what one can do about him
@@ -181,7 +181,8 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     // both hairpins, for whoever has not come down yet, until they are round them, and is too fast for them
     if(mine&&!downs)for(const b of bends){if(g.crash){if(g.s>b.at&&g.s<b.end)b.new=true}else if(g.s>b.end){if(seenAt<=b.end&&!fadeTo)b.new=false}else if(b.new&&past(b.at)&&g.v>b.v)pop('Sharp bend',slowing(g.vehicle).toLowerCase()+' early to slow down',1700,1)}
     seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle),g.vehicle);
-    if(ended){if(!panel.shown&&ended>.35){panel.shown=true;panel.e.classList.remove('off');document.body.classList.add('over');if(mine)endMenu=menu(panel.e,{first:()=>$('e_do'),wait:900,pad:{leave,again:restart}})}
+    if(ended){if(!panel.shown&&ended>.35){panel.shown=true;panel.e.classList.remove('off');document.body.classList.add('over');$('e_go').classList.add('early');setTimeout(()=>$('e_go').classList.remove('early'),900);   // a finger still at the steering must not press what comes up under it, as little as a key (wait)
+      if(mine)endMenu=menu(panel.e,{first:()=>$('e_do'),wait:900,pad:{leave,again:restart}})}
       if(filming?.grab||filming?.stop&&!prep){if(ended>11)filming.stop()}else if(!mine&&ended>12)fadeTo=1}
     fade+=(fadeTo-fade)*(1-Math.exp(-dt*(fadeTo?g.crash||ended?11:5:rides?4.5:2.6)));if(fadeTo&&fade>.97&&!anew&&mine&&g.crash&&!ended&&!filming){g.getUp();cut();fadeTo=0;hurry=false}else if(fadeTo&&fade>.97){anew=false;demos++;begin();cut();fadeTo=0;lastNear=-9;fresh();RIDES.push(log);log=[];rise();if(rate<best&&tries<3){rate=best;tries++;slow=0}}veil.style.opacity=fade<.004?0:fade;
     let view=g.view();if(mine&&!g.done)view=eyes.turn(view,was?.lx||0,was?.ly||0,dt);view.slow=calm;const ridden=performance.now()-begun;frame(view,dt,g.time);line++;{const done=()=>{line--};D.queue.onSubmittedWorkDone().then(done,done)}filming?.grab?.(dt);snd.set(g.heard,dt,calm);hands.set(g,dt,undefined,mine&&live);if(live)talk.step(g,mine,dt);if(!g.crash&&!ended)map.set(g);work=performance.now()-begun;const sp=stats.split;parts=work>30&&sp?` (ride ${ridden.toFixed(0)}, body ${sp[0].toFixed(0)}, shadows ${sp[1].toFixed(0)}, picture ${sp[2].toFixed(0)}, sending ${sp[3].toFixed(0)}, sound ${(work-ridden-sp[0]-sp[1]-sp[2]-sp[3]).toFixed(0)})`:'';

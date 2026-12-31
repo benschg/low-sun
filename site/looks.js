@@ -29,7 +29,8 @@ const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-to
 const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0,0,0,0]),KEY='low-sun-looks',SKIN=0,HELMET=4,STANCE=5,TOP=7,LEGS=8,GEAR=9,VEHICLE=10,SLEDGE=11,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
 // looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears. what is not there, or no number of anything, is as at first: looks kept before there were cuts have none of them
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
-export const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks))}catch(e){}};
+// DUMMY: the place behind the four for whoever stands in for the small pictures in the wardrobe (fitting.js). it is never kept
+export const DUMMY=4,keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(looks.slice(0,DUMMY)))}catch(e){}};
 export const plain=i=>{looks[i].splice(0,FIRST[i].length,...FIRST[i])};
 // for the frame the shaders read (F.free): skin, shirt, trousers, shoes, helmet
 // mirror: 1 while he is drawn the other way round, which is how somebody goofy rides

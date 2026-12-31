@@ -25,8 +25,11 @@ new ResizeObserver(lay).observe(document.body);addEventListener('resize',lay);la
 const M=MOUNTAINS.find(m=>m.name==='albula'),ROAD=points(M.roads.find(r=>r.name==='filisur')),N=ROAD.length,[X0,Y0,X1,Y1]=M.model.box,alt=$('#alt'),say=n=>Math.round(n).toLocaleString('en');
 const soft=(L,w)=>{const Q=[L[0].map(()=>0)];for(const p of L)Q.push(p.map((v,k)=>v+Q.at(-1)[k]));return L.map((_,i)=>{const a=max(0,i-w),b=min(L.length,i+w+1);return Q[b].map((v,k)=>(v-Q[a][k])/(b-a))})};
 const at=(L,f)=>{const x=clamp(f)*(L.length-1),i=min(L.length-2,floor(x));return lerp(L[i],L[i+1],x-i)};
-// how far down the road one is: evenly, but while the film of the cars runs the flight waits at the place from which the film goes down (k2/creditsfilm.py, AT)
+// how far down the road the flight is: evenly, but while the film of the cars runs the flight waits at the place from which the film goes down (k2/creditsfilm.py, AT)
 const FILMED=.7764,way=y=>{const a=S.cars.a-vh*.25,b=a+S.cars.film;return y<a?clamp(y/a)*FILMED:y<b?FILMED:mix(FILMED,1,clamp((y-b)/max(1,long-b)))};
+// how far the rider is: ahead of where the flight waits, for he rides on while the film runs. RIDE: where he is in its first and last pictures (k2/creditsfilm.py)
+const RIDE=[.77727,.79601],rode=y=>{const a=S.cars.a-vh*.25,b=a+S.cars.film;if(y<a)return clamp(y/a)*RIDE[0];if(y>=b)return mix(RIDE[1],1,clamp((y-b)/max(1,long-b)));
+ if(!fm||CALM||!had)return mix(...RIDE,(y-a)/(b-a));const d=fm.down.length-1,n=fm.stops.length,u=fm.up.length-1,all=fm.rise-n*(fm.stops[0][1]-fm.stops[0][0])+u;return mix(...RIDE,clamp((seen<=d?seen:max(d,all-(fm.n-1-seen)))/all))};
 const shots=document.querySelectorAll('#shots img');
 // ---------- the film: one take, from where the mountain's camera waits down to the road, from car to car, and up to the same place. scrolling moves it: high up picture by picture; at the cars it runs by itself from stop to stop, and each stop goes round for as long as one stays
 // fm: where the stops lie in it, and where its camera was in the first and last pictures, so that the mountain is seen from just there while the one melts into the other. head: the picture it should be at. seen: the one that is on the screen
@@ -55,8 +58,12 @@ const reel=(y,dt)=>{const shown_=shown;const a=S.cars.a-vh*.25,b=a+S.cars.film,o
     k=on?fm.stops.findIndex(([s,e])=>head>s-13&&head<e+9):-1}}}
  if(!on){k=-1;if(!film.paused)film.pause()}if(k!==at_){at_=k;kinds.forEach((e,i)=>{e.classList.toggle('on',i===k);e.inert=i!==k})}film.style.opacity=shown.toFixed(3);film.parentNode.style.visibility=shown>0?'visible':'hidden'};
 // where the film's camera was, for the mountain under it. null: the flight of the page itself
-const from=y=>{if(!fm||CALM||y<S.cars.a-vh*.25||y>S.cars.a-vh*.25+S.cars.film)return null;const n=fm.down.length,f=seen<fm.n/2?min(seen,n-1):max(seen-fm.n+n,0),L=seen<fm.n/2?fm.down:fm.up,i=min(n-2,floor(f));return lerp(L[i],L[i+1],f-i)};
-const words=(y,dt=0)=>{reel(y,dt);const p=way(y);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
+const from=y=>{if(!fm||CALM||y<S.cars.a-vh*.25||y>S.cars.a-vh*.25+S.cars.film)return null;const down=seen<fm.n/2,L=down?fm.down:fm.up,n=L.length,f=clamp(down?seen:seen-fm.n+n,0,n-1),i=min(n-2,floor(f));return lerp(L[i],L[i+1],f-i)};
+// the rider's dot over the film: from high up it stands where he rides, and near the road he himself takes its place. Under it the mountain leaves its own away (draw), the two look alike
+const spot=$('#film').appendChild(document.createElement('i'));spot.style.background=`radial-gradient(closest-side,${Array.from({length:24},(_,i)=>{const r=i/23,a=1-sst(.28,.34,r),g=exp(-r*r*5)*.75*(1-sst(.7,1,r));return`rgb(255 ${mix(168,247,a)|0} ${mix(56,224,a)|0}/${max(a,g).toFixed(3)}) ${(r*100).toFixed(1)}%`})})`;
+const mark=y=>{const o=shown>0&&stage&&from(y);let k=0;if(o){const W=film.clientWidth,H=film.clientHeight,A=W/H,FA=fm.size[0]/fm.size[1],kx=o[6]*(A>FA?1:FA/A),c=o.slice(0,3),F=o.slice(3,6),R=nrm(cross(F,[0,0,1])),U=cross(R,F),me=o.slice(7),D=hypot(...sub(me,c));me[2]+=.9;k=1-sst(14,40,kx*1.7/D*W/2);
+ if(k){const d=sub(lerp(me,stage.spot(rode(y)),sst(300,1500,D)),c),z=dot(d,F);spot.style.transform=`translate(${(dot(d,R)/z*kx*.5+.5)*W}px,${(.5-dot(d,U)/z*kx*A*.5)*H}px)`}}spot.style.opacity=k.toFixed(3)};
+const words=(y,dt=0)=>{reel(y,dt);mark(y);const p=rode(y);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
 // ---------- pictures and numbers
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+': '+r.status);return r},pic=async u=>createImageBitmap(await(await get(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 // heights stand in a picture whose pixels are bytes, three to a pixel (mountains.js says how), undone as in plan.js
@@ -181,8 +188,8 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,cw,ch);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.disable(g.DEPTH_TEST);
   const ray=[V[0]/kx,V[4]/kx,V[8]/kx,V[1]/ky,V[5]/ky,V[9]/ky,-V[2],-V[6],-V[10]];use('sky',{...lit,ray});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3);
   g.enable(g.DEPTH_TEST);const qL=act('land',y),scan=qL>.02&&qL<.99?mix(0,1,sst(.10,.34,qL))<1?mix(30000,0,sst(.06,.28,qL)):mix(0,30000,Math.pow(clamp((qL-.40)/.38),2)):30000;use('land',{...lit,vp,box:[X0,Y0,X1,Y1],zz,tH:[tH,0],tN:[tN,1],tP:[tP,2],tD:[tD,3],scan:max(1,scan),ready});g.bindVertexArray(land);g.drawElements(g.TRIANGLES,gi.length,g.UNSIGNED_INT,0);
-  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);use('road',{...lit,vp,px:[cw/2,ch/2],wide:1.5*dpr,here:p});g.bindVertexArray(road);g.drawElements(g.TRIANGLES,ri.length,g.UNSIGNED_INT,0);
-  {const h=at(ROAD,p);g.disable(g.DEPTH_TEST);use('dot',{vp,p:[h[0],h[1],max(h[2],ground(h[0],h[1]))+16],size:46*dpr});g.bindVertexArray(none);g.drawArrays(g.POINTS,0,1);g.enable(g.DEPTH_TEST)}
+  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);use('road',{...lit,vp,px:[cw/2,ch/2],wide:1.5*dpr,here:rode(y)});g.bindVertexArray(road);g.drawElements(g.TRIANGLES,ri.length,g.UNSIGNED_INT,0);
+  if(!(o&&shown>0)){g.disable(g.DEPTH_TEST);use('dot',{vp,p:spot(rode(y)),size:46*dpr});g.bindVertexArray(none);g.drawArrays(g.POINTS,0,1);g.enable(g.DEPTH_TEST)}
   g.disable(g.BLEND);g.depthMask(true);
   if(rise>.01){g.clear(g.DEPTH_BUFFER_BIT);use('ground',{...lit2,tG:[tG,0],tR:[tR,1]});g.bindVertexArray(mead);g.drawElements(g.TRIANGLES,mi.length,g.UNSIGNED_INT,0);
    for(const{a,o,s,mo,b}of on){g.bindVertexArray(o.vao);const c_=coat(o,a.coat||'c');if(!c_||!o.nor)continue;use('body',{...lit2,mo,bn:b,tC:[c_,0],tN:[o.nor,1],kind:o.kind});g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0);if(o.fur){use('fur',{...lit2,mo,bn:b,tC:[c_,0]});g.drawElementsInstanced(g.TRIANGLES,o.n,g.UNSIGNED_INT,0,12)}}
@@ -193,7 +200,8 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
     op=in_*(1-out);o.e.style.transform=`translate(${((X*k*2.75/asp/8.6+off[0])*.5+.5)*W}px,${(.5-(((z-r-.03)*k)*2.75/8.6+off[1])*.5)*Hh}px)`}o.e.style.opacity=op>.9?1:op*op})};
  // where the camera of the mountain is at such a place of the road (k2/creditsfilm.py begins and ends there)
  const flight=p=>{const c=at(eye,p),asp=vw/vh;return{c,F:nrm(sub(at(goal,p),c)),fx:asp>1?1.75/asp:1.5/asp}};
- return{draw,flight,hit:(x,y)=>hits.filter(h=>hypot(x-h.x,y-h.y)<h.r).sort((a,b)=>a.d-b.d)[0]}}
+ const spot=p=>{const h=at(ROAD,p);return[h[0],h[1],max(h[2],ground(h[0],h[1]))+16]};
+ return{draw,flight,spot,hit:(x,y)=>hits.filter(h=>hypot(x-h.x,y-h.y)<h.r).sort((a,b)=>a.d-b.d)[0]}}
 // ---------- the pictures: as long as something moves by itself, and not while nobody looks
 let stage=null,pos=scrollY,then=0,due=0,left=0;const kick=(n=90)=>{left=max(left,n);if(!due&&!document.hidden)due=requestAnimationFrame(tick)};
 const tick=now=>{due=0;const dt=min(.1,(now-then)/1000||.016);then=now;const y=scrollY;pos=CALM||abs(y-pos)>vh*3?y:mix(pos,y,1-exp(-dt*9));if(abs(pos-y)<.3)pos=y;words(pos,dt);

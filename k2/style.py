@@ -17,6 +17,13 @@ with sync_playwright() as p:
     fits=lambda:J("[...document.querySelectorAll('.wear button')].filter(e=>{const r=e.getBoundingClientRect(),q=e.closest('.w_rows')?.getBoundingClientRect();return r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1||q&&(r.bottom>q.bottom+1||r.right>q.right+1)}).map(e=>e.title||e.textContent)");J("window.LOOKS=null;import('./looks.js').then(m=>LOOKS=m.looks)");g.wait_for_timeout(100);now=lambda:J('LOOKS')
     def do(k,all_=True):   # the same button on every gamepad at once
         J('''async i=>{const f=()=>new Promise(requestAnimationFrame);for(const on of[true,false]){for(const p of PADS){p.buttons[i].pressed=on;p.buttons[i].value=+on}for(let k=0;k<4;k++)await f()}}''',dict(a=0,b=1,rb=5,up=12,down=13,left=14,right=15)[k]);k in('left','right','up','down') and pads<n and g.keyboard.press('Arrow'+k.capitalize());g.wait_for_timeout(50)
+    # the small pictures of what there is to choose are drawn by the mirror itself: how long until each has come, and which have not
+    TILES="document.querySelectorAll('.w_tile canvas').length&&![...document.querySelectorAll('.w_tile canvas')].some(c=>!c.classList.contains('on'))"
+    def tiles(what):
+        try:g.wait_for_function(TILES,timeout=6000);late=0
+        except Exception:late=J("document.querySelectorAll('.w_tile canvas:not(.on)').length")
+        took.append(round(J('performance.now()')-t0[0]));ok(f'{what}: every small picture is there',not late,f'{late} missing')
+    took=[];t0=[0]
     KB=[dict(left='a',right='d',up='w',down='s',a='e'),dict(left='ArrowLeft',right='ArrowRight',up='ArrowUp',down='ArrowDown',a='Enter')]
     def keys(k):
         for q in KB[:n]:g.keyboard.down(q[k])
@@ -25,13 +32,19 @@ with sync_playwright() as p:
         g.wait_for_timeout(40)
     if n==1 and not pads:
         for i in range(1,7):
-            press(f'.w_kinds button:nth-child({i})');g.wait_for_timeout(700);ok(f'kind {i} fits',not fits(),fits())
+            t0[0]=J('performance.now()');press(f'.w_kinds button:nth-child({i})');tiles(f'kind {i}');g.wait_for_timeout(300);ok(f'kind {i} fits',not fits(),fits())
             for r in range(J("document.querySelectorAll('.w_row').length")):
                 was=now()[0][:];k=J("r=>{const l=[...document.querySelectorAll('.w_row')[r].querySelectorAll('button')];return l.findIndex((b,i)=>i&&b.getAttribute('aria-checked')!=='true')}",r);press(f'.w_row:nth-child({r+1}) .w_set button:nth-child({k+1})');g.wait_for_timeout(60);ok(f'kind {i} row {r}',now()[0]!=was,was)
+            if i==1:   # every vehicle once: it is kept, nothing falls out of the screen, and there is a picture of him on it
+                for k in range(1,J("document.querySelectorAll('.r_vehicle .w_set button').length")+1):
+                    b_=f'.r_vehicle .w_set button:nth-child({k})';press(b_);g.wait_for_timeout(1300);ok(f'vehicle {k}',J("s=>document.querySelector(s).getAttribute('aria-checked')",b_)=='true' and now()[0][10]==k-1,now()[0]);ok(f'vehicle {k} fits',not fits(),fits());g.screenshot(path=f'{out}_v{k}.png')
             g.wait_for_timeout(900);ok(f'kind {i} fits after',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
         press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0,0],now()[1]);press('.w_done')
     else:
-        go=do if pads else keys;m=range(n);ok('everything fits',not fits(),fits());first=now();go('right');g.wait_for_timeout(100);ok('all at Trousers',J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)")==['Trousers']*n,J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)"))
+        go=do if pads else keys;m=range(n);
+        for i in(1,2,4,5,6,3):
+            J("i=>document.querySelectorAll('.w_man').forEach(m=>m.querySelectorAll('.w_kinds button')[i-1].click())",i);tiles(f'kind {i}');g.wait_for_timeout(250);ok(f'kind {i} fits',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
+        ok('everything fits',not fits(),fits());first=now();go('right');g.wait_for_timeout(100);ok('all at Trousers',J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)")==['Trousers']*n,J("[...document.querySelectorAll('.w_kinds [aria-selected=true]')].map(b=>b.textContent)"))
         go('down');go('right');ok('all wear shorts',all(now()[i][8]!=first[i][8] for i in m),now());go('down');go('right');ok('all in another colour',all(now()[i][2]!=first[i][2] for i in m),now());ok('nobody else is touched',all(now()[i]==first[i] for i in range(n,4)));g.wait_for_timeout(1500);g.screenshot(path=out+'_b.png');ok('fits',not fits(),fits())
         if pads>1:
             J("PADS[0].axes[0]=.9;PADS[1].buttons[13].pressed=true");g.wait_for_timeout(120);J("PADS[0].axes[0]=0;PADS[1].buttons[13].pressed=false");g.wait_for_timeout(100);t=J("[...document.querySelectorAll('.w_man')].map(m=>m.querySelector('.lit')?.textContent||m.querySelector('.lit')?.title)");ok('each where he went himself',t[0]!=t[1],t)
@@ -42,5 +55,5 @@ with sync_playwright() as p:
             for _ in range(3):go('down')
             for _ in range(3):go('left')
             t=J("[...document.querySelectorAll('.lit')].map(b=>b.textContent)");ok('all at Done',t==['Done']*n,t);go('a')
-    g.wait_for_timeout(400);ok('closed',not g.query_selector('.wear'));ok('kept',looks()==now());print(f'{n} players, {pads} gamepads, {W}x{H}: {c_[0]-len(bad)} of {c_[0]} right');[print('  ',x) for x in bad];b.close()
+    g.wait_for_timeout(400);ok('closed',not g.query_selector('.wear'));ok('kept',looks()==now());print('  small pictures there after ms:',took if n==1 else 'yes');print(f'{n} players, {pads} gamepads, {W}x{H}: {c_[0]-len(bad)} of {c_[0]} right');[print('  ',x) for x in bad];b.close()
 sys.exit(bool(bad))

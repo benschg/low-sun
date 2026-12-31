@@ -1,6 +1,8 @@
 # the film behind the cars on the page of thanks (site/credits.html), drawn by the game itself in one take: from where the camera of the page's mountain stands down to the road, from car to car, and up to the same place again
 # creditsfilm.py out=<folder> [size=1600x900] [part=0/3] [stops=1] [every=15]   draws (three parts side by side: 0/3, 1/3, 2/3); stops=1: only one picture of each stop; every: only each so many-th picture, to look at
 # creditsfilm.py out=<folder> join=1 [size=] json=<file>   puts them in a row, f0000.jpg and on, and writes where the camera was and where the stops lie. k2/film.swift makes the film of them
+# creditsfilm.py out=<folder> ways=1 [size=] json=<file>   draws nothing: writes anew where the camera and the rider were, for a film that is there already (a quarter of a minute)
+# creditsfilm.py out=<folder> loop=5 [size=]   draws one stop anew (0 to 5), into a folder with all the others
 # At a stop everybody keeps his distance to the rider and the camera to the car: only the land goes by. So the last pictures of a stop can melt into those before its first, and it goes round without a seam (LOOP long, MELT of it melting)
 import sys,os,base64,threading,json,math
 A=dict(a.split('=',1) for a in sys.argv[1:]);sys.argv=sys.argv[:1];sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -24,8 +26,8 @@ if 'join' in A:
     P={}
     for f in os.listdir(out):
         if f.startswith('pose') and f.endswith('.json'):P.update({int(k):v for k,v in json.load(open(f'{out}/{f}')).items()})
-    first=[row.index((f'l{k}',0)) for k in range(N)];rise=row.index(('m',stop[-1]));n=60
-    json.dump({'fps':FPS,'n':len(row),'stops':[[a,a+LOOP] for a in first],'rise':rise,'size':[W,H],'down':[P[i] for i in range(n)],'up':[P[i] for i in range(END-n+1,END+1)]},open(A['json'],'w'),separators=(',',':'));print(len(row),'pictures in a row, stops at',first,'rise',rise);sys.exit()
+    first=[row.index((f'l{k}',0)) for k in range(N)];rise=row.index(('m',stop[-1]));nd=stop[0]+1
+    json.dump({'fps':FPS,'n':len(row),'stops':[[a,a+LOOP] for a in first],'rise':rise,'size':[W,H],'down':[P[i] for i in range(nd)],'up':[P[i] for i in range(stop[-1],END+1)]},open(A['json'],'w'),separators=(',',':'));print(len(row),'pictures in a row, stops at',first,'rise',rise);sys.exit()
 import serve
 from playwright.sync_api import sync_playwright
 import numpy as np
@@ -65,7 +67,8 @@ JS=r"""async([K,jobs,M,pose0])=>{const w=await import('./world.js'),G=await impo
  const D=1/30,pos=(c,f,t)=>{const p=phi(f);return via(c.y,p)};
  let r,f,near=new Set(),hit=new Set(),told=[],poses={};
  const cars=(f,l)=>{const p=phi(f),L=CARS.map((c,i)=>{const y=pos(c,f),v=V+(pos(c,f+.5)-pos(c,f-.5))/D,s=r.s+y,k=KINDS[c.k],lane=c.wild?1-2*st(1.3,1.8,p)+2*st(4.6,5.1,p):via(c.x,p),u=lane*(half(s)-k.half-.24);return{id:20+i,s,u,v:Math.max(0,v),dir:1,kind:c.k,wild:c.wild,col:c.col,seen:1,set:1}});
-  for(const[i,c]of UP.entries()){const t=(f+l-c.at)*D,s=S(c.at*D)-13*t,k=KINDS[c.k];L.push({id:40+i,s,u:-(half(s)-k.half-.2),v:13,dir:-1,kind:c.k,col:c.col,seen:1,set:1})}
+  for(const[i,c]of UP.entries()){if(l&&i)continue;   // at the bus the camera stands in the other lane: while one stays there nobody comes up
+   const t=(f+l-c.at)*D,s=S(c.at*D)-13*t,k=KINDS[c.k];L.push({id:40+i,s,u:-(half(s)-k.half-.2),v:13,dir:-1,kind:c.k,col:c.col,seen:1,set:1})}
   r.traffic.list=L.filter(q=>q.s>20&&q.s<r.path.len-20&&Math.abs(q.s-r.s)<240);const Z=q=>KINDS[q.kind];
   for(const a of r.traffic.list){if(Math.abs(a.s-r.s)<Z(a).long+.35&&Math.abs(a.u-r.u)<Z(a).half+.33)hit.add(`rider ${a.id} at ${f}`);for(const b of r.traffic.list)if(a.id<b.id&&Math.abs(a.s-b.s)<Z(a).long+Z(b).long+.3&&Math.abs(a.u-b.u)<Z(a).half+Z(b).half+.05)hit.add(`${a.id} ${b.id} at ${f}`)}};
  for(const[br,from,to,every]of jobs){
@@ -73,8 +76,8 @@ JS=r"""async([K,jobs,M,pose0])=>{const w=await import('./world.js'),G=await impo
   r=new G.Ride();r.mate=null;r.beings=r.traffic.beings=null;r.traffic.clear();r.traffic.step=()=>{};r.rocks.step=()=>{};r.reset(s0-V,V,.2);r.mate=null;const at=br==='m'?0:stop[+br[1]],first=at+from;
   for(let i=-30;i<=at+to;i++){const l=Math.max(0,i-(br==='m'?1e9:at)),f=i-l,p=phi(f),tuck=K.tuck[Math.round(p)]&&Math.abs(p-Math.round(p))<.3;
    if(i>-30)for(let j=0;j<4;j++){const u=line(br==='m'?f+9:Math.min(at,f+9)),x=(u-r.u)*1.5-r.vu*.75;r.v=V+(S((i-1+j/4)*D)-r.s)*.8;r.step(1/120,{steer:Math.max(-1,Math.min(1,x)),slide:false,tuck});r.events.length=0}
-   if(i<first-15)continue;cars(f,l);if(every>1&&(i-first)%every>0&&(i-first)%every<every-7&&i>=first)continue;const v=see(f,r.s,l>0||(br==='m'&&f===stop[N-1]));GAME.frame(v,D,100+i*D);
-   if(i>=first&&(i-first)%every===0){await GAME.D.queue.onSubmittedWorkDone();await save(br,i-at,(await GAME.read(.96)).split(',')[1]);if(br==='m'&&(f<70||f>END-70)){const{c,F,fov}=v.c,z=M;poses[f]=[z[0]*c[0]-z[1]*c[1]+z[2],z[1]*c[0]+z[0]*c[1]+z[3],c[2]+z[4],...(l=>[(z[0]*F[0]-z[1]*F[1])/l,(z[1]*F[0]+z[0]*F[1])/l,F[2]])(Math.hypot(z[0],z[1])),1/Math.tan(fov*Math.PI/360)].map(x=>+x.toFixed(5))}}}
+   if(i<first-15)continue;cars(f,l);if(every>1&&(i-first)%every>0&&(i-first)%every<every-7&&i>=first)continue;const v=see(f,r.s,l>0||(br==='m'&&f===stop[N-1]));if(!K.ways)GAME.frame(v,D,100+i*D);
+   if(i>=first&&(i-first)%every===0){if(!K.ways){await GAME.D.queue.onSubmittedWorkDone();await save(br,i-at,(await GAME.read(.96)).split(',')[1])}if(br==='m'&&(f<=stop[0]||f>=stop[N-1])){const{c,F,fov}=v.c,z=M,on=c=>[z[0]*c[0]-z[1]*c[1]+z[2],z[1]*c[0]+z[0]*c[1]+z[3],c[2]+z[4]];poses[f]=[...on(c),...(l=>[(z[0]*F[0]-z[1]*F[1])/l,(z[1]*F[0]+z[0]*F[1])/l,F[2]])(Math.hypot(z[0],z[1])),1/Math.tan(fov*Math.PI/360),...on(w.place(r.path,r.s,r.u,0))].map((x,i)=>+x.toFixed(i>2&&i<7?5:2))}}}
   told.push(`${br} ${from}-${to} s ${r.s.toFixed(0)} u ${r.u.toFixed(2)}${r.fall?' FELL':''}`)}
  return[`${told.join('; ')} | touching: ${[...hit].slice(0,8).join(', ')||'nobody'}`,poses]}"""
 tall=H>W;T=lambda a,b:b if tall else a
@@ -103,8 +106,13 @@ with sync_playwright() as p:
     P,R=g.evaluate("async s=>{const w=await import('./world.js'),G=await import('./game.js'),{MOUNTAINS,points}=await import('./mountains.js'),r=new G.Ride(),o=[];for(let d=-900;d<=1500;d+=10)o.push(w.place(r.path,s+d,0,0));return[o,points(MOUNTAINS.find(m=>m.name==='albula').roads.find(r=>r.name==='filisur'))]}",FROM);M=fit(P,R)
     z=complex(M[0],M[1]);k=abs(z);c=(complex(*fl['c'][:2])-complex(M[2],M[3]))/z;F=complex(*fl['F'][:2])/z*k;asp=W/H;pose0=dict(c=[c.real,c.imag,fl['c'][2]-M[4]],F=[F.real,F.imag,fl['F'][2]],fov=math.degrees(2*math.atan(1/fl['fx'])))
     d=np.array(P);j=int(np.argmin(np.hypot(*(np.array(R)[:,:2]-np.array([(z*complex(*P[90][:2])+complex(M[2],M[3])).real,(z*complex(*P[90][:2])+complex(M[2],M[3])).imag])).T)));print('the rider begins at',round(j/(len(R)-1),4),'of the page\'s road; the flight waits at',AT,flush=True)
-    if 'stops' in A:jobs=[(f'l{k}',0,0,1) for k in range(N)] if A['stops']=='1' else [(f'l{int(k)}',0,0,1) for k in A['stops'].split(',')]
+    if 'ways' in A:jobs=[('m',0,END,1)]
+    elif 'loop' in A:jobs=[(f"l{A['loop']}",0,LOOP-1,1)]
+    elif 'stops' in A:jobs=[(f'l{k}',0,0,1) for k in range(N)] if A['stops']=='1' else [(f'l{int(k)}',0,0,1) for k in A['stops'].split(',')]
     elif 'every' in A:a=[int(x) for x in A.get('span',f'0,{END}').split(',')];jobs=[('m',*a,int(A['every']))]
     else:
         L=[('m',i,min(END,i+59),1) for i in range(0,END+1,60)]+[(f'l{k}',0,LOOP-1,1) for k in range(N)];jobs=L[part::of]
-    a=g.evaluate(JS,[dict(tall=tall,s0=FROM,DIVE=DIVE,REST=REST,GO=GO,END=END,stop=stop,eyes=EYES,tuck=[1,0,1,0,1,0,1,1]),jobs,M,pose0]);print(a[0]);json.dump(a[1],open(f'{out}/pose{part}.json','w'));b.close()
+    a=g.evaluate(JS,[dict(tall=tall,s0=FROM,DIVE=DIVE,REST=REST,GO=GO,END=END,stop=stop,eyes=EYES,ways='ways' in A,tuck=[1,0,1,0,1,0,1,1]),jobs,M,pose0]);print(a[0]);b.close()
+    if 'ways' in A and 'json' in A:
+        q=json.load(open(A['json']));P={int(k):v for k,v in a[1].items()};q['down']=[P[i] for i in range(stop[0]+1)];q['up']=[P[i] for i in range(stop[-1],END+1)];json.dump(q,open(A['json'],'w'),separators=(',',':'))
+    if a[1]:json.dump(a[1],open(f'{out}/pose{part}.json','w'))

@@ -3,7 +3,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {Room} from './room.js';
 // only the game may ask: where it is online, and on one's own computer
-const OURS=/^(https:\/\/low-sun[a-z0-9-]*\.vercel\.app|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const OURS=/^(https:\/\/low-sun[a-z0-9-]*\.vercel\.app|https:\/\/low-sun\.arthurfaehndrich\.ch|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 const EMPTY=600000;   // so long an empty room is kept, in milliseconds
 export class Rooms extends DurableObject{
   constructor(ctx,env){super(ctx,env);this.lines=new Map();ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.','.'));

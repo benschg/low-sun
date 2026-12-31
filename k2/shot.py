@@ -8,6 +8,8 @@ with sync_playwright() as p:
     except Exception as e:print('timeout',g.inner_text('#msg'))
     print('err',(g.evaluate('window.GPUERR')or'')[:1500])
     if g.evaluate('!!window.GAME'):
+        # GAME is there before its pictures are: it takes its size once all of them have come, and cannot draw before
+        g.wait_for_function('([w,h])=>[...document.querySelectorAll("canvas")].some(c=>c.width===w&&c.height===h)',arg=[W,H],timeout=90000)
         for s in [x for x in S.split(',') if x]:
             # stands at a place of the road; a free camera if asked: s:u:up:yaw:pitch:fov
             v=[float(x) for x in s.split(':')]
