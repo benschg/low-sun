@@ -32,7 +32,7 @@ with sync_playwright() as p:
     J('RIDE.go(560)');g.wait_for_timeout(150);q=G();ok('tucks by himself',q['own']['tuck'] and not q['own']['slide'],q['own'])
     # nothing lies over anything else, and everything is on the screen
     for l in J('''()=>{const q=['.g_l','.g_r','.g_track','.g_lean svg','.g_stand','.g_slide','.g_jab','.g_pause','#speed','#points','#clock','#map','#by'].map(s=>[s,document.querySelector(s)]).filter(([,e])=>e.offsetParent!==null||getComputedStyle(e).display!=='none').map(([s,e])=>[s,e.getBoundingClientRect()]).filter(([,r])=>r.width),o=[];q.forEach(([a,r],i)=>{if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(a+' off the screen');q.slice(i+1).forEach(([b,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)o.push(a+' over '+b)})});return o.filter(x=>!/g_track.*g_lean|g_lean.*g_track/.test(x))}'''):ok('room',False,l)
-    pic('ride')
+    ok('the arrow is on the map',J("()=>{const r=document.querySelector('#map').getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(document.querySelector('#map .me')).transform);return Math.abs(m.e-r.width/2)<1&&m.f>0&&m.f<r.height-8}"));pic('ride')
     if steer in('slider','none'):
         # t: how far the knob is from the middle of the slider at its ends. to(p): there
         x0,y0,t=J("()=>{const r=document.querySelector('.g_track').getBoundingClientRect(),k=document.querySelector('.g_knob').offsetWidth;return[r.left+r.width/2,r.top+r.height/2,(r.width-k)/2]}");told=lambda:J("[+document.querySelector('.g_man').getAttribute('transform').match(/-?[0-9.]+/)[0],+getComputedStyle(document.querySelector('.g_lean')).opacity]");to=lambda p,dx=0,dy=0:(1,x0+dx+p*t,y0+dy)

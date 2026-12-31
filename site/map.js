@@ -8,7 +8,9 @@ export class RoadMap{
   // tint: with several people, the colour of each of the others
   constructor(box,path,tint=[null]){this.box=box;const el=(t,c)=>{const e=document.createElement(t);e.className=c;return e};
     this.land=el('div','land');this.road=document.createElement('canvas');this.land.append(this.road);this.cars=[0,1,2].map(()=>{const e=el('i','car');this.land.append(e);return e});
-    this.mates=[];this.who(tint);this.me=el('b','me');this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.road.after(this.svg);box.append(this.land,this.me);this.lay(path);addEventListener('resize',()=>this.fit())}
+    this.mates=[];this.who(tint);this.me=el('b','me');this.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');this.road.after(this.svg);box.append(this.land,this.me);this.lay(path);addEventListener('resize',()=>this.fit());
+    // the box also changes without the window, when the buttons for fingers come up (touch.js)
+    new ResizeObserver(()=>{if(box.clientHeight&&(box.clientHeight!==this.H||box.clientWidth!==this.W))this.fit()}).observe(box)}
   // the others, each with a colour. list: who they are, where it is not simply everybody the rider knows of
   who(tint,list=null){this.crew=list;for(const e of this.mates)e.remove();this.mates=tint.map(c=>{const e=document.createElement('i');e.className='car mate';e.hidden=true;if(c)e.style.setProperty('--c',c);this.land.append(e);return e})}
   // which road it shows. arm: another one that leaves it, {path, a, b}: from which metre of that one to which
@@ -22,7 +24,7 @@ export class RoadMap{
     this.x0=Math.min(...P.map(p=>p[0]))-20;this.y1=Math.max(...P.map(p=>p[1]))+20;this.w=Math.max(...P.map(p=>p[0]))+20-this.x0;this.h=this.y1-Math.min(...P.map(p=>p[1]))+20;
     this.fit()}
   // draw the road for the panel's present size
-  fit(){const H=this.box.clientHeight||260,W=this.box.clientWidth||200,k=this.k=H/(AHEAD+BEHIND),q=Math.min(2,devicePixelRatio||1,Math.sqrt(36e6/(this.w*this.h))/k),c=this.road,P=this.P;this.cx=W/2;this.cy=H*AHEAD/(AHEAD+BEHIND);this.me.style.transform=`translate(${this.cx}px,${this.cy}px)`;
+  fit(){const H=this.box.clientHeight||260,W=this.box.clientWidth||200,k=this.k=H/(AHEAD+BEHIND),q=Math.min(2,devicePixelRatio||1,Math.sqrt(36e6/(this.w*this.h))/k),c=this.road,P=this.P;this.H=H;this.W=W;this.cx=W/2;this.cy=H*AHEAD/(AHEAD+BEHIND);this.me.style.transform=`translate(${this.cx}px,${this.cy}px)`;
     c.width=Math.ceil(this.w*k*q);c.height=Math.ceil(this.h*k*q);c.style.width=c.width/q+'px';c.style.height=c.height/q+'px';const g=c.getContext('2d'),X=p=>(p[0]-this.x0)*k*q,Y=p=>(this.y1-p[1])*k*q,line=(a,b,w,col)=>{g.lineWidth=w*q;g.strokeStyle=col;g.beginPath();g.moveTo(X(a),Y(a));g.lineTo(X(b),Y(b));g.stroke()};
     g.lineCap=g.lineJoin='round';const wide=H*.028;for(let i=1;i<P.length;i++)line(P[i-1],P[i],wide+H*.02,'#0b0f15b0');
     // a road that leaves it, and a lane beside it: thinner
