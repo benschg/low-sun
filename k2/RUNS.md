@@ -28,6 +28,14 @@ A road is one file, `site/run-<name>.js`. It hands the game everything that belo
   ENV                            so many metres of the road lie between two pictures of the surroundings, which shine on the rider and in the asphalt (256 of them are sure on every graphics card). the builder makes them, the shaders read them. left out: 20
   SHADE                          true: land and rocks on other legs of the road, the road itself and the far hills throw shade on riders, cars and ground as well. left out: only what stands along the stretch being ridden. for roads that wind back and forth or run between hills
   BUS                            where the post bus of this road goes: [the place below, the place above], capitals, nine letters at most (letters: FONT in site/postbus.js). left out: Küblis and Pany
+  PARKED                         what stands behind the finish: false for nothing, or what is different about it from the small car of the summer, e.g. {kind:6,col:[...]}. left out: that car
+  FOLK, HERDS                    false: nobody on foot, no animals. left out: both
+  (winter, all but RUSH put in by snowed() in snow.js, never written by hand)
+  SNOW                           true: it lies under snow. sledges are ridden here and nothing else (season.js, vehicles.js), and the pictures come from winter.js
+  BUILT                          half the width of the asphalt, by which the world was built; HALF is then how wide it has been ploughed
+  weather(ride)                  what lies under one rider: roll, grip, brake at every moment, and ahead(s), line() for whoever rides by himself. TABLE, ICE(s, u): where it lies
+  SHUT(path, s, side), BANK      where the bank of snow stands, and what it does to who comes at it. HEAP(path, s, u): how much higher the ground lies than in summer. SKIP: names of plants that are left out
+  RUSH                           small buses in a hurry instead of cars (rush.js): {MEET, UP, DOWN}, written by heuberg/k2/sees.mjs: places where a sledger can make room, and how far a driver sees every 5 m, up and down
   GLOOM                          how dark the traced light round a rider must be (probes.json, mean of twelve, .08 to .15) before he counts as deep in a gorge and is given more of it. left out: .084, darker than any place on the coast
   shaders(name, source)          may change parts of a shader and gives it back. a mark that is no longer there has to stop with an error
 ```

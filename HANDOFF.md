@@ -10,6 +10,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
 | Other things to ride: a Cruiser so far, chosen under Style. Trottinett, freeskates, other boards and the three-wheeler of the Heuberge follow, each by itself | Cruiser done, 30 December 2026. Not yet ridden by hand | section 29 |
+| A winter: sledge runs from the Fideriser Heuberge and from Preda to Bergün, a Davoser, ice and snow, buses that come "crazy fast" | rideable from start to finish, 31 December 2026, not yet on the start screen, looks still rough. Not yet ridden by hand | section 30 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
 | Side streets really there and rideable, more room in those bends; the shortcut joined at the bottom | **online.** All junctions but 11, the fork at Börtji, as wide as on the map; the shortcut joined at both ends | section 6, `streets/HANDOFF.md` |
@@ -862,3 +863,34 @@ Parts hang on the bones `deck`, `wheel_fl`, `wheel_fr`, `wheel_bl`, `wheel_br` (
 **Traps:** `q` and `T` are used up in most functions of `rest.js`. What the wardrobe and the ride paint takes about 0.4 s for a picture of 1024 on this computer, once; not larger without need. `k2/builds.mjs alone` calls the longboard WRONG on every road and stops on Rüti: its numbers in `OLD` are from an earlier state of the game, and it did so before there were vehicles. The proof that the longboard is unchanged was made by running the old and the new game with the same dice and comparing.
 
 **Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): the Cruiser standing, tucked, in both slides, turning, pushing, falling, kicked up by regular and goofy, beside a longboard, in the wardrobe on a computer and on a simulated phone. Only simulated: six roads three times each without a fall, Nico on it, the end of the ride on all roads and builds, the words of the network. Not seen: a real phone, a race over the network with two computers, how it feels in the hand.
+
+## 30. Winter
+
+The owner's wish of 30 December 2026: the way from the Fideriser Heuberge and the one from Preda to Bergün in winter, on sledges, above all the Davoser, with small buses going up and down in a hurry. Ice is fast, loose snow is slow, and it pays to pick one's line. **The summer is the ride of before to the last digit.**
+
+**To try it:** `python3 k2/serve.py`, then `http://localhost:8000/?run=heusnow&slow=1` (13 to 18 minutes), `run=preda` (closed road, no buses), and the short pieces `snowalp`, `snowfid`, `snowvia`; `&players=2` for two. They are hidden in `site/roads.js` (`hidden:true`), so the start screen does not show them and `?run=` without `slow=1` only opens it. Up lies back and paddles below about 15 km/h, left and right steer, Space or down brakes with the heels.
+
+| File in `site/` | What |
+|---|---|
+| `season.js` | one switch, set when a ride begins: snow or not. Every season remembers its own vehicle |
+| `snow.js` | what lies where (`surface`), what it does (`GROUND`), the bank, and `snowed()`, which makes a winter road out of a summer one. The same reckoning once more in WGSL (`lane`, buffer at binding 14) |
+| `run-heusnow.js`, `run-preda.js`, `run-snow*.js` | the runs, cut out of the summer roads. `…-snow.js` the ground, `…-bus.js` what the drivers see, `…-paces.js` Nico's plan |
+| `winter.js` | the picture: road, bank, snow on land and trees. A first look |
+| `v-davos.js` | the Davoser and how one sits on it, a first shape. Its numbers in `vehicles.js` |
+| `rush.js`, `skibus.js` | how the buses drive, when they hoot and how others make room; the bus itself, still a red box |
+
+**What was decided:** trodden snow takes .65 m/s², ice .04, loose snow 1.5. On ice the runners hold .62 and the heels brake .55 of what they do on trodden snow. The bank leads on who slides along it, throws back who comes at it with more than 1.4 m/s, and fells him only above 4.5. A bus keeps to the rider's left whichever way it goes, so **one always goes right**; up 50, down 70 km/h, never faster than it can stop within what the driver sees. It hoots 5.5 seconds before.
+
+**Traps:**
+- `surface()` stands twice, in JavaScript and in WGSL. After any change: `k2/snow.py`, which compares 1000 places
+- The numbers of a vehicle for snow are called `sink` and `slick`, not `soft`: that is the softness of tyres
+- After a change of `GROUND`, of the Davoser or of the ground tables: `node k2/paces.mjs heusnow preda …`, `node k2/lasts.mjs davos`, `node k2/vehicles.mjs davos`. Lists of all roads leave the winter out; name its roads
+- `paces.mjs check` says hundreds of seconds for `snowfid` and `snowvia`, as it does for `fideris` in summer: it starts at metre 0. No error
+- Noise in shaders with whole numbers (`snoise`): `vn2` draws stripes ten thousand metres down the road
+- What a bus is follows from its kind (`rush` in `kinds.js`), nothing more goes over the network
+
+**Tests:** `k2/snow.py`; `k2/vehicles.mjs davos`; `node k2/buses.mjs up`, `down`, `ride` (how often one is hit); `k2/snowpic.py` and `k2/buspic.py` (frames in a row on the card). `node k2/scripts.mjs` after a new file.
+
+**Checked.** Seen on the graphics card (Apple M1 Pro, headless Chromium on Metal): riding on snow and on ice at 20, 40 and 60 km/h, the change between them, bends, the bank, a bus from ahead and from behind, falling, the end of both runs, two and four riders, the real page with keys. Only simulated: all times, the bots, races, how often a bus hits somebody (1 in some 950 meetings of people who make room within 2.5 s of the horn; six in ten of those who do not when it comes up, one in nine when it comes from behind). Not seen: a phone, a race over the network, how it feels in the hand.
+
+**Not good yet:** the light is that of the summer, he rides in a T-shirt, green and brown patches on far slopes, the sledge sinks halfway into the bank when it glides along it, the texts after a fall are those of the longboard, the bus is a box and hoots like a car.
