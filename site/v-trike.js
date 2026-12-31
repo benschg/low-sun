@@ -68,7 +68,7 @@ const rolling=v=>{const s=stance(v);s.pull=v.brakes||0;if(!v.fall)s.steer=held(s
 const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,abs(v.skew||0)),o=fig.slid??={x,m:0},d=x-o.x;if(d>0&&d<3)o.m+=d*k;o.x=x;s.roll[1]=-((x-o.m)/R.r)%TAU;s.fast[1]*=1-k;return s};
 // the line about which the frame leans runs from the road in front up to the axle, so where he stands it lies RISE over the road, and what leans about it goes outward with its foot. his weight has to stay over the wheels: he comes in by as much, and leans in line with it about the road, as on two wheels
 const RISE=R.r*(F.y+.08)/(F.y-R.y),comes=(fig,Q,lean)=>{const x=RISE*sin(lean);for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x};
-export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean*(1-(L?.rail?.w||0)));seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
+export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;comes(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
 // in a fall the axle goes with the frame, as far as nobody says otherwise, and his hands come open
 export function fell(fig,Q,v){Q[fig.root].set(Q[fig.deck]);opens(fig,Q,v)}
 
