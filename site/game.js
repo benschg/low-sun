@@ -70,6 +70,9 @@ const EDGE=[7.5,3.75],HOLDS=[9,6.4],LETGO=[5,9,3.2],mild=s=>RUN.MILD?1-sst(...RU
 const ACROSS=1.5,narrow=(g,k,x=1)=>g.vehicle.stiff?1-g.vehicle.stiff*x*sst(1/45,1/15,abs(k)):1;
 // points for a metre of slide: none up to 30 mph (13.4 m/s), then more the faster it is, fifteen at 63 mph. need: how hard the bend pulls, m/s2. on a straight a slide is only a brake and pays nothing
 const LATE=[1.7,2.2];   // brakes: how much more the same need counts than in a slide, and each metre
+// ROUND: brakes that stop two rear wheels far apart (tail in vehicles.js): in a bend these slip outward, the tail comes round and he points into it. a: how hard he has to go round for that, m/s2, and the road with him, for on a straight nobody slides, v: how fast he has to be, m/s: from the first number on, all of it at the second. fast: far beyond a hairpin's speed it is less, by half. rate: how quickly it comes and goes: it goes over once and stays, and does not swing
+// while it lasts he is carried round more by itself (turn) and the tyres hold a little more (grip), wheels that slip brake less (rub: that share of it is gone), each metre pays (pay), and when he lets go the way he points pulls him out of the bend on its inner side (out). stops: from where on these wheels stand still, and quite, radians: how far they have come without turning is counted here for each rider (slid), as several of them share one figure
+const ROUND={a:[3.8,7.6],v:[3.6,6.5],fast:[14,26],rate:9,turn:.6,grip:.3,rub:.4,pay:4,out:1.1,stops:[.10,.22]};
 export const worth=(v,need=9)=>15*clamp((v-13.4)/14.8,0,1.2)*sst(3,8,abs(need));
 // and what the time is worth at the line: nothing at a minute, and each second more than the one before, since the last ones are the hardest to find
 export const timeWorth=(t,v=BOARD)=>round(max(0,(RUN.PAR||60)*(longer(v)?.[2]||1)-t)**2*2.5)*10;
@@ -192,8 +195,9 @@ const timed={},NICO_=v=>{const k=longer(v)?.[2];return k?timed[RUN.name+' '+v.ke
 // how hard it was goes by the speed they closed at, m/s, and by how each of them stood (frail). up to BRUSH only the cloth is heard, from HARD on both go down, and in between both sway for about a second. who is still swaying from the last one adds up to AGAIN to it
 const BAR=[.235,.28],BOUNCE=.18,RUB=.35,BRUSH=.9,HARD=4.7,AGAIN=1.5,HANDS=.55,SEES=.28;   // HANDS: how much of it is left when one comes from straight behind, with his hands before him. SEES: how late Nico notices what the player does, seconds
 // overhang: how much farther a longer vehicle reaches than a board does, on each side of its middle, and amid: how far that middle lies ahead of him (size.long in vehicles.js)
-const overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-BAR[0]-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
-  barOf=q=>{const d=q.slideW,o=q.moves.clip?-1:1,a=q.slip+o*d*1.4,L=BAR[1]+overhang(q);return{x:q.u+.12*o*d,y:mix(amid(q),.22,d),X:sin(a)*L,Y:cos(a)*L}},
+// SWUNG: how far ahead of him the point is that a tail turns about when it comes round: so far he goes outward with it
+const SWUNG=.40,overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-BAR[0]-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
+  barOf=q=>{const d=q.slideW,o=q.moves.clip?-1:1,a=q.slip+o*d*1.4+q.skew,L=BAR[1]+overhang(q);return{x:q.u+.12*o*d-SWUNG*sin(q.skew),y:mix(amid(q),.22,d),X:sin(a)*L,Y:cos(a)*L}},
   toBar=(x,y,q)=>{const t=clamp(((x-q.x)*q.X+(y-q.y)*q.Y)/(q.X*q.X+q.Y*q.Y),-1,1);return[q.x+q.X*t-x,q.y+q.Y*t-y]},
   // the shortest way from one bar to the other: how long, to the right, ahead
   gapOf=(a,b)=>{let m=[9,1,0];for(const[p,q,o]of[[a,b,1],[b,a,-1]])for(const e of[-1,0,1]){const[x,y]=toBar(p.x+p.X*e,p.y+p.Y*e,q),d=Math.hypot(x,y);if(d<m[0])m=[d,x*o,y*o]}return m},
@@ -284,7 +288,7 @@ export class Mate{
     if(d<-30||d<-14&&r.crash>3){const s=r.s,u=clamp(r.u,-2,2);r.reset(s,4,u);r.pose=null;this.since=9;this.by=0}}
   // he is worked out only where he can be seen or throws a shadow into the picture
   get seen(){const d=this.gap,G=this.g.rest,R=this.r.rest;if(G||R){const x=(R||this.r).s-(G?G.s:this.g.way);return x>(G?-120:-6)&&x<140}return d>(this.r.crash?-14:-6)&&d<140}
-  view(){const r=this.r,f=r.fall;if(r.rest)return r.rest.view();return{t:r.time+60,lee:r.draft||0,...(f?{fall:f,r:r.root(),cur:f.cur,life:f.life,lean:f.lean,goofy:r.goofy,build:r.build.key,vehicle:r.vehicle.key,v:r.v,s:r.s,grit:0,depth:0,side:r.moves.clip?-1:1}:{r:r.root(),cur:r.moves.cursors(r.goofy),life:r.life(),lean:r.feel.bank.x,goofy:r.goofy,build:r.build.key,vehicle:r.vehicle.key,v:r.v,s:r.s,grit:r.mouth||r.tied===false&&reach(r.path,r.s,sign(r.u))>halfAt(r.s)?0:sst(3.68,3.95,tail(r))*r.slideW,depth:r.slideW,brakes:r.brakes,side:r.moves.clip?-1:1})}}
+  view(){const r=this.r,f=r.fall;if(r.rest)return r.rest.view();return{t:r.time+60,lee:r.draft||0,...(f?{fall:f,r:r.root(),cur:f.cur,life:f.life,lean:f.lean,goofy:r.goofy,build:r.build.key,vehicle:r.vehicle.key,v:r.v,s:r.s,slid:r.slid,grit:0,depth:0,side:r.moves.clip?-1:1}:{r:r.root(),cur:r.moves.cursors(r.goofy),life:r.life(),lean:r.feel.bank.x,goofy:r.goofy,build:r.build.key,vehicle:r.vehicle.key,v:r.v,s:r.s,grit:r.mouth||r.tied===false&&reach(r.path,r.s,sign(r.u))>halfAt(r.s)?0:sst(3.68,3.95,tail(r))*r.slideW,depth:r.slideW,brakes:r.brakes,skew:r.goofy?-r.skew:r.skew,slid:r.slid,stuck:r.stuck,side:r.moves.clip?-1:1})}}
 }
 // ---------- the ride itself
 export class Ride{
@@ -294,7 +298,7 @@ export class Ride{
   get vehicle(){return this.on||BOARD}set vehicle(x){this.on=mount(x);this.both=riding(this.built||STRONG,this.on)}
   constructor(path=new Path(),alone=false){this.path=path;this.alone=alone;this.traffic=new Traffic(this.path);this.rocks=new Rocks(this.path);this.cones=new Cones(this.rocks);this.ride=1;this.salt=0;this.mate=null;this.beings=null;if(!alone){this.beings=this.traffic.beings=new Life(this.path);this.build=build(0);this.vehicle=vehicle(0);this.mate=new Mate(this)}this.reset(...START)}
   reset(s=START[0],v=START[1],u=START[2],lead=0){if(this.path.main)this.path=this.path.main; // lead: how many seconds before the picture opens to stop
-    Object.assign(this,{s,u,v,vu:0,lean:0,slideW:0,slip:0,tuck:1,flick:0,down:0,thrown:-9,time:0,moves:new Moves(),score:0,slideM:0,slideRun:0,runPts:0,lastRun:null,slides:0,passes:0,mine:false,done:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(this.alone?STYLES.nico:STYLES.rider),ps:s,events:[],chain:0,chainT:-9,close:9,top:0,sway:null,jog:0,brakes:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,freed:null,grasp:null,asks:0});this.traffic.clear();this.wx=this.alone?null:RUN.weather?.(this)||null;this.back=0;if(!this.alone)this.plan();
+    Object.assign(this,{s,u,v,vu:0,lean:0,slideW:0,slip:0,tuck:1,flick:0,down:0,thrown:-9,time:0,moves:new Moves(),score:0,slideM:0,slideRun:0,runPts:0,lastRun:null,slides:0,passes:0,mine:false,done:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(this.alone?STYLES.nico:STYLES.rider),ps:s,events:[],chain:0,chainT:-9,close:9,top:0,sway:null,jog:0,brakes:0,skew:0,skew_:0,slid:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,freed:null,grasp:null,asks:0});this.traffic.clear();this.wx=this.alone?null:RUN.weather?.(this)||null;this.back=0;if(!this.alone)this.plan();
     this.cam={s:s-3.1,u:u*.8,up:s===START[0]?OPENING.up:1.04,roll:-.03,fov:64,back:3.1,sh:0,look:0,side:s===START[0]?0:fly(s)[0],lv:s===START[0]?0:1};this.held=0;this.flick=0;this.down=0;
     // a run may begin in the tuck, on a straight, instead of in the middle of a slide
     if(s===START[0]&&RUN.ENTRY==='tuck'){this.cam.lv=1;this.cam.side=fly(s)[0];this.mate?.reset();this.time=-lead;for(let i=0;i<30;i++)this.camera(1/60);this.events.length=0;return}
@@ -328,6 +332,10 @@ export class Ride{
   // how near the wheels are to letting go, 0 to 1: folded up a moment before they do, upright only when hardly anything is left. the bend is felt six tenths of a second ahead, so that whoever sees it can still get up or throw a slide. he shakes, the camera shivers and the wheels chatter by this number: it is the only warning
   // who has just been struck shakes as well, whatever the bend asks for
   get strain(){return this.sway&&!this.crash&&!this.done?max(this.wheels,.8*this.swayed):this.wheels}
+  // how much of the tail has come round, 0 to 1
+  get round(){return this.skew?min(1,abs(this.skew)/this.vehicle.tail):0}
+  // and how much of the turning of its rear wheels has stopped
+  get stuck(){return this.skew?sst(...ROUND.stops,abs(this.skew)):0}
   get wheels(){if(this.crash||this.done||this.intro)return 0;const v=this.v*this.v,x=v*max(...[0,.3,.6].map(t=>abs(this.path.at(this.s+this.v*t).k)));return mix(.6*sst(HOLDS[0]*.85,HOLDS[0]*1.25,x),sst(LETGO[0]*.8,LETGO[1]*.85,x)*(1-.75*mild(this.s+this.v*.6)),this.tuck)*(1-this.slideW)}   // where the road forgives it he hardly shakes: a warning has to mean something
   get guided(){return this.s<(RUN.GUIDED??138)&&!this.mine}              // the first bend steers and slides by itself, keys only nudge it: nobody falls in the first two seconds. who has ridden before can take over at once (mine)
   get intro(){return RUN.ENTRY!=='tuck'&&this.time<1.5&&this.s<START[0]+60}   // the opening slide holds itself until the rider is steered
@@ -390,7 +398,7 @@ export class Ride{
     if(inp.hit)this.jab(inp.steer);if(this.punch){const q=this.punch;q.t+=dt;if(!q.met&&q.t>=JAB.land)this.strike(q);if(q.t>=JAB.len)this.punch=null;else inp={...inp,tuck:false}}
     if(this.tow){this.hang(dt,inp);this.after(dt);return}
     // slow and folding up: he pushes. one push is always finished, unless he slides or is struck
-    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45,this.vehicle.skid?undefined:false)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
+    const K=this.kick,calm=!this.done&&!L&&!inp.slide&&this.slideW<.05,going=K.mode&&K.mode!=='out',wants=calm&&inp.tuck&&abs(this.lean)<(going?.42:.28)&&v<PUSHES[going?1:0],foot=K.step(dt,v,wants,calm,this.moves.up>.45,this.vehicle.skid?undefined:false,this.vehicle.sweep)*K.beat*KICK*clamp(1.25-v/12,.2,1)*Y.kick;
     this.surge=foot;if(K.down)this.events.push(['push',v,K.c]);if(wants||K.mode&&!(K.mode==='out'&&K.o>.5))inp={...inp,tuck:false};
     let steer=inp.steer,skid=this.vehicle.skid,sl=inp.slide&&v>(skid?7:WALK)&&!this.guide;
     // a tap throws the board out for a moment and pulls the line in, holding on is the long slide that burns speed. which of the two it was is known when the key comes up
@@ -403,14 +411,15 @@ export class Ride{
     // the body follows the key itself: this.tuck, which wind and steering go by, is eased already, and twice eased is late
     this.moves.struck=L>.2;this.moves.step(dt*Y.quick,side,inp.tuck&&!sl?0:1,!!this.done,skid);const d=this.moves.depth*skid;this.slideW=d;
     // how firmly he pulls at his brakes, if he has any
-    const b=this.brakes=skid<1?ease(this.brakes,sl?1-skid:0,sl?10:15,dt):0;const sd=this.moves.clip?-1:1;
+    const b=this.brakes=skid<1?ease(this.brakes,sl?1-skid:0,sl?10:15,dt):0;const sd=this.moves.clip?-1:1,rd=this.round;
     // turning force: carving holds a little under one g, less from a tuck, where there is no room to lean. a slide holds more and burns speed
     // far out beside the road the bend is a wider one, or a tighter one on its inner side: there it is reckoned as it really is
     // turns: what comes of the steering. a heavy one goes over a little later
     const turns=Y.turn*(this.turns=Y.late?ease(this.turns,steer,1/Y.late,dt):steer);
-    const free=RUN.SIDES&&!this.tied,beside=free?abs(this.u)-widthOf(P,this.s):0,need=v*v*k*(beside>0?mix(1,cos(this.slip)**2/max(.5,1-k*this.u),sst(0,1.5,beside)):1),grip=mix(holds(this.tuck,need,this.s)*narrow(this,k),15,d)*(W?.grip??1)*Y.grip;let a=need*mix(mix(.82,.70,this.tuck),.95,d)+turns*mix(mix(9.4,6.2,this.tuck),9.5,d)-this.vu*mix(1.5,2.2,d);if(L){a+=L*(this.sway.o*SWAY[0]-.3*steer*mix(9.4,9.5,d));const g=grip*(1-SWAY[1]*L);a=clamp(a,-g,g)}a=clamp(a,-grip,grip);
+    const free=RUN.SIDES&&!this.tied,beside=free?abs(this.u)-widthOf(P,this.s):0,need=v*v*k*(beside>0?mix(1,cos(this.slip)**2/max(.5,1-k*this.u),sst(0,1.5,beside)):1),grip=mix(holds(this.tuck,need,this.s)*narrow(this,k),15,max(d,ROUND.grip*rd))*(W?.grip??1)*Y.grip;let a=need*mix(mix(.82,.70,this.tuck),.95,max(d,ROUND.turn*rd))+turns*mix(mix(9.4,6.2,this.tuck),9.5,d)-this.vu*mix(1.5,2.2,d);if(L){a+=L*(this.sway.o*SWAY[0]-.3*steer*mix(9.4,9.5,d));const g=grip*(1-SWAY[1]*L);a=clamp(a,-g,g)}a=clamp(a,-grip,grip);
     // the first moment of any slide pulls the line in
     const j=this.held&&skid?this.time-this.thrown:9;if(j<TAP+.16)a+=this.held*TIGHT*sst(0,.09,j)*(1-sst(TAP,TAP+.16,j));
+    if(rd)a+=ROUND.out*this.skew*v*(1-b);
     // close to the edge the tyres bite a little harder, but only for a rider who slides, or who is up on the board and steers back in. nobody else is saved
     // paving that goes on beside the road, a side street or the mouth of the fork (spare), has its edge farther out
     const M=this.mouth,o=sign(this.u),far=max(this.spare,free?reach(P,this.s,o)-halfAt(this.s):0);if(this.vu*o>-.4)a-=o*sst(1.5,3.3,abs(this.u)-far)*max(EDGE[0]*d,steer*o<-.2?bites(this.tuck,this.s):0);
@@ -419,15 +428,15 @@ export class Ride{
     const g=this.guide;if(g){a=need+clamp((-g*4.4*sst(-.2,2.4,this.u*g-w+1.2)-this.vu)*5,-12,12);if(this.u*g<w-1)this.guide=0}
     // where the road forks he may stand far across the line he is measured by, so there it is reckoned with his real heading. and as long as it is open which way they go, whoever steers toward the other road is no longer led along this one: all the grip there is goes where he steers
     let head=0;{const o=M?.toward(this)||0;if(steer*o>0)a=o*max(o*a,mix(o*a,o*steer*grip,min(1,abs(steer)*1.5)))}
-    this.acc=a;if(M){const q=Math.asin(clamp(this.vu/v,-.98,.98));head=clamp(q+(a/v-k*v*cos(q)/max(.3,1-k*this.u))*dt,-1.37,1.37);this.vu=v*sin(head)}else this.vu+=(a-need)*dt;this.u+=this.vu*dt;
+    this.acc=a;{const t=this.vehicle.tail;if(t){const f=(l,x)=>sst(l[0],l[1],x);this.skew_=ease(this.skew_,t*b*f(ROUND.a,min(abs(a),1.6*need*sign(a)))*f(ROUND.v,v)*(1-.5*f(ROUND.fast,v))*sign(a),ROUND.rate,dt);this.skew=ease(this.skew,this.skew_,ROUND.rate,dt)}}if(M){const q=Math.asin(clamp(this.vu/v,-.98,.98));head=clamp(q+(a/v-k*v*cos(q)/max(.3,1-k*this.u))*dt,-1.37,1.37);this.vu=v*sin(head)}else this.vu+=(a-need)*dt;this.u+=this.vu*dt;
     {const w=this.done?0:this.wake;this.draft=ease(this.draft||0,w,w>this.draft?3.4:1.15,dt);if(this.draft>.5&&!this.drafted){this.drafted=1;this.events.push(['draft'])}else if(this.draft<.12)this.drafted=0}
-    const pull=G*p.g*2.9,drag=mix(DRAG[0],DRAG[1]*(this.small||1),this.tuck)*v*v*(1-WAKE[1]*this.draft*Y.wake)*Y.air+Y.wheels,scrub=(d*stops(v,1)+b*stops(v,0))*(W?.brake??1)*Y.brake*narrow(this,k,-ACROSS)+(L&&L*(1+SWAY[2]*v));this.v=this.done?ease(v,15,.9,dt):max(3,v+(pull-drag-scrub-(abs(a)>5?.5:0)+(this.push||0))*dt+foot);if(g)this.v=min(this.v,max(3.4,v-13*dt));
-    if(!this.done)this.top=max(this.top,this.v);if(M){this.vu*=this.v/v;this.s+=this.v*cos(head)*dt/max(.3,1-k*this.u)}else this.s+=this.v*cos(atan2(this.vu,this.v))*dt/max(.6,1-k*this.u);
+    const pull=G*p.g*2.9,drag=mix(DRAG[0],DRAG[1]*(this.small||1),this.tuck)*v*v*(1-WAKE[1]*this.draft*Y.wake)*Y.air+Y.wheels,scrub=(d*stops(v,1)+b*stops(v,0)*(1-ROUND.rub*rd))*(W?.brake??1)*Y.brake*narrow(this,k,-ACROSS)+(L&&L*(1+SWAY[2]*v));this.v=this.done?ease(v,15,.9,dt):max(3,v+(pull-drag-scrub-(abs(a)>5?.5:0)+(this.push||0))*dt+foot);if(g)this.v=min(this.v,max(3.4,v-13*dt));
+    const from=this.s;if(!this.done)this.top=max(this.top,this.v);if(M){this.vu*=this.v/v;this.s+=this.v*cos(head)*dt/max(.3,1-k*this.u)}else this.s+=this.v*cos(atan2(this.vu,this.v))*dt/max(.6,1-k*this.u);if(this.skew)this.slid+=(this.s-from)*this.stuck;
     this.lean=ease(this.lean,clamp(atan2(a,G)*(1-sst(0,.85,d)),-.52,.52),mix(7,14,d),dt);this.slip=M?head:atan2(this.vu,this.v);
-    this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);
+    this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip-this.skew,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);
     if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;
     // brakes are paid like a slide, but by how late he is with them: how hard he has to brake for the bend that comes. they need fewer metres, so each of those is worth more
-    if(d>.5||b>.5){this.slideM+=this.v*dt;this.slideRun+=this.v*dt;const q=this.v*dt*(b>.5?LATE[1]*worth(this.v,LATE[0]*this.late):worth(this.v,need))*(W?.pay??1);this.score+=q;this.runPts+=q;this.slides+=q}else if(d<.05&&b<.05&&this.slideRun){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}
+    if(d>.5||b>.5){this.slideM+=this.v*dt;this.slideRun+=this.v*dt;const q=this.v*dt*(b>.5?LATE[1]*worth(this.v,LATE[0]*this.late)+ROUND.pay*rd:worth(this.v,need))*(W?.pay??1);this.score+=q;this.runPts+=q;this.slides+=q}else if(d<.05&&b<.05&&this.slideRun){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}
     if(RUN.CUT)this.lane();along(this.path);
     // edges: nothing holds the rider in. a warning shiver on the white line, and the first wheel in the gravel ends the ride
     const e=min(abs(this.u)-halfAt(this.s)-this.spare,free?over(this.path,this.s,this.u):9);if(e>-.28&&!(g&&this.v<7))this.hit=max(this.hit||0,.10+.5*(min(e,.3)+.28));if(e>.20&&!(g&&this.v<7)){this.tumble();if(this.crash)return}
@@ -455,7 +464,7 @@ export class Ride{
   loose(how){const T=this.tow;if(!T)return;T.q.free=FREE;this.freed=T.q;this.tow=null;this.v=max(3,this.v);this.vu=min(this.vu,0)-.9;this.slip=atan2(this.vu,this.v);this.events.push(['tow',how,T.q])}
   // one step behind it. in a race the cars have moved already when he takes hold
   hang(dt,inp){const T=this.tow,P=this.path,Y=this.build;this.traffic.step(dt,this);if(this.crash||this.tow!==T)return;
-    if(!T.t&&this.mates)T.ds+=T.q.v*dt;const u0=this.u,S=T.step(this,dt,inp.steer),k=P.at(S.s).k,v=S.v,d=(this.moves.step(dt*Y.quick,0,1,false,this.vehicle.skid),this.brakes=0,this.slideW=this.moves.depth);this.kick.step(dt,max(v,3),false,false,false);this.surge=0;this.moves.struck=false;
+    if(!T.t&&this.mates)T.ds+=T.q.v*dt;const u0=this.u,S=T.step(this,dt,inp.steer),k=P.at(S.s).k,v=S.v,d=(this.moves.step(dt*Y.quick,0,1,false,this.vehicle.skid),this.brakes=0,this.skew=this.skew_=ease(this.skew,0,8,dt),this.slideW=this.moves.depth);this.kick.step(dt,max(v,3),false,false,false);this.surge=0;this.moves.struck=false;
     this.s=S.s;this.u=S.u;this.v=v;this.vu=clamp((S.u-u0)/dt,-3,3);this.turns=this.held=this.flick=this.down=this.guide=0;this.tuck=ease(this.tuck,0,3.4,dt);this.draft=ease(this.draft,0,2,dt);
     const p=P.at(this.s),a=this.acc=v*v*k;this.lean=ease(this.lean,clamp(atan2(a,G)*(1-sst(0,.85,d)),-.4,.4),6,dt);{const h=S.h-p.h;this.slip=ease(this.slip,h-2*PI*round(h/2/PI),7,dt)}
     this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip,-.42,.42),3.2,dt);this.feel.step(dt,this.mirrored);if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;if(this.slideRun&&d<.05){this.lastRun=[this.slideRun,this.runPts];this.slideRun=this.runPts=0}}
@@ -474,7 +483,7 @@ export class Ride{
   // after a fall: up again and back on the board, on the road where he came off it. the clock has run on and so has Nico, that is what a fall costs. points and everything met on the way stay
   getUp(){const was=along(this.path);this.up_();back_(was)}
   up_(){const f=this.fall,s=clamp(f?.s??this.s,START[0]+1,FINISH-6),h=halfAt(s),way=this.rocks?.way(s,6)||this.cones?.way(s,6)||this.beings?.way(s,6),u=way?clamp((way[0]+way[1])/2,-h+.6,h-.6):clamp((f?.u??0)*.35,-h+.8,h-.8);
-    Object.assign(this,{s,u,v:3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,brakes:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.falls=(this.falls||0)+1;
+    Object.assign(this,{s,u,v:3,vu:0,lean:0,slideW:0,slip:0,tuck:0,flick:0,down:0,held:0,thrown:-9,moves:new Moves(),slideRun:0,runPts:0,lastRun:null,crash:0,fall:null,near:null,gaze:0,feel:new Feel(STYLES.rider),ps:s,chain:0,chainT:-9,sway:null,jog:0,brakes:0,skew:0,skew_:0,hit:0,back:0,kick:new Push(),punch:null,rested:0,draft:0,drafted:0,guide:0,turns:0,rest:null,tow:null,grasp:null,asks:0});this.falls=(this.falls||0)+1;
     this.traffic.list=this.traffic.list.filter(q=>q.parked||q.tow&&q.s>s+4||!q.stop&&Math.abs(q.s-s)>(q.dir<0?45:12));   // the car he lay under has driven off, and none is right upon him
     const m=this.mate;if(m&&!m.pal){m.since=9;m.by=m.o=0;m.past=[];if(m.r.crash){const a=clamp(s+7,s,FINISH-2);m.r.reset(a,4,clamp(-u||.6,-h+.8,h-.8));m.r.pose=null}}
     this.cam={s:s-3.1,u:u*.8,up:1.04,roll:-.03,fov:64,back:3.1,sh:0,look:0,side:fly(s)[0],lv:1};for(let i=0;i<30;i++)this.camera(1/60)}
@@ -584,7 +593,7 @@ export class Ride{
   // where the rider's own frame sits in the world
   // the three directions stand exactly at right angles. a fall keeps this frame while the body slides on, and half a degree off had put him 30 cm into the bank after 40 m
   // flat: not turned over, for a body that falls
-  root(flat){const p=this.path.at(this.s),M=this.mouth,P=place(this.path,this.s,this.u,M?0:lift(this.path,this.s,this.u)),h=p.h+this.slip+(this.jog||0),cs=cos(this.slip),sn=sin(this.slip);let a,b;   // a, b: how the ground slopes, the way the board points and to its right
+  root(flat){const p=this.path.at(this.s),M=this.mouth,w=this.skew,U=w?this.u-SWUNG*sin(w):this.u,P=place(this.path,this.s,U,M?0:lift(this.path,this.s,U)),h=p.h+this.slip+(this.jog||0)+w,cs=cos(this.slip+w),sn=sin(this.slip+w);let a,b;   // a, b: how the ground slopes, the way the board points and to its right
     // in the mouth of the fork the ground lies between the two roads, and leans as it does there
     if(M){const[x,y]=P,z=M.ground(x,y,1);P[2]=M.ground(x,y);a=(M.ground(x+sin(h)*.4,y+cos(h)*.4,1)-z)/.4;b=(M.ground(x+cos(h)*.4,y-sin(h)*.4,1)-z)/.4}
     else{let g=-p.g,o=0;if(RUN.SIDES&&(this.path.main||abs(this.u)>widthOf(this.path,this.s)||sunk(this.path,this.s))){const d=.45,z=(s,u)=>this.path.at(s).z+lift(this.path,s,u);g=(z(this.s+d,this.u)-z(this.s-d,this.u))/(2*d*max(.4,1-p.k*this.u));o=(z(this.s,this.u+d)-z(this.s,this.u-d))/(2*d)}a=g*cs+o*sn;b=o*cs-g*sn}   // g, o: along the road and to its right
@@ -616,7 +625,7 @@ export class Ride{
     if(e){if(!fall)h.fit=this.fit(near(r),at,R,U,f,Math.tan(zoom*PI/360));const[x,y]=h.fit||[0,0],turn=(a,b,q)=>[add(mul(a,cos(q)),mul(b,sin(q))),sub(mul(b,cos(q)),mul(a,sin(q)))];[f,R]=turn(f,R,x*e);[U,f]=turn(U,f,y*e)}
     if(w0){const t=spun([0,0,1],-w0.a),o=t(sub(at,mid));for(let i=0;i<3;i++)at[i]=mid[i]+o[i];[R,U,f]=[R,U,f].map(t);if(fall?.sim)for(const k of['f','R','U'])c.seen[k]=t(c.seen[k])}
     if(c.turned&&!fall){const q=c.turned,k=1-sst(0,TURNS,q.t),turn=spun([0,0,1],q.z*k),rest=spun(q.w,q.a*k),o=turn(sub(at,r.P));[R,U,f]=[R,U,f].map(v=>turn(rest(v)));for(let i=0;i<3;i++)at[i]=r.P[i]+o[i]+q.p[i]*k}
-    const o={t,r,c:{c:at,R,U,F:f,fov:zoom},cur:fall?fall.cur:this.moves.cursors(this.goofy),life:fall?fall.life:this.life(),lean:fall?fall.lean:this.feel.bank.x,goofy:this.goofy,build:this.build.key,vehicle:this.vehicle.key,fall,depth:this.slideW,brakes:this.brakes,side:this.moves.clip?-1:1,v:this.v,lee:this.draft||0,rush:e*(GRASP[HAND.k]||0)*sst(12,27,this.v)*(1+.35*(this.draft||0)),cars:this.traffic.view(this.others.flatMap(r=>r.rest||[])),mate:this.mate?.seen?this.mate.view():null,loose:this.alone?null:[...this.rocks.view(),...this.cones.view()],knocks:this.alone?null:this.rocks.hits,folk:this.beings?.view(this.s)||null,birds:this.birds,wx:this.wx?.view()};return RUN.shot?RUN.shot(this,o):o}
+    const o={t,r,c:{c:at,R,U,F:f,fov:zoom},cur:fall?fall.cur:this.moves.cursors(this.goofy),life:fall?fall.life:this.life(),lean:fall?fall.lean:this.feel.bank.x,goofy:this.goofy,build:this.build.key,vehicle:this.vehicle.key,fall,depth:this.slideW,brakes:this.brakes,skew:this.goofy?-this.skew:this.skew,slid:this.slid,stuck:this.stuck,side:this.moves.clip?-1:1,v:this.v,lee:this.draft||0,rush:e*(GRASP[HAND.k]||0)*sst(12,27,this.v)*(1+.35*(this.draft||0)),cars:this.traffic.view(this.others.flatMap(r=>r.rest||[])),mate:this.mate?.seen?this.mate.view():null,loose:this.alone?null:[...this.rocks.view(),...this.cones.view()],knocks:this.alone?null:this.rocks.hits,folk:this.beings?.view(this.s)||null,birds:this.birds,wx:this.wx?.view()};return RUN.shot?RUN.shot(this,o):o}
 }
 // ---------- looking round with the right stick: the head turns where the stick points, all the way back over the shoulder, and comes round again when it is let go
 export class Glance{

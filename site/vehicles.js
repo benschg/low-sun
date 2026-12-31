@@ -5,6 +5,9 @@
 // stiff  how much less it holds in a bend as narrow as a hairpin than in a wide one, because it hardly turns by leaning. 0: as much, 1: not at all. in a slide it brakes him the more there (ACROSS in game.js)
 // room   like care and lead only for whoever rides by himself (autopilot in game.js): how much farther than on the longboard he keeps from whoever comes toward him, metres. where it is not 0 he also looks to both sides before he slides (LOOKS)
 // skid   how far a slide turns it across the road, 1 as far as the longboard. 0: it has brakes, and the key for the slide works those: it stays straight, and the rider can steer while he brakes
+// tail   only with brakes: how far the tail comes round when he brakes hard in a bend, radians: the rear wheels stop, slip outward and turn him into it, and he steers against that. 0: it stays in line (ROUND in game.js)
+// sweep  how far he rolls past his foot in one push, metres: less where something stands in the way of it behind the deck (push.js)
+// tread  how wide a mark its rear tyres leave where they stop, metres, half of it. the width of the tread, a scooter's is narrow (main.js)
 // soft   how much its tyres swallow of the road, 0 to 1: how loud they roll, and what is heard and felt of joints and pebbles
 // bar    1: he holds a bar with both hands and stands planted: he does not sway as on a board, leans into a bend once and stays there (holds in motion.js), and whoever rides by himself does not weave on a straight (evenly in game.js)
 // says   what it is good at, for the wardrobe: speed, handling, brakes, 1 to 5
@@ -12,8 +15,9 @@
 //        hold: where the hand holds the front truck at the end of a ride, ahead of the deck's middle and over it (less than 0: below it), if that is another place on it than on the longboard
 // falls  what happens to it when he falls off: its weight in kg, and half its length for the way it tumbles (body.js)
 // gone   what of his own he leaves at home for it: the pucks under his gloves, where the hands hold a bar
+// see    how its small picture in the wardrobe is framed, if it does not fit as others do: how high the middle, how much from top to bottom and from side to side, how far ahead, metres (NEAR in fitting.js)
 // load   fetches what belongs to it alone: its shape, its pictures and how one stands on it. nothing for the longboard, which is part of the rider's own file. what such a file has to bring is told in HANDOFF.md ("Vehicles")
-const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,skid:1,soft:0,stiff:0,room:0,bar:0};
+const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,skid:1,tail:0,sweep:.77,tread:.017,soft:0,stiff:0,room:0,bar:0};
 export const VEHICLES=[
   {key:'board',name:'Longboard',says:[4,3,4],size:{up:.118,half:.470,wide:.1185,axle:.335,track:.0895,hub:.083,r:.035,tail:0,shift:0},falls:{kg:4,half:.45}},
   // short and light, on soft wheels: it turns at once and is pushed along easily, but it is slower downhill, and a slide holds less
@@ -21,7 +25,9 @@ export const VEHICLES=[
   // stiff and low, on big hard wheels that hold: it runs faster and lies calm at speed, but it goes into a bend late, comes round slowly, is heavy to push, and a slide on it is long
   {key:'down',name:'Downhill board',kg:.6,air:.965,wheels:-.02,kick:.88,turn:.86,late:.05,quick:.94,grip:1.05,stiff:.27,brake:.95,care:1.04,lead:.04,room:.35,firm:1.03,says:[5,2,2],size:{up:.0815,half:.465,wide:.123,axle:.340,track:.088,hub:.045,r:.0365,tail:.011,shift:.042,hold:[.354,-.038]},falls:{kg:4.6,half:.445},load:()=>import('./v-down.js')},
   // what is hired at the top of a lift: large tyres with air in them, a bar to hold on to, the best brakes. it rolls calmly over everything and holds its line, but turns in softly, and he stands taller in the wind behind it. up, half, wide: of its footboard. axle, hub, r: of its front wheel, the rear one is smaller (v-trotti.js)
-  {key:'trotti',name:'Trottinett',kg:7,air:1.06,wheels:-.01,kick:1.04,turn:.93,late:.02,quick:.92,grip:1.05,brake:1.25,care:.95,firm:1.04,wide:1.1,skid:0,soft:.75,bar:1,says:[3,3,5],size:{up:.125,half:.224,wide:.075,axle:.64,track:.02,hub:-.125,r:.25,tail:0,shift:.06,long:[-.67,.95]},gone:['puck_l','puck_r'],falls:{kg:11,half:.78,more:[[-.31,.24,.80,.022],[.31,.24,.80,.022],[-.075,-.07,-.115,.02],[.075,-.07,-.115,.02]]},load:()=>import('./v-trotti.js')}].map(v=>({...PLAIN,...v}));
+  {key:'trotti',name:'Trottinett',kg:7,air:1.06,wheels:-.01,kick:1.04,turn:.93,late:.02,quick:.92,grip:1.05,brake:1.25,care:.95,firm:1.04,wide:1.1,skid:0,soft:.75,bar:1,says:[3,3,5],size:{up:.125,half:.224,wide:.075,axle:.64,track:.02,hub:-.125,r:.25,tail:0,shift:.06,long:[-.67,.95]},gone:['puck_l','puck_r'],falls:{kg:11,half:.78,more:[[-.31,.24,.80,.022],[.31,.24,.80,.022],[-.075,-.07,-.115,.02],[.075,-.07,-.115,.02]]},load:()=>import('./v-trotti.js')},
+  // the three-wheeler of the Fideriser Heuberge, as hired at the Berghaus: 18 kg, a large sprung wheel in front, two fat ones behind. he stands tall on it with a high bar in his hands and leans the deck: long calm bends, hardly to be upset, but slow to change its mind and slow in the wind. up, half, wide: of its deck. axle, hub, r: of its front wheel, track: of the rear ones (v-trike.js)
+  {key:'trike',name:'Heuberge trike',kg:14,air:1.10,wheels:.01,kick:.93,turn:.90,late:.05,quick:.84,grip:1.06,brake:1.12,care:1,firm:1.15,wide:1.2,skid:0,bar:1,tail:.31,sweep:.46,tread:.032,soft:.85,says:[2,3,4],size:{up:.19,half:.369,wide:.145,axle:.745,track:.215,hub:-.067,r:.257,tail:0,shift:.05,long:[-.51,1.06]},see:[.46,1.44,1.5,.275],gone:['puck_l','puck_r'],falls:{kg:18,half:.76},load:()=>import('./v-trike.js')}].map(v=>({...PLAIN,...v}));
 export const BOARD=VEHICLES[0],GOOD=['Speed','Handling','Brakes'];
 // the one that is meant by a word, or by one of them. whatever is none, or missing, is the longboard
 export const mount=x=>VEHICLES.find(v=>v.key===x||v===x)||BOARD;

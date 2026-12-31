@@ -172,7 +172,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
         pop('Crashed',why+(mine&&rides<4&&glass.on?'\ntap: get up':''),mine&&rides<4?2600:1900,2);if(mine)rides++}}
     // a fall is watched until the body lies still, or until it has gone far down the bank. a key held all the while shortens it, one pressed during the fall ends it
     if(g.crash>(hurry?.8:mine&&down.size?2.4:g.gone?2.2:4.6)||g.fall?.still>.5)fadeTo=fadeTo||1;
-    if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&(g.slideW>.5||g.brakes>.5)&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.skid?'through the bend':'late and hard before the bend')}
+    if(mine&&!downs&&!slid&&!g.crash){if(own.slide&&(g.slideW>.5||g.brakes>.5)&&!g.guided)slid=true;else if(past(RUN.TIPS[1]))pop(slowing(g.vehicle),g.vehicle.skid?'through the bend':g.vehicle.tail?'in the bend, and the tail comes round':'late and hard before the bend')}
     if(mine&&!downs&&!tucked&&!g.crash){if(glass.on?glass.stand:own.tuck&&g.tuck>.6&&!g.guided)tucked=true;else if(past(RUN.TIPS[0]))glass.on?pop('Hold Stand','to keep your grip in the bends'):pop('Tuck','to go faster')}
     // slow: how to get going again
     // the first time Nico is within reach: what one can do about him
