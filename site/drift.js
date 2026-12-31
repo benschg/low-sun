@@ -26,6 +26,8 @@ const ONE=.8;
 export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,round:0,leads:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
+// how far he turns his head after the way he really goes, against where it points, radians
+export const looks=g=>.42+.6*depth(g);
 // how near to losing it, 0 to 1: for the camera, the pad and whoever listens
 export const warns=g=>{const x=abs(g.drift);return max(sst(40*DEG,58*DEG,x)*(1-sst(100*DEG,140*DEG,x)),sst(.04,.35,g.tilt))};
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
@@ -57,8 +59,20 @@ export const knocked=(g,k,o)=>{g.spin+=o*k*1.3};
 export const banked=(g,out,o)=>{const s=sin(g.drift);if(-s*o>.3)g.tips+=out*abs(s)*.9;g.spin*=.6};
 // how much room it takes to the side as it stands, from its middle, a: how far it is turned against the road, metres
 export const takes=(g,a)=>{const Z=g.vehicle.size;return Z.half*abs(sin(a))+Z.wide*abs(cos(a))};
-// ---------- somebody who rides by himself (autopilot and nico in game.js) and knows all this. a: what he was about to do. in a needle where he is too fast to run round it he sets the rear out, holds it at about AIM and lets it catch where the bend ends. everywhere else he keeps it straight. rounds: how much faster he may come to such a bend for that
+// ---------- over the network there is a number from 0 to 1 for how deep somebody is in a slide, and of a sledge it says how far it stands across, all the way round (net.js, netrace.js). off: how far what was heard is from x, the shorter way round
+export const sent=g=>.5+turn(g.drift)/2/PI,heard=n=>(n-.5)*2*PI,off=(n,x)=>turn(heard(n)-x),onto=(g,d)=>{g.drift=turn(g.drift+d)};
+// ---------- what flies up. throws: how much, for the picture (view in game.js): by the runners that stand across, by his heels, and what lies there. null while there is nothing. flies: the snow itself (dust, fx.js), m: where he is, h: which way the road goes there and g how steep, both of them as main.js has them
+export const throws=g=>{const s=abs(sin(g.drift)),k=s*sst(8*DEG,24*DEG,abs(g.drift))*min(1.5,g.v/12),b=(g.brakes||0)*min(1.3,g.v/11),W=g.wx?.on;return g.crash||g.v<1.5||k+b<.03?null:{k,b,way:g.slip,ice:W?.ice||0,snow:W?.snow||0,due:g.flung??=[0,0,0,0]}};
+export const flies=(dust,q,m,v,h,g,dt)=>{const R=(a,b)=>a+(b-a)*Math.random(),V=[sin(h+q.way)*v,cos(h+q.way)*v,-g*v],a=V[0]*m[0]+V[1]*m[1]+V[2]*m[2],o=a<0?-1:1,at=(x,y,z)=>[0,1,2].map(i=>m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]),n=(i,rate)=>{q.due[i]+=rate*dt;const n=q.due[i]|0;q.due[i]-=n;return n};
+  // how much there is to throw: on ice only what the steel scrapes off it, in loose snow a wave. it goes ahead of the runner that leads and up, falls back past him, and the cloud of it stays behind. the clods are what one sees fly
+  const much=mix(mix(.62,.16,q.ice),1.35,q.snow),out=[m[0]*o,m[1]*o],go=(f,s,u)=>[V[0]*f+out[0]*s+R(-.4,.4),V[1]*f+out[1]*s+R(-.4,.4),V[2]*f+u];
+  for(let i=n(0,420*q.k*much);i>0;i--)dust.puff(at(o*(R(0,1)<.7?.16:-.13),R(-.52,.44),.03),go(R(.45,.92),R(.3,2.2)*q.k,R(.4,2.4)*q.k+.2),R(.07,.19),R(.5,1.3),R(.22,.50)*min(1.2,.5+much*.6),0,R(.7,2.1),1);
+  for(let i=n(1,300*q.k*(much+.12));i>0;i--)dust.puff(at(o*.16,R(-.52,.44),.02),go(R(.6,1.05),R(.5,3.2)*q.k,R(.8,3.6)*q.k),R(.005,.022)*(1-.5*q.ice),R(.4,1.05),1,0,0,2);
+  for(let i=n(2,260*q.b*much);i>0;i--)dust.puff(at((R(0,1)<.5?-1:1)*R(.22,.30),R(.42,.62),.04),[V[0]*R(.4,.9)+R(-.7,.7),V[1]*R(.4,.9)+R(-.7,.7),V[2]*.7+R(.3,1.5)],R(.05,.13),R(.4,1),R(.18,.42),0,R(.6,1.7),1);
+  for(let i=n(3,170*q.b*(much+.1));i>0;i--)dust.puff(at((R(0,1)<.5?-1:1)*R(.22,.30),R(.45,.62),.03),[V[0]*R(.6,1.05)+R(-.9,.9),V[1]*R(.6,1.05)+R(-.9,.9),V[2]*.7+R(.6,2.6)],R(.004,.017),R(.35,.9),1,0,0,2)};
+// ---------- somebody who rides by himself (autopilot and nico in game.js) and knows all this. a: what he was about to do. in a needle where he is too fast to run round it he sets the rear out, holds it at about AIM and lets it catch where the bend ends. everywhere else he keeps it straight. rounds: how much faster he may come to such a bend for that. needle: whether there is one a second or two ahead
 const AIM=25*DEG,NEEDLE=[1/24,1/14];
+export const needle=g=>{const v=g.v;if(v<7)return false;for(let t=.9;t<2;t+=.15)if(abs(g.path.at(g.s+v*t).k)>1/15)return true;return false};
 export const rounds=k=>1+.3*sst(...NEEDLE,abs(k));
 export const tames=(g,a)=>{if(g.done||g.crash||a.steer===undefined)return a;const P=g.path,v=g.v,x=abs(g.drift),W=g.wx,h=W?.grip??1,Y=g.build.grip;let k=0;for(let d=1;d<3+v*.5;d+=2){const q=P.at(g.s+d).k;if(abs(q)>abs(k))k=q}
   const o=sign(k),far=P.at(g.s+v*.45).k*o,want=abs(k)>1/19&&far>1/32&&v>5&&v*v*abs(k)>.82*9*h*Y,aim=want?o*(AIM+clamp((a.line-g.u)*o*7,-7,7)*DEG):0;

@@ -26,8 +26,8 @@ export class Rumble{
     // the slide: a jerk as the board comes round, then a rough buzz as strong as he is fast and as far as it stands across
     if(d>d0&&d0<.6)this.knock(BITE,clamp((d-d0)/max(dt,.008)/6,0,1)*clamp(v/18,.25,1));
     const sl=pow(d,1.3)*clamp(.25+.75*k,0,1)*grain;
-    // folded up in a bend that asks for too much: short bites, as in the sound, five or six a second
-    const sk=q>.12?q*(1-d)*(sin(t*35.2)>0?1:.25):0;
+    // folded up in a bend that asks for too much, or on a sledge that stands almost too far across: short bites, as in the sound, five or six a second
+    const sk=q>.12?q*(g.drift?1:1-d)*(sin(t*35.2)>0?1:.25):0;
     // the road: gravel, the joints between its slabs, and a rough spot now and then, where the camera is shaken as well. nothing after a jump to another place
     const G=RUN.GRAVEL,gr=G&&s>G[0]&&s<G[1]?clamp(v/12,.3,1)*grain:0;
     if(s>s0&&s-s0<4){const j=joint(s0,s,g.u,v);if(j)this.knock(JOINT,j*clamp(.35+.65*k,0,1)*(1-.6*d));

@@ -47,9 +47,9 @@ const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.sl
 export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,SKID,DIKS:mirrored(SKID)};
 // braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and two that only hold a pose: steering. HALT: when in the third one he brakes
 const HALT=4.6,over=P=>[[0,LIE],[1.15,LIE],[1.8,P],[2.34,P],[3.26,P]],still=P=>[[0,P],[5.2,P]];
-export const tracks=[over(SKID),over(mirrored(SKID)),[[0,LIE],[.2,LIE],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT)];
-// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans. halt: he brakes with both heels because the ride is over, 0 to 1
-export const mixes=v=>{const l=v.lean||0,slid=v.cur.reduce((a,c)=>a+(c.clip<2&&c.t>1.15?c.w:0),0),k=v.fall?0:.85*sst(.05,.30,abs(l))*(1-min(1,slid)),h=v.halt||0;return k<.01&&!h?v.cur:[...v.cur.map(c=>({...c,w:c.w*(1-k)*(1-h)})),{clip:l>0?3:4,t:1,w:k*(1-h)},{clip:2,t:HALT,w:h}]};
+export const tracks=[over(BRAKE),over(BRAKE),[[0,LIE],[.2,LIE],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT)];
+// which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans, and while the sledge stands across (drift.js) the one on the side its nose points to, even when he brakes. braking straight on both do. halt: he brakes with both heels because the ride is over, 0 to 1
+export const mixes=v=>{const across=sin(v.drift||0),l=(v.lean||0)+.32*across,slid=v.cur.reduce((a,c)=>a+(c.clip<2&&c.t>1.15?c.w:0),0),k=v.fall?0:.85*sst(.05,.30,abs(l))*(1-min(1,slid)*(1-min(1,abs(across)*2.5))),h=v.halt||0;return k<.01&&!h?v.cur:[...v.cur.map(c=>({...c,w:c.w*(1-k)*(1-h)})),{clip:l>0?3:4,t:1,w:k*(1-h)},{clip:2,t:HALT,w:h}]};
 // both hands hold the cord between the knees. lying back one of them holds the edge of the seat behind him. when he strikes at somebody he lets go
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),lie=max(0,min(1,(-up[1]-.25)/.35)),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
   const G=xf(D,[0,mix(.15,.16,lie),mix(.335,.27,lie)]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(on<=0)return;

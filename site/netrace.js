@@ -5,6 +5,7 @@ import {Ride,Mate,autopilot} from './game.js';
 import {RUN,FINISH,PARK,halfAt,clamp} from './world.js';
 import {KINDS} from './kinds.js';import {laneOf} from './lane.js';import {place_} from './drive.js';import {dress,build,vehicle} from './looks.js';import {unworded} from './vehicles.js';
 import {mood,ways} from './bots.js';
+import * as DRIFT from './drift.js';
 import {Net,busy,people,taken,pack,packCar,SLIDE,TUCK,DOWN,HOME_,SELF,ASIDE} from './net.js';
 const {abs,max,min,exp,sign}=Math;
 const EVERY=.05,BLEND=13,KEEP=1.5,FAR=[9,3.5];   // seconds between two states, how fast a difference goes (1/s), how long is remembered where somebody was, and what is too far off to blend: metres along and across
@@ -28,7 +29,7 @@ export class Online extends Race{
   begin({salt,grid,ends={}},mine,others){const folk=mine.filter(o=>!o.bot).length;this.watching=!folk;while(this.folk.length<folk)this.folk.push(Object.assign(new Ride(this.path,true),{build:build(this.folk.length),vehicle:vehicle(this.folk.length)}));
     this.here=mine.map((o,i)=>{const q=this.own(o.bot?new Ride(this.path,true):this.folk[i],i);if(o.bot){[q.build,q.vehicle]=unworded(o.build);q.bot=mood(i-folk)}q.wears=o.bot?o.look:null;return q});
     this.here.forEach((q,i)=>{q.nr=mine[i].no;q.sent=null;q.told=false;q.end=null;q.absent=false});this.grid=grid;this.T=0;this.next=0;this.turn=0;this.pile.length=0;
-    const far=others.filter(o=>grid.includes(o.no)).map(o=>{const q=new Ride(this.path,true);q.nr=o.no;[q.build,q.vehicle]=unworded(o.build);q.traffic=this.traffic;q.wears=o.look||[0,0,0,0,0,0];q.person=!o.bot;if(!this.watching)q.camera=()=>{};q.far={x:0,b:0,steer:0,hit:0,late:0,heard:0,keyed:-1,at:-1,E:[0,0,0,0],C:[0,0,0,0],H:[],gone:0};
+    const far=others.filter(o=>grid.includes(o.no)).map(o=>{const q=new Ride(this.path,true);q.nr=o.no;[q.build,q.vehicle]=unworded(o.build);q.traffic=this.traffic;q.wears=o.look||[0,0,0,0,0,0];q.person=!o.bot;if(!this.watching)q.camera=()=>{};q.far={x:0,b:0,steer:0,hit:0,late:0,heard:0,keyed:-1,at:-1,E:[0,0,0,0],C:[0,0,0,0],D:0,B:0,H:[],gone:0};
       // here he never falls by himself. whatever would throw him down holds him on the road until his own computer has spoken
       q.tumble=()=>{const h=halfAt(q.s)+q.spare-.05;q.u=clamp(q.u,-h,h);q.vu*=.3};return q});
     this.meet([...this.here.filter(q=>grid.includes(q.nr)),...far]);this.all.forEach((q,i)=>dress(i,q.wears));this.friends();this.reset(salt);for(const n in ends)this.end(+n,...ends[n])}
@@ -72,12 +73,12 @@ export class Online extends Race{
     F.steer+=(F.x-F.steer)*(1-exp(-dt*(F.x?9:14)));const hit=F.hit,a=quiet>DEAF||q.absent?{...autopilot(q),...q.absent?{tuck:false}:{}}:{steer:F.steer,slide:!!(F.b&SLIDE),tuck:!!(F.b&TUCK),hit};
     if(q.end&&!q.done){if(q.crash)this.rise(q);q.s=max(q.s,FINISH+.02)}
     F.hit=0;q.own=true;q.step(dt,this.helped(q,a));if(hit&&q.punch&&q.punch.t<dt*1.5)q.punch.t+=clamp(F.late,0,.14);   // the fist lands when it does over there
-    if(q.crash||q.rest)return;const{E,C}=F,k=1-exp(-dt*BLEND),d=E.map(e=>e*k);for(let i=0;i<4;i++){E[i]-=d[i];C[i]+=d[i]}q.s+=d[0];q.u+=d[1];q.v=max(least(q),q.v+d[2]);q.vu+=d[3];
-    F.H.push([this.T,q.s,q.u,q.v,q.vu,...C]);while(F.H.length&&F.H[0][0]<this.T-KEEP)F.H.shift()}
+    if(q.crash||q.rest)return;const{E,C}=F,k=1-exp(-dt*BLEND),d=E.map(e=>e*k);for(let i=0;i<4;i++){E[i]-=d[i];C[i]+=d[i]}q.s+=d[0];q.u+=d[1];q.v=max(least(q),q.v+d[2]);q.vu+=d[3];if(F.D){const d=F.D*k;F.D-=d;F.B+=d;DRIFT.onto(q,d)}
+    F.H.push([this.T,q.s,q.u,q.v,q.vu,...C,q.drift,F.B]);while(F.H.length&&F.H[0][0]<this.T-KEEP)F.H.shift()}
   rise(q){Ride.prototype.getUp.call(q);this.clean(q)}
-  clean(q){const F=q.far;F.H.length=0;F.E.fill(0);F.C.fill(0)}
+  clean(q){const F=q.far;F.H.length=0;F.E.fill(0);F.C.fill(0);F.D=F.B=0}
   // puts him where he is said to be. age: how old that is
-  put(q,r,age){const F=q.far;this.side(q,!!(r[6]&ASIDE));q.v=max(least(q),r[2]);q.vu=r[3];const s=r[0]+(q.done?0:q.v*age);if(abs(s-q.s)>FAR[0])q.cam.s+=s-q.s;q.s=s;q.u=r[1];q.ps=q.s;this.clean(q)}
+  put(q,r,age){const F=q.far;this.side(q,!!(r[6]&ASIDE));q.v=max(least(q),r[2]);q.vu=r[3];const s=r[0]+(q.done?0:q.v*age);if(abs(s-q.s)>FAR[0])q.cam.s+=s-q.s;q.s=s;q.u=r[1];q.ps=q.s;if(q.vehicle.drift)Object.assign(q,{drift:DRIFT.heard(r[5]),spin:0,tilt:0,tips:0});this.clean(q)}
   // the shortcut is a line of its own, with metres of its own (lane.js)
   side(q,on){if(on===q.aside_)return false;const C=laneOf(this.path);if(!C)return false;q.path=on?C:this.path;return true}
   // ---------- what the room says
@@ -91,7 +92,7 @@ export class Online extends Race{
     else if(what==='u'){const r=m[0];if(q.crash)Ride.prototype.getUp.call(q);F.at=at;this.put(q,r,late);q.falls=r[10];Object.assign(F,{x:0,b:0,steer:0})}}
   end(no,t,falls){const q=this.by(no);if(!q||q.end)return;this.settle(q,t,falls);q.falls=falls}
   fell(q,at,r,h){const F=q.far;if(q.end)return;if(q.done){q.done=null;q.rest=null}F.at=at;if(q.crash)return;const[from,car,jab,o,x,y]=h||[-1,-1,0,0,0,0],by=car>=0?this.traffic.list.find(c=>c.id===car)||null:null,e=clamp(r[0]-q.s+r[2]*(this.T-at),-2,2);
-    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(least(q),r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y]}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
+    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(least(q),r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y],tips:q.vehicle.drift&&from<0&&!jab?1:0}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
     const c=F.claim;if(jab&&who&&!who.far&&c?.by===who&&this.T-c.t<1.5)who.events.push(['jab','down',c.o,q]);F.claim=null}
   state(no,at,r){const q=this.by(no);if(!q?.far||this.T-at>LOST)return;   // so old: his computer has slept, and its clock is not right yet
     const F=q.far,late=max(0,this.T-at),b=r[6];
@@ -103,7 +104,7 @@ export class Online extends Race{
     // where he was here at that time, against where he really was. what has been blended in since then counts already
     const h=H[i],E=[0,1,2,3].map(j=>r[j]-h[j+1]-(F.C[j]-h[j+5]));E[0]+=E[2]*late;E[1]+=E[3]*late*.7;
     this.stats.n++;const o=Math.hypot(E[0],E[1]);this.stats.off+=o;this.stats.worst=max(this.stats.worst,o);F.off=F.off===undefined?o:F.off+(o-F.off)*.1;
-    if(abs(E[0])>FAR[0]||abs(E[1])>FAR[1])this.put(q,r,late);else F.E=E;
+    if(abs(E[0])>FAR[0]||abs(E[1])>FAR[1])this.put(q,r,late);else{F.E=E;if(q.vehicle.drift)F.D=DRIFT.off(r[5],h[9])-(F.B-h[10])}   // how far a sledge stands across (D), and what of it has been blended in (B)
     if(r[8]>.25&&!q.sway)q.struck(min(1,r[8]),r[9]||1,0)}
   // somebody has gone or comes back. out: the room has said so, and only the room says that he is there again
   away(no,on,out=false){const q=this.by(no);if(!q?.far)return;q.far.out=on&&out;if(!!q.absent===on)return;q.absent=on;q.far.gone=on?ROLL:0;if(!on){q.time=this.T;this.clean(q);q.far.heard=this.T}this.friends()}

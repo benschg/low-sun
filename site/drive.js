@@ -93,7 +93,7 @@ export const move=(path,q,out,dt)=>{q.s+=q.v*q.dir*dt;
 export const place_=(path,q,n,dt)=>{const ds=q.v*q.dir*dt,du=n-(q.u??n);q.u=n;const to=abs(ds)>.02&&abs(du)<.5?clamp(du/ds,-.35,.35)-(q.wild?.05*clamp(bendAt(path,q.s)*60,-1,1)*min(1,q.v/14):0):q.yaw||0;q.yaw=(q.yaw||0)+(to-(q.yaw||0))*(1-Math.exp(-dt*10))};
 // ---------- who touches a car. how far g is from its middle, across it: a long one stands straight in a bend, not along it
 export const across=(path,q,g)=>{const d=g.s-q.s,K=kindOf(q);return abs(q.u-g.u-(K.long>3?bendAt(path,q.s)*d*d*.5:0))};
-export const hits=(path,q,g)=>{const K=kindOf(q);return abs(q.s-g.s)<K.long+.25&&across(path,q,g)<K.half+.27};
+export const hits=(path,q,g)=>{const K=kindOf(q);return abs(q.s-g.s)<K.long+.25&&across(path,q,g)<K.half+.27+(g.drift?.28*abs(Math.sin(g.drift)):0)};   // a sledge that stands across needs more room
 // whether the two have just gone past each other: d0, d1: how far the car was ahead of the rider, and is now. one that rushes past from behind counts as well
 export const passes=(q,d0,d1)=>d0>0&&d1<=0||kindOf(q).rush&&d0<0&&d1>=0;
 // ---------- what kind of car comes. out of a bag that holds each of them, so that all of them are met on every ride
