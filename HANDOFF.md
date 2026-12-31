@@ -990,7 +990,7 @@ The owner's wish of 31 December 2026: when drawing fails it is logged, with the 
 |---|---|
 | nothing | what is open, the most frequent first |
 | `show <number>` | all that is kept of one fault: message with shader and line, stage, road, light, browser, graphics card, version (the first seven signs of the commit) |
-| `issue <number> <no>` | after an issue was opened for it by hand (`gh issue create`, label `player-report`): only for real faults, in own words, with the lines that matter |
+| `issue <number> <no>` | after an issue was opened for it by hand (`gh issue create`, label `player-report`): only for real faults, in own words, with the lines that matter. The label is not there yet: `gh label create player-report` before the first one |
 | `done <number>` | when the repair is online. If the fault comes back it stands there as `again` |
 | `drop <number>` | nonsense |
 
