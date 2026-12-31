@@ -95,7 +95,8 @@ const TOE1=as(POSES.TOE1,{board:[0,.01,6,1],hips:[-.270,.000,.770],pelvis:[84,29
 // halfway between the two, or his ankles would be bent too far on the way and the hips would have to make room for them all at once
 const TOE3=as(TOE2,{board:[.015,.15,71,21.5],front:stand(1,55.7),rear:stand(-1,67.4),hips:[-.060,-.098,.944],pelvis:[113,35,12],chest:[62,49.7,54.5],head:[19,14.3,46.5],kneeF:[.98,-.65,.1],kneeR:[.74,-.58,.1],
   upL:[.81,0,-.30],foreL:[.75,.43,-.05],palmL:[-.05,.08,-1],wristL:[-7,0,.31],upR:[.67,.19,-.61],foreR:[.56,.47,-.51],palmR:[-.3,0,-.9],wristR:[-5,0,.33]});
-const slide=(a,b,c,d,e)=>[[0,LOW],[.06,LOW],[.55,LOW2],[1.04,LOW],[1.15,LOW],[1.47,a],[1.80,b],...e?[[2.07,e]]:[],[2.34,c],[3.26,d]],OPEN=as(POSES.WIDE,{hips:STAND.hips,pelvis:STAND.pelvis,chest:STAND.chest});
+// on the toes the last part of the lean comes only while he holds the slide. whoever lets the key go just before that would else throw his hips far back and straight forward again
+const midway=(a,b,k)=>Object.fromEntries(Object.keys(a).map(n=>[n,a[n].map((x,i)=>mix(x,b[n][i],k))])),slide=(a,b,c,d,e)=>[[0,LOW],[.06,LOW],[.55,LOW2],[1.04,LOW],[1.15,LOW],[1.47,a],[1.80,b],...e?[[2.07,e],[2.34,midway(e,c,.6)],[2.52,c]]:[[2.34,c]],[3.26,d]],OPEN=as(POSES.WIDE,{hips:STAND.hips,pelvis:STAND.pelvis,chest:STAND.chest});
 export const tracks=[slide(TOE1,TOE2,TOE,TOE4,TOE3),slide(HEEL1,HEEL2,HEEL,HEEL4),[[0,LOW],[.2,LOW],[.51,RISE],[.83,RISE2],[1.1,STAND],[1.15,STAND],[1.76,STAND2],[2.42,STAND3],[3,STAND],[3.05,STAND],[4.02,OPEN],[5.1,OPEN]]];
 export const HOW={LOW,LOW2,RISE,RISE2,STAND,STAND2,STAND3,TOE1,TOE2,TOE3,TOE,TOE4,HEEL1,HEEL2,HEEL,HEEL4};
 // ---------- what he does with it
