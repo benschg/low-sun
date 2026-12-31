@@ -3,4 +3,4 @@
 import road from './run-heuberg.js';import {cut} from './parts.js';import {snowed} from './snow.js';import GROUND from './run-heusnow-snow.js';import PACES from './run-heusnow-paces.js';import BUSES from './run-heusnow-bus.js';
 // PULL: how much more than in truth the slope pulls (game.js). a matter of taste between 1.5 and 2.5
 export default cut(snowed(road,{...GROUND,WIDE:h=>Math.max(h+.25,2),OPEN:[[60,110,0],[371,381,-1],[543,611,1],[10373,10437,-1],[11060,11200,0]]}),{name:'heusnow',from:75,to:11145,speed:4,PULL:2,PAR:1000,PACES,RUSH:BUSES,PARKED:{kind:6,col:[.46,.013,.010]},BRAKE:[10,6.4,2,.6,.8],
-  NICO:{FIRST:874,FASTEST:768,SLOWEST:1055,NEAR:[779,865],TIGHT:[774,851],DEMO:819,NERVE:{fear:[1.4,.2],brake:[10.5,8,7],up:1.07},MOST:1500}});
+  NICO:{FIRST:927,FASTEST:773,SLOWEST:1055,NEAR:[784,872],TIGHT:[779,858],DEMO:822,NERVE:{fear:[1.4,.2],brake:[10.5,8,7],up:1.07},MOST:1500}});

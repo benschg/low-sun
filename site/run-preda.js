@@ -1,5 +1,5 @@
 // The sledge run from Preda down to Bergün: in winter the road over the Albula is closed here and belongs to the sledges, 5.5 km and 400 m of fall, under and over the railway, whose trains take the people up again. No car drives on it, and it is lit in the evening.
 // The same place as in summer (run-filisur.js, whose world it needs), as a piece of it (parts.js): from the station of Preda to the first houses of Bergün. What lies on it is in run-preda-snow.js, and what that does to a sledge in snow.js
 import road from './run-filisur.js';import {cut} from './parts.js';import {snowed} from './snow.js';import GROUND from './run-preda-snow.js';import PACES from './run-preda-paces.js';
-export default cut(snowed(road,{...GROUND,WIDE:h=>h+.4,OPEN:[[7320,7410,0],[12780,12870,0]],SHADE:1.005}),{name:'preda',from:7335,to:12790,speed:4,PULL:2,PAR:455,PACES,BRAKE:[10,6.4,2,.6,.8],
-  NICO:{FIRST:420,FASTEST:375,SLOWEST:520,NEAR:[381,410],TIGHT:[378,402],DEMO:400,NERVE:{fear:[1.9,.2],brake:[10.5,8,7],up:1.07},MOST:900}});
+export default cut(snowed(road,{...GROUND,WIDE:h=>h+.4,OPEN:[[7320,7410,0],[12780,12870,0]],LIFT:1.005}),{name:'preda',from:7335,to:12790,speed:4,PULL:2,PAR:480,PACES,BRAKE:[10,6.4,2,.6,.8],
+  NICO:{FIRST:460,FASTEST:379,SLOWEST:540,NEAR:[384,428],TIGHT:[381,418],DEMO:407,NERVE:{fear:[1.9,.2],brake:[10.5,8,7],up:1.07},MOST:900}});
