@@ -31,7 +31,7 @@ export class Moves{
   rise(up,dt){const w=this.struck?8:16,k=this.struck?.2:.12;this.key+=clamp(up-this.key,-dt/k,dt/k);this.uv+=(w*w*(this.key-this.up)-2*w*this.uv)*dt;this.up=clamp(this.up+this.uv*dt,0,1);if(this.up===0||this.up===1)this.uv=0;{const w=13;this.lv+=(w*w*(this.up-this.look)-2*w*this.lv)*dt;this.look=clamp(this.look+this.lv*dt,0,1)}return this.up}
   // slide: 0 none, 1 right (toes, right hand down), -1 left (heels, left hand down). up: 0 folded up in the tuck, 1 standing. wide: the ride is over
   step(dt,slide,want_=0,wide=false){const up=this.rise(this.state==='in'||this.state==='hold'?this.from:want_,dt);
-    this.idle+=dt;this.hold+=wide&&this.hold<WIDE?dt*(this.hold<UP2?6:2.4):dt*this.sway;if(this.hold>(wide?END:UP2-.05))this.sway=-1;else if(this.hold<(wide?WIDE:UP1+.05))this.sway=1;for(const o of this.old)o.w-=dt/o.fade;this.old=this.old.filter(o=>o.w>0);
+    if(!wide)this.ran=this.sway;/* which way it went on the last picture of the ride */this.idle+=dt;this.hold+=wide&&this.hold<WIDE?dt*(this.hold<UP2?6:2.4):dt*this.sway;if(this.hold>(wide?END:UP2-.05))this.sway=-1;else if(this.hold<(wide?WIDE:UP1+.05))this.sway=1;for(const o of this.old)o.w-=dt/o.fade;this.old=this.old.filter(o=>o.w>0);
     const want=slide!==0,clip=slide<0?1:0;
     if(want){
       if(this.state==='tuck'||(this.clip!==clip&&this.w<.02)){this.from=this.up;if(this.show>.02)this.jump(T0,.30);else{this.t=T0;this.old=[]}this.clip=clip;this.state='in';this.w=0}
