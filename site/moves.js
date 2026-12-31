@@ -158,7 +158,7 @@ const smooth=(X,Y)=>{const n=X.length,h=[],d=[],m=new Array(n).fill(0);for(let i
   return t=>{if(t<=X[0])return Y[0];if(t>=X[n-1])return Y[n-1];let i=0;while(t>X[i+1])i++;const s=(t-X[i])/h[i],r=s*s,c=r*s;return(2*c-3*r+1)*Y[i]+(c-2*r+s)*h[i]*m[i]+(3*r-2*c)*Y[i+1]+(c-r)*h[i]*m[i+1]}};
 // the numbers of a movement at any second
 export function track(keys){const X=keys.map(k=>k[0]),L=Object.keys(keys[0][1]).map(n=>[n,LATE(n),keys[0][1][n].map((_,i)=>smooth(X,keys.map(k=>k[1][n][i])))]);return t=>{const p={};for(const[n,late,f]of L)p[n]=f.map(g=>g(t-late));return p}}
-const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
+export const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
 // the way up out of the tuck, at an even pace: which second of it belongs to which share of the way that hands, head and hips cover together, a little softer at both ends
 const RISE=[.2,1.1],evenly=(B,at)=>{const N=36,pts=['hand_l','hand_r','head','pelvis','lowerarm_l','lowerarm_r'].map(B.b),P=[];for(let i=0;i<=N;i++){const q=B.pose(at(mix(...RISE,i/N)));P.push(pts.map(b=>xf(q[b],B.J[b])))}const S=[0];for(let i=1;i<=N;i++)S.push(S[i-1]+.004+Math.max(...pts.map((_,k)=>len(sub(P[i][k],P[i-1][k]))*(k===2||k===3?1.6:1))));
   return t=>{if(t<=RISE[0]||t>=RISE[1])return t;const x=(t-RISE[0])/(RISE[1]-RISE[0]),y=mix(x,x*x*(3-2*x),.35)*S[N];let i=0;while(S[i+1]<y)i++;return mix(...RISE,(i+(y-S[i])/(S[i+1]-S[i]))/N)}};

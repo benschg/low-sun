@@ -4,6 +4,7 @@ import {Shape,frame,mix,sst,n2,noise} from './shapes.js';
 import {add,sub,mul,nrm} from './world.js';
 import {hinged,xf,rotv,qm,spin,about,between} from './motion.js';
 import {shares} from './push.js';
+import {back_} from './moves.js';
 const {sin,cos,max,min,abs,PI}=Math,L=1.10,UP=.232,Y=y=>y*L-L/2,Z=z=>z-UP,DEG=PI/180;
 // GRIPAT: where the cord ends between his knees. the bone of a wheel holds that end (move), the other three hang on nothing
 const GRIPAT=[0,.15,.16];
@@ -38,7 +39,7 @@ const F=(x,y,a,up,z)=>[x,y,a,-up,z-UP-.017],base={backL:[0,.10,.142,1.045],backR
   upL:[.30,.45,-.85],foreL:[-.30,.90,.10],palmL:[-.7,.1,-.5],wristL:[0,0,1.1],upR:[.30,.45,-.85],foreR:[-.30,.90,.10],palmR:[-.7,.1,-.5],wristR:[0,0,1.1]};
 const SIT={...base,front:F(-.225,.625,-8,46,.172),rear:F(.225,.625,8,46,.172),hips:[0,-.275,.225],pelvis:[0,-14,0],chest:[0,10,0],head:[0,2,0],kneeF:[-.45,.2,1],kneeR:[.45,.2,1]},
   // lying: hips forward on the seat, the back low over the slats, the shoulders at its rear end, the legs long beside the horns with the toes up, the chin on the chest. he looks down the road between his feet
-  LIE={...SIT,front:F(-.195,.765,-9,66,.270),rear:F(.195,.765,9,66,.270),hips:[0,-.105,.231],pelvis:[0,-79,0],chest:[0,-75,0],head:[0,-32,0],kneeF:[-.25,.1,1],kneeR:[.25,.1,1]},
+  LIE={...SIT,front:F(-.195,.765,-9,66,.270),rear:F(.195,.765,9,66,.270),hips:[0,-.105,.231],pelvis:[0,-81,0],chest:[0,-83,0],head:[0,-34,0],kneeF:[-.25,.1,1],kneeR:[.25,.1,1]},
   // half way down and half way up he rolls over his back: the hips tip first and the chest comes after
   HALF={...LIE,front:F(-.212,.690,-8,54,.215),rear:F(.212,.690,8,54,.215),hips:[0,-.205,.230],pelvis:[0,-50,0],chest:[0,-30,0],head:[0,-4,0],kneeF:[-.35,.15,1],kneeR:[.35,.15,1]},
   BRAKE={...SIT,front:F(-.255,.555,-10,14,.095),rear:F(.255,.555,10,14,.095),hips:[0,-.30,.228],pelvis:[0,-20,0],chest:[0,-6,0],head:[0,8,0]};
@@ -47,7 +48,7 @@ const RIGHT={...SIT,rear:F(.290,.545,24,22,.108),front:F(-.215,.655,-4,40,.200),
 // and braking across: both heels in, that one deeper, and the sledge comes round a little under him. BEND: so far, degrees
 const BEND=16,swung=(p,a)=>{const[x,y,z]=p.hips,c=cos(a*DEG),s=sin(a*DEG);return{...p,board:[0,0,a,0],hips:[x*c+y*s,y*c-x*s,z]}},SKID=swung({...BRAKE,rear:F(.290,.530,22,12,.085),front:F(-.245,.590,-4,20,.110),pelvis:[12,-20,4],chest:[10,-6,12],head:[2,6,-2]},BEND);
 // lying in a bend he stays down: that heel comes down into the snow far ahead of him, the other foot presses the horn, and the weight of his shoulders goes over to that side
-const LRIGHT={...LIE,rear:F(.275,.720,20,50,.120),front:F(-.185,.775,-3,64,.268),hips:[.02,-.110,.231],pelvis:[-4,-77,4],chest:[-13,-71,8],head:[9,-30,6]};
+const LRIGHT={...LIE,rear:F(.275,.720,20,50,.120),front:F(-.185,.775,-3,64,.268),hips:[.02,-.110,.231],pelvis:[-4,-80,4],chest:[-13,-79,8],head:[9,-33,6]};
 const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.slice(3)];o[a]=f(p[b]);o[b]=f(p[a])},n=k=>o[k]=[-p[k][0],p[k][1],-p[k][2]];m('front','rear');{const k=v=>[-v[0],v[1],v[2]];o.kneeF=k(p.kneeR);o.kneeR=k(p.kneeF);o.hips=k(p.hips)}n('pelvis');n('chest');n('head');o.board=[0,0,-p.board[2],0];return o},LEFT=mirrored(RIGHT),LLEFT=mirrored(LRIGHT);
 export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,LRIGHT,LLEFT,SKID,DIKS:mirrored(SKID)};
 // braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and two that only hold a pose: steering. HALT: when in the third one he brakes
@@ -56,9 +57,12 @@ export const tracks=[over(SKID),over(mirrored(SKID)),[[0,LIE],[.2,LIE],[.65,HALF
 // which of them are seen (main.js). in a bend the foot that steers goes down as far as he leans. halt: he brakes with both heels because the ride is over, 0 to 1
 // brakes: he is on his way from lying to braking. who sat when he began does not lie down first for that: so much of him (sat) is in the last pose at once
 const brakes=c=>c.clip<2&&c.t>1.15&&c.t<HELD;
-// lies: how much of him lies back at this moment. so much of the bend he steers lying, the rest sitting
-const lies=v=>v.cur.reduce((a,c)=>a+c.w*(c.clip<2&&c.t<=1.15?1:c.clip===2?1-sst(.2,1.1,c.t):0),0);
-export const mixes=v=>{const l=v.lean||0,sat=v.life?.sat||0,cur=sat>.01&&v.cur.some(brakes)?v.cur.flatMap(c=>brakes(c)?[{...c,w:c.w*(1-sat)},{...c,t:HELD,w:c.w*sat}]:c):v.cur,slid=v.cur.reduce((a,c)=>a+(c.clip<2&&c.t>1.15?c.w:0),0),k=v.fall?0:.9*sst(.03,.34,abs(l))*(1-min(1,slid)),h=v.halt||0,L=min(1,lies(v)),o=l>0?0:1;return k<.01&&!h?cur:[...cur.map(c=>({...c,w:c.w*(1-k)*(1-h)})),{clip:3+o,t:1,w:k*(1-L)*(1-h)},{clip:5+o,t:1,w:k*L*(1-h)},{clip:2,t:HALT,w:h}].filter(c=>c.w>1e-4)}
+// a place of a track in three parts: down: how much of it is that he brakes, and that has a side of its own. of the rest lies says how much lies back, and so much of a bend he steers lying, the other part sitting.
+// only the rest leans into the bend, and wholly: when he lets go of the brake in a bend and lies down again, his shoulders stay on that side (from 3.26 on the way down runs backward, back_ in moves.js). were the bend taken out until he is down, his head would swing to the middle and back within a second
+const down=c=>c.clip<2?sst(1.15,2.05,c.t>3.26?back_(c.t):c.t):0,lies=c=>c.clip<2?1:c.clip===2?1-sst(.2,1.1,c.t):0;
+export const mixes=v=>{const l=v.lean||0,sat=v.life?.sat||0,cur=sat>.01&&v.cur.some(brakes)?v.cur.flatMap(c=>brakes(c)?[{...c,w:c.w*(1-sat)},{...c,t:HELD,w:c.w*sat}]:c):v.cur,k=v.fall?0:.9*sst(.03,.34,abs(l)),h=v.halt||0,o=l>0?0:1;if(k<.01&&!h)return cur;
+  const parts=cur.flatMap(c=>{const d=down(c);return d>0&&d<1&&k>.01?[{...c,t:HELD,w:c.w*d,d:1},{...c,t:0,w:c.w*(1-d),d:0}]:{...c,d}}),turn=f=>parts.reduce((a,c)=>a+c.w*(1-c.d)*f(c),0)*k*(1-h);
+  return[...parts.map(({d,...c})=>({...c,w:c.w*(1-k*(1-d))*(1-h)})),{clip:3+o,t:1,w:turn(c=>1-lies(c))},{clip:5+o,t:1,w:turn(lies)},{clip:2,t:HALT,w:h}].filter(c=>c.w>1e-4)}
 // both hands hold the cord between the knees. lying back one of them holds the edge of the seat behind him. when he strikes at somebody he lets go
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),lie=sst(.15,.80,-up[1]),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
   const fat=max(0,fig.more?.belly||0),G=xf(D,[mix(0,-.055,lie),mix(.15,-.03,lie),mix(.335,.325+.6*fat,lie)]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(on<=0)return;
