@@ -14,6 +14,10 @@ fn drf(p:vec2f,px:f32)->vec3f{let a=vn2d(p*vec2f(.42,.63)+3.);let b=vn2d(p*vec2f
  return vec3f(a.x*.55+b.x*.25*fb+c.x*.12*fc+d.x*.08*fd,a.yz*vec2f(.42,.63)*.42+b.yz*vec2f(1.7,2.6)*.11*fb+c.yz*8.3*.014*fc+d.yz*27.*.0045*fd);}
 `;
 export const winter=(l,c)=>{
+  // the air of a cold clear day: a third of the summer's haze, and less blue, or the far mountains are pale blue instead of white with hard shade
+  const HZ='let k=1.-exp(-e);var hz=';if(c.includes(HZ))c=swap(swap(c,HZ,'let k=1.-exp(-e*.35);var hz='),'vec3f(.90,1.,1.17)','vec3f(.95,1.,1.08)');
+  // the camera's blue for what is far (post) is for the sky alone
+  if(l==='post')c=swap(c,'mix(vec3f(.97,1.,1.06),vec3f(.79,1.,1.35),','mix(vec3f(.97,1.,1.06),mix(vec3f(.87,1.,1.20),vec3f(.79,1.,1.35),smoothstep(6e4,1.2e5,zc_)),');
   if(l==='world'){
     c=swap(c,'fn alp(P:vec3f',LIB()+'fn alp(P:vec3f');
     c=swap(c,'let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);','ru_=o.a.xy;let g=alp(P,G,o.a.w,0.,abs(o.a.y)-4.1,ga,gb);');
