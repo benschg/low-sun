@@ -3,7 +3,7 @@ import {mirror} from './fitting.js';import {unpacking} from './unpack.js';
 import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {KINDS as CARS} from './kinds.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
-import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';
+import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';import {filled,browser,turns,WEBKIT} from './turns.js';
 import {Fx,NP,NM,PS,MS} from './fx.js';
 import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
@@ -106,7 +106,7 @@ async function boot(){
   const ai=ad.info||{},who=`${ai.vendor||''} ${ai.architecture||''} ${ai.description||''}, ${navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Version\/[\d.]+|Firefox\/[\d.]+).*$/,'$1')}`;let nbad=0;const bad=t=>{console.error(t);window.GPUERR=(window.GPUERR||'')+t+'\n';if(++nbad<=4)say(`The graphics card reported a problem (${who}):\n\n${window.GPUERR.slice(0,2400)}`,1)};D.lost.then(i=>{if(i.reason!=='destroyed'){leave();bad('The connection to the graphics card was lost: '+i.message)}});D.addEventListener('uncapturederror',e=>bad(e.error.message));
   // ---------- sizes: the picture is drawn at RW x RH and shown at the canvas size
   let CW,CH,RW,RH,S=null,prev=null;
-  const buf=(a,usage)=>{const b=D.createBuffer({size:Math.ceil(a.byteLength/4)*4,usage:usage|BU.COPY_DST,mappedAtCreation:true});new Uint8Array(b.getMappedRange()).set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));b.unmap();return b};
+  const buf=(a,usage)=>filled(D,a,usage);
   // ---------- everything on disk
   phase('Loading the rider');for(const s of Object.values(FIRST[(RUN.of||RUN.name)+'/'+LIGHT]||{}))files.ahead('first/'+s,-1);his(-1,PEOPLE,BOTS).catch(()=>{});
   // a road's world: what there is in it, its light, and its pieces, of which the first are asked for at once (arrivals.js). from: where he rides it from, more: for so many metres everything has to be there before it counts as ready, rank: how urgent that is
@@ -188,7 +188,7 @@ async function boot(){
   const loose=(()=>{const K=KINDS.map(k=>{const h=PJ[k],v=new Float32Array(PB,h.off,h.n*10);return{vb:buf(new Uint8Array(PB,h.off,h.n*40),BU.VERTEX),ib:buf(new Uint32Array(PB,h.ioff,h.ni),BU.INDEX),ni:h.ni,s:shape(v),sit:1}}),c=cone();K.push({vb:buf(c.v,BU.VERTEX),ib:buf(c.i,BU.INDEX),ni:c.i.length,s:{...shape(c.v),c:[0,0,.36]},cone:1});{const c=dead();K.push({vb:buf(c.v,BU.VERTEX),ib:buf(c.i,BU.INDEX),ni:c.i.length,s:{...shape(c.v),c:[0,0,0],r:1}})}return new Loose(K,buf,BU.VERTEX|BU.COPY_DST)})();
   const T0=T(1,1,hdrF);
   // what is missing for this world is asked for too, then all of it is waited for
-  G.equip(world);say('Preparing the picture');mark('Preparing the picture');await G.ready();G.outfit(world);card_.made.clear();G.rest();const{skin:kS,normals:kN}=G.C,coarser=on=>G.coarser(on,()=>{G.outfit(world);for(const o of Object.values(places))G.outfit(o.scene.world)});
+  G.equip(world);say('Preparing the picture');mark('Preparing the picture');const since_=performance.now(),count=WEBKIT&&setInterval(()=>performance.now()-since_>2500&&start.count(turns.done,turns.asked),400);await G.ready();G.outfit(world);card_.made.clear();G.rest();const{skin:kS,normals:kN}=G.C,coarser=on=>G.coarser(on,()=>{G.outfit(world);for(const o of Object.values(places))G.outfit(o.scene.world)});
   // shirts and trousers that move by physics (drape.js), of everybody who is drawn in full. not on phones, and not with ?cloth=0: there it is the stored folds and the wind
   const drape=!LITE&&Q.get('cloth')!=='0'?await OWN.drape(D,kS,{NB,WIND_,FELL}):null;
   const res=b=>({buffer:b}),bones_=({dyn:dy,pos,prt},{rest,folds,light})=>[0,1].map(k=>D.createBindGroup({layout:kS.getBindGroupLayout(0),entries:[skU,rest,B.bw,folds,light,dy,pos[k],prt].map((b,i)=>({binding:i,resource:res(b)}))}));bent=skin.map(edges);
@@ -382,8 +382,9 @@ async function boot(){
   window.GAME={beings,cars:()=>!!P.car,shot,film,both:both_,read,frame,stats,D,setSize,info:{ts},prepare,go,places,riders,whole:sharpened,quiet,files,reach,get coming(){return coming}};if(STEP){await Promise.all([sharpened,Q.get('need')?here.ready:coming.all()]);setSize(+(Q.get('w')||1920),+(Q.get('h')||1080),+(Q.get('scale')||1));return say('')}
   // code that has never run takes three times as long, and a fall would begin with that, in the very picture of the hit. so there are three short falls out of sight before the ride begins, one of them his
   const game=import('./play.js');[null,null,{o:1,push:[2,1]}].forEach((hit,k)=>{const g=new Ride();g.ride=1;g.reset(...START);g.v=20+k;for(let i=1;i<=120;i++){if(i===40)g.tumble(null,hit);g.step(1/120,autopilot(g));if(i%4)continue;const v=g.view();if(k===1)pose(v,1);else smoke([v,v.mate],1/30)}});dust.clear();
+  if(WEBKIT){await beings?.made?.catch(()=>{});clearInterval(count);start.count(1,1)}
   await here.ready;land.warm(path);
   const{play}=await game;seen=riding=true;await play({quiet,refresh,lamp:LIGHT,people:PEOPLE,bots:BOTS,party:PARTY,ease,coarser,parts,prepare,go,reach,places,frame,stats,D,cv,say,Q,setSize,ts,light,bright,lab:LAB,cut(i){if(i>=0){SIDES[i].prev=null;return}prev=null;for(const v of SIDES)v.prev=null;fr=0;dust.clear()},size:()=>[RW,RH,CW,CH]});
 }
-boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message,1)});
+boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message+(navigator.gpu?`\n\n${browser()}`:''),1)});
 addEventListener('unhandledrejection',e=>say(String(e.reason?.message||e.reason),1));

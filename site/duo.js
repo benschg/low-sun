@@ -62,13 +62,14 @@ export async function duo({people,bots=0,party,quiet,refresh,lamp,frame,stats,D,
   const glass=N===1?new Glass({take:k=>press(P[0],k==='r'||k==='l'?'':k),jab:()=>press(P[0],'h'),wake,pause:()=>hold(true)}):null;
   // ripe: he may go. with fingers only once he has tapped, as in a ride alone (play.js). over the network the room says when
   Object.assign(here,{players:N,choosing:false});
+  if(glass)chosen_.steer={get:()=>glass.mode,set:m=>glass.steer(m),say:()=>glass.no||''};
   let ripe=!glass?.on||!!party;if(glass&&!party){glass.first(!ripe);document.addEventListener('visibilitychange',()=>{if(document.hidden&&glass.on&&live&&ripe&&!over)hold(true)})}else if(glass){glass.first(false);
     // a phone feels how it is held only after a tap. until then the arrows are there, whatever was chosen the last time
-    const mode=glass.mode;glass.mode='buttons';glass.draw();addEventListener('pointerup',()=>{wake();if(glass.on)glass.steer(mode)},{once:true})}
+    const mode=glass.mode;if(mode==='tilt')glass.mode='slider';glass.draw();addEventListener('pointerup',()=>{wake();if(glass.on)glass.steer(mode)},{once:true})}
   const poll=()=>{share();if(busy()){for(const p of P){if(p.pad>=0)p.was=one(p.pad,p.was)||p.was;p.x=0;p.slide=p.tuck=false}return}   // a menu is open: stick and buttons belong to it
     for(const p of P){if(p.pad<0){const on=k=>[...p.down].some(c=>p.keys[c]===k);p.x=(on('r')?1:0)-(on('l')?1:0);p.slide=on('s');p.tuck=on('u');continue}
       const o=one(p.pad,p.was),w=p.was;if(!o)continue;p.was=o;if(glass?.on&&(Math.abs(o.x)>.3||o.slide||o.tuck))glass.show(false);p.x=o.x;p.slide=o.slide;p.tuck=o.tuck;if(p.watch&&w&&Math.abs(o.x)>.5&&Math.abs(w.x)<=.5)turn(Math.sign(o.x));const hit=k=>w&&o[k]&&!w[k];if(hit('pause')){wake();hold(!paused)}else if(hit('again')){if(paused||over)again()}else if(hit('leave')){if(paused||over)leave()}else if(hit('slide'))press(p,'s');else if(hit('tuck'))press(p,'u');if(hit('jab')&&!paused)press(p,'h')}};
-  const input=(p,dt)=>{const g=glass?.on?glass:null,x=g?clamp(p.x+g.x,-1,1):p.x;p.steer+=(x-p.steer)*(1-Math.exp(-dt*(x?9:14)));const h=!!p.jab;p.jab=false;return{steer:p.steer,slide:p.slide||!!g?.slide,tuck:g?!g.stand:p.tuck,hit:h,x}};
+  const input=(p,dt)=>{const g=glass?.on?glass:null,x=g?clamp(p.x+g.x,-1,1):p.x;p.steer+=(x-p.steer)*(1-Math.exp(-dt*(x&&!g?.fine?9:14)));const h=!!p.jab;p.jab=false;return{steer:p.steer,slide:p.slide||!!g?.slide,tuck:g?!g.stand:p.tuck,hit:h,x}};
   // ---------- whoever only watches: whom he sees, and the bar with which he chooses another one
   const bar=party&&N===1?document.createElement('div'):null;if(bar){bar.className='d_watch hud';bar.hidden=true;for(const[t,l,d]of[['‹','The rider before',-1],['','',0],['›','The next rider',1]]){const b=document.createElement(d?'button':'b');b.textContent=t;if(d){b.type='button';b.setAttribute('aria-label',l);b.onclick=()=>{b.blur();wake();turn(d)}}bar.append(b)}document.body.append(bar)}
   const rides=()=>race.order.filter(q=>!q.absent&&!q.end),

@@ -1,5 +1,5 @@
-// For whoever rides with his fingers, on a phone or a tablet: buttons on the glass, and steering by tilting the device like a steering wheel.
-// Nobody has to hold a button to go fast: he tucks and pushes by himself. "Stand" gets him up for as long as it is held, "Slide" throws the board across, "Punch" hits. Steering is two buttons, or none at all when it is done by tilting; then "Stand" moves over to the free thumb.
+// For whoever rides with his fingers, on a phone or a tablet: buttons on the glass, and steering by a slider or by tilting the device like a steering wheel.
+// Nobody has to hold a button to go fast: he tucks and pushes by himself. "Stand" gets him up for as long as it is held, "Slide" throws the board across, "Punch" hits. Steering is two buttons, or a slider that says how far he leans, or nothing at all when it is done by tilting; then "Stand" moves over to the free thumb.
 // play.js reads x, slide and stand in every small step. Nothing of all this is seen while somebody uses keys, a mouse or a gamepad
 import {say} from './icons.js';
 const D=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -10,15 +10,20 @@ export const whole=()=>{if(GLASS&&!document.fullscreenElement)document.documentE
 export const level=(beta,gamma,turned)=>{const b=beta*D,g=gamma*D,a=turned*D;return Math.asin(clamp(Math.cos(b)*Math.sin(g)*Math.cos(a)+Math.sin(b)*Math.sin(a),-1,1))/D};
 const DEAD=1.5,FULL=22;   // up to so many degrees he rides straight on, and from so many on he steers with all he has
 export const steered=deg=>Math.sign(deg)*clamp((Math.abs(deg)-DEAD)/(FULL-DEAD),0,1)**1.25;
-const KEPT='low-sun-steer',el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e},arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+// the slider: how far the thumb is from its middle, -1 to 1, is how much he steers: half way is half. close to the middle he rides straight on, or no thumb would find it
+const STILL=.06;export const slid=p=>Math.sign(p)*clamp((Math.abs(p)-STILL)/(1-STILL),0,1);
+// the arc over the thumb, from straight up to so far to the side, and how far the small rider in it leans, degrees
+const ARC=66,LEANS=42,on=(x,r=50)=>{const a=x*ARC*D;return`${(60+r*Math.sin(a)).toFixed(2)} ${(60-r*Math.cos(a)).toFixed(2)}`},arc=(a,b)=>`M${on(a)}A50 50 0 0 ${b<a?0:1} ${on(b)}`;
+// who has not chosen yet steers with the first one
+export const MODES=['slider','buttons','tilt'];const KEPT='low-sun-steer',el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e},arrow=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // the screen must not go dark on somebody who only tilts, or who waits for the start. a phone may allow it only from within a tap, so it is asked again
 let lock=null,asked=false;const stay=()=>{if(!document.hidden&&(!lock||lock.released))navigator.wakeLock?.request('screen').then(l=>{lock=l},()=>{})};export const awake=()=>{if(!GLASS)return;stay();if(!asked){asked=true;document.addEventListener('visibilitychange',stay)}};
 export class Glass{
   // take(k): something was pressed, k as for the keys: l, r, u or s. jab: a punch. wake: the sound may begin. pause: the button for it
-  constructor({take,jab,wake,pause}){Object.assign(this,{take,wake,on:false,mode:'buttons',left:false,right:false,slide:false,stand:false,tilt:null});try{if(localStorage.getItem(KEPT)==='tilt')this.mode='tilt'}catch(e){}
+  constructor({take,jab,wake,pause}){Object.assign(this,{take,wake,on:false,mode:MODES[0],left:false,right:false,slide:false,stand:false,tilt:null});this.hand=null;this.slid=0;try{const m=localStorage.getItem(KEPT);if(MODES.includes(m))this.mode=m}catch(e){}
     document.head.append(el('style','',null,STYLE));const G=this.e=el('div');G.id='glass';document.getElementById('card').before(G);
-    this.b={};for(const[k,name,html]of[['l','Left',arrow('M15 4 7 12l8 8')],['r','Right',arrow('M9 4l8 8-8 8')],['stand','Stand'],['slide','Slide'],['jab','Punch']]){const b=this.b[k]=el('div','g_b g_'+k,G,html?'':name);b.setAttribute('role','button');b.setAttribute('aria-label',name);if(html)b.innerHTML=html;
+    this.slider(G);this.b={};for(const[k,name,html]of[['l','Left',arrow('M15 4 7 12l8 8')],['r','Right',arrow('M9 4l8 8-8 8')],['stand','Stand'],['slide','Slide'],['jab','Punch']]){const b=this.b[k]=el('div','g_b g_'+k,G,html?'':name);b.setAttribute('role','button');b.setAttribute('aria-label',name);if(html)b.innerHTML=html;
       b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});   // or a long press brings up the magnifying glass
       b.addEventListener('pointerdown',e=>{e.preventDefault();this.pts.set(e.pointerId,k);this.read();if(k==='jab')jab();take(k==='stand'?'u':k==='l'||k==='r'?k:'s')})}
     // a thumb may roll from one arrow to the other, and from Slide to Stand, without being lifted
@@ -28,21 +33,34 @@ export class Glass{
     // before the first ride: how to steer. a tap on one of the two is also what a phone wants to see before it lets a page make a sound or feel how it is held
     const F=this.f=el('div','g_first',G),w=el('div','',F);el('b','',w,'Tap to ride');this.how=el('p','',w,'You tuck and push automatically. Hold Stand for grip in the bends, Slide to brake.');this.pick(w,m=>this.steer(m).then(()=>this.begin()));F.hidden=true;F.onclick=e=>{if(!e.target.closest('button'))this.steer(this.mode).then(()=>this.begin())};
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch')this.show(true)},true);addEventListener('blur',()=>this.clear());this.show(GLASS);this.draw()}
-  get x(){return!this.on?0:this.mode==='tilt'?steered(this.tilt||0):this.right-this.left}
-  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=say(el('button','',r),t,m);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
+  get x(){return!this.on?0:this.mode==='tilt'?steered(this.tilt||0):this.mode==='slider'?this.slid:this.right-this.left}
+  // the thumb itself is smooth, so he may follow it sooner than a button
+  get fine(){return this.on&&this.mode==='slider'}
+  // the whole corner at the left takes the thumb, so nobody has to look for the slider. on it he leans at once as far as it was touched, beside it the slider comes to the thumb, with its middle under it. let go: straight on
+  slider(G){const z=this.zone=el('div','g_zone',G),t=this.track=el('div','g_track',z);t.setAttribute('role','slider');for(const[k,v]of[['label','How far you lean'],['valuemin',-100],['valuemax',100]])t.setAttribute('aria-'+k,v);
+    t.innerHTML=`<i class="g_fill"></i>${[-1,-.5,0,.5,1].map(x=>`<i class="g_tick" style="--x:${x}"></i>`).join('')}<i class="g_knob"></i><div class="g_lean"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="g_way" d="${arc(-1,1)}"/><path class="g_far"/><circle class="g_tip" r="6"/><g class="g_man">${[1,2].map(()=>'<path d="M48 60h24M54.5 57l1.5-8.5 4-5.5 4 5.5L65.5 57M60 43v-8"/><circle cx="60" cy="27.5" r="4.6"/>').join('')}</g></svg></div>`;const q=s=>t.querySelector(s);Object.assign(this,{far:q('.g_far'),tip:q('.g_tip'),man:q('.g_man')});
+    z.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    z.addEventListener('pointerdown',e=>{e.preventDefault();if(this.hand)return;t.style.translate='';t.classList.remove('back');const r=t.getBoundingClientRect(),k=q('.g_knob').offsetWidth,h={id:e.pointerId,mid:r.left+r.width/2,way:(r.width-k)/2};
+      if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-14||e.clientY>r.bottom+14){const m=clamp(e.clientX,r.width/2+8,Math.max(r.width/2+8,z.offsetWidth-r.width/2)),y=clamp(e.clientY,innerHeight-z.offsetHeight+100,innerHeight-r.height/2-8);t.style.translate=`${m-h.mid}px ${y-r.top-r.height/2}px`;h.mid=e.clientX}
+      this.hand=h;t.classList.add('on');this.slide_(e.clientX);this.take('l')});
+    addEventListener('pointermove',e=>{if(this.hand?.id===e.pointerId)this.slide_(e.clientX)});for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(this.hand?.id===e.pointerId)this.free()});this.slide_()}
+  slide_(at){const h=this.hand,p=h?clamp((at-h.mid)/h.way,-1,1):0,x=this.slid=slid(p),t=this.track;t.style.setProperty('--p',p.toFixed(3));t.classList.toggle('full',Math.abs(x)===1);this.far.setAttribute('d',arc(0,x));const[a,b]=on(x).split(' ');this.tip.setAttribute('cx',a);this.tip.setAttribute('cy',b);this.man.setAttribute('transform',`rotate(${(x*LEANS).toFixed(1)} 60 60)`);
+    t.setAttribute('aria-valuenow',Math.round(x*100));t.setAttribute('aria-valuetext',x?x<0?'left':'right':'straight on')}
+  free(){if(!this.hand)return;this.hand=null;this.track.classList.remove('on');this.track.classList.add('back');this.track.style.translate='';this.slide_()}
+  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['slider','Steer with a slider'],['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=say(el('button','',r),t,m);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
   read(){const h=new Set(this.pts.values());this.left=h.has('l');this.right=h.has('r');this.slide=h.has('slide');this.stand=h.has('stand');for(const k in this.b)this.b[k].classList.toggle('on',h.has(k))}
-  clear(){this.pts.clear();this.read()}
+  clear(){this.free();this.pts.clear();this.read()}
   // what the button for the punch is good for at the moment, and what the one for the slide does on what he rides on
   names(t,slow='Slide'){for(const[k,x]of[['jab',t],['slide',slow]]){const b=this.b[k];if(b.told===x)continue;b.told=x;b.textContent=x;b.setAttribute('aria-label',x);if(k==='slide')this.how.textContent=`You tuck and push automatically. Hold Stand for grip in the bends, ${x} to ${x==='Slide'?'brake':'slow down'}.`}}
   show(on){if(on===this.on)return;this.on=on;document.body.classList.toggle('touch',on);if(!on)this.clear()}
   first(on){if(this.f.hidden===on)this.f.hidden=!on}
   begin(){awake();this.take('s')}
-  // an iPhone asks its owner whether the page may feel how it is held, and only from within a tap, once each time the page is loaded. where there is nothing to feel it stays with the buttons, and says so
-  async steer(m){this.wake();let no='';if(m==='tilt'&&!this.feels){const E=globalThis.DeviceOrientationEvent;let ok=!!E;if(E?.requestPermission)try{ok=await E.requestPermission()==='granted';if(!ok)no='The phone does not allow it. Steering with buttons.'}catch(e){ok=false}
+  // an iPhone asks its owner whether the page may feel how it is held, and only from within a tap, once each time the page is loaded. where there is nothing to feel he steers with the slider, and it says so
+  async steer(m){this.wake();let no='';if(m==='tilt'&&!this.feels){const E=globalThis.DeviceOrientationEvent;let ok=!!E;if(E?.requestPermission)try{ok=await E.requestPermission()==='granted';if(!ok)no='The phone does not allow it. Steering with the slider.'}catch(e){ok=false}
       if(ok)ok=await new Promise(f=>{const t=setTimeout(()=>f(false),1200);addEventListener('deviceorientation',e=>{if(e.beta===null||e.gamma===null)return;this.tilt=level(e.beta,e.gamma,globalThis.orientation??screen.orientation?.angle??0);if(!this.feels){this.feels=true;clearTimeout(t);f(true)}})});
-      if(!ok){m='buttons';no||='This device does not feel how it is held. Steering with buttons.'}}
+      if(!ok){m='slider';no||='This device does not feel how it is held. Steering with the slider.'}}
     this.mode=m;this.no=no;this.clear();try{localStorage.setItem(KEPT,m)}catch(e){}this.draw()}
-  draw(){document.body.classList.toggle('tilt',this.mode==='tilt');for(const b of document.querySelectorAll('.g_steer button'))b.setAttribute('aria-checked',b.dataset.m===this.mode);for(const p of document.querySelectorAll('.g_no'))p.textContent=this.no||''}
+  draw(){for(const m of['tilt','slider'])document.body.classList.toggle(m,this.mode===m);for(const b of document.querySelectorAll('.g_steer button'))b.setAttribute('aria-checked',b.dataset.m===this.mode);for(const p of document.querySelectorAll('.g_no'))p.textContent=this.no||''}
 }
 
 // ---------- how it looks. the display makes room for the thumbs: the speed goes to the middle of the lower edge, the points go up to the clock
@@ -50,9 +68,16 @@ const STYLE=`@media (max-height:480px){body{--under:108px}}#glass{--g:clamp(62px
 .g_b,.g_pause{position:absolute;display:grid;place-content:center;padding:0;border:0;border-radius:50%;width:var(--g);height:var(--g);background:#060b1759;box-shadow:inset 0 0 0 2px #fff7e8a6;color:#fff7e8;font-family:inherit;font-weight:650;font-size:clamp(14px,4vmin,19px);line-height:1;letter-spacing:-.01em;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.g_b.on{background:#ffe9c2;color:#10141c}
 #glass .ic{width:1.25em;height:1.25em;stroke-width:1.9}#glass svg:not(.ic){width:calc(var(--g)*.46);height:calc(var(--g)*.46);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.g_l{left:var(--s);bottom:var(--b)}.g_r{left:calc(var(--s) + var(--g) + 14px);bottom:var(--b)}
 .g_slide{right:var(--s);bottom:var(--b);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25)}.g_stand{right:calc(var(--s) + var(--g)*1.25 + 14px);bottom:var(--b)}.g_jab{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 10px);width:calc(var(--g)*.86);height:calc(var(--g)*.86)}
-.watching .g_b{display:none}.tilt :is(.g_l,.g_r){display:none}.tilt .g_stand{right:auto;left:var(--s);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25)}
+.watching :is(.g_b,.g_zone){display:none}:is(.tilt,.slider) :is(.g_l,.g_r){display:none}
+.g_zone{display:none;position:absolute;left:0;bottom:0;width:44%;height:66%;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.slider .g_zone{display:block}
+.g_track{--k:calc(var(--g)*.82);--w:clamp(196px,29vw,270px);--go:calc((var(--w) - var(--k))/2*var(--p,0));position:absolute;left:var(--s);bottom:calc(var(--b) + 4px);width:var(--w);height:var(--k);border-radius:99px;background:#060b1759;box-shadow:inset 0 0 0 2px #fff7e88c;color:#fff7e8}.g_track.back{transition:translate .2s}.g_track i{position:absolute;pointer-events:none}
+.g_knob{left:calc(50% - var(--k)/2 + var(--go));top:0;width:var(--k);height:var(--k);border-radius:50%;background:#060b1780;box-shadow:inset 0 0 0 3px #ffe9c2}.on .g_knob{background:#ffe9c2}.g_fill{left:calc(50% + min(0px,var(--go)));top:calc(50% - 4px);height:8px;width:max(var(--go),-1*var(--go));background:#ffe9c2;border-radius:4px}
+.g_tick{left:calc(50% - 1px + (var(--w) - var(--k))/2*var(--x));top:calc(50% - 6px);width:2px;height:12px;background:#fff7e899}.back :is(.g_knob,.g_fill){transition:left .14s,width .14s}
+.g_lean{position:absolute;left:max(66px - var(--s),min(var(--far,999px),50% + var(--go)));bottom:calc(100% + 16px);width:124px;transform:translateX(-50%);opacity:0;transition:opacity .25s;pointer-events:none}.on .g_lean{opacity:1;transition-duration:.06s}#glass .g_lean svg{display:block;width:100%;height:auto;overflow:visible;stroke-width:9}
+.g_way{stroke:#060b178c}.g_far{stroke:#ffe9c2}.g_tip{fill:#fff7e8;stroke:none}.full .g_far{stroke:#ffb14a}.full .g_tip{fill:#ffb14a}#glass .g_man{stroke:#fff7e8;stroke-width:5}.g_man circle{fill:#fff7e8;stroke:none}#glass .g_man :nth-child(-n+2){stroke:#060b17a6;stroke-width:9}
+.tilt .g_stand{right:auto;left:var(--s);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25)}
 #glass .g_pause{width:44px;height:44px;top:max(14px,2.4vh);right:calc(max(24px,2.4vw) + clamp(110px,17vh,210px) + 10px);cursor:pointer}#glass .g_pause svg{width:22px;height:22px}
-@media (max-aspect-ratio:1/1){#glass{--b:104px}.g_stand{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 12px)}.g_jab{right:calc(var(--s) + var(--g) + 12px);bottom:calc(var(--b) + var(--g)*1.25 + 20px)}.tilt .g_stand{bottom:var(--b)}.tilt .g_jab{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 12px)}}
+@media (max-aspect-ratio:1/1){#glass{--b:104px;--far:calc(100vw - 2*var(--s) - 1.86*var(--g) - 80px)}.g_stand{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 12px)}.g_jab{right:calc(var(--s) + var(--g) + 12px);bottom:calc(var(--b) + var(--g)*1.25 + 20px)}.tilt .g_stand{bottom:var(--b)}.tilt .g_jab{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 12px)}}
 .g_first{position:absolute;inset:0;display:grid;place-items:start center;padding:9vh 20px 0;text-align:center;pointer-events:auto;background:linear-gradient(#060b17d9,#060b1799 50%,#060b1700 80%)}.g_first[hidden]{display:none}.g_first b{display:block;font-size:clamp(32px,9vmin,60px);font-weight:700;letter-spacing:-.04em;line-height:1}.g_first p{max-width:30em;margin:10px auto 0;font-size:clamp(15px,4vmin,20px);font-weight:500;line-height:1.35;text-wrap:balance}
 .g_steer{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}.g_steer button{min-height:48px;padding:0 1.2em;border:2px solid #ffe9c2;border-radius:8px;background:#060b1799;color:#ffe9c2;font:inherit;font-size:clamp(16px,4.2vmin,21px);font-weight:650;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:manipulation}.g_steer button[aria-checked=true]{background:#ffe9c2;color:#10141c}.g_no{min-height:1.35em;color:#ffcf85}
 .touch #tip{display:none}body.touch:has(#hold:not([hidden])) :is(#pop,#sl,#glass){opacity:0!important;transition:none}
