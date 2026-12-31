@@ -1,7 +1,7 @@
 // Builds the things one rides on (vehicles.js), shape and pictures, out of a few lines each: turned parts, bent tubes, plates, decks. No files and nothing to fetch, it is reckoned when somebody first rides one.
 // Metres, in the frame of the rider at rest: x to the right, y ahead, z up. A deck lies with its middle in the origin (its bone), the road is size.up below it.
 // Every call makes one closed body. Which way is out is found from the space it takes up, so the order of its points does not matter. Between two strips of an outline there is an edge, within a strip it is round
-// Colours: a list of materials. each has a rectangle of the one square picture, and says for a place in it, u and v from 0 to 1, what is there: {c: the colour as light, 0 to 1, m: how much of it is bare metal, r: how rough, h: how high, metres}. Shapes are laid on it by the same u and v
+// Colours: a list of materials. each has a rectangle of the one square picture, and says for a place in it, u and v from 0 to 1, what is there: {c: the colour as light, 0 to 1, m: how much of it is bare metal, r: how rough, h: how high, metres}. id, if it is no plain thing: 17: spokes, and what sits on them, which are gone where their wheel turns fast, 18: the veil that is seen in their place, there o says how much of it (pictures.js) Shapes are laid on it by the same u and v
 import {BONES} from './skeleton.js';
 const {sin,cos,PI,hypot,min,max,abs,floor,round,sqrt}=Math,TAU=2*PI;
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
@@ -19,12 +19,12 @@ export const round_=(r,n=20,ry=r)=>Array.from({length:n},(_,i)=>[r*cos(i/n*TAU),
 
 export class Shape{
   // mats: {name: {at: [left, top, width, height] in the picture, 0 to 1, of: how many metres it is wide and high (for the slope of what is high in it), dot: (u,v)=>{c,m,r,h}}}
-  constructor(mats,size=1024){this.mats=mats;this.size=size;this.P=[];this.T=[];this.W=[];this.U=[];this.S=[];this.bone='deck'}
+  constructor(mats,size=1024){this.mats=mats;this.size=size;this.P=[];this.T=[];this.W=[];this.U=[];this.S=[];this.I=[];this.bone='deck'}
   // what is made next hangs on this bone, or on several: p=>[[bone,how much],...]
   on(bone){this.bone=bone;return this}
   get n(){return this.S.length}
   // one point. u and v lie a little inside the area, so that nothing of the next one shows
-  p(x,mat,u,v){const m=this.mats[mat];if(!m)throw new Error('shapes.js: no material '+mat);const[a,b,w,h]=m.at,e=1/this.size,l=typeof this.bone==='function'?this.bone(x):[[this.bone,1]];this.P.push(...x);this.U.push(a+e+min(1,max(0,u))*(w-2*e),b+e+min(1,max(0,v))*(h-2*e));this.W.push(l);return this.S.push(this.S.length)-1}
+  p(x,mat,u,v){const m=this.mats[mat];if(!m)throw new Error('shapes.js: no material '+mat);const[a,b,w,h]=m.at,e=1/this.size,l=typeof this.bone==='function'?this.bone(x):[[this.bone,1]];this.P.push(...x);this.U.push(a+e+min(1,max(0,u))*(w-2*e),b+e+min(1,max(0,v))*(h-2*e));this.W.push(l);this.I.push(m.id||16);return this.S.push(this.S.length)-1}
   // a net of ni by nj points, f(i,j) answers [place,u,v]. ring: its last row is its first one again, and so for the columns (belt)
   sheet(mat,ni,nj,f){const from=this.n,at=new Map(),id=[];for(let i=0;i<ni;i++)for(let j=0;j<nj;j++){const[x,u,v]=f(i,j),k=this.p(x,mat,u,v),q=x.map(a=>round(a*2e6)).join();if(at.has(q))this.S[k]=at.get(q);else at.set(q,k);id.push(k)}
     const S=this.S,tri=(a,b,c)=>{if(S[a]!==S[b]&&S[b]!==S[c]&&S[c]!==S[a])this.T.push(a,b,c)};for(let i=0;i<ni-1;i++)for(let j=0;j<nj-1;j++){const a=from+i*nj+j,b=a+1,c=a+nj,d=c+1;tri(a,c,b);tri(b,c,d)}return from}
@@ -56,7 +56,8 @@ export class Shape{
   // all of it as garments.js wants it
   done(){const n=this.n;if(n>65535)throw new Error('shapes.js: too many points, '+n);const at=n=>{const i=BONES.indexOf(n);if(i<0)throw new Error('shapes.js: no bone '+n);return i},bi=new Uint8Array(n*4),bw=new Uint8Array(n*4),uv=new Uint16Array(n*2);
     this.W.forEach((l,i)=>{const q=[...l].sort((a,b)=>b[1]-a[1]).slice(0,4),s=q.reduce((a,b)=>a+b[1],0);let left=255;q.forEach(([b,w],k)=>{bi[i*4+k]=at(b);left-=bw[i*4+k]=round(255*w/s)});bw[i*4]+=left});for(let i=0;i<n*2;i++)uv[i]=round(min(65533,this.U[i]*65535));
-    const T=Uint16Array.from(this.T);return{P:Float32Array.from(this.P),T,bi,bw,uv,open:this.open(),same:Uint32Array.from(this.S),pid:new Uint8Array(n).fill(16),n,m:{kind:'on',parts:[{name:'on',pid:16,off:0,n,pic:true}],size:this.size,paint:s=>painted(this.mats,s)}}}
+    // spokes come last, and after them their veil, as each is drawn in a way of its own (garments.js)
+    const rank=t=>max(16,this.I[this.T[t]]),all=[...Array(this.T.length/3).keys()].map(t=>t*3),T=Uint16Array.from([16,17,18].flatMap(k=>all.filter(t=>rank(t)===k)).flatMap(t=>this.T.slice(t,t+3)));return{P:Float32Array.from(this.P),T,bi,bw,uv,open:this.open(),same:Uint32Array.from(this.S),pid:Uint8Array.from(this.I),n,m:{kind:'on',parts:[{name:'on',pid:16,off:0,n,pic:true}],size:this.size,paint:s=>painted(this.mats,s)}}}
 }
 // ---------- the two pictures: colour with the share of bare metal, then relief, roughness and hollows. each material fills its rectangle and a little beyond, so that nothing bleeds in where it is seen small
 const srgb=(()=>{const t=new Uint8Array(4097);for(let i=0;i<4097;i++){const x=i/4096;t[i]=round(255*(x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055))}return x=>t[round(4096*min(1,max(0,x)))]})();

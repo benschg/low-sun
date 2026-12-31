@@ -2,6 +2,7 @@
 # restpic.py run=kueblis n=1 who=0 goofy=0 v=10 u=0 gap=25 first=me at=.3,1,2 view=side,front,cam size=360x480 cols=8 out=/tmp/rest.png
 # n: how many ride, 1: one with Nico. who: whom it shows. goofy: 1 for each who rides so, 0110. gap: how far the next one is behind, metres. first=nico: the other one is there first. at: seconds since he went over the line
 # view: side, front, back, right: from where, seen along the road, cam: the camera of the game (true to the game for n=1 only: with more of them it places him for a part of the screen). look: how high it looks, metres, D: how far away it stands
+# vehicle=trotti: what they ride on (vehicles.js), or one after the other: trotti,board
 # looks='[[2,1,1,0,0,0,1,1,1],...]': what they wear, the numbers of the wardrobe (looks.js)
 import sys,http.server,threading,functools,base64,io,os
 from playwright.sync_api import sync_playwright
@@ -21,7 +22,7 @@ GO="""async([t,views,D,look])=>{const{W,all,step,view,o}=T,q=all[o.who];let v;fo
  const out=[];for(const n of views){v=T.v;draw(v,n,q,1/600);draw(v,n,q,1/600);await GAME.D.queue.onSubmittedWorkDone();out.push(await GAME.read(.92))}return{out,info:`${q.rest.t.toFixed(2)} ${q.rest.phase} v ${q.rest.v.toFixed(1)} u ${q.rest.at_[1].toFixed(1)}`}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();'looks' in A and g.add_init_script(f"localStorage.setItem('low-sun-looks','{A['looks']}')");g.on('pageerror',lambda e:print('!',str(e)[:900]));g.on('console',lambda m:print('>',m.text[:600]) if m.type=='error' else None)
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}'+(f'&players={n}' if n>1 else '')+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(600)
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={run}&w={W}&h={H}'+(f'&players={n}' if n>1 else '')+(f"&vehicle={A['vehicle'] if ',' in A['vehicle'] else ','.join([A['vehicle']]*4)}" if 'vehicle' in A else '')+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);e=g.evaluate('window.GPUERR');print(e[:600]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(600)
     if n>1:g.evaluate('([w,h])=>GAME.setSize(w*2,h*2,1,"four")' ,[W,H])
     g.evaluate(SET,dict(n=n,who=int(A.get('who','0')),goofy=A.get('goofy','0'),v=float(A.get('v','10')),u=float(A.get('u','0')),gap=float(A.get('gap','25')),first=A.get('first','me'),lead=float(A.get('lead','8')),w=W,h=H))
     k=len(views);rows=-(-len(at)//cols);o=Image.new('RGB',(cols*W,rows*k*H))

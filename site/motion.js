@@ -119,9 +119,10 @@ const PV=.118;   // the lean of a carve turns about the travel axis at this heig
 export class Figure{
   // names, joints: from the rider's file. spots: the four wheels and the two pucks, each with its bone and its middle at rest
   // on: what he rides on, if it is not the longboard (here in vehicles.js). it may move him itself in the end: move(fig,Q,v), for what turns on it and for hands that hold on to it
-  constructor(names,joints,spots,on=null){const b=n=>names.indexOf(n),J=joints;this.on=on;this.pv=on?on.size.up:PV;this.n=names.length;this.J=J;this.bone=b;this.skel=new Skeleton(names,J,Object.fromEntries(spots.slice(0,4).map(q=>[names[q.b],q.c])));this.acc=new Float64Array(this.n*7);this.Q=names.map(()=>new Float64Array(7));
+  constructor(names,joints,spots,on=null){const b=n=>names.indexOf(n),J=joints;this.on=on;this.pv=on?on.about??on.size.up:PV;this.n=names.length;this.J=J;this.bone=b;this.skel=new Skeleton(names,J,Object.fromEntries(spots.slice(0,4).map(q=>[names[q.b],q.c])));this.acc=new Float64Array(this.n*7);this.Q=names.map(()=>new Float64Array(7));
     // how much each bone joins the lean of a carve: the wheels stay on the road, the deck tilts on its trucks, the feet with it, the legs come after
-    this.leanOf=names.map(n=>/^wheel/.test(n)?0:n==='deck'?.42:/foot|ball/.test(n)?.46:/calf/.test(n)?.68:/thigh/.test(n)?.9:1);
+    // about, in the file of what he rides on: it leans as a bicycle does, all of it and he with it, about a line so high over the road
+    this.leanOf=names.map(n=>on?.about!==undefined?1:/^wheel/.test(n)?0:n==='deck'?.42:/foot|ball/.test(n)?.46:/calf/.test(n)?.68:/thigh/.test(n)?.9:1);
     this.arms=['l','r'].map((k,i)=>{const a=n=>b(n+'_'+k);return{cl:a('clavicle'),C:this.skel.J[a('clavicle')],up:a('upperarm'),ut:a('upperarm_twist'),lo:a('lowerarm'),lt:[[a('lowerarm_twist1'),.46],[a('lowerarm_twist2'),.94]],hand:a('hand'),fingers:names.map((n,j)=>[n,j]).filter(([n])=>/^(index|middle|pinky|ring|thumb)/.test(n)&&n.endsWith('_'+k)).map(q=>q[1]),chains:['index','middle','ring','pinky'].map(f=>['_01_','_02_','_03_'].map(j=>b(f+j+k)).filter(i=>i>=0)),S:J['upperarm_'+k],E:J['lowerarm_'+k],W:J['hand_'+k],puck:spots[4+i].c,side:i?-1:1,...((x,p,W)=>({along:nrm(sub(mul(add(x,p),.5),W)),palm:mul(nrm(cross(sub(x,W),sub(p,W))),i?1:-1)}))(this.skel.J[a('index_01')],this.skel.J[a('pinky_01')],J['hand_'+k]),A:len(sub(J['lowerarm_'+k],J['upperarm_'+k])),B:len(sub(J['hand_'+k],J['lowerarm_'+k])),down:0,flat:new Float64Array(7),at:null,wrist:null}});
     this.legs=['l','r'].map(k=>({th:b('thigh_'+k),ca:b('calf_'+k),ft:b('foot_'+k),sole:names.map((n,i)=>[n,i]).filter(([n])=>n==='foot_'+k||n==='ball_'+k).map(q=>q[1]),S:J['thigh_'+k],E:J['calf_'+k],W:J['foot_'+k],A:len(sub(J['calf_'+k],J['thigh_'+k])),B:len(sub(J['foot_'+k],J['calf_'+k]))}));
     this.back=['pelvis','spine_01','spine_02','spine_03'].map(n=>[b(n),J[n]]);this.upper=names.map((n,i)=>[n,i]).filter(([n])=>/^(clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/.test(n)).map(q=>q[1]);this.board=names.map((n,i)=>[n,i]).filter(([n])=>/^(deck|wheel|foot|ball)/.test(n)).map(q=>q[1]);this.sideOf=names.map(n=>n.endsWith('_r')?1:0);this.neck=b('neck_01');this.head=b('head');this.root=b('Root');this.deck=b('deck')}
@@ -131,7 +132,7 @@ export class Figure{
     if(an){const c=cos(an/2),s=sin(an/2),W=c*w-s*y,X=c*x+s*z,Y=c*y+s*w,Z=c*z-s*x,ca=cos(an),sa=sin(an),h=t2-this.pv,n0=t0*ca+h*sa;t2=-t0*sa+h*ca+this.pv;t0=n0;w=W;x=X;y=Y;z=Z}
     r[0]=w;r[1]=x;r[2]=y;r[3]=z;r[4]=t0;r[5]=A[o+5];r[6]=t2;return r}
   // all bones of the rider as he is in this view: v.lean, v.life, v.r (where he is on the road) and v.fall. path: the road under his hand
-  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return(v.rest.lay||stand)(this,Q,v.rest)}for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
+  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return(v.rest.lay||stand)(this,Q,v.rest)}const held=v.life?.rail;if(held&&this.on?.towed?.lean&&!v.fall)v={...v,lean:v.lean*(1-this.on.towed.lean*held.w)};for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
     for(const a of this.arms){const z=v.r&&!v.fall?xf(this.leaned(0,a.hand,a.flat),a.puck)[2]:1;a.near=1-sst(.02,.14,z);a.touch=v.r&&!v.fall&&!this.on?.free&&v.life?.side===-a.side?v.life.touch:0;a.down=max(a.near,a.touch);if(a.down>0){a.at=xf(Q[a.hand],a.puck);a.wrist=xf(Q[a.hand],a.W);const road=a.at[2]-aloft(v.r,path,a.at);a.wrist[2]+=road;a.foot=.05+road}}
     if(v.life){let l=v.life;
       // pushing with a foot: that is a pose of its own (push.js), and what the ride does to him shows less in it
@@ -141,10 +142,12 @@ export class Figure{
     for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);this.on?.move?.(this,Q,v);return Q}
   live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail}){
     // behind a pickup (tow.js): the truck pulls at his hand and the board at his feet, so he sits back a little, knees soft, and looks past it
-    if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}
+    // towed, in the file of what he rides on: how he stands behind it on that. d, hip, body: as here, on top of what is, arm: which one holds on
+    const T=rail&&this.on?.towed;if(T){const w=rail.w,to=(a,b)=>a.map((x,i)=>x*(1-.5*w)+b[i]*w);d=to(d,T.d);hip=to(hip,T.hip);body=to(body,T.body);rail.k.arm=T.arm}
+    else if(rail){const w=rail.w;d=[d[0]*(1-.5*w),d[1]-.05*w,d[2]-.075*w];body=[body[0]*(1-.5*w)-.05*w,body[1]*(1-.4*w),body[2]*(1-.6*w)];hip=[hip[0]*(1-.4*w),hip[1],hip[2]*(1-.5*w)]}
     // a punch: he draws back a little, then shoulder, chest and hips go after the fist. go: how far it is out, back: how far it is drawn in, 0 to 1
     const F=jab?{o:jab.o,q:jab.q,w:sst(0,.14,jab.t)*(1-sst(.62,1,jab.t)),go:sst(.14,.34,jab.t)*(1-sst(.50,.86,jab.t)),back:sst(0,.13,jab.t)*(1-sst(.14,.26,jab.t))}:null;
-    if(F){const t=-F.o*(F.go*.55-F.back*.30)*mix(.15,1,sst(.1,.8,rotv(Q[this.back[3][0]],UPW)[2]));d=[d[0]+F.o*(.15*F.go-.04*F.back),d[1],d[2]-.03*F.w];hip=[hip[0],hip[1]+F.o*.05*F.go,hip[2]+t*.35];body=[body[0]+.05*F.go,body[1]+F.o*.22*F.go,body[2]+t];head=[head[0],head[1],head[2]-F.o*.45*F.w]}
+    if(F){const k=this.on?.lunge??1,go=F.go*k,back=F.back*k,t=-F.o*(go*.55-back*.30)*mix(.15,1,sst(.1,.8,rotv(Q[this.back[3][0]],UPW)[2]));d=[d[0]+F.o*(.15*go-.04*back),d[1],d[2]-.03*F.w];hip=[hip[0],hip[1]+F.o*.05*go,hip[2]+t*.35];body=[body[0]+.05*go,body[1]+F.o*.22*go,body[2]+t];head=[head[0],head[1],head[2]-F.o*.45*F.w]}
     if(deck){const D=Q[this.deck],c=[D[4],D[5],D[6]],R=spin(UPW,deck);for(const b of this.board)about(Q[b],R,c,c)}
     // hips and chest, and the back bent evenly between them. he can't go down any farther than his heels: the lower he sits already, the less room there is
     const at=this.back.map(([b,j])=>xf(Q[b],j)),R=[0,.35,.72,1].map(w=>turnBy(mix(hip[0],body[0],w),mix(hip[1],body[1],w),mix(hip[2],body[2],w))),room=max(.03,at[0][2]-.36),to=[add(at[0],[d[0],d[1],d[2]<0?d[2]/sqrt(1+(d[2]/room)**2):d[2]])];let blades=R[3];const own=f=>{const[w,x,y,z]=R[3],k=f();blades=qm(qm(R[3],[w,-x,-y,-z]),blades);return k};

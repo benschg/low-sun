@@ -1,4 +1,4 @@
-// The page of thanks (credits.html): whoever scrolls it rides down the Albula pass, from the pass to Filisur and from morning to low sun. Behind the words lies the mountain of the start screen with its real heights and its photograph; the sheep, cows and hikers of the game come walking in, as far as one scrolls and never sliding over the ground. For the cars the flight goes down to the road itself, and there a film goes on that the game has drawn (k2/creditsfilm.py).
+// The page of thanks (credits.html): whoever scrolls it rides down the Albula pass, from the pass to Filisur and from morning to low sun. Behind the words lies the mountain of the start screen with its real heights and its photograph; the sheep, cows and hikers of the game come walking in, as far as one scrolls and never sliding over the ground. For the cars the camera goes down to the road itself, from one to the next and up again: a film that the game has drawn from the same camera (k2/creditsfilm.py).
 // Drawn with WebGL 2, so that it can be read without WebGPU. Without either the words stand on a plain sky.
 // The mountain: metres, x east, y north, z up. The meadow before it (the stage): metres, x to the right, y away, z up, a camera of its own
 import {MOUNTAINS,points} from './mountains.js';
@@ -15,7 +15,7 @@ const play=b=>{const was=who;hush();au.pause();if(was===b)return;who=b;b.classLi
 addEventListener('click',e=>{const b=e.target.closest?.('.play');if(b)play(b)});
 // ---------- where in the page one is
 const S=Object.fromEntries([...document.querySelectorAll('section')].map(e=>[e.id,{e,a:0,h:1}]));let vh=innerHeight,vw=innerWidth,long=1;
-const lay=()=>{vh=innerHeight;vw=innerWidth;for(const s of Object.values(S)){const r=s.e.getBoundingClientRect();s.a=r.top+scrollY;s.h=r.height}long=max(1,document.documentElement.scrollHeight-vh)};
+const lay=()=>{vh=innerHeight;vw=innerWidth;for(const s of Object.values(S)){const r=s.e.getBoundingClientRect();s.a=r.top+scrollY;s.h=r.height}{const c=S.cars;c.film=c.e.querySelector('.p').getBoundingClientRect().top+scrollY-c.a-vh*.65}long=max(1,document.documentElement.scrollHeight-vh)};
 // 0: its upper edge comes in from below, 1: its lower edge has left above
 const past=(n,y)=>(y+vh-S[n].a)/(S[n].h+vh);
 // on a narrow screen the words cover the whole width: there everybody comes, stays and goes in the empty stretch before them. The same course, only told by that stretch
@@ -25,15 +25,45 @@ new ResizeObserver(lay).observe(document.body);addEventListener('resize',lay);la
 const M=MOUNTAINS.find(m=>m.name==='albula'),ROAD=points(M.roads.find(r=>r.name==='filisur')),N=ROAD.length,[X0,Y0,X1,Y1]=M.model.box,alt=$('#alt'),say=n=>Math.round(n).toLocaleString('en');
 const soft=(L,w)=>{const Q=[L[0].map(()=>0)];for(const p of L)Q.push(p.map((v,k)=>v+Q.at(-1)[k]));return L.map((_,i)=>{const a=max(0,i-w),b=min(L.length,i+w+1);return Q[b].map((v,k)=>(v-Q[a][k])/(b-a))})};
 const at=(L,f)=>{const x=clamp(f)*(L.length-1),i=min(L.length-2,floor(x));return lerp(L[i],L[i+1],x-i)};
-// how far down the road one is: evenly, but so that the film of the cars begins where it was taken, at metre 15,720 of 20,000
-const FILMED=.79,way=y=>{const t=clamp(y/long),m=clamp((S.cars.a+vh*.3)/long,.05,.95);return t<m?t/m*FILMED:mix(FILMED,1,(t-m)/(1-m))};
+// how far down the road the flight is: evenly, but while the film of the cars runs the flight waits at the place from which the film goes down (k2/creditsfilm.py, AT)
+const FILMED=.7764,way=y=>{const a=S.cars.a-vh*.25,b=a+S.cars.film;return y<a?clamp(y/a)*FILMED:y<b?FILMED:mix(FILMED,1,clamp((y-b)/max(1,long-b)))};
+// how far the rider is: ahead of where the flight waits, for he rides on while the film runs. RIDE: where he is in its first and last pictures (k2/creditsfilm.py)
+const RIDE=[.77727,.79601],rode=y=>{const a=S.cars.a-vh*.25,b=a+S.cars.film;if(y<a)return clamp(y/a)*RIDE[0];if(y>=b)return mix(RIDE[1],1,clamp((y-b)/max(1,long-b)));
+ if(!fm||CALM||!had)return mix(...RIDE,(y-a)/(b-a));const d=fm.down.length-1,n=fm.stops.length,u=fm.up.length-1,all=fm.rise-n*(fm.stops[0][1]-fm.stops[0][0])+u;return mix(...RIDE,clamp((seen<=d?seen:max(d,all-(fm.n-1-seen)))/all))};
 const shots=document.querySelectorAll('#shots img');
-// ---------- the film: down to the road, among the cars, and up again. it starts anew whenever one comes to it, and is fetched only then. not started: calm, or a browser that plays nothing unasked. then its picture stands there
-const film=$('#film video');let shown=0,still=CALM;
-const reel=y=>{const a=S.cars.a,b=a+S.cars.h,near=y>a-vh*2.2&&y<b+vh*.5;if(near&&!film.poster){const n='assets/credits_road'+(vw<vh?'_tall':'');film.poster=n+'.webp';if(!CALM){film.src=n+'.mp4';film.load()}}
- const k=sst(a-vh*.12,a+vh*.12,y)*(1-sst(b-vh*1.05,b-vh*.75,y)),on=k>0;if(on&&!CALM&&film.paused&&!document.hidden){if(!shown)film.currentTime=0;film.play().then(()=>{still=false},()=>{still=true})}if(!on&&!film.paused)film.pause();
- const t=film.currentTime,d=film.duration||17,l=still?1:film.readyState<2?0:min(1,t/.5,(d-t)/.5);shown=on?k*max(0,l):0;film.style.opacity=shown.toFixed(3);film.parentNode.style.visibility=on?'visible':'hidden'};
-const words=y=>{reel(y);const p=way(y);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
+// ---------- the film: one take, from where the mountain's camera waits down to the road, from car to car, and up to the same place. scrolling moves it: high up picture by picture; at the cars it runs by itself from stop to stop, and each stop goes round for as long as one stays
+// fm: where the stops lie in it, and where its camera was in the first and last pictures, so that the mountain is seen from just there while the one melts into the other. head: the picture it should be at. seen: the one that is on the screen
+const film=$('#film video'),kinds=[...document.querySelectorAll('#kinds li')],HIGH=1.7,EACH=.8,UP=1.5,LOW=.65;S.cars.e.classList.add('go');let fm=null,asked=0,head=0,seen=0,shown=0,still=CALM,at_=-1,had=false;   // had: it has shown something once. while it looks for a place it says it has nothing, but the last picture stays
+
+const fetchFilm=()=>{if(asked++)return;const n='assets/credits_road'+(vw<vh?'_tall':'');fetch(n+'.json').then(r=>r.json()).then(j=>{fm=j;film.src=n+'.mp4';film.preload='auto';film.load();kick()}).catch(()=>{});film.onloadeddata=film.onseeked=()=>kick(20);
+ if(film.requestVideoFrameCallback){const f=(_,m)=>{seen=m.mediaTime*fm.fps;film.requestVideoFrameCallback(f)};film.requestVideoFrameCallback(f)}};
+// what of it belongs to this place of the page: [from, to, stop or -1, picture by picture]
+const part=y=>{const N=fm.stops.length,u=(y-S.cars.a+vh*.25)/S.cars.film*(HIGH+EACH*N+UP),l=fm.n-1,k=floor((u-HIGH)/EACH);if(u<HIGH){const t=clamp(u/HIGH)*fm.stops[0][0]*LOW;return[t,t,-1,1]}if(k<N)return[fm.stops[k][0],fm.stops[k][1]-1,k,0];const t=mix(fm.rise+38,l,clamp((u-HIGH-EACH*N)/UP));return[t,t,-1,1]};
+// how much lies between two of its pictures, the stops left out
+const between=(a,b)=>{let d=b-a;for(const[p,q]of fm.stops)d-=max(0,min(b,q)-max(a,p));return d};
+const go=f=>{if(!film.seeking&&abs(film.currentTime*fm.fps-f-.5)>.6)film.currentTime=(f+.5)/fm.fps};
+const melt=f=>sst(3,32,f)*(1-sst(fm.n-33,fm.n-4,f));
+const reel=(y,dt)=>{const shown_=shown;const a=S.cars.a-vh*.25,b=a+S.cars.film,on=y>a&&y<b;if(y>S.cow.a-vh&&y<b+vh*2)fetchFilm();const ready=had||=!!fm&&film.readyState>1;let k=-1;shown=0;
+ if(fm){const[p,q,stop,by]=part(y);k=stop;
+  if(ready){if(CALM){if(k>=0)go(head=floor((p+q)/2));shown=on?sst(a+vh*(HIGH-.5),a+vh*HIGH,y)*(1-sst(b-vh*UP,b-vh*(UP-.5),y)):0}
+   else{const away=head<p?between(head,p):head>q?-between(q,head):0,fps=fm.fps;let play=0;
+    if(abs(away)>14*fps||!melt(head)&&!melt(p)&&abs(head-p)>90)head=p;
+    else if(away>0&&by&&head>=(p<fm.stops[0][0]?0:fm.rise+38))head=min(p,head+dt*fps*clamp(away/14,1,3));
+    else if(head<p){const l=fm.stops.find(([s,e])=>head>=s&&head<e-1);if(l&&head<l[0]+3&&away>20)head=l[1];else play=l?4:clamp(away/fps/1.5,1.15,4)}
+    else if(head>q){const l=fm.stops.find(([s,e])=>head>s&&head<=e);head=l&&head>l[1]-4?l[0]:max(q,head-dt*fps*(l?9:clamp(-away/fps/.8,1.6,4)))}
+    else if(!by){if(head>=q)head=p;else play=1}
+    if(play&&!still&&on){if(film.paused){go(head);if(!film.seeking)film.play().catch(()=>{still=true})}else if(!film.seeking){const t=film.currentTime*fps;if(abs(t-head)<12)head=t;else film.currentTime=(head+.5)/fps}if(film.playbackRate!==play)film.playbackRate=play;if(!by&&head>=q-.2&&head<q+2&&k>=0)film.currentTime=((head=p)+.5)/fps}
+    else{if(!film.paused)film.pause();if(play)head+=dt*fps*play;go(head)}
+    if((!film.requestVideoFrameCallback||shown_<.02)&&!film.seeking)seen=film.currentTime*fps;shown=on?melt(seen):0;
+    k=on?fm.stops.findIndex(([s,e])=>head>s-13&&head<e+9):-1}}}
+ if(!on){k=-1;if(!film.paused)film.pause()}if(k!==at_){at_=k;kinds.forEach((e,i)=>{e.classList.toggle('on',i===k);e.inert=i!==k})}film.style.opacity=shown.toFixed(3);film.parentNode.style.visibility=shown>0?'visible':'hidden'};
+// where the film's camera was, for the mountain under it. null: the flight of the page itself
+const from=y=>{if(!fm||CALM||y<S.cars.a-vh*.25||y>S.cars.a-vh*.25+S.cars.film)return null;const down=seen<fm.n/2,L=down?fm.down:fm.up,n=L.length,f=clamp(down?seen:seen-fm.n+n,0,n-1),i=min(n-2,floor(f));return lerp(L[i],L[i+1],f-i)};
+// the rider's dot over the film: from high up it stands where he rides, and near the road he himself takes its place. Under it the mountain leaves its own away (draw), the two look alike
+const spot=$('#film').appendChild(document.createElement('i'));spot.style.background=`radial-gradient(closest-side,${Array.from({length:24},(_,i)=>{const r=i/23,a=1-sst(.28,.34,r),g=exp(-r*r*5)*.75*(1-sst(.7,1,r));return`rgb(255 ${mix(168,247,a)|0} ${mix(56,224,a)|0}/${max(a,g).toFixed(3)}) ${(r*100).toFixed(1)}%`})})`;
+const mark=y=>{const o=shown>0&&stage&&from(y);let k=0;if(o){const W=film.clientWidth,H=film.clientHeight,A=W/H,FA=fm.size[0]/fm.size[1],kx=o[6]*(A>FA?1:FA/A),c=o.slice(0,3),F=o.slice(3,6),R=nrm(cross(F,[0,0,1])),U=cross(R,F),me=o.slice(7),D=hypot(...sub(me,c));me[2]+=.9;k=1-sst(14,40,kx*1.7/D*W/2);
+ if(k){const d=sub(lerp(me,stage.spot(rode(y)),sst(300,1500,D)),c),z=dot(d,F);spot.style.transform=`translate(${(dot(d,R)/z*kx*.5+.5)*W}px,${(.5-dot(d,U)/z*kx*A*.5)*H}px)`}}spot.style.opacity=k.toFixed(3)};
+const words=(y,dt=0)=>{reel(y,dt);mark(y);const p=rode(y);alt.textContent=say(at(ROAD,p)[2]);const q=clamp((y-S.rider.a)/max(1,S.rider.h-vh));shots[0].style.transform=`scale(${1.12-.12*q})`;shots[1].style.transform=`scale(${1.16-.1*q})`;const c=sst(.34,.62,q)*100;shots[1].style.clipPath=`polygon(0 0,${c*1.3}% 0,${c*1.3-30}% 100%,0 100%)`};
 // ---------- pictures and numbers
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+': '+r.status);return r},pic=async u=>createImageBitmap(await(await get(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 // heights stand in a picture whose pixels are bytes, three to a pixel (mountains.js says how), undone as in plan.js
@@ -42,6 +72,8 @@ const heights=async({w,h,low,step,heights:n})=>{const f=new Uint8Array(await(awa
 // ---------- the light, from morning to low sun, by how far one is down. sun: how high, and where from as a turn away from the way one looks
 const LIGHT=[{p:0,top:[.10,.27,.60],low:[.56,.72,.88],sun:[1.0,.93,.80],pow:3.0,up:36,turn:2.05},{p:.45,top:[.10,.27,.58],low:[.66,.74,.80],sun:[1,.90,.72],pow:3.0,up:29,turn:1.5},{p:.78,top:[.12,.22,.46],low:[.92,.66,.42],sun:[1,.72,.42],pow:2.9,up:14,turn:.75},{p:1,top:[.14,.14,.32],low:[1.0,.46,.20],sun:[1,.50,.20],pow:2.7,up:5.5,turn:.24}];
 const light=p=>{let i=0;while(i<LIGHT.length-2&&LIGHT[i+1].p<p)i++;const a=LIGHT[i],b=LIGHT[i+1],t=sst(a.p,b.p,p),o={};for(const k of['top','low','sun'])o[k]=lerp(a[k],b[k],t);for(const k of['pow','up','turn'])o[k]=mix(a[k],b[k],t);return o};
+// near the film the mountain has the light of the film: the sun of that morning, from east-south-east (lights.js, FIL), but higher, or the valley would lie in the shade here
+const DAY={top:[.09,.20,.44],low:[.23,.42,.68],sun:[1,.95,.74],pow:1.6,up:40,turn:0},toDay=(L,k,head)=>{if(k<=0)return L;const o={},t=(112*PI/180-head)%(2*PI);DAY.turn=t>PI?t-2*PI:t<-PI?t+2*PI:t;for(const n of['top','low','sun'])o[n]=lerp(L[n],DAY[n],k);for(const n of['pow','up','turn'])o[n]=mix(L[n],DAY[n],k);return o};
 const OUT=`vec3 film(vec3 c){c*=.82;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 vec3 sky(vec3 d,vec3 L){float h=max(d.z,0.);vec3 c=mix(low,top,1.-exp(-h*3.6));float s=max(dot(d,L),0.);return c+sunC*(pow(s,6.)*.22+pow(s,60.)*.5+smoothstep(.99955,.9998,s)*9.*step(0.,d.z+.02));}`;
 const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;\n',LIT='uniform vec3 top,low,sunC,sun,cam;'+OUT;
@@ -135,13 +167,13 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
  const balls=()=>{if(ball)return;const v=[],ix=[],a=64,b=40;for(let y=0;y<=b;y++)for(let x=0;x<=a;x++){const f=x/a*2*PI,t=y/b*PI;v.push(sin(t)*cos(f),sin(t)*sin(f),cos(t),x/a*2,y/b);if(x<a&&y<b){const i=y*(a+1)+x;ix.push(i,i+a+1,i+1,i+1,i+a+1,i+a+2)}}const q=buf(new Float32Array(v));ball={n:ix.length,vao:vao([[0,3,g.FLOAT,false,20,0,q],[1,2,g.FLOAT,false,20,12,q]],new Uint32Array(ix))};
   for(const o of BALLS)Promise.all(['_d','_n'].map(k=>pic(o.d+o.n+k+'.jpg'))).then(([c,n])=>{o.t=[tex(c,{mip:1,wrap:g.REPEAT}),tex(n,{mip:1,wrap:g.REPEAT})];kick()}).catch(()=>{})};
  let once=0;const meadow=()=>{if(once++)return;pic('lite/assets/pasture_d.jpg').then(b=>{tG=tex(b,{mip:1,wrap:g.REPEAT});kick()}).catch(()=>{});pic('lite/assets/asphalt_01_d.jpg').then(b=>{tR=tex(b,{mip:1,wrap:g.REPEAT});kick()}).catch(()=>{})};
- let cw=0,ch=0,sunWas=[9,9,9],offX=0,far=5.4,look=.5,last=0,hits=[];
+ let cw=0,ch=0,sunWas=[0,0,0],offX=0,far=5.4,look=.5,last=0,hits=[];
  const draw=(y,t,dt)=>{const cs=getComputedStyle(cv),W=parseFloat(cs.width),Hh=parseFloat(cs.height),dpr=min(devicePixelRatio||1,SMALL?1.5:2,sqrt(3.4e6/(W*Hh)));if(cw!==Math.round(W*dpr)||ch!==Math.round(Hh*dpr)){cw=cv.width=Math.round(W*dpr);ch=cv.height=Math.round(Hh*dpr)}
-  const p=way(y),L=light(clamp(y/long)),asp=W/Hh,fy=asp>1?1.75:1.5,fx=fy/asp,c=at(eye,p),to=at(goal,p),F=nrm(sub(to,c));const sway=CALM?0:sin(t*.11)*45;c[0]+=-F[1]*sway;c[1]+=F[0]*sway;
-  // before the film it goes down to the road, after it up again
-  {const a=S.cars.a,b=a+S.cars.h,d=sst(a-vh*1.05,a+vh*.12,y)*(1-sst(b-vh*1.05,b-vh*.1,y));if(d>0){const h=at(ROAD,p),e=[h[0]-F[0]*330,h[1]-F[1]*330,0];e[2]=max(h[2]+300,ground(e[0],e[1])+160);for(let i=0;i<3;i++){c[i]=mix(c[i],e[i],d);to[i]=mix(to[i],h[i]+(i<2?F[i]*60:0),d)}}}
+  const p=way(y),near=sst(S.cars.a-vh*1.3,S.cars.a-vh*.25,y)*(1-sst(S.cars.a+S.cars.film-vh*.25,S.cars.a+S.cars.film+vh*.9,y)),asp=W/Hh,fy=asp>1?1.75:1.5,fx=fy/asp,c=at(eye,p),to=at(goal,p),F=nrm(sub(to,c)),L=toDay(light(p),near,Math.atan2(F[0],F[1]));const sway=CALM?0:sin(t*.11)*45*(1-near);c[0]+=-F[1]*sway;c[1]+=F[0]*sway;
+  // under the film: the film's own camera, and its lens, for a picture that fills the window as the film does
+  const o=from(y),FA=fm?fm.size[0]/fm.size[1]:asp,kx=o?o[6]*(asp>FA?1:FA/asp):fm&&near>0?mix(fx,fm.down[0][6]*(asp>FA?1:FA/asp),near):fx,ky=kx*asp;if(o)for(let i=0;i<3;i++){c[i]=o[i];to[i]=o[i]+o[i+3]*2000}
   // at the end the eye is lifted to the sun
-  const lift=sst(.93,1,p);to[2]+=lift*900;const V=view(c,to),far_=60000,vp=mul(lens(fx,fy,30,far_),V),head=Math.atan2(F[0],F[1])+L.turn,up=L.up*PI/180,sun=[sin(head)*cos(up),cos(head)*cos(up),sin(up)],sunC=L.sun.map(v=>v*L.pow),lit={top:L.top,low:L.low,sunC,sun,cam:c};
+  const lift=sst(.93,1,p);to[2]+=lift*900;const V=view(c,to),far_=60000,vp=mul(lens(kx,ky,30,far_),V),head=Math.atan2(F[0],F[1])+L.turn,up=L.up*PI/180,sun=[sin(head)*cos(up),cos(head)*cos(up),sin(up)],sunC=L.sun.map(v=>v*L.pow),lit={top:L.top,low:L.low,sunC,sun,cam:c};
   g.disable(g.BLEND);if(dot(sun,sunWas)<.99997){sunWas=sun;g.bindFramebuffer(g.FRAMEBUFFER,fD);g.viewport(0,0,dw,dh);g.disable(g.DEPTH_TEST);use('dark',{tH:[tH,0],sun,size:[X1-X0,Y1-Y0]});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3)}
   // ---------- who is on the meadow
   let rise=0,sec=null,best=0;for(const n of NEED){const q=act(n,y);if(q>-.35&&q<1.2){meadow();for(const a of CAST[n].who)fetchOne(a.m)}if(q>0&&q<1){const w=1-abs(q-.5)*2;if(w>best){best=w;sec=n}}}
@@ -154,10 +186,10 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
     const z=vp2,h=[s.x,s.y,s.z+o.tall*k*.5],w=z[3]*h[0]+z[7]*h[1]+z[11]*h[2]+z[15],X=(z[0]*h[0]+z[4]*h[1]+z[8]*h[2]+z[12])/w+off[0],Y=(z[1]*h[0]+z[5]*h[1]+z[9]*h[2]+z[13])/w+off[1];hits.push({x:(X*.5+.5)*W,y:(.5-Y*.5)*Hh,r:max(26,max(o.tall,o.wide)*k*.55*f2/w*Hh*.5),d:s.y,s:a.s})}}
   if(rise>.01){g.bindFramebuffer(g.FRAMEBUFFER,fS);g.viewport(0,0,RS,RS);g.enable(g.DEPTH_TEST);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.5,2);for(const{o,mo,b}of on){use('bodyS',{vpS,mo,bn:b});g.bindVertexArray(o.vao);g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0)}g.disable(g.POLYGON_OFFSET_FILL)}
   g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,cw,ch);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);g.disable(g.DEPTH_TEST);
-  const ray=[V[0]/fx,V[4]/fx,V[8]/fx,V[1]/fy,V[5]/fy,V[9]/fy,-V[2],-V[6],-V[10]];use('sky',{...lit,ray});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3);
+  const ray=[V[0]/kx,V[4]/kx,V[8]/kx,V[1]/ky,V[5]/ky,V[9]/ky,-V[2],-V[6],-V[10]];use('sky',{...lit,ray});g.bindVertexArray(none);g.drawArrays(g.TRIANGLES,0,3);
   g.enable(g.DEPTH_TEST);const qL=act('land',y),scan=qL>.02&&qL<.99?mix(0,1,sst(.10,.34,qL))<1?mix(30000,0,sst(.06,.28,qL)):mix(0,30000,Math.pow(clamp((qL-.40)/.38),2)):30000;use('land',{...lit,vp,box:[X0,Y0,X1,Y1],zz,tH:[tH,0],tN:[tN,1],tP:[tP,2],tD:[tD,3],scan:max(1,scan),ready});g.bindVertexArray(land);g.drawElements(g.TRIANGLES,gi.length,g.UNSIGNED_INT,0);
-  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);use('road',{...lit,vp,px:[cw/2,ch/2],wide:1.5*dpr,here:p});g.bindVertexArray(road);g.drawElements(g.TRIANGLES,ri.length,g.UNSIGNED_INT,0);
-  {const h=at(ROAD,p);g.disable(g.DEPTH_TEST);use('dot',{vp,p:[h[0],h[1],max(h[2],ground(h[0],h[1]))+16],size:46*dpr});g.bindVertexArray(none);g.drawArrays(g.POINTS,0,1);g.enable(g.DEPTH_TEST)}
+  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);use('road',{...lit,vp,px:[cw/2,ch/2],wide:1.5*dpr,here:rode(y)});g.bindVertexArray(road);g.drawElements(g.TRIANGLES,ri.length,g.UNSIGNED_INT,0);
+  if(!(o&&shown>0)){g.disable(g.DEPTH_TEST);use('dot',{vp,p:spot(rode(y)),size:46*dpr});g.bindVertexArray(none);g.drawArrays(g.POINTS,0,1);g.enable(g.DEPTH_TEST)}
   g.disable(g.BLEND);g.depthMask(true);
   if(rise>.01){g.clear(g.DEPTH_BUFFER_BIT);use('ground',{...lit2,tG:[tG,0],tR:[tR,1]});g.bindVertexArray(mead);g.drawElements(g.TRIANGLES,mi.length,g.UNSIGNED_INT,0);
    for(const{a,o,s,mo,b}of on){g.bindVertexArray(o.vao);const c_=coat(o,a.coat||'c');if(!c_||!o.nor)continue;use('body',{...lit2,mo,bn:b,tC:[c_,0],tN:[o.nor,1],kind:o.kind});g.drawElements(g.TRIANGLES,o.n,g.UNSIGNED_INT,0);if(o.fur){use('fur',{...lit2,mo,bn:b,tC:[c_,0]});g.drawElementsInstanced(g.TRIANGLES,o.n,g.UNSIGNED_INT,0,12)}}
@@ -166,14 +198,17 @@ async function scene(){const cv=$('#c'),g=cv.getContext('webgl2',{antialias:true
   if(ball)g.clear(g.DEPTH_BUFFER_BIT);BALLS.forEach((o,i)=>{const q=qB,in_=sst(.14+i*.03,.36+i*.03,q),out=sst(.68+i*.02,.94,q),X=wide?(i%2?1:-1)*1.18:(i%2?1:-1)*.98,Z=(i<2?1:-1)*(wide?1.12:1.08)+.1,z=Z+(in_-1)*7+out*7+(CALM?0:.05*sin(t*.8+i*1.7)),show=ball&&o.t&&q>.05&&q<.97;let op=0;
    if(show){const cam=[0,-8.6,0],vb=mul(lens(2.75/asp,2.75,.3,60),view(cam,[0,0,0])),r=.88,a=i+q*7+(CALM?0:t*.12),off=[offX,wide?.03:.0],k=wide?1:min(1,asp*1.45),mo=new Float32Array([r*k*cos(a),r*k*sin(a),0,0,-r*k*sin(a),r*k*cos(a),0,0,0,0,r*k,0,X*k,0,z*k,1]);use('ball',{...lit,sun:nrm([.62,-.55,.5]),cam,off,vp:vb,mo,tC:[o.t[0],0],tN:[o.t[1],1]});g.bindVertexArray(ball.vao);g.drawElements(g.TRIANGLES,ball.n,g.UNSIGNED_INT,0);
     op=in_*(1-out);o.e.style.transform=`translate(${((X*k*2.75/asp/8.6+off[0])*.5+.5)*W}px,${(.5-(((z-r-.03)*k)*2.75/8.6+off[1])*.5)*Hh}px)`}o.e.style.opacity=op>.9?1:op*op})};
- return{draw,hit:(x,y)=>hits.filter(h=>hypot(x-h.x,y-h.y)<h.r).sort((a,b)=>a.d-b.d)[0]}}
+ // where the camera of the mountain is at such a place of the road (k2/creditsfilm.py begins and ends there)
+ const flight=p=>{const c=at(eye,p),asp=vw/vh;return{c,F:nrm(sub(at(goal,p),c)),fx:asp>1?1.75/asp:1.5/asp}};
+ const spot=p=>{const h=at(ROAD,p);return[h[0],h[1],max(h[2],ground(h[0],h[1]))+16]};
+ return{draw,flight,spot,hit:(x,y)=>hits.filter(h=>hypot(x-h.x,y-h.y)<h.r).sort((a,b)=>a.d-b.d)[0]}}
 // ---------- the pictures: as long as something moves by itself, and not while nobody looks
 let stage=null,pos=scrollY,then=0,due=0,left=0;const kick=(n=90)=>{left=max(left,n);if(!due&&!document.hidden)due=requestAnimationFrame(tick)};
-const tick=now=>{due=0;const dt=min(.1,(now-then)/1000||.016);then=now;const y=scrollY;pos=CALM||abs(y-pos)>vh*3?y:mix(pos,y,1-exp(-dt*9));if(abs(pos-y)<.3)pos=y;words(pos);
+const tick=now=>{due=0;const dt=min(.1,(now-then)/1000||.016);then=now;const y=scrollY;pos=CALM||abs(y-pos)>vh*3?y:mix(pos,y,1-exp(-dt*9));if(abs(pos-y)<.3)pos=y;words(pos,dt);
  // behind the pictures of the rider nothing has to be drawn
  const a=S.rider.a,covered=pos>=a&&pos<=a+S.rider.h-vh||shown>.995;try{if(!covered&&stage)stage.draw(pos,now/1000,dt)}catch(e){console.error(e);stage=null;$('#c')?.remove();return}
  left--;if(!CALM&&!covered||shown>0&&!still||left>0||pos!==y)due=requestAnimationFrame(tick)};
 addEventListener('scroll',()=>kick(20),{passive:true});addEventListener('resize',()=>kick());document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();kick()});
-const over=e=>!e.target.closest?.('.p,a,button')&&(shown>.5?{s:'horn_e'}:stage?.hit(e.clientX,e.clientY));addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.documentElement.style.cursor=over(e)?'pointer':''},{passive:true});
+const over=e=>!e.target.closest?.('.p,a,button')&&(shown>.5?at_>=0&&{s:kinds[at_].querySelector('.play').dataset.s}:stage?.hit(e.clientX,e.clientY));addEventListener('pointermove',e=>{if(e.pointerType==='mouse')document.documentElement.style.cursor=over(e)?'pointer':''},{passive:true});
 addEventListener('click',e=>{const h=over(e);if(h){const b=document.querySelector(`[data-s="${h.s}"]`);if(b&&who!==b)play(b)}});
-words(scrollY);scene().then(s=>{stage=s;lay();pos=scrollY;kick();window.CREDITS={ready:true}}).catch(e=>{console.error(e);$('#c')?.remove();window.CREDITS={error:String(e)}});
+words(scrollY);scene().then(s=>{stage=s;lay();pos=scrollY;kick();window.CREDITS={ready:true,flight:s?.flight}}).catch(e=>{console.error(e);$('#c')?.remove();window.CREDITS={error:String(e)}});

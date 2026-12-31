@@ -42,9 +42,22 @@ class Fresh(http.server.SimpleHTTPRequestHandler):
         except Refused as e:code,o=e.args[0],{'refused':e.args[0]}
         except sqlite3.Error as e:code,o=500,{'refused':500};print('best times:',e,file=sys.stderr,flush=True)
         b=json.dumps(o).encode();s.send_response(code);s.send_header('Content-Type','application/json');s.send_header('Content-Length',str(len(b)));s.end_headers();s.wfile.write(b)
+    # a film is asked for in pieces, or the browser cannot go to and fro in it
+    def piece(s):
+        m=re.fullmatch(r'bytes=(\d+)-(\d*)',s.headers.get('Range',''));f=pathlib.Path(s.translate_path(s.path))
+        if not m or not f.is_file():return False
+        n=f.stat().st_size;a=int(m[1]);b=min(int(m[2] or n-1),n-1)
+        if a>b:s.send_error(416);return True
+        s.send_response(206);s.send_header('Content-Type',s.guess_type(str(f)));s.send_header('Accept-Ranges','bytes');s.send_header('Content-Range',f'bytes {a}-{b}/{n}');s.send_header('Content-Length',str(b-a+1));s.end_headers()
+        try:
+            with open(f,'rb') as o:
+                o.seek(a);l=b-a+1
+                while l>0 and (d:=o.read(min(l,1<<18))):s.wfile.write(d);l-=len(d)
+        except(BrokenPipeError,ConnectionResetError):pass
+        return True
     def do_GET(s):
         u=urllib.parse.urlsplit(s.path)
-        if u.path!='/board/top':return super().do_GET()
+        if u.path!='/board/top':return s.piece() or super().do_GET()
         def work():
             road=(urllib.parse.parse_qs(u.query).get('road') or[''])[0];least(road)
             with open_(s.times) as c:return top(c,road)

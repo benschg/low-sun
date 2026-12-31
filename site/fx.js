@@ -7,7 +7,7 @@ export class Fx{
   clear(){this.P.length=0;this.lim=1.4;this.room=14;this.ring=3;this.n=this.n0=this.nb=0;this.mi=this.mn=0;this.last=[[],[],[],[]];this.sc=[];this.due.fill(0)}
   // m, what it is made of: 0 pale dust, .3 the same in torn shreds, 1 dry earth, 2 a clod or stone, 3 a torn blade of grass
   puff(p,v,size,life,a,kind,grow,m=0){if(this.P.length<NP-NMOTE)this.P.push({x:p[0],y:p[1],z:p[2],vx:v[0],vy:v[1],vz:v[2],s:size,g:grow,t:0,l:life,a,k:kind,m,e:random()})}
-  // what a sliding body leaves on the asphalt: a faint smear from where a hip or shoulder was to where it is. a 0: it has left the ground
+  // what a sliding body leaves on the asphalt: a faint smear from where a hip or shoulder was to where it is. a 0: it has left the ground, below 0: black rubber of a tyre
   scrape(i,p,a){const L=this.sc||(this.sc=[]),l=L[i];if(!a){L[i]=null;return}if(!l){L[i]=[...p,0];return}const d=hypot(p[0]-l[0],p[1]-l[1]);if(d<.14)return;if(d<1.2){this.marks.set([l[0],l[1],l[2],l[3],p[0],p[1],p[2],a],this.mi*MS);this.mi=(this.mi+1)%NM;this.mn=min(NM,this.mn+1);this.dirty=true}L[i]=[...p,a]}
   // pts: world positions of the four wheels, then the left and right puck. vel: the board's velocity. d: how far into the slide, 0 to 1. side: which hand is down
   // room: how many puffs a fall may still raise off the asphalt. without a limit they piled up in one place into a solid patch

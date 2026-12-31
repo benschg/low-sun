@@ -230,7 +230,7 @@ export const ending=Rest=>class extends Rest{
   gaze(){const q=this.q,h=this.c.h.x;if(this.rolls)return{a:FACE-50,b:8,w:6};if(q<this.T.up[0]+.25){const w=sst(.1,.6,q);return{a:mix(FACE-46,FACE,w),b:mix(10,56,w),w:7}}const r=super.gaze();return{...r,a:h+turned_((r.a-h)*DEG)/DEG}}
   get carries(){return[-3,20,18]}
   // he looked where the ride took him, and goes on from there: the pose of the ride is seen on, so nothing hides a jerk of head and shoulders at the line
-  eyes(x,dt){return this.eye=mix(x,this.eye??this.g.gaze,Math.exp(-4*dt))}
+  eye(x,dt){return this.eyed=mix(x,this.eyed??this.g.gaze,Math.exp(-4*dt))}
   // the hand with the plates swings a little after him as he walks
   hold(dt){const c=this.c,A=c.h.x*DEG,vx=c.hx.v,vy=c.hy.v;this.sway_[0].to(-(vx*cos(A)-vy*sin(A))*.10,6,dt);this.sway_[1].to(-(vx*sin(A)+vy*cos(A))*.16,6,dt)}
   get deck(){return{A:[0,0,0],c:add(mul(this.n||UPW,UP),[0,0,0]),a:[0,1,0],n:UPW}}
