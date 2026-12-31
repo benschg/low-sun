@@ -30,8 +30,8 @@ fn snowy(P:vec3f,G:vec3f,wd:f32,e:f32)->Gd{var o:Gd;let q=P+OFF;let d=past(ru_);
    let cb=cut*(1.-smoothstep(.010,.035,ez))*smoothstep(.30,.60,snoise(vec2f(ru_.x*.8,d*9.+31.)));if(cb>.01){let u=vec2f(ru_.x*.9,d*120.);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*.70*cb;}}}
  FACE=normalize(G-(g-G*dot(g,G)));o.a=SNO*(.945+.03*(a.w-.5))*(1.-.10*wd);o.n=vec3f(0.,0.,1.-.85*sh_);o.k=1.;return o;}
 fn dot_(P:vec3f,G:vec3f)->f32{let v=F.cam.xyz-P;let l=length(v);return l*F.cR.w*F.cF.w/sqrt(max(abs(dot(G,v))/max(l,.01),.10));}
-// how much of the ground lies under snow: all but walls of rock and earth, and there it sticks where they are less steep, with an edge and no haze. the bank all over
-fn under_(P:vec3f,G:vec3f,wd:f32,e:f32)->f32{if(G.z>.68){return 1.;}let w=.03+.10*smoothstep(.1,1.5,e);return max(smoothstep(.42-w,.42+w,G.z+.26*(sn3(P*.45).w-.5)+.16*(sn3(P*1.7).w-.5)+.10*(sn3(P*6.1).w-.5)*(1.-smoothstep(.08,.3,e))),1.-smoothstep(2.2,3.4,past(ru_)));}
+// how much of the ground lies under snow: all but walls of rock and earth, and there it sticks where they are less steep, with an edge and no haze. the bank all over, and what lies at the foot of a wall behind it ends in the same torn edge: faded out over a metre across, it stood metres high on a steep wall like fog
+fn under_(P:vec3f,G:vec3f,wd:f32,e:f32)->f32{if(G.z>.68){return 1.;}let w=.03+.10*smoothstep(.1,1.5,e);return smoothstep(.42-w,.42+w,G.z+clamp((3.+1.3*(sn3(P*.23+9.).w-.5)+.8*(sn3(P*.83+3.).w-.5)-past(ru_))/1.2,0.,1.)+.26*(sn3(P*.45).w-.5)+.16*(sn3(P*1.7).w-.5)+.10*(sn3(P*6.1).w-.5)*(1.-smoothstep(.08,.3,e)));}
 // the ground beside the road and the net of the bank (bank.js). near the camera the points of the ground under that net sink, and farther off the net comes down onto them
 @vertex fn vsTerr(v:VI,@location(5) l:vec4f)->VO{var P=v.p;var n=v.n;var a=v.a;var o=vec3f(0.);let r=distance(F.cam.xyz,P);if(a.w>8.){let k=length(n);n/=k;let B=P-n*(k-1.)*.25;P.z-=a.z*smoothstep(28.,50.,r);o=B-P;a=vec4f(a.xy,a.w-5.,0.);}else if(a.w<-15.){a.w=-20.-a.w;P.z-=1.1*(1.-smoothstep(36.,47.,r));}return fin(P,n,a,o,l);}
 `;
@@ -40,6 +40,8 @@ export const winter=(l,c,shade)=>{
   const HZ='let k=1.-exp(-e);var hz=';if(c.includes(HZ))c=swap(swap(c,HZ,'let k=1.-exp(-e*.35);var hz='),'vec3f(.90,1.,1.17)','vec3f(.95,1.,1.08)');
   // the camera's blue for what is far (post) is for the sky alone
   if(l==='post')c=swap(c,'mix(vec3f(.97,1.,1.06),vec3f(.79,1.,1.35),','mix(vec3f(.97,1.,1.06),mix(vec3f(.87,1.,1.20),vec3f(.79,1.,1.35),smoothstep(6e4,1.2e5,zc_)),');
+  // and shade has one white balance wherever it lies. that of the summer changes between 45 and 120 m: a shaded slope of snow was bright blue from afar and grey when one came to it. b_: how blue a dot is, sunlit snow has none, shade up to .6, and twigs that streak past in front of the sky keep out of it
+  c=l==='post'?swap(swap(c,';let shd=near_*',';{let b_=(c.b-c.r)/max(c.b,1e-5);near_=max(near_,smoothstep(900.,200.,zc_)*smoothstep(45.,60.,zc_)*smoothstep(.06,.26,b_)*smoothstep(.72,.58,b_));}let shd=near_*'),'let near_=','var near_='):c;
   // what flies up when somebody falls or drags his heels is snow and no earth
   const DU='o.l.rgb*vec3f(.88,.76,.63)';if(c.includes(DU))c=swap(swap(c,DU,'o.l.rgb*vec3f(1.04,1.08,1.13)'),'select(mix(vec3f(.16,.115,.078),vec3f(.34,.29,.235),h*h),mix(vec3f(.37,.285,.135),vec3f(.17,.165,.070),h),k.w>2.5)','vec3f(1.5,1.55,1.62)*(.8+.3*h)');
   if(l==='world'){
@@ -52,9 +54,10 @@ export const winter=(l,c,shade)=>{
     c=swap(c,'let N=alpN(G,g.n,1.1);','let N=normalize(mix(alpN(G,g.n,1.1),FACE,SNK));');c=swap(c,'N=alpN(G,g.n,1.1);soft=1.-g.k;','N=normalize(mix(alpN(G,g.n,1.1),FACE,SNK));soft=1.-g.k;');
     // snow in the shade is blue: what the sky gives is not greyed here
     c=swap(c,'let am=alb*mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45)*oc','let am=alb*mix(mix(vec3f(lum3(o.l.rgb))*vec3f(1.04,1.,.90),o.l.rgb,.45),o.l.rgb*1.12*(1.+dot(N-G,vec3f(L.xy*.40,.55))),SNK)*oc');
-    c=swap(c,'soft_=mix(sat(nl),','soft_=mix(sat(mix(nl,mix(nl*.84+.16,nl*.74+.26,STR),SNK)),');
+    // the wrap of light round snow ends where the ground itself looks away from the sun, before the map of the shade cuts it off: that edge has the teeth of the net's rows. the bank keeps it, for the clods on its shaded side live by it
+    c=swap(c,'soft_=mix(sat(nl),','soft_=mix(sat(mix(nl,mix(nl*.84+.16,nl*.74+.26,STR),SNK))*mix(1.,smoothstep(-.06,.12,dot(G,L)),SNK*smoothstep(2.,3.4,past(ru_))),');
     // and so with the snow farther off, where the strip beside the road goes over into the land behind: two shades of white there would be a stain on the slope
-    c=swap(c,'let c=alb/PI*E*lit*sh+am;','let c=alb/PI*E*lit*sh+mix(am,alb*mix(vec3f(lum3(o.l.rgb)),o.l.rgb,.60)*1.08*(1.+dot(N-G,vec3f(L.xy*.40,.55))),SNK);');c=swap(c,'let lit=mix(sat(nl),','let lit=mix(sat(mix(nl,nl*.84+.16,SNK)),');
+    c=swap(c,'let c=alb/PI*E*lit*sh+am;','let c=alb/PI*E*lit*sh+mix(am,alb*mix(vec3f(lum3(o.l.rgb)),o.l.rgb,.60)*1.08*(1.+dot(N-G,vec3f(L.xy*.40,.55))),SNK);');c=swap(c,'let lit=mix(sat(nl),','let lit=mix(sat(mix(nl,nl*.84+.16,SNK))*mix(1.,smoothstep(-.06,.12,dot(G,L)),SNK*(1.-fr)),');
     // the maps of the shade are read before anything sinks: what throws a bank's shade there is the net, and the strip under it keeps out of its way
     c=swap(c,'@vertex fn vsS(v:VI)->@builtin(position) vec4f{return wideP(v.p);}','@vertex fn vsS(v:VI)->@builtin(position) vec4f{return wideP(v.p-vec3f(0.,0.,select(0.,.20,v.a.w<-15.)));}');
     // the land far off
