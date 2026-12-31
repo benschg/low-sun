@@ -44,6 +44,8 @@ export class Scene{
     // the order things are drawn in: leaves are cut out first (pz), then comes all that is solid, then the leaves are coloured in where they still are in front, and last what cuts itself out while it is coloured in.
     // that pays where crowns stand in front of much (RUN.CROWNS). elsewhere most trees stand behind the slope and would be cut out for nothing, so there what is solid comes first
     for(const w of world)w.last=/^fs(Misc|Prop|FarT)$/.test(w.fs);world.sort((a,b)=>a.last-b.last);
+    // something more along the road, a net that is made while one rides (RIDGE). it comes first, for it hides what lies under it
+    if(RUN.RIDGE)world.unshift(RUN.RIDGE(this));
     // the same land for whoever falls on it, and what he can run into. what is paved beside the road lies among the houses (kind 9, with a fourth value)
     this.things=[];const land=this.land=new Land(path);for(const k of['terrR','terrL','road'])if(nets[k])land.add(nets[k].V,nets[k].cut,k==='road');if(nets.far)land.add(nets.far.V,nets.far.cut);if(RUN.SIDES&&nets.tunnel){const V=nets.tunnel.V;land.add(V,nets.tunnel.cut,true,o=>V[o+8]>=9&&V[o+8]<10&&V[o+9]>.1)}}
   empty(size,usage){return this.kit.D.createBuffer({size:Math.max(4,size),usage:usage|this.kit.BU.COPY_DST})}
@@ -75,10 +77,10 @@ export class Scene{
     const joins=(s,sg)=>{if(!rd)return false;const{V,m:{grid:{rows,cols,ds}}}=rd,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3,l=Math.hypot(V[o],V[o+1],V[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};
     for(const[k,sg]of[['terrR',1],['terrL',-1],['road',0]]){const q=nets[k];if(!q)continue;const{V,cut,vb,m:{grid:{rows,cols,ds}}}=q,per=Math.round(W.unit/ds),row=u=>u>=W.units?rows:Math.min(rows,u*per),there=r=>!!on[Math.min(W.units-1,Math.floor(r/per))],at=(r,c)=>(r*cols+c)*12;
       for(let i=0;i<units.length;i+=2){const a=row(units[i]),b=row(units[i+1]),lo=Math.max(0,a-1),hi=Math.min(rows,b+1);
-        if(sg){for(let r=a;r<b;r++){if(!(r&255))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;if(Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05)continue;   // no strip there, for the edge lies on the asphalt of the other road (twin.js)
+        if(sg){for(let r=a;r<b;r++){if(!(r&255))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s)){heap?.(path,r,ds,sg,V,at(r,0),false);continue}if(Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05){heap?.(path,r,ds,sg,V,at(r,0),false);continue}   // no strip there, for the edge lies on the asphalt of the other road (twin.js)
             [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
-            if(heap)for(let c=0;c<24;c++){const o=at(r,c);V[o+2]+=heap(path,s,sg*(Math.abs(V[o+7])-RHW+halfAt(s)))}   // the bank a plough has left (snow.js)
-            if(!W.mesh.lake)for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape. on a road with lakes that number is how deep the water is, and stays
+            if(!W.mesh.lake)for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}   // the pebbles keep their shape. on a road with lakes that number is how deep the water is, and stays
+            heap?.(path,r,ds,sg,V,at(r,0),true)}   // the snow, and the bank a plough has left (bank.js)
           // the slope of the first points hangs on the rows before and behind, so those next to what has come get theirs anew
           for(let r=lo;r<hi;r++){if(!there(r))continue;if(!(r&255))yield;for(let c=0;c<(heap?25:4);c++){const A=at(r&&there(r-1)?r-1:r,c),B=at(r<rows-1&&there(r+1)?r+1:r,c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),e=[0,1,2].map(i=>V[B+i]-V[A+i]),f=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(e,f));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
         const x=there(lo)?lo:a,y=there(hi-1)?hi:b;yield*this.send(vb,x*cols*48,V.subarray(at(x,0),at(y,0)));
