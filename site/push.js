@@ -10,10 +10,10 @@ const SWEEP=.77,IN=.54,OUT=.62,QUIT=.34,FROM=.42,PASS=.60;
 const swing=v=>mix(.70,.57,sst(3,8.5,v)),roll=v=>clamp(v,2.4,7.6);
 export class Push{
   constructor(){this.mode='';this.road=this.down=false;this.x=this.i=this.o=0;this.c=.2;this.s=.65}
-  // dt later. wants: he'd like to go faster. calm: nothing else keeps his feet busy. ready: he stands up straight enough. rush: his foot has to be back at once. gives back how much of a push that was, 1 over a whole one. down: the foot has just met the road
-  step(dt,v,wants,calm,ready,rush=!calm){let got=0;this.down=false;
-    const land=()=>{this.road=this.down=true;this.x=0;this.c=SWEEP/roll(v);this.s=swing(v)},go=t=>{while(t>1e-9){const rate=this.road?roll(v)/SWEEP:1/this.s,a=this.x,d=min(t,(1-a)/rate);this.x=a+d*rate;t-=d;if(this.road)got+=sst(0,1,this.x)-sst(0,1,a);if(this.x>1-1e-9){if(this.road){this.road=false;this.x=0;if(!wants||!calm)return}else land()}}};
-    if(!this.mode){if(!(wants&&ready))return 0;Object.assign(this,{mode:'in',i:0,o:0,x:FROM,road:false,s:swing(v),c:SWEEP/roll(v)})}
+  // dt later. wants: he'd like to go faster. calm: nothing else keeps his feet busy. ready: he stands up straight enough. rush: his foot has to be back at once. sweep: how far he rolls past it each time. gives back how much of a push that was, 1 over a whole one. down: the foot has just met the road
+  step(dt,v,wants,calm,ready,rush=!calm,sweep=SWEEP){let got=0;this.down=false;
+    const land=()=>{this.road=this.down=true;this.x=0;this.c=sweep/roll(v);this.s=swing(v)},go=t=>{while(t>1e-9){const rate=this.road?roll(v)/sweep:1/this.s,a=this.x,d=min(t,(1-a)/rate);this.x=a+d*rate;t-=d;if(this.road)got+=sst(0,1,this.x)-sst(0,1,a);if(this.x>1-1e-9){if(this.road){this.road=false;this.x=0;if(!wants||!calm)return}else land()}}};
+    if(!this.mode){if(!(wants&&ready))return 0;Object.assign(this,{mode:'in',i:0,o:0,x:FROM,road:false,s:swing(v),c:sweep/roll(v)})}
     if(this.mode==='in'){this.i=min(1,this.i+dt/IN);this.x=mix(FROM,1,this.i);if(!calm||!wants&&this.i<.6)this.mode='out';else if(this.i>=1){this.mode='go';land()}}
     else if(this.mode==='go'){go(dt);if(!calm||!wants&&!this.road&&this.x<.5)this.mode='out'}
     else{this.o+=dt/(rush?QUIT:OUT);if(this.i<1){const l=max(0,1-this.o/.22)**2;this.i=min(.999,this.i+dt/IN*l);this.x=max(this.x,mix(FROM,1,this.i))}if(this.road)go(dt);else this.x=max(this.x,min(PASS,this.x+dt/this.s));if(this.o>=1)this.mode=''}
@@ -46,12 +46,12 @@ const PITCH=[-6,0,0,60,78,44,6,-10],WHEN=[[0,0],[.15,0],[.45,0],[1,0],[1,.20],[1
 const HIPS=11,CHEST=7,TOES=10,FRONT=22;    // which way he faces while he pushes, off the way ahead towards the side of the foot that pushes, and how far that foot and the one on the board point there
 const AHEAD=.285,BESIDE=.222,LIFT=.165;
 // all of that together. somebody on another vehicle pushes otherwise (its file in site/, `pushing`): what is different there he gives along. ON: when that foot comes back onto the board, as shares of the way out of it. stays: 1 where the foot that carries him stands right for it already
-const SKATE={BODY,PITCH,HIPS,CHEST,TOES,FRONT,AHEAD,BESIDE,LIFT,ON:[.15,.68],stays:0};
+const SKATE={BODY,PITCH,HIPS,CHEST,TOES,FRONT,AHEAD,BESIDE,LIFT,SWEEP,ON:[.15,.68],stays:0};
 const SOLE=.0201,HEEL=.191; // where the ball of the foot comes down, ahead of the ankle that carries him and beside the middle of the board, how high it swings; the ball over the sole at rest, and how far behind it the heel is
 // a smooth line through knots that comes round again after T
 const curve=(at,p,T,t)=>{const n=at.length;let i=n-1;while(i>0&&t<at[i])i--;const u=j=>at[(j+n)%n]+T*floor(j/n),q=j=>p[(j+n)%n],m=j=>{const a=u(j)-u(j-1),b=u(j+1)-u(j);return((q(j)-q(j-1))/a*b+(q(j+1)-q(j))/b*a)/(a+b)},h=u(i+1)-u(i),s=(t-u(i))/h,r=s*s,c=r*s;return(2*c-3*r+1)*q(i)+(c-2*r+s)*h*m(i)+(3*r-2*c)*q(i+1)+(c-r)*h*m(i+1)};
 // where the ball of that foot is, seen from the ankle that carries him and the middle of the board: ahead, to the side, over the road; and how far the heel is up
-export const stepAt=({road,x,c,s},{PITCH,AHEAD,BESIDE,LIFT}=SKATE)=>{const T=c+s,t=road?x*c:c+x*s,pitch=curve(WHEN.map(([a,b])=>a*c+b*s),PITCH,T,t)*DEG,bend=clamp(pitch,0,46*DEG),low=max(SOLE,SOLE*cos(pitch)-HEEL*sin(pitch),SOLE*cos(pitch-bend)+.065*sin(pitch-bend));
+export const stepAt=({road,x,c,s},{PITCH,AHEAD,BESIDE,LIFT,SWEEP}=SKATE)=>{const T=c+s,t=road?x*c:c+x*s,pitch=curve(WHEN.map(([a,b])=>a*c+b*s),PITCH,T,t)*DEG,bend=clamp(pitch,0,46*DEG),low=max(SOLE,SOLE*cos(pitch)-HEEL*sin(pitch),SOLE*cos(pitch-bend)+.065*sin(pitch-bend));
   if(road)return{y:AHEAD-SWEEP*x,x:BESIDE,z:low,pitch,bend};
   // it leaves the road nearly as fast as the road goes back, is caught by the leg and comes forward; before it comes down it is on its way back again
   const up=sst(0,.30,x)*(x>.5?1-((x-.5)/.5)**2:1),fast=min(SWEEP/c,5.5)*s,out=(x,k)=>k*fast*x*Math.exp(-x/.14);

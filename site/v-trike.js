@@ -3,7 +3,7 @@
 // It leans through its deck: frame, fork and front wheel tilt together about a line that runs from where the front tyre stands to the pivot over the rear axle. The axle and its two wheels stay flat on the road, and two springs between them push it upright again
 // Which bone carries what: deck: the frame. wheel_fr: all that steers (fork, stem, bar). wheel_fl: the front wheel. wheel_bl: both rear wheels, for they lie on one axle and turn as one. Root: the rear axle, level with the road; nothing of him hangs on that bone, so it is free. wheel_br: the two brake levers
 import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';import {unit,off,put,go,seat,fell as opens,through,hoop,rod,disc,wheel} from './bar.js';
-import {qm,rotv,spin,drift} from './motion.js';import {mount as entry} from './vehicles.js';
+import {qm,rotv,spin,xf,about as turned} from './motion.js';import {pushing as push} from './push.js';import {mount as entry} from './vehicles.js';
 const {abs,sin,cos,tan,PI,min,max,floor,hypot,sqrt}=Math,DEG=PI/180,TAU=2*PI;
 // ---------- the measures. UP: how high one stands. heights in what follows are over the road, at() makes places of them as they are at rest: x right, y ahead, from the middle of the deck. F, R: the wheels: how far ahead, how large, R.x: how far to the side. TYRE: how thick the front tyre is (radius)
 const UP=.19,F={y:.745,r:.257},R={y:-.370,r:.130,x:.215},TYRE=.0285,at=(x,y,z)=>[x,y,z-UP];
@@ -18,7 +18,7 @@ const OUT=unit(BAR[3].map((x,i)=>x-BAR[2][i])),bar=(x,s=1)=>{const t=(x-BAR[2][0
 // ---------- for whoever stands on it (all at rest, metres, the left one first): the middle of each grip, which way it points (outward), how thick and long it is. the levers: the middle of the blade and which way it is pulled, and how far
 export const GRIPS=[-1,1].map(s=>({c:bar(.289,s),d:[s*OUT[0],OUT[1],OUT[2]],r:.0158,l:.116})),LEVERS=[-1,1].map(s=>({c:off(bar(.272,s),REACH,.052),pull:REACH.map(x=>-x),far:.012}));
 // where the soles stand, for a regular rider: the ball of the foot (right, ahead of the middle of the deck), which way the toes point (degrees to the right), and the deck itself: from where to where soles find room on it, how wide it is on each side at such a place. BRACE: the thin tube that comes down between his feet and the front of the deck: he must not stand nearer to it than that
-export const SOLES={front:{ball:[-.040,.130],a:-3},rear:{ball:[.050,-.085],a:26},from:-.300,to:.330,wide:y=>half(y)},BRACE={y:.236,r:.0135};
+export const SOLES={front:{ball:[-.038,.142],a:-4},rear:{ball:[.054,-.118],a:28},from:-.300,to:.330,wide:y=>half(y)},BRACE={y:.236,r:.0135};
 // what the ride asks of the vehicle alone. the bones: joints of the four in their order
 export const wheels=[at(0,F.y,F.r),STEER.o,PIVOT,off(HOLD,REACH,.03)],deck={c:[0,.02,-.022],h:[.105,.345,.022]};
 // where it touches the road: the front tyre stands for two of the wheels of a board (dust, marks, falls). the middle of the wheel, what it hangs on without turning, how large it is
@@ -40,17 +40,35 @@ export function mount(fig,Q,{lean,steer,roll,fast,pull=0},shift){const b=n=>fig.
   put(Q,b('wheel_br'),q1,wheels[3],go(q1,s1,STEER.o,off(wheels[3],LEVERS[0].pull,LEVERS[0].far*pull)));fig.turns={[b('wheel_fl')]:fast[0],[b('wheel_bl')]:fast[1]}}
 // ---------- how he stands on it. he leans with the deck, about the line it leans about: so high over the road that line is under him
 export const about=.078;
-// poses as in moves.js. FIRST NUMBERS ONLY, so that he stands on it at all: what he does on it is still to be made. where the arms go is only said roughly: his hands are put on the grips at the end (seat in bar.js)
+// poses as in moves.js. where the arms go is only said roughly: his hands are put on the grips at the end (seat in bar.js)
 const SHIFT=entry('trike').size.shift,sole=({ball:[x,y],a},heel=0,turn=0)=>[x,y+SHIFT,a+turn,heel],LOOSE={board:[0,0,0,0],bladeL:[0,0],bladeR:[0,0],roadL:[0,-.5,0,-60],roadR:[0,.5,0,60],backL:[0,.085,.165,.965],backR:[0,-.085,.165,.965],palmL:[0,-.5,-.85],palmR:[0,-.5,-.85],wristL:[0,0,.9],wristR:[0,0,.9]};
 const both=(up,fore)=>({upL:up,upR:up,foreL:fore,foreR:fore});
-const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,3),hips:[.004,-.135,1.110],pelvis:[8,8,0],chest:[2,13,0],head:[0,3,0],kneeF:[-.10,1,0],kneeR:[.42,1,0],...both([.42,.22,-.88],[.06,.92,-.38])},STAND2={...STAND,hips:[-.010,-.127,1.104],chest:[1,15,1.5]};
-const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,20,-6),hips:[.006,-.330,.850],pelvis:[5,36,0],chest:[1,54,0],head:[0,8,0],kneeF:[-.16,1,.2],kneeR:[.34,1,0],...both([.40,.05,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.002,-.322,.858],chest:[1,52,1]};
-const BRAKE={...STAND,rear:sole(SOLES.rear,5),hips:[.004,-.370,.960],pelvis:[6,20,0],chest:[1,26,0]},BRAKE2={...BRAKE,hips:[.010,-.356,.946],chest:[2,28,1.5]},WIDE={...STAND,hips:[.006,-.105,1.118],chest:[2,8,0]};
+// upright and at ease, as the grown-ups on the photographs: the hips over the rear foot, knees soft, the chest a little forward to the high bar, the elbows loose. he stands as on a cart that carries him and looks about
+const STAND={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,4),hips:[.004,-.190,1.075],pelvis:[9,13,0],chest:[2,21,0],head:[0,4,0],kneeF:[-.14,1,0],kneeR:[.46,1,0],...both([.44,.16,-.88],[.06,.92,-.38])};
+// three wheels carry him: he has nothing to balance and does not sway from side to side. what moves goes up and down, back and forth: once he pushes himself up on the bar, once he sinks into his knees
+const STAND2={...STAND,rear:sole(SOLES.rear,6),hips:[.004,-.174,1.083],pelvis:[9,12,0],chest:[2,19.5,0]},STAND3={...STAND,rear:sole(SOLES.rear,3),hips:[.004,-.200,1.066],pelvis:[9,14,0],chest:[2,23,0],head:[0,6,0]};
+// small behind the bar, for the wind has all of him: knees deep, the hips back over the axle, he pulls himself in under his hands, the chin just over the bar
+const TUCK={...LOOSE,front:sole(SOLES.front),rear:sole(SOLES.rear,22,-6),hips:[.006,-.372,.775],pelvis:[5,40,0],chest:[1,58,0],head:[0,8,0],kneeF:[-.20,1,.2],kneeR:[.36,1,0],...both([.40,.05,-.90],[.05,.97,.22])},TUCK2={...TUCK,hips:[.006,-.362,.785],chest:[1,56,0],head:[0,6,0]};
+// he brakes: sits back against it with long arms, low over the rear wheels, so that these hold
+const BRAKE={...STAND,rear:sole(SOLES.rear,5),hips:[.004,-.400,.925],pelvis:[6,20,0],chest:[1,27,0],head:[0,3,0],kneeF:[-.18,1,0],kneeR:[.46,1,0]},BRAKE2={...BRAKE,hips:[.004,-.388,.912],chest:[1,29,0]};
+// the ride is over: tall and easy
+const WIDE={...STAND,hips:[.006,-.120,1.120],pelvis:[8,8,0],chest:[2,9,0],head:[0,2,0]},WIDE2={...WIDE,hips:[.006,-.112,1.116],chest:[2,10,0]};
 const idle=[[0,TUCK],[.06,TUCK],[.55,TUCK2],[1.04,TUCK],[1.15,TUCK]],stop=[...idle,[2.30,BRAKE],[2.80,BRAKE2],[3.26,BRAKE],[5.2,BRAKE]];
-export const tracks=[stop,stop,[[0,TUCK],[.2,TUCK],[1.1,STAND],[1.15,STAND],[1.76,STAND2],[2.42,STAND],[3,STAND],[3.05,STAND],[4.02,WIDE],[5.1,WIDE]]];
+export const tracks=[stop,stop,[[0,TUCK],[.2,TUCK],[1.1,STAND],[1.15,STAND],[1.76,STAND2],[2.42,STAND3],[3,STAND],[3.05,STAND],[4.02,WIDE],[4.56,WIDE2],[5.1,WIDE]]];
+// getting going: he stays on the front foot and the other one pushes beside the deck, between him and the rear wheel: a short step, that comes down well ahead of him and is over before the foot is back at the wheel. the deck is high, so that knee bends deep. numbers as in push.js, sweep in vehicles.js
+const HOW={stays:1,ON:[.38,.90],SWEEP:entry('trike').sweep,HIPS:7,CHEST:3,TOES:4,FRONT:2,AHEAD:.450,BESIDE:.212,LIFT:.130,PITCH:[-6,0,0,34,48,32,8,-6],BODY:{z:[.776,.770,.772,.788,.828,.818],y:[-.025,-.020,-.012,-.018,-.042,-.040],x:[.045,.050,.046,.032,.022,.034],tip:[16,18,20,18,14,14],drop:[8,7,5,2,-2,4],tilt:[1,1,0,-1,-1,0],bow:[22,24,26,24,20,20],hip:[8,2,-8,-9,0,8],turn:[-6,-2,6,7,0,-5],arm:[0,0,0,0,0,0],far:[0,0,0,0,0,0],bend:[80,80,80,80,80,80],bendf:[80,80,80,80,80,80],wide:[20,20,20,20,20,20],widef:[20,20,20,20,20,20]}};
+// CLEAR: how far back of the middle of the deck his ankle may be at most as long as the foot is low beside the deck, for there the rear wheel runs. it goes out to the side first, and forward with it
+const CLEAR=-.117,WHEEL=2*R.r;
+export const pushing=(fig,Q,K,lean,high)=>{const g=fig.legs[1],D=Q[fig.deck],A=xf(Q[g.ft],g.W),w=push(fig,Q,K,lean,high,HOW);fig.step=w.back;if(w.back<=0)return w;
+  let p=xf(Q[g.ft],g.W);const out=w.back<1?(p[0]-A[0])*(sst(0,.40,w.back)/w.back-1):0,x=p[0]+out-D[4],low=1-sst(WHEEL-.02,WHEEL+.16,p[2]),o=(CLEAR-(p[1]-D[5]))*sst(.07,.13,x)*max(low,.35),e=o>.02?o:o>-.02?(o+.02)**2/.08:0;for(const b of g.sole){Q[b][4]+=out;Q[b][5]+=e}return w};
 export const lunge=.6,towed={arm:1,d:[-.02,.20,-.02],hip:[-.16,0,.30],body:[-.50,0,.80],lean:.5};const LEANS=[.17,.30];
-const rolling=v=>{const s=stance(v),L=v.life;s.pull=v.brakes||0;if(L&&!v.fall)s.steer+=.55*(L.deck||0)+.045*drift((v.t||0)*.9,71)*(1-sst(3,9,v.v||0));return s};
-export function move(fig,Q,v){const s=rolling(v),D0=[...Q[fig.deck]];mount(fig,Q,s,fig.on.size.shift);if(v.fall)return;seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step:0,GRIPS,LEVERS,LEANS});level(fig,Q,fig.on.size.shift)}
+// ---------- in a bend he presses it over with his hips: they go in beyond the middle of the deck, and the chest stays more upright than what he stands on. PRESS: how far, metres for the sine of the lean, and what share of the lean the chest takes back. it comes with the bend and stays until that ends
+const PRESS=[.13,.24],press=(fig,Q,lean)=>{const x=PRESS[0]*sin(lean),turn=spin([0,1,0],-PRESS[1]*lean/3),up=[...fig.back.slice(1).map(q=>q[0]),fig.neck,fig.head,...fig.upper];for(let b=0;b<fig.n;b++)if(!fig.board.includes(b)&&b!==fig.root)Q[b][4]+=x;for(let i=0;i<3;i++){const c=xf(Q[up[i]],fig.back[i+1][1]);for(const b of up.slice(i))turned(Q[b],turn,c,c)}};
+// how it stands in this view, with what his hands do to it. when the tail comes round (skew) he turns the bar against it: the front wheel goes on pointing where the ride goes
+const rolling=v=>{const s=stance(v);s.pull=v.brakes||0;if(!v.fall)s.steer=held(s.steer-(v.skew||0)+.35*(v.life?.deck||0),.55);return s};
+// and the rear wheels stand still as long as they slip. STOPS: from where on they do, radians. fig.slid: how far they have come without turning, metres
+const STOPS=[.10,.22],slips=(fig,s,v)=>{const x=v.s??v.r?.s??0,k=sst(...STOPS,abs(v.skew||0)),o=fig.slid??={x,m:0},d=x-o.x;if(d>0&&d<3)o.m+=d*k;o.x=x;s.roll[1]=-((x-o.m)/R.r)%TAU;s.fast[1]*=1-k;return s};
+export function move(fig,Q,v){const L=v.life,s=slips(fig,rolling(v),v),D0=[...Q[fig.deck]],step=L?.kick?fig.step||0:0,shift=fig.on.size.shift;mount(fig,Q,s,shift);if(v.fall)return;press(fig,Q,s.lean);seat(fig,Q,v,{D0,lean:s.lean,pull:s.pull,step,GRIPS,LEVERS,LEANS});level(fig,Q,shift)}
 // in a fall the axle goes with the frame, as far as nobody says otherwise, and his hands come open
 export function fell(fig,Q,v){Q[fig.root].set(Q[fig.deck]);opens(fig,Q,v)}
 
