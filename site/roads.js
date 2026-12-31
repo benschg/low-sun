@@ -26,13 +26,15 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 // what is plain, and so is not named, on a road for sledges (snow) is the Davoser
 export const snowy=n=>!!ROADS.find(r=>r.name===n)?.snow;
 export const tagged=(n,v=vehicle(0,snowy(n)))=>v===plainOf(snowy(n))?n:n+'~'+v.key,untagged=t=>{const[n,k]=t.split('~');return[n,mount(k,snowy(n))]};
-export const keyOf=(n,v)=>'low-sun-best-2-'+n+(n==='kueblis'?'-3':'')+tagged('',v);
+export const keyOf=(n,v)=>'low-sun-best-2-'+n+(n==='kueblis'?'-3':'')+tagged(n,v).slice(n.length);   // the name goes with it: from that comes the time of the year, and so what somebody rides who is not told
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},PICK='low-sun-road';
 export const best=n=>read(keyOf(n))?.t;
 // the time Nico rides there now: found anew from the best time whenever he has been beaten (goalFor in game.js), and kept. undefined before the first ride
 export const goal=n=>read(keyOf(n))?.g;
 // the road in whose world a ride lies: itself, or for a short ride the road it is a piece of
 export const whole=n=>ROADS.find(r=>r.name===n)?.of||n;
+// what stands in a list under a road and its light (first.js): for a short ride under that of its road, and for a road in winter, as long as nothing was made for it alone, under the summer road whose world it has
+export const under=(list,n,light)=>{const w=whole(n);return[n,w,...snowy(n)?[ROADS.find(r=>r.name===w)?.from]:[]].map(k=>list[k+'/'+light]).find(x=>x)};
 // how many times as long as on the longboard that road takes on what the first player has chosen to ride
 export const longer=(n,v=vehicle(0,snowy(n)))=>(LASTS[v.key]?.[n]||LASTS[v.key]?.[whole(n)])?.[2]||1;
 // whether a road can be ridden: it is in the list, and neither hidden there because its world is not finished nor too large for this device
@@ -41,5 +43,6 @@ export const tooBig=n=>LITE&&ROADS.some(r=>r.name===n&&r.heavy);
 // the road the start screen opens on: the one the address asks for (#pick=, for browsers that keep nothing), else the one ridden last
 export const chosen=pick=>[pick,read(PICK)].find(rides)||ROADS[0].name;
 export const remember=n=>{try{localStorage.setItem(PICK,JSON.stringify(n))}catch(e){}};
-// back to the start screen, with road n picked, or, as long as it cannot be chosen there, the one from which it forks off
-export const back=n=>{n=rides(n)?n:ROADS.find(r=>r.name===n)?.from||n;remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};
+// back to the start screen, with road n picked, or, as long as it cannot be chosen there, the one from which it forks off or whose piece it is
+const out=n=>{for(let m=n;m;){if(rides(m))return m;const r=ROADS.find(r=>r.name===m);m=r?.from||r?.of}return n};
+export const back=n=>{n=out(n);remember(n);const h=new URLSearchParams(location.hash.slice(1));h.delete('run');h.set('pick',n);location.hash=h.toString();location.reload()};

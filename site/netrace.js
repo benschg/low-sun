@@ -9,7 +9,7 @@ import {Net,busy,people,taken,pack,packCar,SLIDE,TUCK,DOWN,HOME_,SELF,ASIDE} fro
 const {abs,max,min,exp,sign}=Math;
 const EVERY=.05,BLEND=13,KEEP=1.5,FAR=[9,3.5];   // seconds between two states, how fast a difference goes (1/s), how long is remembered where somebody was, and what is too far off to blend: metres along and across
 const DEAF=.45,LOST=3,ROLL=1.6;   // seconds without news: after which he rides by himself, after which he is not there, and how long somebody who left can still be seen rolling out
-const {tumble}=Ride.prototype;
+const {tumble}=Ride.prototype,least=q=>q.build.floor??3;   // least: so slow nobody gets on what he rides (vehicles.js), m/s
 class Fleet extends Cars{
   // the cars as the computer that drives them says, ridden on to now
   follow(dt){for(const q of[...this.list]){q.was=q.s;const e=(q.off||0)*(1-exp(-dt*8));q.off=(q.off||0)-e;q.s+=q.v*q.dir*dt+e;if(!q.parked){q.w=(q.w||0)+((q.to||0)-(q.w||0))*(1-exp(-dt*5));place_(this.path,q,this.lineOf(q)+q.w,dt)}if(q.s<6||q.s>this.path.len-6)this.list.splice(this.list.indexOf(q),1)}}
@@ -67,17 +67,17 @@ export class Online extends Race{
   // the clock of the room has gone on without this page
   skip(T){const d=T-this.T;this.T=T;this.next=T;for(const q of this.all)q.time+=d;this.traffic.clear()}
   // ---------- the riders of the others
-  follow(q,dt){const F=q.far,quiet=this.T-F.heard;if(q.absent){if(!F.gone||(F.gone-=dt)<=0||q.crash){F.gone=0;return}q.v=max(3,q.v-7*dt)}
+  follow(q,dt){const F=q.far,quiet=this.T-F.heard;if(q.absent){if(!F.gone||(F.gone-=dt)<=0||q.crash){F.gone=0;return}q.v=max(least(q),q.v-7*dt)}
     if(!q.absent&&quiet>LOST&&!q.end){this.away(q.nr,true);return}
     F.steer+=(F.x-F.steer)*(1-exp(-dt*(F.x?9:14)));const hit=F.hit,a=quiet>DEAF||q.absent?{...autopilot(q),...q.absent?{tuck:false}:{}}:{steer:F.steer,slide:!!(F.b&SLIDE),tuck:!!(F.b&TUCK),hit};
     if(q.end&&!q.done){if(q.crash)this.rise(q);q.s=max(q.s,FINISH+.02)}
     F.hit=0;q.own=true;q.step(dt,this.helped(q,a));if(hit&&q.punch&&q.punch.t<dt*1.5)q.punch.t+=clamp(F.late,0,.14);   // the fist lands when it does over there
-    if(q.crash||q.rest)return;const{E,C}=F,k=1-exp(-dt*BLEND),d=E.map(e=>e*k);for(let i=0;i<4;i++){E[i]-=d[i];C[i]+=d[i]}q.s+=d[0];q.u+=d[1];q.v=max(3,q.v+d[2]);q.vu+=d[3];
+    if(q.crash||q.rest)return;const{E,C}=F,k=1-exp(-dt*BLEND),d=E.map(e=>e*k);for(let i=0;i<4;i++){E[i]-=d[i];C[i]+=d[i]}q.s+=d[0];q.u+=d[1];q.v=max(least(q),q.v+d[2]);q.vu+=d[3];
     F.H.push([this.T,q.s,q.u,q.v,q.vu,...C]);while(F.H.length&&F.H[0][0]<this.T-KEEP)F.H.shift()}
   rise(q){Ride.prototype.getUp.call(q);this.clean(q)}
   clean(q){const F=q.far;F.H.length=0;F.E.fill(0);F.C.fill(0)}
   // puts him where he is said to be. age: how old that is
-  put(q,r,age){const F=q.far;this.side(q,!!(r[6]&ASIDE));q.v=max(3,r[2]);q.vu=r[3];const s=r[0]+(q.done?0:q.v*age);if(abs(s-q.s)>FAR[0])q.cam.s+=s-q.s;q.s=s;q.u=r[1];q.ps=q.s;this.clean(q)}
+  put(q,r,age){const F=q.far;this.side(q,!!(r[6]&ASIDE));q.v=max(least(q),r[2]);q.vu=r[3];const s=r[0]+(q.done?0:q.v*age);if(abs(s-q.s)>FAR[0])q.cam.s+=s-q.s;q.s=s;q.u=r[1];q.ps=q.s;this.clean(q)}
   // the shortcut is a line of its own, with metres of its own (lane.js)
   side(q,on){if(on===q.aside_)return false;const C=laneOf(this.path);if(!C)return false;q.path=on?C:this.path;return true}
   // ---------- what the room says
@@ -91,7 +91,7 @@ export class Online extends Race{
     else if(what==='u'){const r=m[0];if(q.crash)Ride.prototype.getUp.call(q);F.at=at;this.put(q,r,late);q.falls=r[10];Object.assign(F,{x:0,b:0,steer:0})}}
   end(no,t,falls){const q=this.by(no);if(!q||q.end)return;this.settle(q,t,falls);q.falls=falls}
   fell(q,at,r,h){const F=q.far;if(q.end)return;if(q.done){q.done=null;q.rest=null}F.at=at;if(q.crash)return;const[from,car,jab,o,x,y]=h||[-1,-1,0,0,0,0],by=car>=0?this.traffic.list.find(c=>c.id===car)||null:null,e=clamp(r[0]-q.s+r[2]*(this.T-at),-2,2);
-    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(3,r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y]}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
+    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(least(q),r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y]}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
     const c=F.claim;if(jab&&who&&!who.far&&c?.by===who&&this.T-c.t<1.5)who.events.push(['jab','down',c.o,q]);F.claim=null}
   state(no,at,r){const q=this.by(no);if(!q?.far||this.T-at>LOST)return;   // so old: his computer has slept, and its clock is not right yet
     const F=q.far,late=max(0,this.T-at),b=r[6];

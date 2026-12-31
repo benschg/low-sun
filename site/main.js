@@ -13,7 +13,7 @@ import {See} from './see.js';
 import {Loose,cone,dead,shape} from './loose.js';
 import {KINDS} from './rocks.js';
 import {Soft,SOFT} from './light.js';
-import {ROADS,chosen,rides,whole,snowy} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
+import {ROADS,chosen,rides,whole,snowy,under} from './roads.js';import {LIGHTS,lightOf} from './lights.js';
 import {start} from './start.js';import {CODE,rooms} from './net.js';import {packed,figure,high,suit,dress,looks,vehicle} from './looks.js';import {need,here as brought,piece,plainOf} from './vehicles.js';import {SNOW_AT} from './season.js';import {bot,MOST} from './bots.js';import {Garments,ahead as fetching,coarse as fewer,runs} from './garments.js';
 import {upload,round as ring,pieces as islands,laid} from './pictures.js';import {LITE} from './lite.js';import {Beings} from './beings.js';import {BODY,GONE,WHO} from './life.js';
 import {Scene} from './scene.js';import {Arrivals,SOON} from './arrivals.js';import {opened,needs,HEAD} from './pieces.js';import {Supply} from './supply.js';import {Stacks,stacks,litIn as litAt,dirOf as lies} from './stacks.js';import {FIRST,SHEETS} from './first.js';import {SCRIPTS} from './scripts.js';
@@ -64,7 +64,7 @@ const early=async open=>{const text=new TextDecoder(),json=async(n,rank=1)=>JSON
       else if(here&&many!==form()){many=form();warm(here.run,here.W,...many.split('/').map(Number).map(Boolean),()=>open()&&start.road===r&&form()===many).then(ready_).catch(e=>console.warn(e))}
       else if(!rest&&!files.busy(9)){rest=true;for(const p of start.others)files.ahead(p,10);const run=(await import(`./run-${w}.js`)).default;for(const[k,q]of Object.entries(stacks(run,PJ,l)))if(k!=='sky')q.names.forEach((n,z)=>{const p=lies(n,run,l)+n;if(open()&&/^assets(-kueblis)?\//.test(p))files.ahead(p,Stacks.rank(k,z))})}
       continue}
-    const F=FIRST[w+'/'+l];if(!F)continue;leave(r,l,w);was=[r,l,w];since=performance.now();for(const s of Object.values(F))files.ahead('first/'+s,2)}
+    const F=under(FIRST,r,l);if(!F)continue;leave(r,l,w);was=[r,l,w];since=performance.now();for(const s of Object.values(F))files.ahead('first/'+s,2)}
   if(start.road!==was[0]||lightOf(was[0],start.light)!==was[1])leave(start.road,lightOf(start.road,start.light),whole(start.road))};
 // the programs of a road (programs.js): asked for in the same words by whoever makes them beforehand and by the ride, or they would be made twice
 const canvasIn=()=>OFF?'rgba8unorm':navigator.gpu.getPreferredCanvasFormat(),bright=()=>OFF?Q.get('hdr')==='2':matchMedia('(dynamic-range: high)').matches,LAB=Q.has('cost')?await import('./cost.js'):null,drawing=(c,run,W,M,many,party)=>programs(c,{run,W,M,many,party,fmt:canvasIn(),bright:bright(),levels:CROWD,lab:LAB,Q});
@@ -108,7 +108,7 @@ async function boot(){
   let CW,CH,RW,RH,S=null,prev=null;
   const buf=(a,usage)=>{const b=D.createBuffer({size:Math.ceil(a.byteLength/4)*4,usage:usage|BU.COPY_DST,mappedAtCreation:true});new Uint8Array(b.getMappedRange()).set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));b.unmap();return b};
   // ---------- everything on disk
-  phase('Loading the rider');for(const s of Object.values(FIRST[(RUN.of||RUN.name)+'/'+LIGHT]||{}))files.ahead('first/'+s,-1);his(-1,PEOPLE,BOTS).catch(()=>{});
+  phase('Loading the rider');for(const s of Object.values(under(FIRST,RUN.name,LIGHT)||{}))files.ahead('first/'+s,-1);his(-1,PEOPLE,BOTS).catch(()=>{});
   // a road's world: what there is in it, its light, and its pieces, of which the first are asked for at once (arrivals.js). from: where he rides it from, more: for so many metres everything has to be there before it counts as ready, rank: how urgent that is
   // waysOf: where the road forks and both ways lie in this world, the beginning of the other one is wanted as well
   const endOf=run=>{const was=RUN;onRoad(run);const e=(run.STOP||FINISH)+60;onRoad(was);return e},waysOf=(run,tw,from)=>{const F=run.FORK2,o=F&&tw?.runs.find(r=>r.name===F.TO);return[[run,from,endOf(run)],...o?[[o,from,F.AT+600]]:[]]};
@@ -144,7 +144,7 @@ async function boot(){
   // ---------- textures
   const linear={magFilter:'linear',minFilter:'linear'},sL=D.createSampler({...linear,mipmapFilter:'linear'}),sW=D.createSampler({...linear,mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',maxAnisotropy:8}),sC=D.createSampler({...linear,compare:'less-equal'}),sEdge=D.createSampler(linear);   // sEdge: for whole pictures, whose left edge has nothing to do with the right one
   // the pictures of the world: small ones first, which the ride can begin with, and the sharp ones while it goes on (stacks.js). on a phone (LITE, lite.js) all of them without their finest step, at a quarter of the memory. PICTURE: what to wait for while somebody rides, so that no picture of the ride gets more than one strip of them
-  phase('Loading the road');const PICTURE=()=>riding?new Promise(requestAnimationFrame):null,pictures=new Stacks({D,file:async(n,rank)=>blob(await fetched(n,rank),n),path:n=>dirOf(n)+n,less:LITE?2:1,rest:PICTURE}),kinds_=stacks(RUN,PJ,LIGHT),begun=FIRST[(RUN.of||RUN.name)+'/'+LIGHT],sheet=k=>begun&&[begun[k],SHEETS[begun[k]]];
+  phase('Loading the road');const PICTURE=()=>riding?new Promise(requestAnimationFrame):null,pictures=new Stacks({D,file:async(n,rank)=>blob(await fetched(n,rank),n),path:n=>dirOf(n)+n,less:LITE?2:1,rest:PICTURE}),kinds_=stacks(RUN,PJ,LIGHT),begun=under(FIRST,RUN.name,LIGHT),sheet=k=>begun&&[begun[k],SHEETS[begun[k]]];
   const sheets_=PICS&&(async()=>upload(D,await Promise.all(PICS.files.map(n=>rider.file(n))),LITE?PICS.size>>1:PICS.size))(),print_=rider.file(OWN.PRINT).then(b=>pictures.single(b)),[tTree,tTreeN,tG,tGN,tSky,tCl,tClN,tProp,tPropN]=await Promise.all(['ta','tn','gd','gn','sky','cd','cn','pd','pn'].map(k=>pictures.begin(k,kinds_[k],sheet(k)))),tArt=await print_,sharp_=Q.get('sharp')==='0'?[]:Object.values(kinds_).flatMap(q=>pictures.sharp(q)),sharpened=Promise.all(sharp_);
   // ---------- the still world (scene.js). a road that forks has a second one, which is made while the first is ridden, a little of it in every picture. so are the pieces of the one that is ridden put in their places
   stage='';say('Setting the road');mark('Setting the road');const sun=here.W.sun,see=new See(D,BU);let rush=false;   // rush: nobody rides just now, he waits for the road
