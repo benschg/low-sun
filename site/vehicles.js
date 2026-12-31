@@ -6,7 +6,7 @@
 // room   like care and lead only for whoever rides by himself (autopilot in game.js): how much farther than on the longboard he keeps from whoever comes toward him, metres. where it is not 0 he also looks to both sides before he slides (LOOKS)
 // skid   how far a slide turns it across the road, 1 as far as the longboard. 0: it has brakes, and the key for the slide works those: it stays straight, and the rider can steer while he brakes
 // soft   how much its tyres swallow of the road, 0 to 1: how loud they roll, and what is heard and felt of joints and pebbles. what is seen of it is rough
-// pump   1: he gets going without a foot on the road, by drawing an S with both (pump.js). kick is then how much that gives him
+// pump   1: he gets going without a foot on the road, by drawing two waves with his feet that cross and part (pump.js). kick is then how much that gives him
 // rough  how much of an uneven road shakes him and the camera, and comes into the gamepad (times what soft leaves of it). note: how much higher its wheels sound than those of the longboard
 // ends   how slow he gets in a slide before it ends by itself, m/s. it takes 7 to begin one. where both are the same he goes in and out of it as long as the key is held on a slope that keeps him at that speed
 // says   what it is good at, for the wardrobe: speed, handling, brakes, 1 to 5
