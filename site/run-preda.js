@@ -6,5 +6,5 @@ const STONE=[[7335,7342,1,.07,.2],[8485,8510,1,.08,.2],[8852,8880,1,.29,.3],[890
   [7335,7342,-1,.07,.2],[8485,8511,-1,.08,.2],[8741,8804,-1,.25,.3],[9071,9099,-1,.27,.4],[9398,9441,-1,.23,1.3],[9613,9637,-1,.07,.2],[10042,10058,-1,.07,.2],[10247,10283,-1,.08,.2],[10301,10359,-1,.18,.4],[10462,10545,-1,.23,.3],[10766,10813,-1,.25,.4],[11760,11803,-1,.23,.3],[12022,12038,-1,.07,.2]];
 // ECHO: where the railway crosses over the road, metres: under a viaduct the runners are heard twice (sledge.js)
 const ECHO=[[9026,9044],[9368,9388],[9848,9859],[10207,10216]];
-export default cut(walled(snowed(road,{...GROUND,WIDE:h=>h+.4,OPEN:[[7320,7410,0],[12780,12870,0]],LIFT:1.005}),STONE),{name:'preda',from:7335,to:12790,speed:6,PULL:3.5,WIDE:[1e9,1e9],SKIP:/^(g[A-E]|fall[A-F])$/,GONE:[[10981,7.8]],FALLEN:{least:2.2,from:1.5},ECHO,PAR:390,PACES,BRAKE:[10,6.4,2,.6,.8],
-  NICO:{FIRST:372,FASTEST:286,SLOWEST:444,NEAR:[295,342],TIGHT:[290,332],DEMO:321,NERVE:{fear:[1.9,.2],brake:[10.5,8,7],up:1.07},MOST:900}});
+export default cut(walled(snowed(road,{...GROUND,WIDE:h=>h+.4,OPEN:[[7320,7410,0],[12780,12870,0]],LIFT:1.005}),STONE),{name:'preda',from:7335,to:12790,speed:6,PULL:3.5,WIDE:[1e9,1e9],SKIP:/^(g[A-E]|fall[A-F])$/,GONE:[[10981,7.8]],FALLEN:{least:2.2,from:1.5},ECHO,PAR:405,PACES,BRAKE:[10,6.4,2,.6,.8],
+  NICO:{FIRST:388,FASTEST:286,SLOWEST:444,NEAR:[295,342],TIGHT:[290,332],DEMO:321,NERVE:{fear:[1.9,.2],brake:[10.5,8,7],up:1.07},MOST:900}});
