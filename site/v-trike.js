@@ -1,5 +1,5 @@
 // The Heuberge trike: what one hires at the Berghaus and rides down the road to Fideris, standing up. An orange frame of one deep tube, a large spoked wheel with a sprung fork in front, a deck like that of a board, and behind it two small fat wheels far apart. What it is like to ride stands in vehicles.js, how it is built up in shapes.js and bar.js
-// Measures from photographs of the ones that stand up there, by their 20 inch front wheel: 1.5 m long, 1.11 m from axle to axle, grips 1.13 m over the road with the stem pulled out for a grown-up, deck 19 cm high, rear wheels 26 cm, .43 m from middle to middle
+// Measures from photographs of the ones that stand up there, by their 20 inch front wheel: 1.5 m long, 1.12 m from axle to axle, grips 1.14 m over the road with the stem pulled out for a grown-up, deck 19 cm high, rear wheels 26 cm, .43 m from middle to middle
 // It leans through its deck: frame, fork and front wheel tilt together about a line that runs from where the front tyre stands to the pivot over the rear axle. The axle and its two wheels stay flat on the road, and two springs between them push it upright again
 // Which bone carries what: deck: the frame. wheel_fr: all that steers (fork, stem, bar). wheel_fl: the front wheel. wheel_bl: both rear wheels, for they lie on one axle and turn as one. Root: the rear axle, level with the road; nothing of him hangs on that bone, so it is free. wheel_br: the two brake levers
 import {Shape,frame,bent,mix,sst,blend,noise,n2,rounded} from './shapes.js';import {unit,off,put,go,seat,fell as opens,through,hoop,rod,disc,wheel} from './bar.js';
@@ -12,7 +12,7 @@ const LEAN=22*DEG,AY=-sin(LEAN),AZ=cos(LEAN),ax=(t,x=0,ahead=0)=>at(x,F.y+AY*t+A
 export const STEER={o:ax(.52),d:[0,AY,AZ]};
 // what it leans about: from the middle of the front tyre where that stands to the pivot over the rear axle
 export const PIVOT=at(0,R.y,R.r),AXIS=unit([0,F.y-R.y,TYRE-R.r]);
-// the bar from its middle to its right end: out of the clamp, steeply up, then out and back to him. GROUND: where the clamp has it
+// the bar from its middle to its right end: out of the clamp, steeply up, then out and back to him. HOLD: where the clamp has it
 const TOP=.785,HOLD=ax(TOP,0,.030),BAR=[[0,0,0],[.074,-.003,.016],[.142,-.036,.152],[.350,-.100,.166]].map(([x,y,z])=>[x,HOLD[1]+y,HOLD[2]+z]);
 const OUT=unit(BAR[3].map((x,i)=>x-BAR[2][i])),bar=(x,s=1)=>{const t=(x-BAR[2][0])/OUT[0];return[s*x,BAR[2][1]+OUT[1]*t,BAR[2][2]+OUT[2]*t]},REACH=[0,cos(32*DEG),-sin(32*DEG)];   // OUT: which way the right grip points. bar(x): a place on that last part of it. REACH: from the bar to the brake lever
 // ---------- for whoever stands on it (all at rest, metres, the left one first): the middle of each grip, which way it points (outward), how thick and long it is. the levers: the middle of the blade and which way it is pulled, and how far
@@ -68,7 +68,7 @@ const mats={
   spar:{at:[.16,0,.20,.42],of:[.196,.60],dot:(u,v)=>{const p=enamel(u,v,.196,.60,sst(.70,1,v)*.8+.5*sst(.10,.0,min(u,1-u))*sst(.3,.7,v)),y=(u<.5?.405-u:u-.595)*.196,t=v*.60,in_=y>-.002&&y<.062,land=in_?sst(.0007,-.0007,y-ridge(t)):0,sun=in_?sst(.0007,-.0007,hypot(t-SUN[0],y-SUN[1])-SUN[2])*(1-land):0,keep=p.m>.05?0:1;return{...p,c:blend(blend(p.c,[.016,.016,.018],land*keep),CREAM,sun*keep)}}},
   // the deck from above, its nose at the top. grit, worn grey where shoes stand, dust in it, and at the tail a low sun
   grip:{at:[.36,0,.25,.72],of:[.29,.738],dot:(u,v)=>{const X=(u-.5)*.29,Y=.408-v*.738,g=noise(u*700,v*2030),f=n2(u*9,v*26),stand=sst(.115,.02,abs(X+.02))*(sst(-.26,-.12,Y)*sst(.30,.17,Y)),w=stand*(.35+.75*f),d=.35*sst(.4,.8,n2(u*4+3,v*11)),sy=Y+.258,sun=hypot(X,sy)<.046&&!(sy<.012&&((sy+.05)/.0125%1)<.30+(.012-sy)*4),worn=sst(.62,.74,n2(u*30,v*88));let c=blend([.0150,.0150,.0160],[.115,.110,.102],w*.70+d*.40);if(sun)c=blend(ORANGE,c,.20+.65*worn);return{c:c.map(x=>x*(.70+.55*g)),r:.88,h:.00022*g*(1-.4*w)}}},
-  under:{at:[.36,.72,.14,.28],of:[.29,.738],dot:(u,v)=>{const g=n2(u*20,v*50),s=sst(.66,.74,n2(u*8,v*20));return{c:blend([.020,.020,.021],DIRT,.10+.22*g+.3*s),r:.62}}},
+  under:{at:[.36,.72,.14,.28],of:[.29,.738],dot:(u,v)=>{const g=noise(u*143,v*287),k=n2(u*46,v*5),f=n2(u*3,v*6),e=sst(.30,.5,abs(u-.5)),w=sst(.92,.99,n2(u*70+9,v*9));return{c:blend([.020,.019,.018].map(x=>x*(.7+.7*k)),DIRT,.05+.10*f+.13*e+.16*g*g+.22*w),r:.50+.16*g}}},   // black stain that lets the grain through, dust, more of it at the edges
   // nine layers of wood, seen from the side
   ply:{at:[0,.94,.36,.06],of:[1.8,.012],dot:(u,v)=>{const k=floor(v*9),g=.82+.30*noise(u*300,v*40);return{c:(k%2?[.27,.150,.068]:[.50,.335,.175]).map(x=>x*g),r:.52,h:-.0001*sst(.40,.5,abs((v*9)%1-.5))}}},
   // the front tyre, one eighth of the way round: u goes with it, v from one rim over the tread to the other. two rows of blocks in the middle, one beside them that is half a step on, one on the shoulder with room between
