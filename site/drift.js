@@ -21,14 +21,16 @@ const TIPS=10.5,BITES=[8.2,3.6,3.6],FAST=23,OVER=.7,QUICK=3.2;
 const OUT=12*DEG,IN=6*DEG;
 // GLIDE: whoever brings it back without having lost it runs on: so much for a second, m/s2
 const GLIDE=1.1;
+// ONE: whoever brakes and steers has only one heel in the snow. so much of the brake is left then
+const ONE=.8;
 export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,round:0,leads:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
 // how near to losing it, 0 to 1: for the camera, the pad and whoever listens
 export const warns=g=>{const x=abs(g.drift);return max(sst(40*DEG,58*DEG,x)*(1-sst(100*DEG,140*DEG,x)),sst(.04,.35,g.tilt))};
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
-export const slides=(g,W)=>{const x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
-  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,.35,s*s)}};
+export const slides=(g,W,steer=0)=>{const x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
+  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,.4,s*s)}};
 // how hard it is pulled straight again, x across, firm: what it takes to break it out
 const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],(x-STUCK[1])/(BACK[2]-STUCK[1])):BACK[1]*(1-sst(BACK[2],LOST[0],x));
 // one step. steer: how far his foot and weight are over by now, brake: how hard he brakes, 0 to 1, a: what turns his way, m/s2, grip: what the runners hold at most

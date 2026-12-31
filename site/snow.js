@@ -40,7 +40,7 @@ fn surface(s:f32,u:f32,HW:f32,e:vec2f)->vec4f{
 `;
 export const packed=({from,rows,half,more})=>{const n=rows.length,a=new Uint32Array(2+3*n);a[0]=from;a[1]=n;a.set(rows,2);a.set(new Uint32Array(half.buffer),2+n);a.set(new Uint32Array(more.buffer),2+2*n);return a};
 // ---------- what the ground does to whoever slides on it. roll: what it takes from him, m/s2. grip, brake: how much of what he has on trodden snow the runners hold and his heels brake. plain: snow that has been ridden hard. grit lies on top of the rest: it brakes, and on ice it helps to hold
-export const GROUND={plain:{roll:.5,grip:1,brake:1},ice:{roll:0,grip:.54,brake:.36},snow:{roll:2.2,grip:1.12,brake:1.3},grit:{roll:.5,grip:.12,brake:.25}};
+export const GROUND={plain:{roll:.8,grip:1,brake:1},ice:{roll:0,grip:.54,brake:.46},snow:{roll:3.4,grip:1.12,brake:1.3},grit:{roll:.5,grip:.12,brake:.25}};
 const KEYS=['roll','grip','brake'],LAG=.12;   // LAG: so many seconds until it is felt that the ground has changed
 // q: how much of each lies there (surface), Y: the numbers of whoever rides (sink, slick in vehicles.js)
 export const under=(q,Y={},o={},G=RUN?.GROUND||GROUND)=>{const{sink=1,slick=1}=Y;for(const k of KEYS){const p=G.plain[k];o[k]=p+(G.ice[k]-p)*q.ice*slick+(G.snow[k]-p)*q.snow*sink+G.grit[k]*q.grit*(k==='roll'?1:q.ice)}return o};
