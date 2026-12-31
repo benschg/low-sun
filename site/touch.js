@@ -1,6 +1,7 @@
 // For whoever rides with his fingers, on a phone or a tablet: buttons on the glass, and steering by tilting the device like a steering wheel.
 // Nobody has to hold a button to go fast: he tucks and pushes by himself. "Stand" gets him up for as long as it is held, "Slide" throws the board across, "Punch" hits. Steering is two buttons, or none at all when it is done by tilting; then "Stand" moves over to the free thumb.
 // play.js reads x, slide and stand in every small step. Nothing of all this is seen while somebody uses keys, a mouse or a gamepad
+import {say} from './icons.js';
 const D=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const GLASS=!!globalThis.matchMedia?.('(hover:none) and (pointer:coarse)').matches;   // a device that is used with fingers and nothing else
 // the whole screen, where a page may ask for it (an iPhone does not let it). only from within a tap
@@ -28,7 +29,7 @@ export class Glass{
     const F=this.f=el('div','g_first',G),w=el('div','',F);el('b','',w,'Tap to ride');this.how=el('p','',w,'You tuck and push automatically. Hold Stand for grip in the bends, Slide to brake.');this.pick(w,m=>this.steer(m).then(()=>this.begin()));F.hidden=true;F.onclick=e=>{if(!e.target.closest('button'))this.steer(this.mode).then(()=>this.begin())};
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch')this.show(true)},true);addEventListener('blur',()=>this.clear());this.show(GLASS);this.draw()}
   get x(){return!this.on?0:this.mode==='tilt'?steered(this.tilt||0):this.right-this.left}
-  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=el('button','',r,t);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
+  pick(at,f){const r=el('div','g_steer',at);r.setAttribute('role','radiogroup');r.setAttribute('aria-label','Steering');for(const[m,t]of[['buttons','Steer with buttons'],['tilt','Steer by tilting']]){const b=say(el('button','',r),t,m);b.dataset.m=m;b.setAttribute('role','radio');b.onclick=()=>f(m)}el('p','g_no',at)}
   read(){const h=new Set(this.pts.values());this.left=h.has('l');this.right=h.has('r');this.slide=h.has('slide');this.stand=h.has('stand');for(const k in this.b)this.b[k].classList.toggle('on',h.has(k))}
   clear(){this.pts.clear();this.read()}
   // what the button for the punch is good for at the moment, and what the one for the slide does on what he rides on
@@ -47,7 +48,7 @@ export class Glass{
 // ---------- how it looks. the display makes room for the thumbs: the speed goes to the middle of the lower edge, the points go up to the clock
 const STYLE=`@media (max-height:480px){body{--under:108px}}#glass{--g:clamp(62px,19vmin,96px);--s:max(18px,3vw);--b:max(16px,4.5vh);position:fixed;inset:0;display:none;pointer-events:none;transition:opacity .25s}.touch #glass{display:block}.over #glass{opacity:0}.over #glass *{pointer-events:none!important}
 .g_b,.g_pause{position:absolute;display:grid;place-content:center;padding:0;border:0;border-radius:50%;width:var(--g);height:var(--g);background:#060b1759;box-shadow:inset 0 0 0 2px #fff7e8a6;color:#fff7e8;font-family:inherit;font-weight:650;font-size:clamp(14px,4vmin,19px);line-height:1;letter-spacing:-.01em;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.g_b.on{background:#ffe9c2;color:#10141c}
-#glass svg{width:calc(var(--g)*.46);height:calc(var(--g)*.46);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.g_l{left:var(--s);bottom:var(--b)}.g_r{left:calc(var(--s) + var(--g) + 14px);bottom:var(--b)}
+#glass .ic{width:1.25em;height:1.25em;stroke-width:1.9}#glass svg:not(.ic){width:calc(var(--g)*.46);height:calc(var(--g)*.46);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.g_l{left:var(--s);bottom:var(--b)}.g_r{left:calc(var(--s) + var(--g) + 14px);bottom:var(--b)}
 .g_slide{right:var(--s);bottom:var(--b);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25)}.g_stand{right:calc(var(--s) + var(--g)*1.25 + 14px);bottom:var(--b)}.g_jab{right:var(--s);bottom:calc(var(--b) + var(--g)*1.25 + 10px);width:calc(var(--g)*.86);height:calc(var(--g)*.86)}
 .watching .g_b{display:none}.tilt :is(.g_l,.g_r){display:none}.tilt .g_stand{right:auto;left:var(--s);width:calc(var(--g)*1.25);height:calc(var(--g)*1.25)}
 #glass .g_pause{width:44px;height:44px;top:max(14px,2.4vh);right:calc(max(24px,2.4vw) + clamp(110px,17vh,210px) + 10px);cursor:pointer}#glass .g_pause svg{width:22px;height:22px}

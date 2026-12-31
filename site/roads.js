@@ -16,6 +16,8 @@ export const ROADS=[{name:'kueblis',title:'Küblis',say:'The real road from Trat
 {name:'viaducts',of:'filisur',title:'The viaducts',say:'Below Preda, four times under the railway'},
 {name:'bergun',of:'filisur',title:'Bergün by pickup',say:'The flat road through the village: twice behind a pickup, holding on to its tailgate'},
 {name:'rock',of:'filisur',title:'Bergüner Stein',say:'Along the rock face, through its gallery and round the last hairpins'}].map((r,_,l)=>r.of&&l.find(q=>q.name===r.of).heavy?{...r,heavy:true}:r);
+// those with a small picture in the list, assets/ride_<name>.webp (k2/ridepics.py)
+export const PICTURED=/^(kueblis|schiers|rueti|heuberg|lapunt|filisur|pany|buchen|lane|alp|fideris|hairpins|lake|viaducts|bergun|rock)$/;
 // what the browser keeps of a road (told in play.js): every road its own
 // and every vehicle its own as well: a road ridden on something else goes by its name with that behind it, kueblis~cruise, wherever times are kept (board.js). on the longboard it is the name alone. v: which vehicle, if not the one the first player has chosen
 export const tagged=(n,v=vehicle(0))=>v===BOARD?n:n+'~'+v.key,untagged=t=>{const[n,k]=t.split('~');return[n,mount(k)]};

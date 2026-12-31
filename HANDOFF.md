@@ -9,6 +9,7 @@ Written on 26 December 2026 by the cloud session that built this, for a Claude o
 | What the owner asked for | State | Where |
 |---|---|---|
 | 1 to 4 players | **online.** Section 5 says what was seen and what was not | `site/` |
+| Signs and pictures in the menus | done, 31 December 2026: signs on every button, small pictures of all clothes and vehicles drawn while one looks, a picture for every mountain and ride. Not yet tried on a real phone | section 27 |
 | Other things to ride: a Cruiser, a Downhill board and a Trottinett so far, chosen under Style. Freeskates and the three-wheeler of the Heuberge follow, each by itself | Cruiser and Downhill board done, 30 December 2026, Trottinett 31 December 2026. Not yet ridden by hand | section 29 |
 | Bots in rides without the network too | **online** since 28 December 2026. 0 to 3, up to four riders in all, on every ride. Not yet ridden by hand | section 5 |
 | A foot push like a real skater's, blended on the skeleton, "make sure he really puts power in" | **online**, seen with the real rider | `site/` |
@@ -303,7 +304,8 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `board.mjs` | the best times without the page: order, names, broken data, the three places they are kept in, several writing at once |
 | `boardpage.py n=1..4 pads=1 phone=1 have=10 size=960x540 out=/tmp/x`, `boardpage.py start=1 have=0,3,10` | the end of a ride and the start screen with best times on the real page, names typed by keyboard, gamepad and finger. Prints how much of each part the words take. More in its first lines |
 | `menus.py how=pad\|keys\|mouse\|touch\|duo [size=] [out=]` | every menu by one way of using it alone, from the start screen through a ride to its end and back (section 27) |
-| `style.py people=1..4 pads=0..4 [phone=1] [size=]` | the wardrobe: everything in it, every vehicle, several choosing in the same moment |
+| `style.py people=1..4 pads=0..4 [phone=1] [size=]` | the wardrobe: everything in it, every vehicle, every small picture and how soon it is there, several choosing in the same moment |
+| `ridepics.py [only=lake,pany]` | the small pictures of the roads and short rides in the list of page two (section 27) |
 | `mirror.py line=5 wait=2 cold=1 [again=1] [people=4] [ride=1]` | seconds until the rider stands in the wardrobe, on a line of so many MB/s; `cold=1` as on a first visit, without programs kept from before; `ride=1`: until one rides instead |
 | `wardrobe.py <game folder> <out> [Space]` | "Style" from the start screen before any road is loaded: is the rider there? `Space`: from page two |
 | `phone.py [size=844x390] [steer=buttons\|tilt\|none] [start=1] [q="..."]` | the game on a simulated phone: presses every button, two at once, tilts, pauses, falls, comes to the end, and says what is wrong (section 18). `q=`: more for the address |
@@ -367,6 +369,7 @@ Made after the one of Thin Air, as the owner asked. Page one shows the mountains
 | `site/start.js` | page one, players, and what `main.js` calls while it loads |
 | `site/plan.js` | page two: the model (WebGL2), the list, the profile, the road that fills while the game loads |
 | `site/mountains.js` | the data of both. **Written by a script, do not change it by hand** |
+| `site/icons.js` | the signs in all menus (section 27) |
 | `site/roads.js` | which roads can be ridden. A road that is only in `mountains.js`, or `hidden` here, is not shown; `?roads=all` shows it, to look at only. `goal()` there is the time Nico rides now, as the game keeps it |
 | `site/assets/model_<mountain>_relief.png`, `…_photo.webp`, `site/lite/assets/model_<mountain>_photo.webp` | relief (0.3 to 0.6 MB), sharp photograph (1.9 to 2.7 MB), the same at half its size (0.6 to 0.7 MB). They do not count in `TOTAL`. The half one is what everybody sees first; the sharp one is fetched once the model stands on page two, is broken off when somebody presses Ride, and never comes on a phone |
 | `k2/model.mjs`, `model.py` | what makes the data; the comments at their top name the sources |
@@ -809,6 +812,14 @@ The owner's wishes of 29 December 2026: every menu easy to use on a phone, a com
 **The wardrobe** (`wardrobe.js`) shows one of six kinds at a time: Vehicle (section 29), Body, Shirt, Trousers, Shoes, Safety (`KINDS`), and the view goes up to what is being changed (`NEAR` in `fitting.js`). Everything there was to choose is still there. The shoes are still one list in `looks.js`, but are shown as Low and High-top with the colours of each. Somebody alone can dress Nico too. Two to four players each have a part with their own rider and choose at once; when all have said Done it closes, "Close" does so at once. The shoulder buttons change the kind, X or □ (the left button) goes to the next one, Y or △ is "Surprise me", the right stick turns the rider.
 
 **The mirror** (`fitting.js`) is one for the page and draws up to four riders. Before, everything was made anew each time the wardrobe opened: graphics card, programs, lists, one after the other. Now the programs are made while the files are on their way (`known` in `own.js` reads only his header), all files are asked for at once, his pictures are fetched once for wardrobe and ride (`rider.file` in `main.js`), and it stays when the wardrobe closes. It is made ready beforehand 3.5 s after the page opened if one is still on page one, when somebody points at Style, or when the programs of the road that is lit are there (`ready_` in `main.js`). Not sooner: made at once it took about a second from whoever rides in the first three seconds of a first visit. When a ride begins it gives everything back (`shut`).
+
+**Signs and small pictures** (31 December 2026; the owner's wish: "icons and images to make it more accessible in the menu", and "instead of pics you can also render them right away").
+
+- **Signs:** `site/icons.js`, line drawings on a field of 24 by 24. `say(button,text,name)` puts sign and words into a button, `icon(name)` gives the drawing alone, `data-i="name"` does it for what stands in `index.html`. The word stays wherever there is room for it; a sign is never read out (`aria-hidden`). A new one is a line in `P`.
+- **The wardrobe shows the things themselves.** Every choice but the skin is a small picture which the mirror draws while one looks, on the player's own build and in the colours he wears: `tile()` in `fitting.js`, one with each picture of the mirror, kept by what it shows. There are no picture files. `TILES` there says for each kind from which side it is seen, how much of it, and which parts are drawn; `TILE` in `wardrobe.js` how many dots it has. A **new colour, garment or vehicle needs nothing**; a vehicle that does not fit the frame can bring a `see` of its own. The one who is drawn there (`DUMMY` in `looks.js`) stands on the longboard with the left foot in front, whatever is chosen, so that helmet and shoes do not leave the frame.
+- Until a picture is there, or if there is no mirror, one sees the colours or the sign of the kind. On a small screen and with three or four players the name of what is chosen stands above the row and not under each picture (`.w_is`).
+- **Mountains** have the picture of their page once more as a small one. **Rides** have one each, `site/assets/ride_<name>.webp`, 240 by 150 dots, 4 to 10 kB, about 120 kB for all 16, taken in the game at the place each is known for: `python3 k2/ridepics.py [only=lake,pany]`, about 20 s. A **new road or short ride** needs a line in `PICS` there and its name in `PICTURED` (`roads.js`); without that it stands in the list without a picture.
+- **How long it takes** (Apple M1 Pro, files on the computer itself): all small pictures of a kind are there 0.2 to 0.6 s after it is opened, 0.7 to 1.7 s the first time. `style.py` measures it, and says if one is missing or does not fit on the screen, for every kind, also with several players.
 
 **Measured** (`mirror.py`, line of 5 MB/s, 60 ms away, lists sent packed as they are online), seconds from pressing Style until the rider stands there:
 

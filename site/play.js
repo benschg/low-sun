@@ -1,5 +1,5 @@
 // Plays the ride on screen: keys, even frame pacing, the small display, starting over.
-import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
+import {say as signed} from './icons.js';import {Ride,Glance,autopilot,START,timeWorth,goalFor,goalOf} from './game.js';
 import {Sound,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';
 import {clip} from './clip.js';import {LITE} from './lite.js';import {Ladder,AIMS} from './ladder.js';
 import {FINISH,RUN} from './world.js';
@@ -102,7 +102,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(rec){if(newT)top.t=t;if(newP)top.p=sum;delete top.d;if(first){road++;next=true;meet()}else top.l++;keep();map.mark(0)}
     const put=(k,v,w,best)=>{$(k).textContent=v;$(k+'_').textContent=w;$(k+'_').classList.toggle('new',!!best)};$('e_who').textContent=!m?exact(t):first?'You beat Nico':'Nico wins';$('e_by').textContent=!m?'':`by ${lead<.1?Math.max(.01,lead).toFixed(2):lead.toFixed(1)} s`;
     put('e_t',exact(t),!rec||oldT===undefined?'time':newT?'your best time':`time, best ${exact(oldT)}`,newT&&oldT!==undefined);put('e_a',num(sum),!rec||oldP===undefined?'points':newP?'points, your most':`points, most ${num(oldP)}`,newP&&oldP!==undefined);
-    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');$('e_do').textContent=first&&rec?'Next ride':'Same ride again';$('e_go').style.visibility=mine?'':'hidden';if(rec)listed(RUN.name,[{no:0,time:t,falls:g.falls,before:$('e_go')}])};
+    if(cm<=60)put('e_b',`${cm} cm`,'closest pass');else put('e_b',`${Math.round(g.top*3.6)} km/h`,'top speed');signed($('e_do'),first&&rec?'Next ride':'Same ride again',first&&rec?'play':'again');$('e_go').style.visibility=mine?'':'hidden';if(rec)listed(RUN.name,[{no:0,time:t,falls:g.falls,before:$('e_go')}])};
   // ---------- film a clip: C starts the ride over and records the live picture and sound at 1920 x 1080. C again, or the end of the road, stops it
   const saver=window.claude?.use?.('downloads');let dl=null;saver?.then?.(d=>dl=d,()=>{});const card=$('card');let prep=false,rolled=0;
   const filmed=()=>{filming=null;lit();if(!force)rate=best=pick();ladder.rest();cv.style.objectFit='';fit();cut()};
