@@ -16,7 +16,7 @@ const clod=(x,y,z,c,m)=>{x=x/c-.5;y=y/c-.5;z=z/c-.5;const i=floor(x),j=floor(y),
   o-=.46-.44*m;return(o+sqrt(o*o+.0016))*.39*c};
 // x: metres along the road, y: across it, z: height. along the road all of it is drawn out to nearly twice its length, as the plough shoves it: one looks along a bank and not at it, and what is as long as high would stand there as a row of upright folds
 // m: how thick they lie there, 0 to 1. first the uneven snow itself, which is there without clods as well, w of it. it also bends the clods, and it says where they lie in heaps and where the snow between is even
-export const clods=(x,y,z,m,w)=>{if(w<=0&&m<=.01)return 0;x*=.55;const p=n3(x*1.1,y*1.9,z*1.9)-.5,q=n3(x*5.3,y*5.3,z*5.3)-.5,l=(p*.15+q*.05)*w;m=heaped(m,p);if(m<=.01)return l;x+=Z[0]*.08;y+=Z[1]*.08;z+=Z[2]*.08;return l+(clod(x,y,z,.30,m)+.5*clod(x+7.7,y+3.1,z+5.9,.12,m))*sst(0,.15,m)};
+export const clods=(x,y,z,m,w)=>{if(w<=0&&m<=.01)return 0;x*=.55;const p=n3(x*1.1,y*1.9,z*1.9)-.5,q=n3(x*5.3,y*5.3,z*5.3)-.5,l=(p*.15+q*.05)*w;m=heaped(m,p);if(m<=.01)return l;x+=Z[0]*.028;y+=Z[1]*.028;z+=Z[2]*.028;return l+(clod(x,y,z,.30,m)+.5*clod(x+7.7,y+3.1,z+5.9,.12,m))*sst(0,.15,m)};
 const heaped=(m,p)=>clamp(m*1.5-.27+p*1.7*min(1,m*4),0,1)*sst(.02,.2,m);
 // the same for the card, with their slope. x, y, z: slope along the road, across it and up, w: height. e: how large a dot is there, metres: what is finer than that is left out. fine: the grain of the snow (sn3), it frays the edges of the clods. SHA: how much light the creases between them lose
 export const WGSL=`
@@ -30,7 +30,7 @@ fn clod(P:vec3f,c:f32,m:f32)->vec4f{let p=P/c-.5;let i=vec3i(floor(p));var y=-1.
   if(q>y){y2=y;y=q;let d=a*b*(-2./(r*max(l,1e-4)));s=d*S+(d*T).zxy;}else{y2=max(y2,q);}}
  let l=.46-.44*m;let x=y-l;let u=sqrt(x*x+.0016);let z=max(y2,l);SHA=(1.-smoothstep(0.,.08,y-z))*smoothstep(-.02,.05,x)*.7+.45*(1.-smoothstep(-.05,.20,x))*m;return vec4f(s*(1.+x/u)*.39,(x+u)*.39*c);}
 fn clods(R:vec3f,m_:f32,w:f32,e:f32,fine:vec3f)->vec4f{var o=vec4f(0.);SHA=0.;if(w<=0.&&m_<=.01){return o;}let P=R*vec3f(.55,1.,1.);let fw=1.-smoothstep(.05,.16,e);
- let a=sn3(P*vec3f(1.1,1.9,1.9));let b=sn3(P*5.3);let Q=P+b.xyz*.08+fine*.05;o=vec4f(a.xyz*vec3f(.165,.285,.285)+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.27+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
+ let a=sn3(P*vec3f(1.1,1.9,1.9));let b=sn3(P*5.3);let Q=P+b.xyz*.028+fine*.05;o=vec4f(a.xyz*vec3f(.165,.285,.285)+b.xyz*(.265*fw),(a.w-.5)*.15+(b.w-.5)*.05)*w;let m=clamp(m_*1.5-.27+(a.w-.5)*1.7*min(1.,m_*4.),0.,1.)*smoothstep(.02,.2,m_);
  if(m>.01){let fa=1.-smoothstep(.07,.20,e);let fb=1.-smoothstep(.03,.09,e);let k=smoothstep(0.,.15,m);var s=.16*m;if(fa>0.){let a=clod(Q,.30,m);o+=vec4f(a.xyz*fa/(1.+.35*length(a.xyz)),a.w)*k;s=mix(s,SHA,fa);if(fb>0.){let b=clod(Q+vec3f(7.7,3.1,5.9),.12,m);o+=vec4f(b.xyz*fb/(1.+.35*length(b.xyz)),b.w*.5)*k;s=mix(s,max(s,SHA*.8),fb);}}o+=vec4f(fine*.22*k,0.);SHA=s*k;}return o*vec4f(.55,1.,1.,1.);}
 `;
 // ---------- the shape of the bank at metre s of the road. sd: 1 right, -1 left. up: how steep the ground rises beyond it, less than 0 where it falls. most: no higher than this
@@ -42,12 +42,12 @@ export const ridge=(s,sd,up=0,most=9)=>{const q=sd*41,big=n1(s*.021+q,3),mid=n1(
   R.foot=.02+.07*n1(s*.27+q,43)+.17*bite*R.cut;R.W=mix(.30+.42*H,.10+.13*H,R.cut)+.10*bite;R.C=clamp(mix(1.05,.60,R.cut)*(.30+1.2*n1(s*.19+q,47))+.35*bite,.08,1);R.bite=bite;R.back=mix(.75,1.25,R.cut)+.5*n1(s*.11+q,53);return R};
 // d metres beyond the edge of the lane: how far the bank lies above the ground of the summer. behind it the snow lies as deep as a winter leaves it, less and less toward where nobody has shovelled, with a few drifts
 export const rise=(R,s,sd,d)=>{if(d<=0)return 0;const x=(d-R.foot)/R.W,t=clamp(x,0,1),round=t*t*(3-2*t),face=t*(1.55-.55*t*t*t),e=d-R.foot-R.W,b=1-sst(.05,R.back+.35,e);
-  return R.H*mix(round,min(1,face),R.cut)*b+(R.deep??1)*sst(.45,1.9,d)*(1-sst(7,15,d))*(.30+.16*(n1(s*.09+d*.31+sd*7,59)-.5)*sst(1.5,4,d))};
+  return R.H*mix(round,min(1,face),R.cut)*b+(R.deep??1)*sst(.45,1.9,d)*(R.thin?1-sst(1.5,2.5,d):1-sst(7,15,d))*(.30+.16*(n1(s*.09+d*.31+sd*7,59)-.5)*sst(1.5,4,d))};
 // how thick clods lie d metres beyond the edge: most along the crest and at the foot, where they have come to rest, few on a face that was cut, none on the snow behind
 export const strewn=(R,d)=>{const e=d-R.foot-R.W,crest=sst(-.16,.05,e)*(1-sst(.22,.75+.35*(1-R.cut),e)),foot=sst(-.10,.02,d)*(1-sst(.05,.22,d-R.foot)),face=(d>R.foot?1:0)*(e<0?1:0)*mix(.75,.20+.6*R.bite,R.cut);return R.C*max(crest,foot*.9,face)*min(1,R.H/.22)};
 // ---------- where there is one: rows as far apart as those of the strips
 // shut: whether whoever comes to the edge there is held (SHUT, snow.js). where it ends it runs out within a few metres, as where a plough turns in, and is not cut off
-const END=3,BASE=[0,0,0,0,0,0,0,0];
+const END=3,EDGE=5,BASE=[0,0,0,0,0,0,0,0];
 // the uneven snow is there on the whole bank, and goes out behind it and at its foot. so in WGSL (snowy in winter.js)
 export const uneven=d=>sst(-.10,.12,d)*(1-sst(1.6,2.5,d));
 const half=x=>{F16[0]=x;const v=U32[0],s=v>>>16&0x8000,e=(v>>>23&255)-112;return e<=0?s:e>30?s|0x7bff:s|e<<10|v>>>13&1023},full=h=>{const e=h>>10&31,m=h&1023;return(h&0x8000?-1:1)*(e?2**(e-15)*(1+m/1024):m*2**-24)};
@@ -57,10 +57,12 @@ export class Banks{
   // how much of it there is in a row: 0 none, 1 all of it
   there(path,r,ds,sd){const T=this.T[sd>0?0:1];let k=T.get(r);if(k===undefined){k=END;const n=Math.ceil(END/ds);for(let j=0;j<=n&&j*ds<k;j++)for(const i of[r-j,r+j])if(this.open(path,i,ds,sd)){k=j*ds;break}k=sst(0,END,k);T.set(r,k)}return k}
   open(path,r,ds,sd){const s=r*ds;return!this.SHUT(path,s,sd)||!!RUN.BRIDGES?.some(([a,b])=>s>a-.8&&s<b+.8)}
+  // how far over paved ground a row lies, 0 to 1: the bank changes its shape within a few metres there and not from one row to the next, or it would hang there in folds like a curtain
+  bare(r,ds,sd){const L=this.laid[sd>0?0:1];if(L.get(r)!==false)return 0;let n=1;while(n<EDGE&&L.get(r-n)===false&&L.get(r+n)===false)n++;return sst(0,EDGE,n)}
   // its shape at a metre. bare: over paved ground, where no deep snow lies behind it
-  at(s,sd,k,bare){const w=this.BUILT(s),up=(this.ground(s,sd*(w+3.4))-this.ground(s,sd*(w+1.2)))/2.2;let most=9;for(const[a,b,o,h]of this.low)if(o===sd)most=min(most,h+.4*max(0,a-s,s-b));const R=ridge(s,sd,bare?-.3:up,most);R.k=k;R.H*=k;R.deep=bare?0:k;if(most<.3){R.back=.15;R.C*=.6}return R}
+  at(s,sd,k,bare=0){const w=this.BUILT(s),up=mix((this.ground(s,sd*(w+3.4))-this.ground(s,sd*(w+1.2)))/2.2,-.3,bare);let most=9;for(const[a,b,o,h]of this.low)if(o===sd)most=min(most,h+.4*max(0,a-s,s-b));const R=ridge(s,sd,up,most);R.k=k;R.H*=k;R.deep=k*(1-bare);R.thin=bare>0;if(most<.3){R.back=.15;R.C*=.6}return R}
   // the same for the ride, whole: it asks for one place many times
-  near(s,sd){const o=this.last;return o&&o.s===s&&o.sd===sd?o.R:(this.last={s,sd,R:this.at(s,sd,1,false)}).R}
+  near(s,sd){const o=this.last;return o&&o.s===s&&o.sd===sd?o.R:(this.last={s,sd,R:this.at(s,sd,1)}).R}
   // a row of a strip of the world: its points get as much higher as snow lies there. V: all points, o: where the row begins, laid: whether it is ground there and no paving. what is filed besides, for the net below and for the shading (winter.js): in the ninth number how thick clods lie, 5 and more, and in the tenth, which says how much wood stands there, -20 and less for the points that sink near the camera
   row(path,r,ds,sd,V,o,laid){const s=r*ds,k=this.there(path,r,ds,sd),more=3.75+this.HALF(s)-this.BUILT(s);this.laid[sd>0?0:1].set(r,laid);if(!laid){for(let c=0;c<20;c++)V[o+c*12+8]=5;return}
     const R=k>0?this.at(s,sd,k):null;for(let c=0;c<24;c++){const q=o+c*12,d=abs(V[q+7])-more;if(d<3)V[q+8]=5+(R?strewn(R,d)*k:0);if(!R)continue;V[q+2]+=rise(R,s,sd,d);if(d>-.02&&d<1.9)V[q+9]=-20-max(V[q+9],0)}}
@@ -74,7 +76,7 @@ export class Ridge{
     this.lists=[1,2].map(p=>{const at=I.length;for(let r=0;r<N;r+=p)for(let c=0;c<C-1;c+=p){const e=min(c+p,C-1),a=r*C+c,b=r*C+e,d=a+p*C,f=b+p*C;I.push(a,b,f,a,f,d)}return[at,I.length-at]});this.ib=sc.empty(I.length*4,BU.INDEX);D.queue.writeBuffer(this.ib,0,Uint32Array.from(I));this.more()}
   more(){const n=this.slots.length,m=n+SPARE,{D,BU}=this,b=D.createBuffer({size:m*this.size*48,usage:BU.VERTEX|BU.COPY_DST|BU.COPY_SRC});if(n){const e=D.createCommandEncoder();e.copyBufferToBuffer(this.vb,0,b,0,n*this.size*48);D.queue.submit([e.finish()])}this.vb=b;for(let i=n;i<m;i++)this.slots.push({i,t:-99})}
   // a row of the strip without the bank: how far out each of its points lies, where, how high with the bank, and its light. over paving, where the strip has nothing, points on that
-  row(r,sd){const key=r*2+(sd>0?1:0),had=this.lines.get(key);if(had)return had;const{sc:{nets,path},g:{ds,cols},banks:b}=this,s=r*ds,n=14,k=b.there(path,r,ds,sd),laid=b.laid[sd>0?0:1].get(r)!==false,o={n,s,k,laid,R:b.at(s,sd,k,!laid),d:new Float32Array(n),P:new Float32Array(n*4),l:new Float32Array(n*4)},{V}=nets[sd>0?'terrR':'terrL'],more=3.75+b.HALF(s)-b.BUILT(s),H=this.halves(V),a=r*cols*12;
+  row(r,sd){const key=r*2+(sd>0?1:0),had=this.lines.get(key);if(had)return had;const{sc:{nets,path},g:{ds,cols},banks:b}=this,s=r*ds,n=14,k=b.there(path,r,ds,sd),laid=b.laid[sd>0?0:1].get(r)!==false,o={n,s,k,laid,bare:b.bare(r,ds,sd),R:b.at(s,sd,k),d:new Float32Array(n),P:new Float32Array(n*4),l:new Float32Array(n*4)},{V}=nets[sd>0?'terrR':'terrL'],more=3.75+b.HALF(s)-b.BUILT(s),H=this.halves(V),a=r*cols*12;
     for(let c=0;c<n;c++){const q=a+c*12,h=q*2+20;for(let i=0;i<4;i++)o.l[c*4+i]=full(H[h+i]);if(laid){const d=o.d[c]=abs(V[q+7])-more,z=V[q+2];o.P.set([V[q],V[q+1],k>0?z-rise(o.R,s,sd,d):z,z],c*4)}else{const d=o.d[c]=c*.25-.3,p=path.at(s),u=sd*(b.HALF(s)+d),x=p.x+Math.cos(p.h)*u,y=p.y-Math.sin(p.h)*u,z=b.paved(x,y)??p.z-.03;o.P.set([x,y,z,z],c*4)}}
     this.lines.set(key,o);return o}
   halves(V){return V.halves??=new Uint16Array(V.buffer,V.byteOffset,V.length*2)}
@@ -84,7 +86,7 @@ export class Ridge{
   make(b,sd){const{N,C,parts:K,g:{ds},sc:{path},banks,V}=this,lines=this.lines=new Map(),r0=b*LONG;let any=false;for(let r=r0;r<=r0+LONG;r++)any||=banks.there(path,r,ds,sd)>0;if(!any)return null;
     // first the bank without what lies on it, with a row before and one behind, for how it slopes
     const M=new Float32Array((N+3)*C*3),Q=[],A=[...BASE],B=[...BASE];
-    for(let j=-1;j<=N+1;j++){const f=r0+j*LONG/N,r=min(floor(f),this.g.rows-2),t=f-r,s=f*ds,L0=this.row(max(0,r),sd),L1=this.row(r+1,sd),k=mix(L0.k,L1.k,t),bare=!(t<.5?L0:L1).laid,R=banks.at(s,sd,k,bare);let c=0,d=IN,a=IN;
+    for(let j=-1;j<=N+1;j++){const f=r0+j*LONG/N,r=min(floor(f),this.g.rows-2),t=f-r,s=f*ds,L0=this.row(max(0,r),sd),L1=this.row(r+1,sd),k=mix(L0.k,L1.k,t),R=banks.at(s,sd,k,mix(L0.bare,L1.bare,t));let c=0,d=IN,a=IN;
       const put=()=>{Ridge.at(L0,d,A);Ridge.at(L1,d,B);const o=((j+1)*C+c)*3,z=mix(A[2],B[2],t)+rise(R,s,sd,d)-.035*(1-sst(IN,-.03,d))-.04*sst(OUT-.35,OUT,d)-(k<=0?.05:0);M[o]=mix(A[0],B[0],t);M[o+1]=mix(A[1],B[1],t);M[o+2]=z;if(j>=0&&j<=N)Q.push([s,d,L0.laid&&L1.laid?z-mix(A[3],B[3],t)+.03:0,strewn(R,d)*k,k,...[4,5,6,7].map(i=>mix(A[i],B[i],t))]);c++};
       put();[R.foot,R.foot+R.W,R.foot+R.W+.45,OUT].forEach((e,i)=>{for(let n=1;n<=K[i];n++){d=i<3?mix(a,e,n/K[i]):mix(a,e,(n/K[i])**1.25);put()}a=e})}
     const H=this.halves(V),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
@@ -96,7 +98,7 @@ export class Ridge{
   // whether a piece lies across paving somewhere: there is nothing else to see of the bank from afar
   across(b,sd){const key=b*2+(sd>0?1:0);let q=this.bare.get(key);if(q===undefined){q=false;const l=this.banks.laid[sd>0?0:1];for(let r=b*LONG;r<=b*LONG+LONG;r++)q||=l.get(r)===false&&this.banks.there(this.sc.path,r,this.g.ds,sd)>0;this.bare.set(key,q)}return q}
   // whether the ground there has come in
-  ready(b){const on=this.sc.here.road,W=this.sc.W,u=r=>clamp(floor(r*this.g.ds/W.unit),0,W.units-1);return b>=0&&(b+1)*LONG<this.g.rows-1&&on[u(b*LONG-1)]&&on[u(b*LONG+LONG+1)]}
+  ready(b){const on=this.sc.here.road,W=this.sc.W,u=r=>clamp(floor(r*this.g.ds/W.unit),0,W.units-1);return b>=0&&(b+1)*LONG<this.g.rows-1&&on[u(b*LONG-EDGE)]&&on[u(b*LONG+LONG+EDGE)]}
   piece(b,sd,make){const key=b*2+(sd>0?1:0);let q=this.on.get(key);if(q===undefined&&make){if(!this.ready(b))return null;const p=this.make(b,sd);if(p){let o=this.slots.reduce((a,x)=>x.t<a.t?x:a);if(o.t>this.t-24){this.more();o=this.slots.at(-1)}if(o.key!==undefined)this.on.delete(o.key);Object.assign(o,p,{key});this.D.queue.writeBuffer(this.vb,o.i*this.size*48,this.V);q=o}else q=null;this.on.set(key,q)}return q}
   // the pieces from r0 up to r1. a picture makes those it lacks, all that are near, and of the others one at a time. the maps of the shade take what is there
   draw(k,see,r0,r1){const eye=see.eye,P=this.sc.path;let n=0,spare=1;this.t++;const l=[];

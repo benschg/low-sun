@@ -19,12 +19,12 @@ fn snowy(P:vec3f,G:vec3f,wd:f32,e:f32)->Gd{var o:Gd;let q=P+OFF;let d=past(ru_);
  let W=vec3f(dot(P.xy,vec2f(.27,.10)),dot(P.xy,vec2f(-.24,.65)),P.z*.55);let a=sn3(W);var g=vec3f(vec2f(.27,.10)*a.x+vec2f(-.24,.65)*a.y,a.z*.55)*.10;
  let fb=1.-smoothstep(.12,.45,e);if(fb>0.){let b=sn3(W*4.3+7.);g+=vec3f(vec2f(.27,.10)*b.x+vec2f(-.24,.65)*b.y,b.z*.55)*(.075*fb*smoothstep(.40,.75,a.w));}
  // its grain, near by
- let fc=1.-smoothstep(.02,.07,e);let on_=d<2.7;let r=select(q,vec3f(ru_*vec2f(.42,1.),q.z),on_);var fine=vec3f(0.);if(fc>0.){var g_=vec3f(0.);let c=sn3(r*11.3);fine=c.xyz*fc;g_+=c.xyz*fc*mix(.055,.17,smoothstep(-.10,.12,d)*(1.-smoothstep(1.2,2.2,d)));let fd=1.-smoothstep(.006,.022,e);if(fd>0.){let h=sn3(r*41.);g_+=h.xyz*(.15*fd);let fe=1.-smoothstep(.0025,.009,e);if(fe>0.){let j=sn3(r*103.);g_+=j.xyz*(.16*fe);}}if(on_){g_=world_(g_*vec3f(.42,1.,1.));}g+=g_;}
+ let fc=1.-smoothstep(.02,.07,e);let on_=d<2.7;let rough=select(0.,STR*(1.-smoothstep(1.6,2.7,d)),on_);let r=select(q,vec3f(ru_*vec2f(.42,1.),q.z),on_);var fine=vec3f(0.);if(fc>0.){var g_=vec3f(0.);let c=sn3(r*11.3);fine=c.xyz*fc;g_+=c.xyz*fc*mix(.055,.17,smoothstep(-.10,.12,d)*(1.-smoothstep(1.2,2.2,d)));let fd=1.-smoothstep(.006,.022,e);if(fd>0.){let h=sn3(r*41.);g_+=h.xyz*((.15+.17*rough)*fd);let fe=1.-smoothstep(.0025,.009,e);if(fe>0.){let j=sn3(r*103.);g_+=j.xyz*((.16+.12*rough)*fe);}}if(on_){g_=world_(g_*vec3f(.42,1.,1.));}g+=g_;}
  var sh_=0.;
  // the bank: uneven all over, and clods where they were thrown
  if(d<2.7){let w=smoothstep(-.10,.12,d)*(1.-smoothstep(1.6,2.5,d));let m=STR*(1.-smoothstep(2.5,2.7,d));let c=clods(vec3f(ru_,q.z),m,w,e,fine);g+=world_(c.xyz)*.85;sh_=SHA;
   // where the blade has cut, it has left its marks: along the road, in steps a hand high and in fine lines. none where a piece has broken out
-  let cut=smoothstep(.80,.45,G.z)*smoothstep(.45,.15,m)*w;let ez=distance(F.cam.xyz,P)*F.cR.w*F.cF.w;let ca=cut*(1.-smoothstep(.05,.12,ez));if(ca>.01){let u=vec2f(ru_.x*.21,d*34.+.6*a.w);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*1.1*ca;
+  let cut=smoothstep(.72,.42,G.z)*smoothstep(.34,.12,abs(dot(G.xy,WAY)))*smoothstep(.45,.15,m)*w;let ez=distance(F.cam.xyz,P)*F.cR.w*F.cF.w;let ca=cut*(1.-smoothstep(.05,.12,ez));if(ca>.01){let u=vec2f(ru_.x*.21,d*34.+.6*a.w);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*1.1*ca;
    let cb=cut*(1.-smoothstep(.010,.035,ez))*smoothstep(.30,.60,snoise(vec2f(ru_.x*.8,d*9.+31.)));if(cb>.01){let u=vec2f(ru_.x*.9,d*120.);g.z+=(snoise(u+vec2f(0.,.35))-snoise(u-vec2f(0.,.35)))*.70*cb;}}}
  FACE=normalize(G-(g-G*dot(g,G)));o.a=SNO*(.945+.03*(a.w-.5))*(1.-.10*wd);o.n=vec3f(0.,0.,1.-.85*sh_);o.k=1.;return o;}
 fn dot_(P:vec3f,G:vec3f)->f32{let v=F.cam.xyz-P;let l=length(v);return l*F.cR.w*F.cF.w/sqrt(max(abs(dot(G,v))/max(l,.01),.10));}
