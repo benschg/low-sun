@@ -93,6 +93,8 @@ export class Garments{
   // asks for it, and again after five seconds if it did not come, then after ten, up to three minutes. best: the best there is of it now, all or one of the two or nothing
   need(l,b){if(!some(l))return Promise.resolve();const k=name(l,b);let a=this.asked.get(k);if(!a){this.asked.set(k,a=this.outfit(l,b).then(o=>{this.here.set(k,o);this.pause=0}));a.catch(e=>{console.warn(e.message);setTimeout(()=>this.asked.delete(k),this.pause=Math.min(18e4,2*this.pause||5000))})}return a}
   best(l,b){if(!some(l))return null;const at=q=>this.here.get(name(q,b)),o=at(l);if(o)return o;this.need(l,b).catch(()=>{});if(l[4])this.need([,,,,l[4]],b).catch(()=>{});return l[4]&&at([,,,,l[4]])||at([l[0],l[1]])||at([l[0]])||at([,l[1]])||null}
+  // one piece without anybody in it, for the small pictures in the wardrobe
+  alone(q,b){return this.card(`alone ${q.file} ${b}`,async()=>({p:[await this.piece(q.file,b,q)],gone:new Set(),pads:[0,0]}))}
   // whether what he rides on is to be seen already, in the longboard's place
   mounted(l,b){return!!l[4]&&!!this.best(l,b)?.gone.has('deck')}
   // whether something of it is still on its way
@@ -104,13 +106,15 @@ export class Garments{
   // whether pads hold his clothes down in this picture, on the knees and on the elbows (PADS in own.js)
   pads(i){return this.on[i]?.now?.o.pads||[0,0]}
   // once a picture for each rider, before anything is moved: what is to be drawn of him besides his own, or nothing. something new is moved once before it is shown, so that it knows where it was
-  dress(i,l,b,dyn){const s=this.on[i]??={now:null,next:null},w=this.best(l,b);if(!w){s.now?.free();s.next?.free();s.now=s.next=null;return null}if(s.next&&s.next.o!==w){s.next.free();s.next=null}if(!s.next&&s.now?.o!==w)s.next=this.given(w,dyn);if(s.next?.ran){s.now?.free();s.now=s.next;s.next=null}return s.now}
+  // o: something else in the place of all that (alone)
+  dress(i,l,b,dyn,o){const s=this.on[i]??={now:null,next:null},w=o===undefined?this.best(l,b):o;if(!w){s.now?.free();s.next?.free();s.now=s.next=null;return null}if(s.next&&s.next.o!==w){s.next.free();s.next=null}if(!s.next&&s.now?.o!==w)s.next=this.given(w,dyn);if(s.next?.ran){s.now?.free();s.now=s.next;s.next=null}return s.now}
   // whether his ankles are bare in this picture: then his shoes lie open (Closet.bare in own.js)
   low(i){return!!this.on[i]?.now?.o.bare}
   // j: 0 moves the points of rider i, 1 finds which way they face. flip: which of the two places is the new one
   run(k,i,flip,j){const s=this.on[i];for(const w of s?[s.now,s.next]:[]){if(!w)continue;for(const p of w.p){k.setBindGroup(0,(j?p.ring:p.move)[flip]);k.dispatchWorkgroups(Math.ceil(p.n/64))}if(j)w.ran=true}}
   // draws rider i in the pipeline that is set: his own without what is gone, then the pieces. b: his own triangles (ib, n, runs), far: whether they are the coarse ones. group 1 is that of his own already. gaps: answers with the way of drawing for what has gaps in it, if it is there (programs.js). without it all is drawn alike, and the way that was set is another one afterwards. the veil is left out: one sees through it, so it is drawn when everything behind it is there (veils)
-  draw(k,i,b,flip,gaps){const far=b.far?1:0,left=[];k.setIndexBuffer(b.ib,'uint32');const w=this.on[i]?.now;if(!w){k.drawIndexed(b.n);return}for(const[at,n]of(b.cut??=new Map()).get(w.o)||b.cut.set(w.o,without(b.runs,w.o.gone)).get(w.o))k.drawIndexed(n,1,at);
+  // only: names of parts, and nothing else of his own is drawn
+  draw(k,i,b,flip,gaps,only){const far=b.far?1:0,left=[];k.setIndexBuffer(b.ib,'uint32');const w=this.on[i]?.now;if(only){for(const[at,n]of without(b.runs.filter(r=>only.has(r[0])),new Set))k.drawIndexed(n,1,at);if(!w)return}else if(!w){k.drawIndexed(b.n);return}if(!only)for(const[at,n]of(b.cut??=new Map()).get(w.o)||b.cut.set(w.o,without(b.runs,w.o.gone)).get(w.o))k.drawIndexed(n,1,at);
     for(const{q,look}of w.p){k.setIndexBuffer(q.ib,'uint16');q.at[far].forEach(([at,n,g,v],j)=>{if(!n)return;const own=g&&gaps?.();if(own)left.push([own,q.ib,look[j][flip],g-v,at+n-g]);k.setBindGroup(1,look[j][flip]);k.drawIndexed(own?n-g:n,1,at)})}
     for(const[own,ib,l,n,at]of left){k.setPipeline(own);k.setIndexBuffer(ib,'uint16');k.setBindGroup(1,l);k.drawIndexed(n,1,at)}}
   // the veils of rider i. way: answers with how they are drawn, if that is there already
