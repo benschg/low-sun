@@ -77,24 +77,25 @@ export const winter=(l,c,shade)=>{
   let far_=1.-smoothstep(.35,1.6,wv.x);let fq=vec2f(su.x*.33+.7*c1,su.y*2.6);let fw=1.-smoothstep(.10,.30,e.y);var fu=0.;var fs=0.;var cl_=0.;var lr_=vec2f(0.);
   if(sn>.02){let f0_=snoise(fq+vec2f(0.,.35)+11.);let f1_=snoise(fq+vec2f(0.,-.35)+11.);fu=((f0_+f1_)*.5-.5)*fw;fs=(f0_-f1_)*fw;let lq=su*vec2f(2.3,3.1)+5.;let lw=1.-smoothstep(.25,.9,wv.x);let l0=snoise(lq);cl_=(l0-.5)*lw;lr_=(vec2f(snoise(lq+vec2f(0.,.3))-l0,snoise(lq+vec2f(.3,0.))-l0)*1.33*lw+vec2f(fs*.8,0.))*sn;}
   let e1=(up_-dn_)*.26/(2.*wd_);let foot=(1.-smoothstep(.15,.65,sn))*smoothstep(.10,.55,max(up_,dn_));let lip=smoothstep(.55,.95,sn)*(1.-smoothstep(.35,.9,min(up_,dn_)));
-  let soft=SNO*vec3f(1.13,1.12,1.10)*(.96+fu*.30+cl_*.34+(c3-.5)*.20)*(1.+.10*lip);
-  // ice: where it is thin and ends it is milky, white with frost and torn, farther in it is glass, blue grey and dark, by how clear it is (q_.w). scratched along the road, and here and there a breath of snow lies on it
+  let soft=SNO*mix(vec3f(1.13,1.12,1.10),vec3f(.95),smoothstep(hw_-.42+.30*(c1-.5),hw_-.04,ay_))*(.96+fu*.30+cl_*.34+(c3-.5)*.20)*(1.+.10*lip*smoothstep(hw_-.05,hw_-.40,ay_));
+  // ice: where it is thin and ends it is milky, white with frost and torn, farther in it is glass, blue grey, by how clear it is (q_.w). it is polished snow and no puddle: about three quarters as bright as the snow beside it, as on the photographs of this road. scratched along the road, and here and there a breath of snow lies on it
   let cl=clamp(q_.w+(c1-.5)*.25,0.,1.);let gr=snoise(vec2f(su.x*.35,su.y*34.))*mix(1.,0.,smoothstep(.012,.06,e.y));let gr2=snoise(vec2f(su.x*.12,su.y*9.+3.));let glass=smoothstep(.16,.44,cl)*smoothstep(-.03,.15+SPREAD,WITHIN);GLS=glass;
   // its edge is torn finer than a runner feels it: in streaks along the road, a hand's breadth to and fro
-  let tear=(snoise(vec2f(su.x*2.7+su.y*4.,su.y*27.))-.5)*(1.-smoothstep(.02,.06,e.y))*.20+(snoise(vec2f(su.x*7.+su.y*9.,su.y*41.-su.x))-.5)*(1.-smoothstep(.012,.04,e.y))*(1.-smoothstep(.08,.3,wv.x))*.14;ICE=select(0.,smoothstep(-.05-SPREAD,.05+SPREAD,WITHIN+tear*(1.-smoothstep(.12,.40,WITHIN))),WITHIN>-.5);
+  let tear=(snoise(vec2f(su.x*2.7+su.y*4.,su.y*27.))-.5)*(1.-smoothstep(.02,.06,e.y))*.26+(snoise(vec2f(su.x*.95-su.y*2.,su.y*13.+7.))-.5)*(1.-smoothstep(.05,.14,e.y))*.34+(snoise(vec2f(su.x*7.+su.y*9.,su.y*41.-su.x))-.5)*(1.-smoothstep(.012,.04,e.y))*(1.-smoothstep(.08,.3,wv.x))*.14;ICE=select(0.,smoothstep(-.09-SPREAD,.07+SPREAD,WITHIN+tear*(1.-smoothstep(.12,.40,WITHIN))),WITHIN>-.5);
   let blown=smoothstep(.56,.84,mix(snoise(vec2f(su.x*.9+su.y*1.1,su.y*5.)+vec2f(40.,7.)),.5,smoothstep(.3,1.2,wv.x)))*(1.-.6*glass);
   // scr_: the white scratches along the road, long ones of runners and fine ones. they are what tells ice in the sun from the shade of a tree
-  let ice_=mix(mix(vec3f(.42,.505,.59),vec3f(.11,.208,.30),glass),vec3f(.05,.127,.20),smoothstep(.45,.95,cl))*(.80+.40*gr2);let scr_=min(tr_,1.)*(.15+.5*c2)+smoothstep(.58,.95,gr)*(.12+.36*c1);
+  let ice_=mix(mix(vec3f(.450,.530,.610),vec3f(.225,.302,.378),glass),vec3f(.165,.235,.315),smoothstep(.45,.95,cl))*(.86+.28*gr2);let scr_=min(tr_,1.)*(.15+.5*c2)+smoothstep(.58,.95,gr)*(.12+.36*c1);
   ROU=mix(.30,.12,glass)+.05*gr2+.2*blown;GRO=((gr-.5)*.16+(gr2-.5)*.07)*ICE;
-  var a_=mix(mix(mix(hard,soft,sn)*(1.-.34*foot),mix(ice_,SNO*vec3f(.82,.90,.97),scr_),ICE),SNO*vec3f(.95,.97,1.),ICE*blown*.6);
+  var a_=mix(mix(mix(hard,soft,sn)*(1.-.14*foot),mix(ice_,SNO*vec3f(.82,.90,.97),scr_),ICE),SNO*vec3f(.95,.97,1.),ICE*blown*.6);
   // grit: grains of a centimetre or two, and from afar only a tinge. it sinks into loose snow
   let gf_=smoothstep(.035,.008,max(e.y,e.x*.5));let sp=smoothstep(.62,.86,snoise(su*vec2f(47.,53.)))*gf_+.16*(1.-gf_);a_=mix(a_,vec3f(.20,.155,.11),min(.85,q_.z*sp*1.1*(1.-.7*sn)));
-  rel=mix(rel,vec2f(0.,0.),max(max(ICE,sn),pk*.6))+(lr_*.62+vec2f(-e1*.55*smoothstep(hw_-.3,hw_-.7,ay_)-shoulder*.34*bus_*(1.-sn),0.))*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(mix(.55,.95,pk),.15,sn),1.7*(1.-.6*blown),ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
-    c=swap(c,'sunSpec(N0,V,L,.58,vec3f(.045))','sunSpec(normalize(N0+rt*GRO),V,L,mix(.62,ROU,ICE),vec3f(.045))');
+  rel=mix(rel,vec2f(0.,0.),max(max(ICE,sn),pk*.6))+(lr_*.62+vec2f(-e1*.17*smoothstep(hw_-.3,hw_-.7,ay_)-shoulder*.11*bus_*(1.-sn),0.))*(1.-ICE);m.a=a_;m.p=0.;m.k=mix(mix(mix(.55,.95,pk),.15,sn),1.7*(1.-.6*blown),ICE)*(1.-.5*q_.z);}let E=F.sunE.rgb;let lh=vec3f(L.xy/length(L.xy),0.);`);
+    // toward the sun ice gleams, in a wider strip than dry stone and in streaks along the road
+    c=swap(c,'exp(-sq(az/.145))','exp(-sq(az/mix(.145,.46,ICE)))');c=swap(c,'exp(-V.z*12.)','exp(-V.z*mix(12.,2.6,ICE))');c=swap(c,'mix(1.,gl,mix(.12,.32,smoothstep(.022,.007,px.y)))','mix(mix(1.,gl,mix(.12,.32,smoothstep(.022,.007,px.y))),1.6*(.30+2.4*smoothstep(-.02,.045,GRO)),ICE)');c=swap(c,'sunSpec(N0,V,L,.58,vec3f(.045))','sunSpec(normalize(N0+rt*GRO),V,L,mix(.62,max(ROU,.22),ICE),vec3f(.045))');
     c=swap(c,'envR(normalize(reflect(-V,N0)+vec3f(0.,0.,.10)),.62)*envB(vec3f(.04),.62,max(dot(N0,V),.02))*ao*.45*m.k','envR(normalize(reflect(-V,N0)+rt*GRO*1.2+vec3f(0.,0.,mix(.10,.03,ICE))),mix(.62,ROU*.8,ICE))*envB(vec3f(.04),mix(.62,ROU*.8,ICE),max(dot(N0,V),.02))*ao*mix(.30,1.9,ICE)');c=swap(c,';c+=ev;',';let sl=lum3(SNO*.7*sk*ao);let el=lum3(ev);c+=ev*mix(1.,min(1.,(sl*.19+.09*max(el-sl,0.))/max(el,1e-5)),ICE)*mix(vec3f(1.),vec3f(.88,1.,1.16)*el/max(ev,vec3f(1e-5)),ICE);');
     c=swap(c,'let sk=mix(o.l.rgb,',`let sk=o.l.rgb*1.10*(1.+${shade.toFixed(3)}*(1.-o.l.w));let skO=mix(o.l.rgb,`);
-    // in the shade the edges of the road are as white as its middle, and ice keeps its colour: lit by the sky alone it would be a dark band, and a dark band on a road is asphalt
-    c=swap(c,'mix(vec3f(1.),vec3f(1.34,1.06,.70),wm)*m.a*mix(vec3f(1.),det,.35*dark)*sk*ao;c+=am;',`m.a*mix(mix(vec3f(1.),det,.35*dark),vec3f(1.65,2.,1.85)/(1.+${(shade*.9).toFixed(3)}*(1.-o.l.w)),ICE*GLS*dark)*sk*ao;c+=am;`);
+    // in the shade the edges of the road are as white as its middle, and ice is lighter than in the sun: lit by the sky alone it would be a dark band, and a dark band on a road is asphalt
+    c=swap(c,'mix(vec3f(1.),vec3f(1.34,1.06,.70),wm)*m.a*mix(vec3f(1.),det,.35*dark)*sk*ao;c+=am;',`m.a*mix(mix(vec3f(1.),det,.35*dark),vec3f(1.420,1.480,1.420)/(1.+${(shade*.3).toFixed(3)}*(1.-o.l.w)),ICE*GLS*dark)*sk*ao;c+=am;`);
     // a square or a side road under snow has the light of the snow beside it
     c=swap(c,'if(gls>.0){rough=.06;f0=vec3f(.06);alb*=.35;}',`am=mix(am,alb*o.l.rgb*1.12*(1.+${shade.toFixed(3)}*(1.-o.l.w)),sU);if(gls>.0){rough=.06;f0=vec3f(.06);alb*=.35;}`);
     // spruces with snow on their boughs, the leaves of the others gone
@@ -106,6 +107,6 @@ export const winter=(l,c,shade)=>{
     c=swap(c,/let rg=select\(select\(\.82,\.62,ly==5\),\.7,plant\);/,'let sP=smoothstep(.38,.66,G.z*.7+N.z*.3+.25*(vn2(o.w.xy*2.7+o.w.z)-.5));alb=mix(alb,SNO,sP);let rg=select(select(.82,.62,ly==5),.7,plant);');
     // the drains of steel across the lane lie under the snow. they are part of the world of the summer: known by what they are made of, by lying flat, and by a texture that is counted in pieces of a few square decimetres and not in metres
     c=swap(c,' var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(kind==8)',' {let p_=dpdx(P.xy);let q_=dpdy(P.xy);let s_=dpdx(o.a.xy);let t_=dpdy(o.a.xy);if((kind==5||(kind==11&&abs(o.a.w-547.)<.5))&&abs(fract(o.a.z)-.4)<.02&&G.z>.9&&abs(p_.x*q_.y-p_.y*q_.x)<.08*abs(s_.x*t_.y-s_.y*t_.x)){discard;}}let sU=max(smoothstep(.40,.60,G.z+.10*(n1-.5)),select(0.,1.,street_))*select(1.,0.,kind==8);if(sU>0.){alb=mix(alb,snowy(P,G,0.,dot_(P,G)).a,sU);rough=mix(rough,.8,sU);gls*=1.-sU;}if(kind==8){let w_=smoothstep(.30,.62,vn2(P.xy*.45+3.)*.6+vn2(P.xy*1.7)*.4);alb=mix(alb*.6,SNO*.95,w_);tn=mix(tn,vec3f(0.,0.,1.),w_);rough=mix(rough,.8,w_);}\n var N=normalize(M3*vec3f(tn.xy*.9,max(tn.z,.25)));if(sU>0.){N=normalize(mix(N,FACE,sU));}if(kind==8)');
-    c=swap(c,'alb/PI*sat(nl)*mix(vec3f(1.),vec3f(lum3(E))','alb/PI*sat(mix(nl,nl*.84+.16,sU))*mix(vec3f(1.),vec3f(lum3(E))');
+    c=swap(c,'alb/PI*sat(nl)*mix(vec3f(1.),vec3f(lum3(E))','alb/PI*sat(mix(nl,nl*.84+.16,sU))*mix(vec3f(1.),vec3f(lum3(E))');c=swap(c,'select(0.,grey,street_)','select(0.,grey*(1.-sU),street_)');c=swap(c,'*select(1.,-gls,street_)','*select(1.,-gls,street_)*(1.-sU)');
   }
   return c};
