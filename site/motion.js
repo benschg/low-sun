@@ -15,6 +15,9 @@ export const MOVES={build:[]};
 const O={dip:.2,throw:.25,stay:.3,work:.6,arm:.15};
 // one who sits: LEANS: from what lean on he takes it for a bend, radians, down to which share of the most it asked for he stays over, and for how long it has to ask for less until he sits up again, seconds. WEIGHT: how far he leans as a share of what the bend asks for, and how fast he makes up his mind to it: a tap on a key hardly moves him. the third: what of that he gives to a key alone, where the road does not bend: there he only crosses the lane, and leaning far over for each key would be swaying again. HEEDS: how much road and keys have to ask for before he leans at all, m/s². GAZE: how far aside the road may go before he turns his head after it, radians. MOST: farther than this no bend and no key takes him over, sitting and lying, radians, and on ice less, as far as the runners hold: what a bend could ask of the slower sledges, whose lean the owner has seen and found right. these hold more, and for the same key he would go over farther
 const LEANS=[.045,.45,.25],GAZE=.05,MOST=[.445,.297],WEIGHT=[.75,3.6,.5],HEEDS=.3;
+// what he rides on stands across the way it slides (drift.js), degrees: ALONG: from where on his weight goes over to the inner side, and from where on wholly. LOW: the same for getting right down to it, with a hand in the snow. ROUND: for giving that up and holding on while it goes round. COMES: whoever steers against it comes up and over to the other side only when it has nearly come back: wholly below the first, not at all above the second. a key held to and fro holds a drift, and with that only his feet work, he does not go to and fro himself
+// AGAINST: how long he has to steer against it for all that, and for how long it stays, seconds. SETTING: so much of it he does before the rear comes out, while his heel digs in
+const ALONG=[3,13],LOW=[10,28],ROUND=[58,84],COMES=[12,24],AGAINST=[.5,.3],SETTING=.55;
 // smooth and without a beat: -1 to 1, a new place to go to with every whole x. k: which one of many
 const h1=(i,k)=>{const a=sin(i*127.1+k*311.7)*43758.5453;return(a-floor(a))*2-1};
 export const drift=(x,k)=>{const i=floor(x),f=x-i;return mix(h1(i,k),h1(i+1,k),f*f*(3-2*f))};
@@ -45,7 +48,9 @@ export class Feel{
     const own=g.still!==undefined||g.along||g.guide,o=g.goofy?-1:1,road=own?p:atan2(o*g.path.at(g.s).k*g.v*g.v,G),asks=own?p*G:road*G+o*g.turns*9.4;
     if(!S.way&&abs(p)>LEANS[0]&&asks*p>0&&abs(asks)>HEEDS){S.way=Math.sign(p);S.far=S.most=0;S.over=0}
     if(S.way){let x=p*S.way;const r=max(0,road*S.way);if(x>r)x=r+WEIGHT[2]*(x-r);S.far+=max(0,x-S.far)*min(1,dt*WEIGHT[1]);S.most=max(S.most,x);S.over=x<S.most*LEANS[1]?S.over+dt:0;if(S.over>LEANS[2]||x<-LEANS[0])S.way=S.far=0}
-    S.bank.to((S.way||0)*(S.far||0)*WEIGHT[0]*S.k.lean,1,1,h);S.hip.x=S.top.x=S.bank.x;
+    // in a drift the pose for it says how far he is over, and only a little of the bend comes on top
+    const w=g.vehicle?.drift?S.works(dt,g,h):0;
+    S.bank.to((S.way||0)*(S.far||0)*WEIGHT[0]*S.k.lean*(1-.75*w),1,1,h);S.hip.x=S.top.x=S.bank.x;
     // whoever is struck goes over to that side once and sits up again
     const hit=!g.crash&&g.sway;S.roll.to(hit?.30*hit.o*g.swayed:0,1.1,1,h);S.x.to(hit?.03*hit.o*g.swayed:0,1.1,1,h);S.yaw.to(0,1.4,1,h);
     // braked he gives forward, running he gives back
@@ -57,9 +62,18 @@ export class Feel{
     S.z.to(0,mix(3.6,1.8,soft),.7,dt);S.heave.to(0,mix(3.4,1.7,soft),.75,dt);S.shake=q*still*(firm+.12*ice);S.sink=q*still*soft;
     // his head turns to where the road goes, once for each bend: what is less than GAZE he leaves alone
     const z=g.gaze||0;S.eye.at??=0;S.eye.at=clamp(S.eye.at,z-GAZE,z+GAZE);if(abs(z)<GAZE)S.eye.at*=1-min(1,dt*1.5);S.eye.to(S.eye.at,.9,1,h)}
+  // how he works while the sledge stands across, in some numbers that follow the ride one after the other, each at the pace of a body. x: over to the inner side, -1 to 1, right is positive, low: how far down there, hand: how far that hand is on its way into the snow, foot: how far the other heel is in the snow to steer against it, back: how far all of him has come over to that side to catch it, round: he has lost it and only holds on. v-davos.js has the poses for them (mixes) and the hands (move)
+  // it gives back how much of him that is
+  works(dt,g,h){const S=this,W=S.work??={over:new Spring(),deep:new Spring(),lost:new Spring(),heel:new Spring(),come:new Spring(),hand:new Spring(),anti:0},D=180/PI,o=g.goofy?-1:1,a=o*(g.drift||0)*D,x=abs(a),s=a<0?-1:1,key=o*(g.turns||0),lost=sst(...ROUND,x),in_=sst(...ALONG,x);
+    // before anything turns he goes over to the side on which the heel digs in. once it stands across, that says where he belongs
+    const sets=SETTING*o*(g.heel||0)*sst(.2,1,g.dug||0)*(g.brakes||0)*(1-in_);
+    W.over.to(s*in_*(1-lost)+sets,1.5,1,h);W.deep.to(clamp(sst(...LOW,x)+.2*max(0,key*s)*in_+sst(.02,.2,g.tilt||0),0,1)*(1-lost),1.25,1,h);W.lost.to(lost,1.5,1,h);
+    const c=clamp(-1.3*key*s,0,1)*sst(3,9,x)*(1-lost);W.heel.to(c,2.2,1,h);W.anti+=clamp(c-W.anti,-dt/AGAINST[1],dt/AGAINST[0]);W.come.to(sst(.3,1,W.anti)*(1-sst(...COMES,x)),1.3,1,h);W.out=in_>(W.out?.12:.3);W.hand.to(W.out&&W.come.x<.15?1-lost:0,1.5,1,h);W.tilt=g.tilt||0;return min(1,abs(W.over.x)+W.lost.x)}
+  // the same as the picture needs it
+  get worked(){const W=this.work;if(!W)return null;const n=k=>clamp(W[k].x,0,1),x=clamp(W.over.x,-1,1),round=n('lost');return abs(x)<.004&&round<.004?null:{x,low:n('deep'),hand:n('hand'),foot:max(n('heel'),n('come')),back:n('come'),round,tilt:W.tilt}}
   // his body at this moment: the same words as life() below has them, and sat: how upright he was when he began to brake. up: 0 while he lies. there his neck is bent, so a turn of the head would tip it to the other side first: it turns less, and leans against that
   seat(g){const S=this,t=S.t,n=(f,i)=>drift(t*f,i),r=S.shake||0,s=S.sink||0,up=g.moves.look,z=S.z.x*mix(.6,1,up)+r*(.0016*n(23,71)+.0011*n(37,72))+s*.0045*n(3.1,73),j=S.heave.x*mix(.25,1,up),e=S.eye.x,breath=.010*sin(t*1.7+S.k.seed);
-    return{d:[S.x.x,S.y.x,clamp(z,-.012,.018)],hip:[.25*S.nod.x+.3*j,.3*S.roll.x,0],body:[-S.nod.x+j+breath+r*.0035*n(17,74)-.22*S.start.x,S.roll.x,-.10*e*up],head:[-.35*S.nod.x+.25*j-.4*breath-.10*S.start.x,.25*S.roll.x+.15*(1-up)*e,-mix(.35,.85,up)*e],deck:0,one:1,knee:[r*.006*n(15,75),r*.006*n(16,76)],low:.02,touch:0,side:1,arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],rest:0,sat:g.moves.from}}
+    return{d:[S.x.x,S.y.x,clamp(z,-.012,.018)],hip:[.25*S.nod.x+.3*j,.3*S.roll.x,0],body:[-S.nod.x+j+breath+r*.0035*n(17,74)-.22*S.start.x,S.roll.x,-.10*e*up],head:[-.35*S.nod.x+.25*j-.4*breath-.10*S.start.x,.25*S.roll.x+.15*(1-up)*e,-mix(.35,.85,up)*e],deck:0,one:1,knee:[r*.006*n(15,75),r*.006*n(16,76)],low:.02,touch:0,side:1,arm:[[0,0,0,0],[0,0,0,0]],flare:[0,0],rest:0,sat:g.moves.from,work:S.worked}}
   // ---------- one who holds a bar with both hands (bar in vehicles.js) and stands on two large tyres that run straight by themselves. he does not balance: nothing in him goes from side to side. into a bend he and what he rides on lean once, as one, and stay so until it is over, hips and shoulders in line with it.
   // what is alive in him goes up and down and to and fro: knees and elbows take up the road, he braces himself when it brakes and looks where the road goes
   // whoever rides goofy is worked out the other way round (mirrored in game.js), but the road is not: so its bends are turned over here (side)
