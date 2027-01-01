@@ -1,5 +1,5 @@
 // What one can ride down on, and all that riding makes of it. It is made like builds.js: every number stands here and nowhere else, and the ride multiplies it with those of the rider's build (riding). The longboard is the ride as it always was: each of its numbers is the one that changes nothing, so it stays the same to the last digit (k2/builds.mjs, k2/vehicles.mjs).
-import * as SEASON from './season.js';
+import * as SEASON from './season.js';import {LITE} from './lite.js';
 // key    its name in the address, in what is kept and in what the others in a race are told. six letters at most, a to z: it is sent behind the word of the build, and the room takes no word of more than twelve (room/room.js)
 // kg     what it weighs more than the longboard. two who touch share the push by it
 // air, kick, turn, quick, grip, brake, wake, firm, punch, wide, slip, care   as in builds.js, times what the build has. wheels, late, lead: on top of what the build has
@@ -26,6 +26,7 @@ import * as SEASON from './season.js';
 //        hold: where the hand holds the front truck at the end of a ride, ahead of the deck's middle and over it (less than 0: below it), if that is another place on it than on the longboard
 // falls  what happens to it when he falls off: its weight in kg, and half its length for the way it tumbles (body.js)
 // gone   what of his own he leaves at home for it: the pucks under his gloves, where the hands hold a bar
+// tints  how many of it there are that differ in colour: each rider beside the first has the next one
 // see    how its small picture in the wardrobe is framed, if it does not fit as others do: how high the middle, how much from top to bottom and from side to side, how far ahead, metres (NEAR in fitting.js)
 // load   fetches what belongs to it alone: its shape, its pictures and how one stands on it. nothing for the longboard, which is part of the rider's own file. what such a file has to bring is told in HANDOFF.md ("Vehicles")
 const PLAIN={kg:0,air:1,wheels:0,kick:1,turn:1,late:0,quick:1,grip:1,brake:1,care:1,lead:0,wake:1,firm:1,punch:1,wide:1,slip:1,stiff:0,room:0,skid:1,tail:0,sweep:.77,tread:.017,soft:0,bar:0,slows:'Slide',tucks:'Tuck',stands:'Stand',drift:0,feels:1,pays:[13.4,14.8],tips:['through the bend','to go faster','to push with your foot'],sink:1,slick:1,lies:[1,1,1],seen:[0,0,0],hand:1};
@@ -40,7 +41,7 @@ export const VEHICLES=[
   // the three-wheeler of the Fideriser Heuberge, as hired at the Berghaus: 18 kg, a large sprung wheel in front, two fat ones behind. he stands tall on it with a high bar in his hands and leans the deck: long calm bends, hardly to be upset, but slow to change its mind and slow in the wind. up, half, wide: of its deck. axle, hub, r: of its front wheel, track: of the rear ones (v-trike.js)
   {key:'trike',name:'Heuberge trike',kg:14,air:1.10,wheels:.01,kick:.93,turn:.90,late:.05,quick:.84,grip:1.06,brake:1.12,care:1,firm:1.15,wide:1.2,skid:0,slows:'Brake',tips:['in the bend, and the tail comes round','to go faster','to push with your foot'],bar:1,tail:.31,sweep:.46,tread:.032,soft:.85,says:[2,3,4],size:{up:.19,half:.369,wide:.145,axle:.745,track:.215,hub:-.067,r:.257,tail:0,shift:.05,long:[-.51,1.06]},see:[.46,1.44,1.5,.275],gone:['puck_l','puck_r'],falls:{kg:18,half:.76},load:()=>import('./v-trike.js')},
   // what one has always gone down on up there: two runners of ash with steel under them, and somebody who sits on it. it steers slowly, with a foot in the snow, and brakes with both heels
-  {key:'davos',name:'Davoser',snow:true,kg:1.5,air:.56,kick:1.1,turn:.72,late:.14,quick:.95,grip:.9,brake:.95,care:.7,skid:0,drift:1,feels:1.3,pays:[6,9],slows:'Brake',tucks:'Lie back',stands:'Sit up',tips:['with your heels, before the bend','to go faster','to push with your heels'],least:2.2,floor:1.5,pushes:[5.4,6.6],lies:[.75,.9,.85],seen:[.34,-.10,-.5],hand:.35,says:[3,3,4],size:{up:.232,half:.55,wide:.16,axle:.38,track:.145,hub:.197,r:.035,tail:0,shift:0},falls:{kg:6.5,half:.55},load:()=>import('./v-davos.js')}].map(v=>({...PLAIN,...v}));
+  {key:'davos',name:'Davoser',snow:true,kg:1.5,air:.56,kick:1.1,turn:.72,late:.14,quick:.95,grip:.9,brake:.95,care:.7,skid:0,drift:1,feels:1.3,pays:[6,9],slows:'Brake',tucks:'Lie back',stands:'Sit up',tips:['with your heels, before the bend','to go faster','to push with your heels'],least:2.2,floor:1.5,pushes:[5.4,6.6],lies:[.75,.9,.85],seen:[.34,-.10,-.5],hand:.35,says:[3,3,4],size:{up:.232,half:.55,wide:.16,axle:.38,track:.145,hub:.197,r:.035,tail:0,shift:0},gone:['puck_l','puck_r'],tints:4,falls:{kg:6.5,half:.55,more:[-1,1].flatMap(o=>[[o*.124,.618,.243,.025],[o*.126,-.462,.176,.021],[o*.126,.190,.176,.021],[o*.128,.560,.060,.026],[o*.145,0,0,.035]])},load:()=>import('./v-davos.js')}].map(v=>({...PLAIN,...v}));
 export const BOARD=VEHICLES[0],GOOD=['Speed','Handling','Brakes'];
 // what there is to choose from in summer and in winter, and what somebody rides on who has chosen nothing. winter: which of the two is meant, if not the one it is now
 export const ROLLS=VEHICLES.filter(v=>!v.snow),SLEDGES=VEHICLES.filter(v=>v.snow),plainOf=(winter=SEASON.snow)=>(winter&&SLEDGES[0])||BOARD;
@@ -59,7 +60,7 @@ const had={},asked={},missed={},AGAIN=4;
 const any=x=>VEHICLES.find(v=>v.key===x||v===x)||mount(x);
 export const need=x=>{const v=any(x),k=v.key,n=missed[k];if(!v.load)return Promise.resolve(null);return asked[k]??=(n?import(`./v-${k}.js?again=${n}`):v.load()).then(m=>had[k]={...m,key:k,size:v.size}).catch(e=>{missed[k]=(n||0)+1;console.warn(k,e.message);setTimeout(()=>delete asked[k],AGAIN*1e3);throw e})};
 export const here=x=>had[any(x).key]||null;
-// it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes
+// it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes. i: which rider it is for, 0 the first: where there are several of a kind (tints) each gets another one, and the number of it stands behind its name. on a phone all but the first share one, for each costs memory on the card
 const GONE=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],pieces={};
-export const piece=x=>{const v=any(x);return v.load?pieces[v.key]??={file:'on/'+v.key,gone:v.gone?GONE.concat(v.gone):GONE,make:()=>need(v)}:null};
-export const made=file=>file.startsWith('on/')?need(file.slice(3)):null;
+export const piece=(x,i=0)=>{const v=any(x),n=v.tints?LITE?Math.min(i,1):i%v.tints:0,k=v.key+(n?'.'+n:'');return v.load?pieces[k]??={file:'on/'+k,gone:v.gone?GONE.concat(v.gone):GONE,make:()=>need(v)}:null};
+export const made=file=>{if(!file.startsWith('on/'))return null;const[k,n]=file.slice(3).split('.'),m=need(k);return n?m.then(m=>({...m,shape:()=>m.shape(+n)})):m};
