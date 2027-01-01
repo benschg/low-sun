@@ -1,39 +1,21 @@
-// The Davoser: the sledge everybody up there has at home. Two runners of ash with a strip of steel under them, bent up in front, three yokes, a seat of slats and a cord. What it is like to ride stands in vehicles.js, how it is built up in shapes.js.
-// He sits on it with his feet up at the horns, holds the cord, lies back when it is to go fast, steers with one heel in the snow and brakes with both. As yet its shape is rough, a first one that can be ridden
-import {Shape,frame,mix,sst,n2,noise} from './shapes.js';
+// The Davoser: the sledge everybody up there has at home. Two runners of ash with a strip of steel under them, bent up in front, three yokes, a seat of slats and a cord. What it is like to ride stands in vehicles.js, how it is built in davoser.js, its cord in cord.js.
+// He sits on it with his feet up at the horns, holds the cord, lies back when it is to go fast, steers with one heel in the snow and brakes with both
+import {mix,sst} from './shapes.js';
+import {UP,shape} from './davoser.js';
+import {ENDS,hang,loose} from './cord.js';
 import {add,sub,mul,dot,nrm,cross} from './world.js';
 import {hinged,xf,rotv,qm,arc,spin,about,between} from './motion.js';
 import {shares} from './push.js';
 import {back_} from './moves.js';
-const {sin,cos,max,min,abs,PI}=Math,L=1.10,UP=.232,Y=y=>y*L-L/2,Z=z=>z-UP,DEG=PI/180;
-// GRIPAT: where the cord ends between his knees. the bone of a wheel holds that end (move), the other three hang on nothing
-const GRIPAT=[0,.15,.16];
-export const wheels=[[-.145,.30,-UP+.035],GRIPAT,[-.145,-.46,-UP+.035],[.145,-.46,-UP+.035]],deck={c:[0,-.1,-.02],h:[.145,.42,.02]};
+const {sin,cos,max,min,abs,PI}=Math,DEG=PI/180;
+// it has no wheels: their bones carry the cord. in a fall that flies after it (fell)
+export {shape};export const wheels=ENDS,fell=loose,deck={c:[0,-.1,-.02],h:[.145,.42,.02]};
 // where it touches the snow, and what shades it: the two runners and the two edges of the seat (moves.js, rig)
 export const spots=[[-.145,.35],[.145,.35],[-.145,-.50],[.145,-.50]].map(([x,y])=>({on:'deck',c:[x,y,-UP+.035],r:.035})),shade=[[-.145,.022,-UP+.022],[.145,.022,-UP+.022],[-.09,.05,-.03],[.09,.05,-.03]].map(([x,r,z])=>({on:'deck',a:[x,-.5,z],e:[x,.42,z],r}));
-// sits: his hips lie on it and stay there, his feet stand wherever they are told to. free: no hand of his goes down to the road. single: there is one cord, and goofy does not give it to the other side
+// sits: his hips lie on it and stay there, his feet stand wherever they are told to. free: no hand of his goes down to the road. single: the cord is one, and goofy does not give its bones to the other side
 export const sits=true,free=true,single=true;
 // how much of the lean each part of him takes: the sledge stays flat on the snow, and it grows from his hips to his head
 export const leans=n=>/^wheel|^deck/.test(n)?0:/foot|ball/.test(n)?.15:/calf/.test(n)?.25:/thigh/.test(n)?.35:/Root|pelvis/.test(n)?.45:/spine_01/.test(n)?.65:/spine_02/.test(n)?.85:1;
-// ---------- its shape
-const ASH=[.60,.40,.20],grain=(u,v)=>.80+.26*n2(u*8+.6*noise(v*3,1),v*2.2)+.12*noise(u*46,v*5);
-const mats={ash:{at:[0,0,.6,1],of:[.045,1],dot:(u,v)=>({c:ASH.map(x=>x*grain(u,v)),r:.34})},end:{at:[.6,0,.2,.2],of:[.04,.04],dot:(u,v)=>({c:ASH.map(x=>x*.62*grain(u*2,v)),r:.6})},
-  steel:{at:[.6,.2,.2,.4],of:[.03,.5],dot:(u,v)=>({c:[.42,.42,.43].map(x=>x*(.8+.3*noise(u*9,v*90))),m:1,r:.34})},iron:{at:[.8,.2,.2,.3],of:[.03,.2],dot:(u,v)=>({c:[.10,.10,.105],m:.6,r:.5})},rope:{at:[.8,.6,.2,.4],of:[.02,1],dot:(u,v)=>({c:[.45,.05,.04].map(x=>x*(.7+.4*Math.abs(Math.sin((u*3+v*160)*3)))),r:.9,h:.0005*Math.abs(Math.sin((u*3+v*160)*3))})}};
-// a bar with a square section along a way in the y,z plane: w wide, h high, x at each place
-const bar=(S,mat,way,w,h)=>S.body(()=>{const n=way.length,rows=way.map((p,i)=>{const a=way[Math.max(0,i-1)],b=way[Math.min(n-1,i+1)],d=nrm(sub(b,a)),N=nrm([0,-d[2],d[1]]);const r=[[-1,-.7],[-.7,-1],[.7,-1],[1,-.7],[1,.7],[.7,1],[-.7,1],[-1,.7],[-1,-.7]].map(([x,y])=>add(p,add([x*w/2,0,0],mul(N,y*h/2))));return r});
-  S.sheet(mat,n,9,(i,j)=>[rows[i][j],j/8,i/(n-1)]);S.face(mat,rows[0].slice(0,8),i=>[i/8,.02],[0,-1,0]);S.face(mat,rows[n-1].slice(0,8),i=>[i/8,.98],[0,1,0])});
-const bow=(()=>{const o=[[0,.0225]];for(let y=.1;y<.80;y+=.1)o.push([y,.0225]);for(const p of[[.82,.0225],[.86,.030],[.90,.050],[.93,.078],[.955,.112],[.972,.150],[.982,.190],[.988,.232],[.990,.275]])o.push(p);return o})();
-const runnerX=t=>mix(.1475,.129,sst(.03,.28,t));
-export const shape=()=>{const S=new Shape(mats,1024);S.on('deck');
-  for(const s of[-1,1]){bar(S,'ash',bow.map(([y,z])=>[s*runnerX(z),Y(y),Z(z)]),.030,.043);
-    bar(S,'steel',bow.map(([y,z],i)=>{const a=bow[Math.max(0,i-1)],b=bow[Math.min(bow.length-1,i+1)],d=nrm([0,b[0]-a[0],b[1]-a[1]]);return[s*runnerX(z),Y(y)+d[2]*.0205,Z(z)-d[1]*.0205]}),.026,.004)}
-  const yokes=[[.118,.087],[.396,.362],[.672,.652]];for(const[f,t]of yokes){for(const s of[-1,1]){S.box('ash',[s*mix(.147,.137,.5),Y((f+t)/2)-.0,Z(.115)],[.0125,.0165,.072],{b:.003,z:nrm([s*-.010,(t-f)*L*.5,.144])});}
-    S.box('ash',[0,Y(t),Z(.204)],[.163,.0175,.0135],{b:.004})}
-  for(const[x,to]of[[-.1225,.985],[-.064,.74],[0,.74],[.064,.74],[.1225,.985]]){S.box('ash',[x,Y((to-.01)/2),Z(.225)],[.0205,(to+.01)*L/2,.0065],{b:.003});for(const[,t]of yokes)S.lathe(frame([x,Y(t),Z(.2308)]),[{mat:'steel',l:[[0,0],[.0046,0],[.0046,.0010],[0,.0012]]}],{n:10})}
-  for(const s of[-1,1])S.box('iron',[s*.1225,Y(.94),Z(.2325)],[.0145,.052,.0012],{b:.0006});
-  S.tube('iron',[[-.129,Y(.972),Z(.200)],[0,Y(.968),Z(.196)],[.129,Y(.972),Z(.200)]],.0050,{n:10});
-  const from=Y(.97),to=GRIPAT[1];for(const s of[-1,1]){S.on(p=>{const t=Math.max(0,Math.min(1,(from-p[1])/(from-to)));return[['deck',1-t],['wheel_fr',t]]});S.tube('rope',Array.from({length:13},(_,i)=>{const t=i/12;return[s*.10*(1-t)+s*.008*t,from+(to-from)*t,Z(.200)*(1-t)+GRIPAT[2]*t-.10*t*(1-t)]}),.0045,{n:8})}
-  return S.done()};
 // ---------- how he sits on it. feet: ball of the foot to the right and ahead of the middle, where the toes point, how far they are up, and how high over the snow the ball is
 const F=(x,y,a,up,z)=>[x,y,a,-up,z-UP-.017],base={backL:[0,.10,.142,1.045],backR:[0,-.11,.155,1],roadL:[0,-.45,0,-80],roadR:[0,.45,0,80],bladeL:[0,0],bladeR:[0,0],board:[0,0,0,0],
   upL:[.30,.45,-.85],foreL:[-.30,.90,.10],palmL:[-.7,.1,-.5],wristL:[0,0,1.1],upR:[.30,.45,-.85],foreR:[-.30,.90,.10],palmR:[-.7,.1,-.5],wristR:[0,0,1.1]};
@@ -80,11 +62,11 @@ const ACROSS=7;
 export const mixes=v=>{const W=v.life?.work,l=steers(v);if(!W)return l;const h=1-(v.halt||0),x=min(1,abs(W.x)),r=W.round,all=.97*h*min(1,x+r),q=all/max(1e-6,x+r),clip=ACROSS+(W.x>0?0:1),k=q*x,i=k*(1-W.foot);
   return[...l.map(c=>({...c,w:c.w*(1-all)})),{clip,t:WHEN.work,w:i*(1-W.low)},{clip,t:WHEN.deep,w:i*W.low},{clip,t:mix(...WHEN.stem,W.low),w:k*(W.foot-W.back)},{clip,t:WHEN.catch,w:k*W.back},{clip,t:WHEN.round,w:q*r}].filter(c=>c.w>1e-4)};
 // both hands hold the cord between the knees. lying back one of them holds the edge of the seat behind him. when he strikes at somebody he lets go
-// in a drift (life.work) the hand on the inner side lets go of it, goes out and down, and is dragged through the snow behind him, the other one draws the cord in. when it goes round both of them hold on to the seat
 // in a drift (life.work) the hand on the inner side lets go of it, goes out over his thigh and down, and is dragged through the snow behind him with its fingers, the other one draws the cord in. when it goes round both of them hold on to the seat
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),K=v?.fall?null:v?.life?.work,over=K?min(1,abs(K.x)):0,o=K?.x>0?1:-1,low=K?K.low*(1-K.back)*(1-K.round):0,lost=K?.round||0,lie=sst(.15,.80,-up[1])*(1-min(1,over*1.5+lost*2)),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
-  const fat=max(0,fig.more?.belly||0),pull=over*(.35+.65*low),G=xf(D,[mix(0,-.055,lie)+o*over*(.05*low-.03*(K?.back||0)),mix(mix(.15,-.03,lie),.03+.8*fat,pull),mix(.335,.325+.6*fat,lie)+.09*pull]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(K)closer(fig,Q,K);if(on<=0)return;
-  fig.arms.forEach((a,i)=>{const s=i?1:-1,back=max(i?lie:0,lost),snow=K&&s===o?over*K.hand:0,al=nrm([-s*.45,.88,-.10]),pn=nrm([-s*.35,-.05,-.95]),T=add(G,[s*.028,s*.030,s*.018]),round=4*back*(1-back),off=4*lost*(1-lost),B=xf(D,[s*(.172+.11*round+.32*off),mix(-.06,-.33,lost)+.06*off,-.012+.10*round+.33*off]),al2=nrm([s*.10,.10,-1]),pn2=nrm([-s,.05,-.05]),W=sub(T,mul(al,.075)),W2=sub(B,add(mul(al2,.075),mul(pn2,.018))),h=Q[a.hand],W0=xf(h,a.W);
+  const fat=max(0,fig.more?.belly||0),pull=over*(.35+.65*low),G=xf(D,[mix(0,-.055,lie)+o*over*(.05*low-.03*(K?.back||0)),mix(mix(.15,-.03,lie),.03+.8*fat,pull),mix(.335,.325+.6*fat,lie)+.09*pull]);if(K)closer(fig,Q,K);
+  // held: how firmly each hand has the cord: whichever goes somewhere else lets go of it at once, and the other one keeps all of it
+  const held=[1,1];if(on>0)fig.arms.forEach((a,i)=>{const s=i?1:-1,back=max(i?lie:0,lost),snow=K&&s===o?over*K.hand:0,al=nrm([-s*.45,.88,-.10]),pn=nrm([-s*.35,-.05,-.95]),T=add(G,[s*.028,s*.030,s*.018]),round=4*back*(1-back),off=4*lost*(1-lost),B=xf(D,[s*(.172+.11*round+.32*off),mix(-.06,-.33,lost)+.06*off,-.012+.10*round+.33*off]),al2=nrm([s*.10,.10,-1]),pn2=nrm([-s,.05,-.05]),W=sub(T,mul(al,.075)),W2=sub(B,add(mul(al2,.075),mul(pn2,.018))),h=Q[a.hand],W0=xf(h,a.W);
     let to=[0,1,2].map(k=>mix(W0[k],mix(W[k],W2[k],back),on)),turn=between([h[0],h[1],h[2],h[3]],between(hinged(a.along,a.palm,al,pn),hinged(a.along,a.palm,al2,pn2),back),on);
     // on its way to and fro his hand hangs on in the way of the forearm and gives back only a little: bent: how far at most, radians
     const go=(f=0)=>fig.reach(Q,a,to,turn,f),limp=bent=>{const f=nrm(sub(xf(Q[a.hand],a.W),xf(Q[a.up],a.E))),A=rotv(turn,a.along),c=dot(A,f);if(c<cos(bent)){const q=nrm(sub(A,mul(f,c)));turn=qm(arc(A,add(mul(f,cos(bent)),mul(q,sin(bent)))),turn)}return f};
@@ -93,7 +75,7 @@ export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0
       // then all of it goes down until the ends of his fingers are in the snow, as far as the arm is long. as long as he only leans over it stays above it
       const gap=min(...a.fingers.map(b=>xf(Q[b],fig.skel.J[b])[2]))+dn+.006-(K.floor||0)*low_(K),far=.985*(a.A+a.B);P[2]=max(P[2]-gap,S[2]-far*mix(.80,1,low_(K)));way();limp(mix(1.6,WRIST,sst(0,LIMP,t)));go()}
     else{const q=K&&s===o?(K.tight||0)*sst(.1,.4,over)*(1-back):0;if(q>0)to=add(to,rotv(D,[s*.028*q,0,0]));go(ELBOW*s*lie*on);const l=max(sst(0,.4,off),back*(1-lost)*.55,q);if(l>0){limp(mix(1.6,WRIST,l));go()}}
-    fig.clench(Q,a,mix(.95,.22,snow)*on)})}
+    fig.clench(Q,a,mix(.95,.22,snow)*on);held[i]=(1-sst(.02,.28,back))*(1-sst(.02,.22,snow))*sst(.5,.95,on)});else held.fill(0);hang(fig,Q,v,held,pull)}
 // beside the bank there is no room for the heel that ploughs: that foot comes in as far as it has to (leg in Feel.works), the knee gives way in the plane it is in
 const closer=(fig,Q,K)=>{const g=fig.legs[K.x>0?1:0],o=K.x>0?1:-1,D=Q[fig.deck],X=rotv(D,[o,0,0]),b=g.sole.find(k=>k!==g.ft),d=dot(sub(xf(Q[b],fig.skel.J[b]),[D[4],D[5],D[6]]),X)-(K.leg??9);if(d<=.001)return;
   const S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),W=xf(Q[g.ca],g.W),K_=xf(Q[g.ca],g.E),W1=sub(W,mul(X,d)),v=sub(W1,S),l=min(Math.hypot(...v),g.A+g.B-.0015),n=nrm(v),n0=nrm(sub(W,S)),flat=(e,n)=>nrm(sub(e,mul(n,dot(e,n)))),u=flat(rotv(arc(n0,n),flat(sub(E,S),n0)),n),c=max(-1,min(1,(g.A*g.A+l*l-g.B*g.B)/(2*g.A*l))),E1=add(S,add(mul(n,g.A*c),mul(u,g.A*Math.sqrt(1-c*c)))),to=add(S,mul(n,l)),h0=nrm(cross(n0,sub(E,S))),h1=cross(n,u);
