@@ -20,10 +20,10 @@ export const leans=n=>/^wheel|^deck/.test(n)?0:/foot|ball/.test(n)?.15:/calf/.te
 const F=(x,y,a,up,z)=>[x,y,a,-up,z-UP-.017],base={backL:[0,.10,.142,1.045],backR:[0,-.11,.155,1],roadL:[0,-.45,0,-80],roadR:[0,.45,0,80],bladeL:[0,0],bladeR:[0,0],board:[0,0,0,0],
   upL:[.30,.45,-.85],foreL:[-.30,.90,.10],palmL:[-.7,.1,-.5],wristL:[0,0,1.1],upR:[.30,.45,-.85],foreR:[-.30,.90,.10],palmR:[-.7,.1,-.5],wristR:[0,0,1.1]};
 const SIT={...base,front:F(-.225,.625,-8,46,.172),rear:F(.225,.625,8,46,.172),hips:[0,-.275,.225],pelvis:[0,-14,0],chest:[0,10,0],head:[0,2,0],kneeF:[-.45,.2,1],kneeR:[.45,.2,1]},
-  // lying: hips forward on the seat, the back low over the slats, the shoulders at its rear end, the legs long beside the horns with the toes up, the chin on the chest. he looks down the road between his feet
-  LIE={...SIT,front:F(-.195,.765,-9,66,.270),rear:F(.195,.765,9,66,.270),hips:[0,-.105,.231],pelvis:[0,-81,0],chest:[0,-83,0],head:[0,-34,0],kneeF:[-.25,.1,1],kneeR:[.25,.1,1]},
+  // lying: hips forward on the seat, the back low over the slats, the shoulders at its rear end, the legs long beside the horns with the toes up, the chin on the chest. he looks down the road between his feet. the feet are so far apart that the horns stay out of the wide legs of the snow trousers
+  LIE={...SIT,front:F(-.252,.765,-9,66,.270),rear:F(.252,.765,9,66,.270),hips:[0,-.105,.231],pelvis:[0,-81,0],chest:[0,-83,0],head:[0,-34,0],kneeF:[-.32,.1,1],kneeR:[.32,.1,1]},
   // half way down and half way up he rolls over his back: the hips tip first and the chest comes after
-  HALF={...LIE,front:F(-.212,.690,-8,54,.215),rear:F(.212,.690,8,54,.215),hips:[0,-.205,.230],pelvis:[0,-50,0],chest:[0,-30,0],head:[0,-4,0],kneeF:[-.35,.15,1],kneeR:[.35,.15,1]},
+  HALF={...LIE,front:F(-.242,.690,-8,54,.215),rear:F(.242,.690,8,54,.215),hips:[0,-.205,.230],pelvis:[0,-50,0],chest:[0,-30,0],head:[0,-4,0],kneeF:[-.35,.15,1],kneeR:[.35,.15,1]},
   BRAKE={...SIT,front:F(-.255,.555,-10,14,.095),rear:F(.255,.555,10,14,.095),hips:[0,-.30,.228],pelvis:[0,-20,0],chest:[0,-6,0],head:[0,8,0]};
 // to the right: that heel goes down into the snow, the other foot presses the horn, and he turns and leans that way. mirrored: the same to the left
 const RIGHT={...SIT,rear:F(.290,.545,24,22,.108),front:F(-.215,.655,-4,40,.200),hips:[.02,-.285,.226],pelvis:[6,-16,5],chest:[14,2,16],head:[14,2,-4]};
@@ -40,7 +40,7 @@ const WORK={...SIT,rear:F(.400,.490,38,18,.080),front:F(-.234,.665,-7,42,.206),h
 // and braking across: both heels in, that one deeper, and the sledge comes round a little under him. BEND: so far, degrees
 const BEND=16,swung=(p,a)=>{const[x,y,z]=p.hips,c=cos(a*DEG),s=sin(a*DEG);return{...p,board:[0,0,a,0],hips:[x*c+y*s,y*c-x*s,z]}},SKID=swung({...BRAKE,rear:F(.290,.530,22,12,.085),front:F(-.245,.590,-4,20,.110),pelvis:[12,-20,4],chest:[10,-6,12],head:[2,6,-2]},BEND);
 // lying in a bend he stays down: that heel comes down into the snow far ahead of him, the other foot presses the horn, and the weight of his shoulders goes over to that side
-const LRIGHT={...LIE,rear:F(.275,.720,20,50,.120),front:F(-.185,.775,-3,64,.268),hips:[.02,-.110,.231],pelvis:[-4,-80,4],chest:[-13,-79,8],head:[9,-33,6]};
+const LRIGHT={...LIE,rear:F(.275,.720,20,50,.120),front:F(-.250,.775,-3,64,.268),hips:[.02,-.110,.231],pelvis:[-4,-80,4],chest:[-13,-79,8],head:[9,-33,6]};
 const mirrored=p=>{const o={...p},m=(a,b)=>{const f=v=>[-v[0],v[1],-v[2],...v.slice(3)];o[a]=f(p[b]);o[b]=f(p[a])},n=k=>o[k]=[-p[k][0],p[k][1],-p[k][2]];m('front','rear');{const k=v=>[-v[0],v[1],v[2]];o.kneeF=k(p.kneeR);o.kneeR=k(p.kneeF);o.hips=k(p.hips)}n('pelvis');n('chest');n('head');o.board=[0,0,-p.board[2],0];return o},LEFT=mirrored(RIGHT),LLEFT=mirrored(LRIGHT);
 export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,LRIGHT,LLEFT,WORK,DEEP,STEM,STEMS,CATCH,ROUND,SKID,DIKS:mirrored(SKID)};
 // braking to the right and to the left, sitting up out of lying and braking to a halt, as moves.js has them, and some that only hold a pose: steering, sitting and lying, and working while it stands across. HALT: when in the third one he brakes
