@@ -31,6 +31,8 @@ export const LAMP=[.655,.872],TAIL=[.862,1.03];
 const h1=(i,j)=>{const x=sin(i*127.1+j*311.7)*43758.5453;return x-floor(x)},lump=(x,y)=>{const i=floor(x),j=floor(y),f=t=>t*t*(3-2*t),a=f(x-i),b=f(y-j);return mix(mix(h1(i,j),h1(i+1,j),a),mix(h1(i,j+1),h1(i+1,j+1),a),b)},rough=(x,y)=>lump(x,y)*.6+lump(x*2.3+7,y*2.3)*.28+lump(x*5.1,y*5.1+3)*.12;
 // a blanket of snow over x and y: over how high it lies there, and where that is less than nothing it has gone
 const drift=(m,X,Y,over,thick,nx,ny)=>{const R=[];for(let j=0;j<=ny;j++){const r=[];for(let i=0;i<=nx;i++){const x=mix(...X,i/nx),y=mix(...Y,j/ny);r.push([x,y,over(x,y)+thick(x,y,min(i,nx-i)/nx*2,min(j,ny-j)/ny*2)])}R.push(r)}skin(m,R,67,[0,0,1])};
+// a ridge of snow along x, under an edge or (down less than nothing) on top of it. at: where its middle line lies, y and z
+const hangs=(m,X,n,at,s,down)=>skin(m,Array.from({length:n+1},(_,i)=>{const x=mix(...X,i/n),[y,z]=at(x),d=max(0,rough(x*4.1+s,s)*1.75-.60)*sst(0,3,min(i,n-i)),w=.020+.026*min(1,d*2.5);return Array.from({length:8},(_,j)=>{const a=j/7*PI,b=1+.35*(h1(i+s,j)-.5)*(j>0&&j<7?1:0);return[x,y+cos(a)*w*b,z-sin(a)*down*d*b]})}),67,[0,0,down>0?-1:1]);
 // A Davos sledge as it lies on the rack: two runners bent up in front, three bridges, slats along it. o: where it is, turn: which way its front looks, over: it lies on its back
 const sledge=(m,o,turn,over)=>{const c=cos(turn),s=sin(turn),p=([x,y,z])=>{if(over){z=.30-z;x=-x}return[o[0]+x*c+y*s,o[1]-x*s+y*c,o[2]+z]},rod=(l,r,k,n=5)=>bar(m,l.map(p),r,k,n);
   for(const q of[-1,1]){rod([[q*.170,-.50,.012],[q*.170,.20,.012],[q*.168,.37,.035],[q*.165,.48,.10],[q*.160,.525,.19],[q*.158,.50,.265],[q*.157,.455,.285]],.0125,66);for(const y of[-.36,-.02,.28])rod([[q*.170,y,.02],[q*.132,y,.235]],.014,66,4)}
@@ -58,9 +60,10 @@ export function skibus(){const m=new Mesh();
   // ---------- bumpers: in front a big black one that reaches round to the arches, behind a step to climb up by
   {const h=ring(at(.56),40).slice(0,-1).filter(p=>p[1]>FRONT+ARCH[1]+.055),o=[[.000,.392],[.026,.388],[.050,.402],[.061,.44],[.066,.52],[.067,.60],[.063,.652],[.052,.684],[.034,.700],[.000,.704]];
     skin(m,h.map(([x,y],i)=>{const a=h[max(0,i-1)],b=h[min(h.length-1,i+1)],d=[b[0]-a[0],b[1]-a[1]],l=hypot(...d);let n=[d[1]/l,-d[0]/l];if(n[0]*x+n[1]*(y-2.5)<0)n=[-n[0],-n[1]];return o.map(([q,z])=>i===0||i===h.length-1?[x,y,mix(z,.55,.1)]:[x+n[0]*q,y+n[1]*q,z])}),63,[0,1,0]);
-    for(const[x,w,a]of[[-.80,.09,.050],[-.62,.13,.062],[-.47,.08,.040],[.06,.12,.036],[.22,.16,.055],[.37,.08,.044],[.70,.12,.066],[.83,.07,.045]])pack(m,[x,nose(x,.5)+.030,.412-a*.15],[w,.046,a],67,.85,-x*.55,10,5);
+    // snow that has caked under it, in one ragged piece: where there is next to none of it, it lies inside the bumper
+    hangs(m,[-.87,.87],48,x=>[nose(x,.5)+.028,.412],3.7,.125);
     box(m,[0,-3.390,.505],[.885,.045,.050],63);for(const x of[-.55,.55])bar(m,[[x,-3.0,.48],[x,-3.37,.48]],.028,63,6);bar(m,[[0,-3.1,.43],[0,-3.34,.43],[0,-3.40,.42]],.022,63,6)
-    pack(m,[.30,-3.387,.566],[.30,.038,.026],67,.5,0,16,5);pack(m,[-.62,-3.387,.562],[.16,.036,.020],67,.5,0,12,5)}
+    hangs(m,[-.86,.86],40,()=>[-3.390,.544],9.1,-.075)}
   for(const s of[-1,1]){
     // the edge under which the raised roof sits, and a rail of black rubber along the middle of the flank
     bar(m,Array.from({length:13},(_,i)=>{const y=mix(-2.38,1.42,i/12);return[s*(flank(y,2.035)+.005),y,2.035]}),.0085,63,5);
@@ -181,11 +184,11 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
   let v=(r.z-${f(TAIL[1]-.18)})/.36;let c=floor(clamp(v,0.,.999)*4.);let fz=fract(v*4.);let near=1.-smoothstep(.002,.007,e);let sl=D0.xz/max(D0.y,.2);let q=vec2f(ax-${f(TAIL[0])},(fz-.5)*.090);let q2=q+vec2f(sl.x*sign(r.x),sl.y)*.03;let g=abs(fract(q/vec2f(.0130,.0112))-.5)*2.;let rb=1.-near*.45*max(sq(g.x*g.x),sq(g.y*g.y));let red=c==1.||c==2.;let l2=dot(q2,q2);
   var k=plain_(vec3f(.30,.008,.005),.11,.8);if(c>2.5){k.alb=vec3f(.48,.15,.008);}else if(c<.5){k.alb=vec3f(.46,.45,.43);}k.alb*=rb;k.f0=vec3f(.05);k.n=vec3f(sign(r.x)*q.x*2.,0.,q.y*2.6);
   if(red){k.emi=vec3f(1.,.045,.014)*rb*((.055+.30*exp(-l2/.0008))*(1.+2.2*stp)+stp*(.22+1.7*exp(-l2/.0011)))+vec3f(1.,.16,.07)*stp*1.9*exp(-l2/.00022);}
-  let dv=max(ln(abs(fz-.5)-.5,.030,e*11.)*step(.03,v)*step(v,.97),1.-smoothstep(.004-e,.004+e,-bx(vec2f(ax,r.z),vec2f(${f(TAIL[0]-.004)},${f(TAIL[1])}),vec2f(.064,.178),.02)));k.alb=mix(k.alb,vec3f(.012),dv);k.emi*=1.-dv;let cr=smoothstep(.50,.66,fb2(tc*vec2f(17.,23.))+.34*(1.-v)-.06);k.alb=mix(k.alb,mix(SALT,SNB,.5)*.9,cr*.85);k.emi*=1.-.85*cr;k.coat*=1.-cr;return k;}
+  let dv=max(ln(abs(fz-.5)-.5,.030,e*11.)*step(.03,v)*step(v,.97),1.-smoothstep(.004-e,.004+e,-bx(vec2f(ax,r.z),vec2f(${f(TAIL[0]-.004)},${f(TAIL[1])}),vec2f(.064,.178),.02)));k.alb=mix(k.alb,vec3f(.012),dv);k.emi*=1.-dv;let cr=smoothstep(.50,.66,fb2(tc*vec2f(17.,23.))+.46*(1.-v)*(1.-v)*(1.-v)-.05);k.alb=mix(k.alb,mix(SALT,SNB,.5)*.9,cr*.85);k.emi*=1.-.85*cr;k.coat*=1.-cr;return k;}
  if(kd==63){var k=black_();k.alb=vec3f(.022)+.012*vn2(tc*170.);k.rg=.66;k.f0=vec3f(.03);let n=fb2(tc*vec2f(7.,9.));
   if(r.z<.47&&ax<.90&&r.y<3.1&&abs(r.y+3.39)>.07){ // what is underneath: dark, grey with salt, snow in the corners
    k.alb=mix(vec3f(.012),SALT*.55,.30*n);k.rg=.95;k.f0=vec3f(.006);k.occ=.40;let cr=smoothstep(.50,.62,fb2(tc*12.)+.10);k.alb=mix(k.alb,SNB*.75,cr*.35);if(rn.z<-.9){k.occ=.25;}return k;}
-  if(wd<.50&&ax<.932&&r.z<.92){let cr=smoothstep(.47,.60,fb2(vec2f(atan2(r.z-.4,r.y-yw)*5.,r.x*9.))+.06);k.alb=mix(vec3f(.014),SNB*.80,cr*.8);k.rg=.95;k.f0=vec3f(.006);k.occ=mix(.25,.7,smoothstep(.55,.93,ax));return k;} // the wells, snow packed all over them
+  if(wd<.50&&ax<.932&&r.z<.92){let cr=smoothstep(.47,.60,fb2(vec2f(atan2(r.z-.4,r.y-yw)*5.,r.x*9.+wd*11.))*.7+.3*fb2(r.yz*19.+r.x*13.)+.06);k.alb=mix(vec3f(.014),SNB*.80,cr*.8);k.rg=.95;k.f0=vec3f(.006);k.occ=mix(.25,.7,smoothstep(.55,.93,ax));return k;} // the wells, snow packed all over them
   if(ax>1.0&&r.z>1.35&&r.z<1.8){k.alb=vec3f(.020);k.rg=.42;k.coat=.25;let fz=smoothstep(.48,.66,fb2(r.xz*vec2f(19.,15.)+id)+.5*rn.z+.12*rn.y-.24);k.alb=mix(k.alb,SNB*.9,fz*.7);k.coat*=1.-fz;return k;}
   if(r.z>1.2){return k;}
   if(r.y>2.72){ // the front bumper: a long slot for air, a groove round it, and a step where the plate sits
@@ -212,9 +215,9 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
  // gaps thinner than a dot are faint lines, with a lip that catches the light
  gap*=far;k.occ*=1.-.35*exp(-sq(g/.012));
  // ---------- salt and snow on it. behind, the air that follows it throws everything against the lid
- let rear=f32(boxy&&rn.y<-.6);var gy=busGrey(r,tc,wd,yw,1.32);if(boxy){gy=max(gy,side*sat((.10+.5*fb2(tc*vec2f(3.,5.)))*smoothstep(2.1,.7,r.z)));gy=max(gy,rear*sat((.30+.85*fb2(tc*vec2f(3.,4.)))*smoothstep(2.75,.75,r.z)*(.75+.5*fb2(vec2f(tc.x*23.,tc.y*2.)))));}var cr=0.;if(side>0.){cr=busCrust(r,tc,wd,yw,e)*side;}if(rear>0.&&r.z<2.1){cr=max(cr,smoothstep(.0,.07,busClod(tc,e)+.33*smoothstep(1.75,.55,r.z)+.10*smoothstep(.55,.85,ax)*smoothstep(2.2,1.2,r.z)-.71));}
+ let rear=f32(boxy&&rn.y<-.6);var blow=0.;var run2=0.;if(rear>0.){blow=fb2(tc*vec2f(2.3,2.9)+3.)*.64+fb2(tc*vec2f(8.,6.)+1.)*.36;run2=fb2(vec2f(tc.x*29.,tc.y*1.4))*.7+fb2(vec2f(tc.x*71.,tc.y*2.6))*.3;}var gy=busGrey(r,tc,wd,yw,1.32);if(boxy){gy=max(gy,side*sat((.10+.5*fb2(tc*vec2f(3.,5.)))*smoothstep(2.1,.7,r.z)));if(rear>0.){gy=sat(smoothstep(2.55,.60,r.z+.5*(blow-.5))*(.06+.72*smoothstep(.32,.66,blow)+.55*(run2-.42)));}}var cr=0.;if(side>0.){cr=busCrust(r,tc,wd,yw,e)*side;}if(rear>0.&&r.z<2.1){cr=max(cr,smoothstep(.0,.07,busClod(tc,e)+.33*smoothstep(1.75,.55,r.z)+.10*smoothstep(.55,.85,ax)*smoothstep(2.2,1.2,r.z)-.71));}
  if(top_){let n=fb2(r.xy*vec2f(5.,2.6)+id)*.65+fb2(r.xy*23.)*.35;let roof_=step(1.9,r.z);cr=max(cr,smoothstep(.44,.60,n+roof_*.13*rn.z-.10*(1.-roof_)));gy=max(gy,.10+.25*n);}
- c=mix(c,SALT,sat(gy*.66));if(rear>0.||r.z<1.){let po=rear*smoothstep(2.1,.55,r.z)*(.10+.95*fb2(tc*vec2f(2.3,3.1)+5.))*(.70+.6*fb2(tc*110.))+side*.5*gy*smoothstep(1.0,.5,r.z);c=mix(c,SNB*.86,sat(po*.80));k.rg=mix(k.rg,.8,sat(po));}if(cr>0.){c=mix(c,SNB*(.88+.16*fb2(tc*40.)),cr*.92);}let cl=max(sat(gy),cr);k.rg=mix(k.rg,mix(.72,.92,cr),cl);k.coat=.95*(1.-.86*cl);if(cr>.01&&e<.04){k.n+=sn3(r*29.).xyz*(.10*cr*sat(.012/e));}
+ c=mix(c,SALT,sat(gy*.66));if(rear>0.||r.z<1.){let po=rear*smoothstep(1.75,.50,r.z+.45*(.5-blow))*sat(.06+.95*smoothstep(.34,.64,blow)+.5*(run2-.45))*(.65+.7*fb2(tc*110.))+side*.5*gy*smoothstep(1.0,.5,r.z);c=mix(c,SNB*.86,sat(po*.80));k.rg=mix(k.rg,.8,sat(po));}if(cr>0.){c=mix(c,SNB*(.88+.16*fb2(tc*40.)),cr*.92);}let cl=max(sat(gy),cr);k.rg=mix(k.rg,mix(.72,.92,cr),cl);k.coat=.95*(1.-.86*cl);if(cr>.01&&e<.04){k.n+=sn3(r*29.).xyz*(.10*cr*sat(.012/e));}
  // ---------- the nose
  if(fr&&!boxy){let p=vec2f(ax,r.z);
   let gr=bx(vec2f(ax+(r.z-.865)*.30,r.z),vec2f(0.,.868),vec2f(.372,.088),.030);
