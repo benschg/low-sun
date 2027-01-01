@@ -26,9 +26,9 @@ export const MOUNTAINS=[
   {name:"rock",of:"filisur",level:3,title:"Bergüner Stein",say:"Along the rock face, through its gallery and round the last hairpins",km:2.6,down:228,hairpins:2,longest:200,nico:140,steep:[564,11.9,50],tight:[1466,9],step:3.99844,at:[14715,17270]}]}];
 // roads that are only tried out (trial in roads.js), told as short rides are. they stand on no mountain, and the page shows them only to whoever asks for them by their address (start.js)
 export const TRIED=[
-  {name:"heusnow",of:"heuberg",level:3,title:"Heuberge in snow",say:"The longest sledge run far and wide, between banks of snow, and small buses in a hurry come up it",km:11.1,down:1102,hairpins:12,longest:169,nico:812,steep:[112,17.2,50],tight:[161,9],step:5,at:[0,11070]},
+  {name:"heusnow",of:"heuberg",level:3,title:"Heuberge in snow",say:"The longest sledge run far and wide, between banks of snow, and small buses in a hurry come up it",km:11.1,down:1102,hairpins:12,longest:169,nico:804,steep:[112,17.2,50],tight:[161,9],step:5,at:[0,11070]},
   {name:"preda",of:"filisur",level:2,title:"Preda–Bergün",say:"The pass road in winter: closed for cars, open for sledges, under and over the railway",km:5.5,down:409,hairpins:2,longest:214,nico:376,steep:[1431,11.9,50],tight:[1493,9],step:5,at:[7260,12715]},
-  {name:"snowalp",of:"heuberg",level:2,title:"The alp in snow",say:"The first bends of the sledge run, high up in the sun",km:3.8,down:394,hairpins:6,longest:140,nico:273,steep:[112,17.2,50],tight:[161,9],step:4.00106,at:[0,3785]},
+  {name:"snowalp",of:"heuberg",level:2,title:"The alp in snow",say:"The first bends of the sledge run, high up in the sun",km:3.8,down:394,hairpins:6,longest:140,nico:270,steep:[112,17.2,50],tight:[161,9],step:4.00106,at:[0,3785]},
   {name:"snowfid",of:"heuberg",level:3,title:"Down to the sawmill",say:"The lower half of the sledge run, through the cold wood",km:3.3,down:333,hairpins:3,longest:169,nico:230,steep:[2869,16.3,50],tight:[440,9],step:3.99879,at:[7755,11070]},
   {name:"snowvia",of:"filisur",level:3,title:"Viaducts in snow",say:"The steepest piece of the run from Preda, round and round among the viaducts",km:2.5,down:241,hairpins:2,longest:118,nico:184,steep:[161,11.9,50],tight:[223,9],step:4.00157,at:[8530,11075]}];
 // the line of a road as [[x,y,z],...], in metres, a point every step of it
