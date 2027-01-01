@@ -53,8 +53,8 @@ const ROLL={road:.012,earth:.045};
 // what is hard and has edges must not show through him or his clothes: against the rods of what he rides on he is this much thicker than among his own parts, metres, and his shoulders are filled out from one arm to the other [half their width, how far ahead and above the middle of the chest, how thick]. measured on the skin of rider.bin
 const OVER={chest:.050,belly:.050,upperarm:.015,forearm:.015,head:.015},ACROSS_=[.16,0,.03,.12];
 // how he turns over from his belly, pushed by the arm on one side (degrees: forward, out, turned in, elbow; then how hard, 0 to 1): first the hand comes under the shoulder (for so many seconds), then it pushes; the arm underneath; the leg that is drawn up with it and swings over, and the one that lies (forward, out, knee, how hard); the trunk (bend of each half, twist, how hard, sideways). what does not work in a second he tries another way, over the other side. the ways were found by a search over sixty bodies lying on their belly (each turns about six in ten)
-// after so many seconds of turning and stretching he is tired and stays as he lies: flat on the belly is allowed, up on knees and face is not
-const TRY=1,EFFORT=3;
+// after so many seconds of turning and stretching he is tired and stays as he lies: flat on the belly is allowed, up on knees and face is not. SOFT: the same on a road with banks of snow, where he lies soft
+const TRY=1,EFFORT=3,SOFT=1.5;
 // how often the stops of wrists and ankles are asked again in a small step
 const ENDS=2;
 export const WAYS=[{load:[48,59,60,116,0.62,0.39],push:[138,4,33,6,1],under:[100,-8,60,75,0.92],gather:[58,32,102,0.5],swing:[27,-8,10,0.83],lie:[44,5,33,0.51],trunk:[-30,17,1,11]},
@@ -268,10 +268,12 @@ export class Fall{
     const down=Math.min(hi(N.hl),hi(N.hr),hi(N.sl),hi(N.sr))<.25,go=mul(vh,1/(s||1));this.brakes=clamp((this.brakes||0)+(t>.4&&down&&s<5&&face<.15?h/.2:s>6||face>.3?-h/.15:0),0,1);
     const lies=(face-dot(H[1],n))/2,prone=lies>(this.side?-.25:.2);
     // lies: 1 flat on the belly, -1 on the back, hips and chest together
-    const high=Math.max(hi(N.hl),hi(N.hr))>.18||Math.abs(dot(H[2],n))>.36||hi(N.n)>.29,tired=(this.over_||0)+(this.long||0)>=EFFORT;
+    const high=Math.max(hi(N.hl),hi(N.hr))>.18||Math.abs(dot(H[2],n))>.36||hi(N.n)>.29,tired=(this.over_||0)+(this.long||0)>=(this.banks?SOFT:EFFORT);
     if(down&&s<4&&prone&&!tired){this.over_=(this.over_||0)+h;const up=X[0][2]+1.2*H[0][2],n1=Math.floor(this.over_/TRY);if(!this.side)this.side=Math.abs(up)>.12?Math.sign(up):this.o;if(n1!==this.turnt){if(n1)this.side=Math.abs(up)>.5?Math.sign(up):-this.side;this.turnt=n1}}else if(!prone||tired)this.side=0
     // nor does he stay crouched on knees, seat or head: he stretches, and a stretched body topples. with his hips up over his knees (hump) that comes before any turning over: the legs slide out behind him
-    const hump=lies>.2&&Math.min(hi(N.hl),hi(N.hr))>.18,bent=down&&s<2.6&&(!this.side||hump)&&!tired&&high;if(bent)this.long=(this.long||0)+h;this.reach=clamp((this.reach||0)+(bent?h/.12:-h/.3),0,1);
+    // on the bank a plough has left he does not stretch when he lies on his back or side, nor with his head on the road below his hips: on that slope his legs, in one line with him, would point at the sky. they fall by their own weight instead
+    const laid=this.banks&&down&&s<2.6&&(!prone||hi(N.d)<.1&&N.d.x[2]<Math.max(N.hl.x[2],N.hr.x[2])-.12);
+    const hump=lies>.2&&Math.min(hi(N.hl),hi(N.hr))>.18,bent=down&&s<2.6&&(!this.side||hump)&&!tired&&high&&!laid;if(bent)this.long=(this.long||0)+h;this.reach=clamp((this.reach||0)+(bent?h/.12:-h/.3),0,1);
     const busy=this.side&&!this.spent||bent;if(this.lax>=1)this.spent=1;else if(s>3)this.spent=0;this.lax=clamp(this.lax+(busy||s>3?-h/.3:t>.5&&down&&s<2.2?h/.6:0),0,1);
     // soft: as soon as both hips are off the ground he stops pushing with arm, legs and trunk, or he would come up on hands and feet
     const soft=1-clamp((Math.min(hi(N.hl),hi(N.hr))-.15)/.1,0,1),live=this.live=1-this.lax,w=this.brakes,A=bent?0:this.side,TURN=WAYS[Math.floor((this.over_||0)/TRY)%WAYS.length],T=(a,b)=>(a+b*e)*live;
@@ -281,7 +283,7 @@ export class Fall{
       let f=m.f,out=10-4*f,hf=18+82*f,kf=22+92*f,lt=T(.10,.45);const lone=k===this.late;hf=mix(hf,lone?34:10,w);kf=mix(kf,lone?52:16,w);out=mix(out,24,w);if(w)lt=Math.max(lt,.22*w*live);{const u=this.reach;hf=mix(hf,k===this.late?14:2,u);kf=mix(kf,k===this.late?18:4,u);out=mix(out,10,u);lt=mix(lt,.6*live,u)}
       // turning over: the leg on the side that comes up swings across, the other one lies long
       if(A){const q=TURN[A===o?this.over_%TRY<TURN.load[5]?'gather':'swing':'lie'];hf=q[0];out=q[1];kf=q[2];lt=q[3]*live*soft}
-      if(!A&&down&&t>.6&&!F.on&&!K.on)lt*=clamp((s-.8)/1.7,0,1);
+      if(!A&&down&&t>.6&&!F.on&&(!K.on||laid))lt*=clamp((s-.8)/1.7,0,1);
       this.want('hip '+k,lt,hf,out);this.want('knee '+k,lt,-kf);this.want('ankle '+k,T(.08,.3),-12);
       const S=N['s'+k],hd=hi(N.d),side=-dot(X[0],n)*o,sh=hi(S);to('c',hd<.42&&(dn(N.d)>.9||N.d.on)&&w<.5?1:0,.07,.15);to('r',t<.35||dn(S)>.7&&sh>.15&&sh<1.2&&side+.8*face>.2?1:0,.06,.2);
       const d=nrm(add(mul(n,-1),mul(go,.55))),fw=Math.max(.3,dot(X[1],d)),ot=Math.max(.05,dot(X[0],d)*o),u=dot(X[2],d),a0=Math.acos(clamp(-u/Math.hypot(fw,ot,u),-1,1))/RAD,l=Math.hypot(fw,ot),wv=Math.sin(m.wb*t+m.b);
