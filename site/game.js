@@ -22,7 +22,7 @@ const backIn=t=>t<3.72?mix(HOLD0,1.98,clamp((t-OFF)/.34,0,1)):t<4.12?mix(1.98,1.
 // clip 2 is the way up on the board: out of the tuck from UP0 to UP1, upright with the arms to the wind until UP2, then the arms go wide, which is for the end of a ride
 const UP0=.20,UP1=1.10,UP2=3.05,WIDE=4.02,END=5.1;
 export class Moves{
-  constructor(){this.idle=.2;this.uv=0;this.key=0;this.t=T0;this.clip=0;this.w=0;this.state='tuck';this.old=[];this.show=0;this.sv=0;this.up=0;this.look=0;this.lv=0;this.from=0;this.hold=1.4;this.sway=1;this.struck=false}
+  constructor(){this.idle=.2;this.uv=0;this.key=0;this.t=T0;this.clip=0;this.w=0;this.state='tuck';this.old=[];this.show=0;this.sv=0;this.up=0;this.look=0;this.lv=0;this.from=0;this.hold=1.4;this.sway=1;this.struck=false;this.seen={slide:1}}
   jump(t,fade=.13){this.old.unshift({t:this.t,clip:this.clip,w:1,fade});this.t=t} // what he was doing fades out in an eighth of a second, also when the next change comes sooner than that. straight into another slide it takes longer
   // the way up and down follows what the hands want with some weight: whoever eases off and tucks again ten times a second stays half folded and doesn't shake. on the way into a slide he comes from where he was, without getting up first
   // the wish itself takes an eighth of a second to go over: that makes the start soft, and lets him be quick after it. half way comes .16 s after the key
@@ -49,7 +49,7 @@ export class Moves{
   pull(dt,on){this.state='tuck';this.w=this.clip=0;this.old=[];this.t=mix(HOLD0,HOLD1,.5+.5*drift(this.idle*.5,60));const f=on?13:9;this.sv+=(f*f*((on?1:0)-this.show)-1.9*f*this.sv)*dt;this.show=clamp(this.show+this.sv*dt,0,1);if(this.show===0&&this.sv<0||this.show===1&&this.sv>0)this.sv=0}
   get depth(){return this.state==='tuck'?0:this.w*(this.t<HOLD0?sst(1.35,2.25,this.t):this.t<=OFF?1:1-sst(OFF,4.1,this.t))} // 0 rolling, 1 fully sideways
   // goofy: he rides the other way round, and what is played is the mirror image: a slide to the right is the one to the left, turned over
-  cursors(goofy){const a=[],q=this.idle*.92%2,i=.06+.98*(q<1?q:2-q),w=this.show,u=this.look,b=(1-w)*min(1,u/.10),h=b*clamp((u-.86)/.14,0,1),put=(clip,t,w)=>{if(w>1e-4)a.push({clip,t,w})};
+  cursors(goofy){const a=[],q=this.idle*.92%2,i=.06+.98*(q<1?q:2-q),w=this.show*this.seen.slide,u=this.look,b=(1-w)*min(1,u/.10),h=b*clamp((u-.86)/.14,0,1),put=(clip,t,w)=>{if(w>1e-4)a.push({clip,t,w})};
     put(0,i,1-w-b);put(2,mix(UP0,UP1,u),b-h);put(2,this.hold,h);const side=c=>goofy?1-c.clip:c.clip;let l=w,c=this;for(const o of this.old){put(side(c),c.t,l*(1-o.w*o.w*(3-2*o.w)));l*=o.w*o.w*(3-2*o.w);c=o}put(side(c),c.t,l);return a}
 }
 

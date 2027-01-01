@@ -200,7 +200,7 @@ export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
     let x=-1,y=1;for(let k=0;k<14;k++){const c=y-(y-x)*.618,d=x+(y-x)*.618;if(bad(c)<bad(d))y=d;else x=c}const g=(x+y)/2*sst(.05,.6,a.down),q=qm(spin(UPW,g),Q[a.hand]),P=xf(Q[a.hand],a.puck);fig.reach(Q,a,sub(P,rotv(q,sub(a.puck,a.W))),q)});
   fig.arms.forEach((a,i)=>{for(let k=0;k<(a.down>.01?3:1);k++){const h=qm(Q[a.hand],f.arms[i].ha),n=within(qm(Q[a.lo],f.arms[i].fa),h,LIM.wrist);if(n===h)return;const q=qm(n,inv(f.arms[i].ha)),W=xf(Q[a.hand],a.W),P=xf(Q[a.hand],a.puck),W1=sub(P,rotv(q,sub(a.puck,a.W)));fig.reach(Q,a,[0,1,2].map(j=>mix(W[j],W1[j],a.down)),q)}});
   // the road bends the fingers up. what they do not give, a hand that is only on its way there keeps above it
-  fig.arms.forEach((a,i)=>{const e=lift(Q,a,f.arms[i].tips),free=1-min(a.down,a.touch||0);if(e>.002&&free>.02)fig.reach(Q,a,add(xf(Q[a.hand],a.W),[0,0,(e-.002)*free]),Q[a.hand].slice(0,4))})}
+  fig.arms.forEach((a,i)=>{const e=lift(Q,a,f.arms[i].tips),free=1-min(a.down,(fig.on?.free?a.near:a.touch)||0);if(e>.002&&free>.02)fig.reach(Q,a,add(xf(Q[a.hand],a.W),[0,0,(e-.002)*free]),Q[a.hand].slice(0,4))})}
 // fingers: each turns at its knuckle until its end lies on the road, forty-five degrees at the most. gives back how deep one still is
 function lift(Q,a,tips){let left=0;for(const[l,J]of tips){const A=xf(Q[l[0]],J[0]),B=xf(Q[l[1]],J[1]),C=xf(Q[l[2]],J[2]),T=add(C,mul(sub(C,B),.8)),d=sub(T,A);if(T[2]>.008)continue;const h=Q[a.hand],n=nrm(rotv(h,cross(a.along,a.palm))),c=cross(n,d)[2],k=n[2]*dot(n,d),z=d[2]-k,s=c>0?1:-1;const end=g=>A[2]+k+z*cos(g)+s*c*sin(g);let g=0;for(let w=45*DEG;w>.002;w/=2)if(end(g+w)<.008)g+=w;g=min(g,45*DEG);const q=spin(n,s*g);for(const b of l)about(Q[b],q,A,A);left=max(left,.008-end(g))}return left}
 // a foot stands on its ball, and where two poses are mixed the ball comes down to the board again (stands). when the knee goes farther over it than the ankle bends, the heel comes up, the foot turns a little on the board or rolls onto its edge, and the knee gives way: whichever takes least. four numbers, degrees: heel, edge, turned, knee
@@ -241,4 +241,4 @@ const part_=(e,n)=>sub(e,mul(n,dot(e,n)));
 // nearest points of two straight pieces, how far apart, and where on the first
 function near(p,q,r,s){const u=sub(q,p),v=sub(s,r),w=sub(p,r),a=dot(u,u),e=dot(v,v),f=dot(v,w),c=dot(u,w),b=dot(u,v),D=a*e-b*b;let x=D>1e-9?clamp((b*f-c*e)/D,0,1):0,y=(b*x+f)/(e||1);if(y<0){y=0;x=clamp(-c/(a||1),0,1)}else if(y>1){y=1;x=clamp((b-c)/(a||1),0,1)}const A=add(p,mul(u,x)),B=add(r,mul(v,y));return[A,B,len(sub(A,B)),x]}
 // for a vehicle that says itself how his feet stand on it (feet in v-skates.js): the same limits, and the same way of finding what gives way least
-export{LIM,frames,qaxes,bent,far,over,least};
+export{LIM,frames,qaxes,bent,far,over,least,tailored};
