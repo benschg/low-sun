@@ -31,6 +31,8 @@ def opened(S,P,wrist):                                               # a sleeve 
     f,o,_=along(S);r=np.linalg.norm(o,axis=-1);to=mix(.060,.0455,sst(.10,.225,f));return S+o/np.maximum(r,1e-6)[...,None]*(np.maximum(to-r,0)*wrist[:,None,None])[...,None]
 def jacket(thin=False):                                              # thin: the other one, smooth and without down, with the folds that stiff cloth throws
     hood=json.load(open(OWN+'tops/hoodie.json'))['meta']['hood'][0];m,u,i,o=garment('tops/hoodie',hood);w=woven('tops/hoodie')[:hood];T=o['T'].astype(int);T=T[(T<hood).all(1)];m.C=np.concatenate([m.C,w[T][:,:,:2]],2);c=m.P[m.T].mean(1);side=np.where(m.C[:,:,0].mean(1)<.396,0,np.sign(c[:,0]));k=outer(m,side);m.keep(k);side=side[k];P=m.P
+    # a few triangles folded in at the hem hang between the front and the back of the picture and would paint a stripe down all of it: each takes the place of one of its corners
+    wide=np.ptp(m.C[:,:,:2],axis=1).max(1)>.2;m.C[wide]=m.C[wide][:,:1];off=(side==0)&(abs(m.C[:,:,3]-P[m.T][:,:,2]).max(1)>.2);m.C[off,:,3]=P[m.T[off]][:,:,2]
     hem,neck,cu=None,None,[]
     for l in m.loops():
         z=m.P[l].mean(0)
@@ -38,10 +40,19 @@ def jacket(thin=False):                                              # thin: the
         elif abs(z[0])>.3:cu.append(l)
         else:neck=l
     # the folds of a sweatshirt go, those of thick cloth stay. the ribs at hips and wrists are let out
-    low=sst(.15,.03,far(P,P[hem]))*(P[:,2]<1.02)*(abs(P[:,0])<.26);wrist=sst(.13,.03,far(P,P[np.concatenate(cu)]));m.S=m.smooth(m.S,5 if thin else 14);fix=1-low;fix[hem]=1;m.S=m.smooth(m.S,90,hold=fix);m.S=opened(m.S,P,wrist);N=bulged(m,0);m.X=dict(**{f'n{q}':N.reshape(len(N),-1)[:,q] for q in range(54)},low=low,wrist=wrist)
+    # where the hood lay on it, or stood against it, no light came: what is stored there is filled in from round about
+    dark=(P[:,2]>1.20)&(abs(P[:,0])<.26)&((P[:,1]>-.02)|(P[:,2]>1.40))&(m.O.min((1,2))<.93);m.O[neck]=.9;dark[neck]=False;m.O=m.smooth(m.O,400,hold=1.-dark)
+    low=sst(.15,.03,far(P,P[hem]))*(P[:,2]<1.02)*(abs(P[:,0])<.26);wrist=sst(.13,.03,far(P,P[np.concatenate(cu)]));m.S=m.smooth(m.S,2 if thin else 14);fix=1-low;fix[hem]=1;m.S=m.smooth(m.S,90,hold=fix);m.S=opened(m.S,P,wrist);N=bulged(m,0);m.X=dict(**{f'n{q}':N.reshape(len(N),-1)[:,q] for q in range(54)},low=low,wrist=wrist)
     nets=[]
     for s in(0,1,-1):
-        q=Net(m.S.copy(),m.W.copy(),m.O.copy(),m.T[side==s],m.C[side==s],{k:v.copy() for k,v in m.X.items()});up=np.zeros(q.n);up[q.T.ravel()]=q.C[:,:,3].ravel();q.X['up']=up;q.keep(np.ones(len(q.T),bool));P=q.P
+        q=Net(m.S.copy(),m.W.copy(),m.O.copy(),m.T[side==s],m.C[side==s],{k:v.copy() for k,v in m.X.items()});up=np.zeros(q.n);up[q.T.ravel()]=q.C[:,:,3].ravel();q.X['up']=up;q.keep(np.ones(len(q.T),bool))
+        # the seam at the shoulder runs evenly, whatever way the triangles lie, and what is beside it follows
+        for l in q.loops():
+            if q.P[l,2].mean()>1.2 and abs(q.P[l,0].mean())>.1:
+                near=sst(.035,.010,far(q.P,q.P[l]))
+                for _ in range(14):q.S[l]=(np.roll(q.S[l],1,0)+np.roll(q.S[l],-1,0)+2*q.S[l])/4
+                near[l]=0;q.S=q.smooth(q.S,8,hold=1-near)
+        P=q.P
         if s==0:q.X['zip']=np.where((P[:,1]<-.02)&(abs(P[:,0])<.1),abs(P[:,0]),.3);lines=[('zip',.0075),('zip',ZIP),('zip',.020),('zip',.034)]
         else:lines=[]
         base,step,top=(FIRST,TUBE,q.X['up'].max()) if s==0 else(CUFF,SLEEVE,q.X['up'].max());lines+=[('up',base+step*(r+f)) for r in range(-1,12) for f in(() if thin else(0,.08,.25,.75,.92)) if q.X['up'].min()+.004<base+step*(r+f)<top-.006]
@@ -55,7 +66,7 @@ def jacket(thin=False):                                              # thin: the
         up=q.X['up'];N=np.stack([q.X[f'n{k}'] for k in range(54)],1).reshape(-1,3,6,3);P0=q.P.copy();base,step,amp,seam=(FIRST,TUBE,.0135,.0065) if s==0 else(CUFF,SLEEVE,.0110,.0055);t=(up-base)/step;r=np.floor(t+1e-6);h=puff(t-r)*amp*(not thin);loops=q.loops()
         # down does not lie evenly in them
         h*=.80+.40*noise(np.arctan2(P0[:,1]+.03,P0[:,0])*4.5+r*7.3+s*31,r*3.1)
-        if thin:h=.0045*noise(np.arctan2(P0[:,1]+.03,P0[:,0])*2.2+s*31,up*11)+.002
+        if thin:a=np.arctan2(P0[:,1]+(.03 if s==0 else .17),P0[:,0]-.38*s);h=.0040*noise(a*2.2+s*31,up*11)+.0065*crease(a*1.1+s*17,up*15+.8*np.sin(a*2+s))*(1-.6*sst(1.24,1.34,up) if s==0 else 1)+.001
         if s==0:
             z=q.X['zip'];h*=sst(ZIP,.040,z);h*=1-.45*sst(1.50,1.56,up);h=h*(t>0)+np.where(t<0,.004*puff(np.clip((up-.872)/(FIRST-.872),0,1)),0);arms=[l for l in loops if abs(P0[l,0].mean())>.1 and P0[l,2].mean()>1.2];h*=sst(0,.030,far(P0,np.concatenate([P0[l] for l in arms])));h+=seam+.0055*q.X['low']
         else:
@@ -79,14 +90,16 @@ def jacket(thin=False):                                              # thin: the
     j=joined(done);print('jacket',j.n,len(j.T));n='shell' if thin else 'coat';(shelled if thin else coat)(Sheet(j,1024),[0,far_[7],far_[16]]);piece(OUT+n,[('shirt',0,j)],dict(name=n,kind='top',pictures=dict(colour=n+'_c.webp',relief=n+'_n.webp'),size=1024,cold=1,give=.36 if thin else .22));return j
 # its pictures. red: how light the cloth is, 128 plain. green: how much of it has the second colour, blue: the third. alpha: 0 what stays black, whatever the colours are
 pucker=lambda u,d,k:(noise(u*78+k*31.7,d*30)-.5)*.0030*np.exp(-d/.0125)+(noise(u*175+k*17.3,d*55)-.5)*.0013*np.exp(-d/.0065)
+# a fold as stiff cloth throws it: a sharp back between two flat slopes
+crease=lambda a,b:(1-abs(2*noise(a,b)-1))**3
 def coat(q,collar):
     L,up=q.corner(2),q.corner(3);X={k:q.of(v) for k,v in q.net.X.items() if k[0]!='n'};arm=X['arm']>.5;lin=X['lin']>.5;col=X['col'];ring=(col>=0)&~lin;main=q.ok&~lin&~ring;P=q.P;x=abs(P[...,0]);z=P[...,2];front=main&~arm&(P[...,1]<-.03)
-    t=np.where(arm,(up-CUFF)/SLEEVE,(up-FIRST)/TUBE);st=np.where(arm,SLEEVE,TUBE);k=np.round(t);d=abs(t-k)*st;d=np.where(t<-.5,.03,d);cd=np.stack([abs(col-c) for c in collar],0);d=np.where(ring,cd.min(0),d);k=np.where(ring,40+cd.argmin(0),k+arm*50);band=main&((t<-.02)|(~arm&(z<.896)));d=np.where(lin,.05,d)
+    t=np.where(arm,(up-CUFF)/SLEEVE,(up-FIRST)/TUBE);st=np.where(arm,SLEEVE,TUBE);k=np.round(t);d=abs(t-k)*st;d=np.where(t<-.5,.03,d);cd=np.stack([abs(col-c) for c in collar],0);d=np.where(ring,cd.min(0),d);k=np.where(ring,40+cd.argmin(0),k+arm*50);band=main&(((t<-.02)&(arm|(z<.92)))|(~arm&(z<.896)));d=np.where(lin,.05,d)
     H=pucker(L,d,k)+(fb(L*24+k*3,up*42)-.5)*.0030*(main|ring)*sst(.004,.02,d)-.0012*np.exp(-(d/.0013)**2)
     H+=np.where(band&~arm,(noise(L*120,up*9)-.5)*.0016-.0008*np.exp(-((up-.868)/.0012)**2),0)+np.where(band&arm,.0007*np.sin(L*2*np.pi/.0065)*sst(-.02,-.10,t),0)
     shade=(1-.30*np.exp(-d/.0032))*(.97+.06*fb(L*60,up*60));g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.54)+.10*np.exp(-d/.006);occ=1-.55*np.exp(-d/.0060)
     # a yoke, the edges and the lining in the second colour
-    g=np.where(main&(t>=6)&~arm,1.,0.);g=np.where(main&arm&(t>=7),1.,g);g=np.where(ring|lin|band,1.,g)
+    g=np.where(main&(t>=6)&~arm&(z>1.2),1.,0.);g=np.where(main&arm&(t>=7),1.,g);g=np.where(ring|lin|band,1.,g)
     # the zip: two rows of teeth on a black tape, and a flap of cloth beside it. it goes on up the collar
     zx=np.where(ring|(lin&(col>0)),np.where(P[...,1]<-.05,x,9),np.where(front,x,9));tp=zx<.0068;teeth=zx<.0030;side=P[...,0]>0;w=(z/.0036+.5*side)%1;tooth=teeth&(w<.62)
     H=np.where(tp,-.0012+np.where(tooth,.0016,0),H-.0010*np.exp(-((zx-.0115)/.0011)**2));b=np.where(tooth,1.,b);g=np.where(tp,0,g);own=np.where(tp&~tooth,0,own);shade=np.where(tp,np.where(tooth,1.0,.30),shade*(1-.35*np.exp(-((zx-.0115)/.0012)**2)));rough=np.where(tooth,.35,np.where(tp,.8,rough));occ=np.where(tp,np.where(tooth,.85,.5),occ)
@@ -98,7 +111,7 @@ def coat(q,collar):
 # the other jacket: three pieces of stiff cloth with taped seams, a flap over the zip, pockets on chest and sides, straps at the wrists
 def shelled(q,collar):
     L,up=q.corner(2),q.corner(3);X={k:q.of(v) for k,v in q.net.X.items() if k[0]!='n'};arm=X['arm']>.5;lin=X['lin']>.5;col=X['col'];ring=(col>=0)&~lin;main=q.ok&~lin&~ring;P=q.P;x=abs(P[...,0]);z=P[...,2];front=main&~arm&(P[...,1]<-.03);f,o,_=along(P)
-    H=(fb(L*9,up*7,3)-.5)*.0042+(fb(L*26+9,up*17,2)-.5)*.0012;shade=.97+.06*fb(L*40,up*40);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.58);occ=np.ones_like(H)
+    H=(fb(L*9,up*7,3)-.5)*.0042+(fb(L*26+9,up*17,2)-.5)*.0012+.0030*crease(L*6+3*fb(L*5,up*5),up*19+2*fb(L*7+5,up*4))+.0016*crease(L*19+2*fb(L*9,up*9),up*34+40);shade=.97+.06*fb(L*40,up*40);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.70);occ=np.ones_like(H)
     def seam(d,k=1.,stitch=True):
         nonlocal H,shade,occ
         H=H-.0013*k*np.exp(-(d/.0012)**2)+.0006*k*np.exp(-((d-.004)/.002)**2);shade=shade*(1-.32*k*np.exp(-(d/.0013)**2));occ=occ*(1-.35*k*np.exp(-(d/.003)**2))
@@ -241,9 +254,9 @@ def kit(q):
     m=box('glass');ln=m&(X['lens']>.5);far_=X['far'];rough=np.where(m,np.where(ln,.07,.46),rough);g=np.where(m&(far_>1.02),0,g);own=np.where(m&(far_>1.045),0,own);shade=np.where(m&(far_>1.045),1.2,shade);line(m&~ln,abs(far_-.956)*.07,.0010,.0008,.4);line(m,abs(far_-.849)*.07,.0009,.0,.7)
     m=(X['strap']>.5)&q.ok;ac=X['across'];g=np.where(m,1.,g);rough=np.where(m,.78,rough);H=np.where(m,.00025*np.sin(ac*2*np.pi/.0021)+.00022*np.sin(X['far']*900),H);b=np.where(m&(abs(ac)<.0035),.0,b);st=m&(abs(abs(ac)-.0125)<.0016);g=np.where(st,0,g);line(m,abs(abs(ac)-.0172),.0008,.0005,.3)
     buckle=m&(abs(abs(X['far'])-.50)<.022);own=np.where(buckle,0,own);shade=np.where(buckle,1.9,shade);rough=np.where(buckle,.4,rough);H=np.where(buckle,.0016,H)
-    # the cloth before his mouth: knitted fleece in the second colour of his gloves, holes to breathe through
-    m=box('tube');g=np.where(m,1.,g);rough=np.where(m,.85,rough);kn=np.sin(np.arctan2(x,-(y+.05))*2*np.pi*11)*np.sin(z*2*np.pi/.0034);H=np.where(m,.00022*kn+(fb(np.arctan2(x,-y)*14,z*90)-.5)*.0016,H);shade=np.where(m,.94+.12*fb(x*120+y*90,z*140),shade)
-    for zz,w in((1.571,.016),(1.5785,.020),(1.586,.016)):u=(ax+.00375*(zz!=1.5785))/.0075;d=np.hypot((u-np.round(u))*.0075,z-zz);s=m&(y<-.1)&(ax<w)&(d<.0016);own=np.where(s,0,own);H=np.where(s,H-.0016,H);occ=np.where(s,.4,occ)
+    # the cloth before his mouth: knitted fleece, dark grey whatever he wears, for in green or blue it is taken for his skin. holes to breathe through
+    m=box('tube');own=np.where(m,0,own);rough=np.where(m,.85,rough);kn=np.sin(np.arctan2(x,-(y+.05))*2*np.pi*11)*np.sin(z*2*np.pi/.0034);H=np.where(m,.00022*kn+(fb(np.arctan2(x,-y)*14,z*90)-.5)*.0016,H);shade=np.where(m,(.94+.12*fb(x*120+y*90,z*140))*2.2,shade)
+    for zz,w in((1.571,.016),(1.5785,.020),(1.586,.016)):u=(ax+.00375*(zz!=1.5785))/.0075;d=np.hypot((u-np.round(u))*.0075,z-zz);s=m&(y<-.1)&(ax<w)&(d<.0016);shade=np.where(s,.5,shade);H=np.where(s,H-.0016,H);occ=np.where(s,.4,occ)
     line(m,abs(z-1.5985+.10*ax)*np.where((y<-.06),1,9),.0009,.0009,.35)
     # the gloves: leather inside, cloth with pads over the knuckles outside
     m=box('hand');f=X['f'];t=X['top'];back=m&(xx<BOX['hand'][0]+(BOX['hand'][2]-BOX['hand'][0])*.5);palm=m&~back;g=np.where(palm,1.,g);rough=np.where(m,np.where(palm,.56,.66),rough);H=np.where(m,(fb(x*130,z*130+y*90)-.5)*np.where(palm,.0018,.0028)+(fb(x*420,y*420+z*300)-.5)*.0005,H);shade=np.where(m,.93+.14*fb(x*90+y*60,z*110),shade);line(m,abs(t)*.02,.0013,.0011,.45)
