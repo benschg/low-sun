@@ -32,14 +32,14 @@ ${table}
 const COLD_BLACK=vec3f(.016,.0165,.018);
 fn cold_(o:VO,c:vec4f,q:vec4f,px:f32,g:f32)->Mat{var m:Mat;m.f0=vec3f(.04);m.sheen=vec3f(0.);m.sr=.5;m.coat=0.;m.tr=vec3f(0.);nT=relief(q);m.rough=clamp(q.b,.05,1.);m.occ=q.a;let k=vec3f(c.r/GREY);
  // which row, which of it, and what it is made of: 0 cloth, 1 leather or rubber, 2 a hard shell, 3 glass
- let w=u32(F.free[1].x+.5);var row=0;var no=worn(1);var of=0;
- if(CUT.cold>2.5){if(o.uv.y<.5){if(o.uv.x<.5){row=3;no=i32(w&7u);of=2;}else if(o.uv.x<.81){/* the glass is smoother than its frame */row=4;no=i32((w>>3u)&7u);of=select(0,select(1,3,m.rough<.2),o.uv.x<.75&&o.uv.y<.25);}else{row=5;no=i32((w>>6u)&7u);}}else if(o.uv.x<.5){row=5;no=i32((w>>6u)&7u);of=1;}else{row=2;no=worn(3);of=1;}}
+ let w=u32(F.free[1].x+.5);var row=0;var no=worn(1);var mat=0;
+ if(CUT.cold>2.5){if(o.uv.y<.5){if(o.uv.x<.5){row=3;no=i32(w&7u);mat=2;}else if(o.uv.x<.81){/* the glass is smoother than its frame */row=4;no=i32((w>>3u)&7u);mat=select(0,select(1,3,m.rough<.2),o.uv.x<.75&&o.uv.y<.25);}else{row=5;no=i32((w>>6u)&7u);}}else if(o.uv.x<.5){row=5;no=i32((w>>6u)&7u);mat=1;}else{row=2;no=worn(3);mat=1;}}
  else if(CUT.cold>1.5){row=1;no=worn(2);}
  let i=row*256+no*4;let a=coldC(i);let b=coldC(i+1);let d=coldC(i+2);
- if(of==3){/* the glass of the goggles is dark and mirrors the sky in its colour */m.alb=COLD_BLACK*.6;m.f0=d;m.rough=.06;return m;}
+ if(mat==3){/* the glass of the goggles is dark and mirrors the sky in its colour */m.alb=COLD_BLACK*.6;m.f0=d;m.rough=.06;return m;}
  let y=sat(c.g);let z=sat(c.b);let dyed=a*max(0.,1.-y-z)+b*y+d*z;m.alb=mix(COLD_BLACK*k,dye(dyed,k),c.a);cot_=m.alb*.22;
- if(of==2){m.f0=vec3f(.042);m.coat=smoothstep(.42,.25,m.rough);}
- else if(of==1){m.f0=vec3f(.036);m.sheen=vec3f(.006)*smoothstep(.5,.8,m.rough);}
+ if(mat==2){m.f0=vec3f(.042);m.coat=smoothstep(.42,.25,m.rough);}
+ else if(mat==1){m.f0=vec3f(.036);m.sheen=vec3f(.006)*smoothstep(.5,.8,m.rough);}
  else{/* nylon: threads so fine that they show only close up, a thicker one in each direction every five millimetres */let v=o.r.xz*vec2f(1.,1.)+o.r.yy*vec2f(1.,0.);let rip=max(line(fract(v.x/.005)-.5,.045,.04),line(fract(v.y/.005)-.5,.045,.04))*fine(.0050,g);m.alb*=1.+.10*rip*c.a;m.sheen=m.alb*.05+.003;m.sr=.35;hgt=.00003*rip;}
  return m;}
 `;

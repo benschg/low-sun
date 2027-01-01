@@ -1,6 +1,6 @@
 // The wardrobe on the start screen: how each rider is built, what he wears and which foot is in front. Everybody who is to ride at this screen has a part of it for himself, with his own rider in front of the mirror (fitting.js), and all of them choose at the same time, each with the gamepad or the share of the keyboard he rides with, or by touch and mouse. What there is to choose from stands in looks.js.
 // Of all there is one sees only one of six kinds at a time (KINDS), and he is seen from close by there
-import {WARDROBE,looks,keep,plain,build,called} from './looks.js';import {BUILDS,GAINS} from './builds.js';import {VEHICLES,SLEDGES,GOOD} from './vehicles.js';
+import {WARDROBE,looks,keep,plain,build,called,fits} from './looks.js';import {BUILDS,GAINS} from './builds.js';import {VEHICLES,SLEDGES,GOOD} from './vehicles.js';
 import {mirror} from './fitting.js';import {snow} from './season.js';import {how} from './howto.js';import {open} from './menu.js';import {hand,icon,TINT} from './who.js';import {one,read} from './pad.js';import {icon as sign,say} from './icons.js';
 const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 const css=(c,k=1.45)=>`rgb(${c.map(v=>Math.round(255*Math.min(1,v*k)**(1/2.2))).join()})`,SKIN=[.330,.200,.132],skin=i=>css(WARDROBE[0].list[i].c[0].map((m,j)=>Math.min(m*SKIN[j],[.72,.60,.52][j])),1.6);
@@ -14,7 +14,9 @@ const K=k=>WARDROBE.findIndex(w=>w.key===k),KINDS=[
   ['Shoes',['high','Cut','feet'],['shoes','Colour','feet']],
   ['Safety',['helmet','Helmet','head'],['gear','Pads','all']]],
   // where there is snow a sledge stands in the place of the vehicle, a row of its own: what one rides in summer stays as it is meanwhile. and there is no foot in front
-  COLD={0:['Sledge',['sledge','Sledge','all']],1:KINDS[1].filter(r=>r[0]!=='stance')};
+  COLD={0:['Sledge',['sledge','Sledge','all']],1:KINDS[1].filter(r=>r[0]!=='stance'),
+    // and the clothes are those of the winter, which are kept beside the others (cold.js)
+    2:['Jacket',['coat','Colour','top']],3:['Trousers',['snowpants','Colour','legs']],4:['Shoes',['boots','Boots','feet']],5:['Safety',['lid','Helmet','head'],['goggles','Goggles','head'],['gloves','Gloves','hands']]};
 // the shoes stand in one list, the low ones first, then the high-top, once in its own colours and once in each of theirs. here they are two cuts with the colours of each
 const SHOES=K('shoes'),LOW=WARDROBE[SHOES].list.findIndex(q=>q.high),NO='Regular is with the left foot in front, goofy with the right one';
 // what is said about a build and about a vehicle under their names: what the bars are of, whose they are, and what holds for Nico
@@ -26,7 +28,7 @@ const row=(key,l)=>{if(key==='high')return{list:[{n:'Low'},{n:'High-top'}],at:()
 
 // host: the page. done: called when it is closed. rider: fetches him and says how much of him has come (main.js). players: how many choose
 // what is shown as a small picture of the thing itself, drawn in the mirror (tile in fitting.js): how many dots wide and high. until it is there, or if there is no mirror, one sees its colours, or the sign of its kind. a kind of thing that is not here has only its colours or its word
-const TILE={vehicle:[256,176],sledge:[256,176],build:[176,232],stance:[176,232],gear:[176,232],top:[192,176],legs:[176,216],high:[192,160],shirt:[144,136],pants:[136,176],shoes:[152,128],helmet:[144,144]},SIGN={Vehicle:'vehicle',Sledge:'sledge',Body:'body',Shirt:'shirt',Trousers:'legs',Shoes:'shoes',Safety:'safety'};
+const TILE={vehicle:[256,176],sledge:[256,176],build:[176,232],stance:[176,232],gear:[176,232],top:[192,176],legs:[176,216],high:[192,160],shirt:[144,136],pants:[136,176],shoes:[152,128],helmet:[144,144],coat:[144,136],snowpants:[136,176],boots:[152,128],lid:[144,144],goggles:[144,144],gloves:[136,128]},SIGN={Vehicle:'vehicle',Sledge:'sledge',Body:'body',Shirt:'shirt',Jacket:'shirt',Trousers:'legs',Shoes:'shoes',Safety:'safety'};
 
 export function wardrobe(host,done,rider,players=1){
   const KIND=KINDS.map((k,i)=>snow&&COLD[i]||k),many=players>1,E=el('div','wear'+(many?' many':'')+(players===2?' two':''),host);E.style.setProperty('--n',players);E.setAttribute('role','dialog');E.setAttribute('aria-label','Style');let closed=false,glass=null;
@@ -38,7 +40,7 @@ export function wardrobe(host,done,rider,players=1){
     const kinds=el('div','w_kinds',P);kinds.setAttribute('role','tablist');kinds.setAttribute('aria-label','What to change');const B=KIND.map(([n],i)=>{const b=say(el('button','',kinds),n,SIGN[n]);b.setAttribute('role','tab');b.onclick=()=>{me.kind=i;me.near=KIND[i][1][2];show()};return b});
     const box=el('div','w_rows',P),end=el('div','w_end',P);end.dataset.first='';const act=(t,f,c,n)=>{const b=say(el('button',c,end),t,n);b.onclick=f;return b};
     const changed=()=>{me.ready=false;keep();show()};
-    me.main=act('Done',()=>{me.ready=!me.ready;show();if(men.every(q=>q.ready))close()},'w_done','done');me.mix=()=>{WARDROBE.forEach((w,k)=>{if(k&&!['stance','vehicle','sledge'].includes(w.key))looks[me.who][k]=Math.random()*w.list.length|0});changed()};act('Surprise me',me.mix,'','dice');act('Reset',()=>{/* what he rides at the other time of the year is not to be seen here, and stays */const l=looks[me.who],k=K(snow?'vehicle':'sledge'),had=l[k];plain(me.who);l[k]=had;changed()},'','reset');
+    me.main=act('Done',()=>{me.ready=!me.ready;show();if(men.every(q=>q.ready))close()},'w_done','done');me.mix=()=>{WARDROBE.forEach((w,k)=>{if(k&&fits(w)&&!['stance','vehicle','sledge'].includes(w.key))looks[me.who][k]=Math.random()*w.list.length|0});changed()};act('Surprise me',me.mix,'','dice');act('Reset',()=>{/* what he rides at the other time of the year is not to be seen here, and stays */const l=looks[me.who],k=K(snow?'vehicle':'sledge'),had=l[k];plain(me.who);l[k]=had;changed()},'','reset');
     // the rows of the kind that is open. one is made anew only when there is something else to choose from in it, so that nobody loses his place
     const line=([key,name,near])=>{const q=row(key,looks[me.who]),r=el('div','w_row r_'+key),h=el('div','w_name',r);el('b','',h,name);const says=q.list[0].c&&el('span','',h),is=!says&&TILE[key]&&el('span','w_is',h),g=el('div','w_set',r);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',name);if(key==='stance')g.title=NO;
       const size=TILE[key];if(size)g.classList.add('w_tiles');const L=q.list.map((v,i)=>{const b=el('button',size?'w_tile':v.c?'':'w_word',g,v.c||size?undefined:v.n);b.setAttribute('role','radio');let dot=b;if(size){b.cv=el('canvas','',b);[b.cv.width,b.cv.height]=size;b.cv.setAttribute('aria-hidden','true');dot=el('i',v.high?'w_high':'',b);if(!v.c){dot.innerHTML=sign(SIGN[KIND[me.kind][0]]);el('span','',b,v.n);b.setAttribute('aria-label',v.n)}}if(v.c){const a=q.skin?skin(i):css(v.c[0]),z=q.skin?a:css(v.c[/* the high-top is of the first and the third of its colours, the low shoe of the first two */v.high?2:1]||v.c[0]);dot.style.background=`linear-gradient(135deg,${a} 0 58%,${z} 58%)`}b.onclick=()=>{row(key,looks[me.who]).to(i);me.near=near;changed()};return b});
