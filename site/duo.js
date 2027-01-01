@@ -6,7 +6,7 @@ import {autopilot,Glance,START,SHAPE,shaped} from './game.js';
 import {listen,mute} from './sound.js';import {Talk} from './voice.js';import {word as punchWord} from './tow.js';import {busy,open as menu} from './menu.js';import {pause,pauser,live as chosen_} from './panels.js';import {clock,exact,ToGo} from './clock.js';import {TINT,hand,icon,here} from './who.js';
 import {RUN,FINISH} from './world.js';
 import {RoadMap} from './map.js';import {pads,one} from './pad.js';import {Rumble} from './rumble.js';import {LITE} from './lite.js';import {Fork} from './fork.js';
-import {slowing} from './vehicles.js';import {says,save} from './drift.js';import {back,ROADS} from './roads.js';import {HARD,settled,glance} from './hard.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';
+import {slowing} from './vehicles.js';import {says,save} from './drift.js';import {back,ROADS} from './roads.js';import {HARD,settled,glance} from './hard.js';import {start} from './start.js';import {MOUNTAINS,points} from './mountains.js';import {ended,closed} from './board.js';import {greet} from './howto.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // the keyboard, for whoever has no gamepad. one alone has all of it, two have a side each, a third the middle and a fourth the block of numbers
 const LEFT={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'s',ShiftLeft:'s',KeyE:'h'},RIGHT={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'s',ShiftRight:'s',Enter:'h'},ALL={...LEFT,...RIGHT,Space:'s'},MIDDLE={KeyJ:'l',KeyL:'r',KeyI:'u',KeyK:'s',KeyO:'h'},BLOCK={Numpad4:'l',Numpad6:'r',Numpad8:'u',Numpad5:'s',Numpad2:'s',Numpad9:'h',Digit4:'l',Digit6:'r',Digit8:'u',Digit5:'s',Digit9:'h'};
@@ -59,7 +59,7 @@ export async function duo({people,bots=0,party,quiet,refresh,lamp,frame,stats,D,
     if(e.code==='KeyP'||e.code==='Escape')hold(true);else if(e.code==='KeyR'){if(paused||over)again()}else if(e.code==='KeyN'){if(paused||over||party&&lobby.on)leave()}else if(e.code==='KeyM'){wake();mute()}else if(e.code==='KeyH')document.body.classList.toggle('clean');else if(e.code==='KeyF')$('fps').hidden=!$('fps').hidden;else if(e.code==='Enter')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})});
   addEventListener('keyup',e=>P.forEach(p=>p.down.delete(e.code)));addEventListener('blur',()=>P.forEach(p=>p.down.clear()));document.addEventListener('visibilitychange',()=>{P.forEach(p=>p.snd.leave(document.hidden));party?.away(document.hidden)});
   // one alone may ride with his fingers (touch.js)
-  let lies='';const glass=N===1?new Glass({take:k=>press(P[0],k==='r'||k==='l'?'':k),jab:()=>press(P[0],'h'),wake,pause:()=>hold(true)}):null;
+  let lies='';const glass=N===1?new Glass({take:k=>press(P[0],k==='r'||k==='l'?'':k),jab:()=>press(P[0],'h'),wake,pause:()=>hold(true)}):null;greet(RUN.name,null,party?null:glass?.how);
   // ripe: he may go. with fingers only once he has tapped, as in a ride alone (play.js). over the network the room says when
   Object.assign(here,{players:N,choosing:false});
   if(glass)chosen_.steer={get:()=>glass.mode,set:m=>glass.steer(m),say:()=>glass.no||''};

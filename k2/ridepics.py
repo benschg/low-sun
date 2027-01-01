@@ -7,7 +7,8 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__));OUT=HERE+'/../site/assets/';args=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);SIZE=(240,150)
 PICS={'kueblis':('kueblis','2600'),'schiers':('schiers','6600'),'rueti':('rueti','7900'),'heuberg':('heuberg','5000'),'lapunt':('lapunt','2935'),'filisur':('filisur','1500'),
   'pany':('kueblis','4433'),'buchen':('schiers','6050:0:10:0:-16:75'),'lane':('rueti','8200'),'alp':('heuberg','112'),'fideris':('heuberg','10600'),'hairpins':('lapunt','4961:0:10:-20:-18:75'),
-  'lake':('filisur','4950:-3:12:-45:-10:55'),'viaducts':('filisur','9300'),'bergun':('filisur','13700'),'rock':('filisur','15200')}
+  'lake':('filisur','4950:-3:12:-45:-10:55'),'viaducts':('filisur','9300'),'bergun':('filisur','13700'),'rock':('filisur','15200'),
+  'heusnow':('heusnow','4980'),'snowalp':('heusnow','350'),'snowfid':('heusnow','8300'),'preda':('preda','7500'),'snowvia':('preda','9300')}
 only=args.get('only','').split(',') if args.get('only') else list(PICS)
 def world(run):
     names=[n for n in only if PICS[n][0]==run]
