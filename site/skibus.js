@@ -82,7 +82,7 @@ export function skibus(){const m=new Mesh();
   for(let i=0;i<7;i++){const z=.86+i*.285;bar(m,[[-.645,level(z)[3]-.052,z],[-.345,level(z)[3]-.052,z]],.0105,64,6)}
   for(const x of[-.18,.42])box(m,[x,level(2.50)[3]-.008,2.50],[.055,.012,.020],62);{const q=level(1.16)[3];bar(m,[[.02,q+.005,1.16],[.02,q-.030,1.16],[.20,q-.030,1.16],[.20,q+.005,1.16]],.011,63,6)}
   box(m,[.11,level(.86)[3]-.010,.860],[.158,.006,.060],69);box(m,[0,nose(0,.56)+.070,.505],[.158,.005,.058],69);
-  for(const s of[-1,1]){const X=flank(1.86,1.5)+.137;sheet(m,[[s*(X-.064),1.834,1.450],[s*(X+.062),1.846,1.450],[s*(X+.062),1.846,1.730],[s*(X-.064),1.834,1.730]],[s*-.10,-1,0],69)}
+  for(const s of[-1,1]){const X=flank(1.86,1.5)+.137;sheet(m,[[s*(X-.064),1.828,1.450],[s*(X+.062),1.840,1.450],[s*(X+.062),1.840,1.730],[s*(X-.064),1.828,1.730]],[s*-.10,-1,0],69)}
   // aerials: one in front for the radio the drivers talk by, one behind
   bar(m,[[-.30,1.02,roof(-.30,1.02)-.01],[-.30,1.00,roof(-.30,1.02)+.03]],.016,63,8);bar(m,[[-.30,1.00,2.33],[-.30,.90,2.52],[-.30,.72,2.74]],.0032,63,4);
   // ---------- snow on the roof: what the wind has left of it, thicker toward the hump, and a heap in the tray. it dives under the metal where it ends, so its edge is as torn as it likes
@@ -139,10 +139,10 @@ fn busFolk(who:i32,r:vec3f,D0:vec3f,e:f32)->vec4f{let sx=sign(r.x);let t=.33/max
   let up_=step(.5,h2);let gz=mix(.008,.052,up_);let gg=bx(q,vec2f(.070,gz),vec2f(mix(.020,.030,up_),mix(.011,.021,up_)),.010);let st=(1.-smoothstep(-w,w,abs(q.y-gz)-mix(.003,.010,up_)))*hp;let gm=(1.-smoothstep(-w,w,gg))*hp*step(.22,fract(h*53.));col=mix(col,vec3f(.030,.028,.035),max(gm,st*.85*step(.22,fract(h*53.))));col+=vec3f(.05,.07,.10)*gm*smoothstep(0.,.012,q.y-gz);
   col*=1.-.35*hp*smoothstep(.02,-.075,q.x)-.30*np;m=max(m,max(max(hp,np),bp));}
  return vec4f(col*.50,m*smoothstep(.12,.32,-D0.x*sx));}
-fn busClod(p:vec2f)->f32{return fb2(p*vec2f(6.,8.))*.42+fb2(p*vec2f(21.,25.)+3.)*.34+fb2(p*vec2f(67.,73.)+9.)*.24;}
+fn busClod(p:vec2f,e:f32)->f32{var n=fb2(p*vec2f(6.,8.))*.42+.272;if(e<.03){n+=(fb2(p*vec2f(21.,25.)+3.)-.47)*.34;}if(e<.009){n+=(fb2(p*vec2f(67.,73.)+9.)-.47)*.24;}return n;}
 // snow that has been thrown against it and stays, 0 to 1: in clots behind the wheels and along the sill, in the corners. and below it, how grey the salt has made it
-fn busCrust(r:vec3f,tc:vec2f,wd:f32,yw:f32)->f32{let back=smoothstep(1.05,.42,wd)*smoothstep(yw+.10,yw-.25,r.y);let low=smoothstep(.66,.47,r.z);return smoothstep(.0,.055,busClod(tc)+.34*back+.27*low-.77);}
-fn busGrey(r:vec3f,tc:vec2f,wd:f32,yw:f32,top_:f32)->f32{let n=fb2(tc*vec2f(2.3,6.));let run_=fb2(vec2f(tc.x*26.,tc.y*1.6));let back=smoothstep(1.30,.35,wd)*smoothstep(yw+.15,yw-.3,r.y);return sat(smoothstep(top_,.42,r.z)*(.16+.95*n)*(.70+.6*run_)+back*(.25+.7*n)*.60+.10*fb2(tc*19.));}
+fn busCrust(r:vec3f,tc:vec2f,wd:f32,yw:f32,e:f32)->f32{let back=smoothstep(1.05,.42,wd)*smoothstep(yw+.10,yw-.25,r.y);let low=smoothstep(.66,.47,r.z);let k=.34*back+.27*low-.77;if(k<-.75){return 0.;}return smoothstep(.0,.055,busClod(tc,e)+k);}
+fn busGrey(r:vec3f,tc:vec2f,wd:f32,yw:f32,top_:f32)->f32{if(r.z>max(top_,1.7)){return 0.;}let n=fb2(tc*vec2f(2.3,6.));let run_=fb2(vec2f(tc.x*26.,tc.y*1.6));let back=smoothstep(1.30,.35,wd)*smoothstep(yw+.15,yw-.3,r.y);return sat(smoothstep(top_,.42,r.z)*(.16+.95*n)*(.70+.6*run_)+back*(.25+.7*n)*.60+.10*fb2(tc*19.));}
 // a wheel: a coarse tyre with snow in its tread, and a steel rim with holes for the hand, which run together when it rolls. its marks turn with it
 fn busWheel(ci:i32,r:vec3f,rn:vec3f,e:f32)->Look{let fr=r.y>0.;let yw=select(${f(REAR)},${f(FRONT)},fr);let t=busTurn(ci);let kx=sign(r.x)*.74;var d=r-vec3f(kx,yw,${f(RAD)});if(fr){let c=cos(t.y);let s=sin(t.y);d=vec3f(d.x*c-d.y*s,d.y*c+d.x*s,d.z);}
  let wd=length(d.yz);let ax=abs(kx+d.x);let c=cos(t.x);let s=sin(t.x);let u=vec2f(d.y*c-d.z*s,d.z*c+d.y*s);let an=atan2(u.y,u.x);let still=still_(ci);let rad=d.yz/max(wd,1e-4);let id=sign(r.x)*3.+select(0.,7.,fr);let inner=ax<.68;
@@ -212,9 +212,9 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
  // gaps thinner than a dot are faint lines, with a lip that catches the light
  gap*=far;k.occ*=1.-.35*exp(-sq(g/.012));
  // ---------- salt and snow on it. behind, the air that follows it throws everything against the lid
- let rear=f32(boxy&&rn.y<-.6);var gy=busGrey(r,tc,wd,yw,1.32);if(boxy){gy=max(gy,side*sat((.10+.5*fb2(tc*vec2f(3.,5.)))*smoothstep(2.1,.7,r.z)));gy=max(gy,rear*sat((.30+.85*fb2(tc*vec2f(3.,4.)))*smoothstep(2.75,.75,r.z)*(.75+.5*fb2(vec2f(tc.x*23.,tc.y*2.)))));}var cr=busCrust(r,tc,wd,yw)*side;cr=max(cr,rear*smoothstep(.0,.07,busClod(tc)+.33*smoothstep(1.75,.55,r.z)+.10*smoothstep(.55,.85,ax)*smoothstep(2.2,1.2,r.z)-.71));
+ let rear=f32(boxy&&rn.y<-.6);var gy=busGrey(r,tc,wd,yw,1.32);if(boxy){gy=max(gy,side*sat((.10+.5*fb2(tc*vec2f(3.,5.)))*smoothstep(2.1,.7,r.z)));gy=max(gy,rear*sat((.30+.85*fb2(tc*vec2f(3.,4.)))*smoothstep(2.75,.75,r.z)*(.75+.5*fb2(vec2f(tc.x*23.,tc.y*2.)))));}var cr=0.;if(side>0.){cr=busCrust(r,tc,wd,yw,e)*side;}if(rear>0.&&r.z<2.1){cr=max(cr,smoothstep(.0,.07,busClod(tc,e)+.33*smoothstep(1.75,.55,r.z)+.10*smoothstep(.55,.85,ax)*smoothstep(2.2,1.2,r.z)-.71));}
  if(top_){let n=fb2(r.xy*vec2f(5.,2.6)+id)*.65+fb2(r.xy*23.)*.35;let roof_=step(1.9,r.z);cr=max(cr,smoothstep(.44,.60,n+roof_*.13*rn.z-.10*(1.-roof_)));gy=max(gy,.10+.25*n);}
- c=mix(c,SALT,sat(gy*.66));{let po=rear*smoothstep(2.1,.55,r.z)*(.10+.95*fb2(tc*vec2f(2.3,3.1)+5.))*(.70+.6*fb2(tc*110.))+side*.5*gy*smoothstep(1.0,.5,r.z);c=mix(c,SNB*.86,sat(po*.80));k.rg=mix(k.rg,.8,sat(po));}c=mix(c,SNB*(.88+.16*fb2(tc*40.)),cr*.92);let cl=max(sat(gy),cr);k.rg=mix(k.rg,mix(.72,.92,cr),cl);k.coat=.95*(1.-.86*cl);k.n+=sn3(r*29.).xyz*(.10*cr*sat(.012/e));
+ c=mix(c,SALT,sat(gy*.66));if(rear>0.||r.z<1.){let po=rear*smoothstep(2.1,.55,r.z)*(.10+.95*fb2(tc*vec2f(2.3,3.1)+5.))*(.70+.6*fb2(tc*110.))+side*.5*gy*smoothstep(1.0,.5,r.z);c=mix(c,SNB*.86,sat(po*.80));k.rg=mix(k.rg,.8,sat(po));}if(cr>0.){c=mix(c,SNB*(.88+.16*fb2(tc*40.)),cr*.92);}let cl=max(sat(gy),cr);k.rg=mix(k.rg,mix(.72,.92,cr),cl);k.coat=.95*(1.-.86*cl);if(cr>.01&&e<.04){k.n+=sn3(r*29.).xyz*(.10*cr*sat(.012/e));}
  // ---------- the nose
  if(fr&&!boxy){let p=vec2f(ax,r.z);
   let gr=bx(vec2f(ax+(r.z-.865)*.30,r.z),vec2f(0.,.868),vec2f(.372,.088),.030);
@@ -249,7 +249,7 @@ fn vsBus(v:VI,i:i32)->CV{var o:CV;let a=F.carA[i];let g=F.carC[i].w;var p=v.p;va
  let W=vec4f(carW(a,g,p),1.);o.w=W.xyz;o.p=F.vp*W;o.c=F.vpN*W;o.q=F.vpP*vec4f(carW(F.carB[i],g,p),1.);o.n=carW(vec4f(0.,0.,0.,a.w),g,n);o.k=vec2f(v.a.x,f32(i));if(v.a.y>.5&&busWho(F.carC[i].r-2.*step(1.5,F.carC[i].r))<2){o.p=vec4f(0.,0.,-1.,1.);}return o;}
 `;
 // the light of its lamps on the snow: two that lie flat over the road ahead of it, and a red glow behind, which grows when it brakes. by day it is little, and only to be seen where there is shade
-const GLOW=/*wgsl*/`fn busGlow(P:vec3f,N:vec3f)->vec3f{var o=vec3f(0.);for(var i=0;i<3;i++){let a=P-F.carA[i].xyz;if(dot(a,a)>1000.||kindOf(i)!=6){continue;}let p=carP(i,a);let n=carP(i,N);
+const GLOW=/*wgsl*/`fn busGlow(P:vec3f,N:vec3f)->vec3f{var o=vec3f(0.);for(var i=0;i<3;i++){if(F.carA[i].z<-5e3){break;}let a=P-F.carA[i].xyz;if(dot(a,a)>1000.||kindOf(i)!=6){continue;}let p=carP(i,a);let n=carP(i,N);
  if(p.y>3.4){for(var j=0;j<2;j++){let q=p-vec3f(select(-${f(LAMP[0])},${f(LAMP[0])},j==0),3.1,${f(LAMP[1])});let u=q.xz/q.y;let k=exp(-sq(u.x/.30))*smoothstep(.015,-.05,u.y)*(.35+.65*exp(-sq((u.y+.07)/.10)));o+=vec3f(1.,.90,.72)*(k*sat(.12-dot(n,normalize(q)))*9./(dot(q,q)+12.))*smoothstep(31.,20.,q.y);}}
  else if(p.y<-3.0){let st=step(1.5,F.carC[i].r);for(var j=0;j<2;j++){let q=p-vec3f(select(-${f(TAIL[0])},${f(TAIL[0])},j==0),-3.36,${f(TAIL[1])});o+=vec3f(1.,.055,.022)*(sat(.2-dot(n,normalize(q)))*smoothstep(.15,-.25,q.y)*mix(.03,.17,st)*smoothstep(4.,.5,length(q))/(dot(q,q)+.30));}}}
  return o*F.sunE.g/PI;}
@@ -258,6 +258,9 @@ const GLOW=/*wgsl*/`fn busGlow(P:vec3f,N:vec3f)->vec3f{var o=vec3f(0.);for(var i
 export const ridden=(l,c)=>{if(l!=='world')return c;const s=(a,b)=>c=swap(c,a,b);
   s(SKIBUS,LOOK);
   s('@vertex fn vsCar(v:VI,@builtin(instance_index) ii:u32)->CV{var o:CV;let i=i32(ii);',TURNS+'@vertex fn vsCar(v:VI,@builtin(instance_index) ii:u32)->CV{var o:CV;let i=i32(ii);if(v.a.x>59.5){return vsBus(v,i);}');
+  // here drive such buses, and a wagon may stand at the end. the looks of all the others are left out: whoever comes for the first time waits a second and more for them
+  s("if(kd<30){k=pickupC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<40){k=camperC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<50){k=miniC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<60){k=postbusC(ci,kd,r,rn,e,alb,stp,D0,wd);}else{k=skibusC(ci,kd,r,rn,e,alb,stp,D0,wd);}",'k=skibusC(ci,kd,r,rn,e,alb,stp,D0,wd);');
+  {const a=c.indexOf(' else if(kd>=10){ // ---------- the saloon'),b=c.indexOf('\n else{let st=ln(r.x,.004,e);');if(a<0||b<a)throw new Error('skibus: no saloon to leave out');c=c.slice(0,a)+c.slice(b)}
   // the openings over its wheels are higher than they are wide of the tyre
   s('if(shell&&ax>kw.w-.235&&r.z<kw.z+.402&&wd<kw.z+.048&&ff){discard;}',`if(shell&&ff&&select((ax>kw.w-.235)&&(r.z<kw.z+.402)&&(wd<kw.z+.048),(ax>.70)&&(${f(ARCH[1])}>length(vec2f(r.y-yw,r.z-${f(ARCH[0])}))),kc==6)){discard;}`);
   s('if(tyre||(kd==3&&r.z<.5)||(!ff&&shell)){',`if(tyre||(kd==3&&r.z<.5)||(!ff&&shell)||(kd==63&&ax<.93&&wd<.50)){`);
