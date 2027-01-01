@@ -39,7 +39,7 @@ with sync_playwright() as p:
                 for k in range(1,J("document.querySelectorAll('.r_vehicle .w_set button').length")+1):
                     b_=f'.r_vehicle .w_set button:nth-child({k})';press(b_);g.wait_for_timeout(1300);ok(f'vehicle {k}',J("s=>document.querySelector(s).getAttribute('aria-checked')",b_)=='true' and now()[0][10]==k-1,now()[0]);ok(f'vehicle {k} fits',not fits(),fits());g.screenshot(path=f'{out}_v{k}.png')
             g.wait_for_timeout(900);ok(f'kind {i} fits after',not fits(),fits());g.screenshot(path=f'{out}_{i}.png')
-        press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0,0],now()[1]);press('.w_done')
+        press('.w_who button:nth-child(2)');g.wait_for_timeout(1200);g.screenshot(path=out+'_nico.png');was=now()[1][:];press('.w_end button:nth-child(2)');ok('surprise for Nico',now()[1]!=was);press('.w_end button:nth-child(3)');ok('reset',now()[1]==[4,1,1,1,1,0,1,0,0,0,0,0],now()[1]);press('.w_done')
     else:
         go=do if pads else keys;m=range(n);
         for i in(1,2,4,5,6,3):

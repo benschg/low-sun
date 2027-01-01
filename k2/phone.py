@@ -2,6 +2,7 @@
 # presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
 # start=1: from the start screen by taps, with the whole warm-up
 # q="build=heavy": what else stands in the address
+# who falls from a sledge lies there longer before he may get up (FALLEN.least in falls), so it waits longer there
 import sys,os,threading,tempfile,time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
@@ -62,7 +63,7 @@ with sync_playwright() as p:
     ok('the pause fits',J("[...document.querySelectorAll('#hold button:not([hidden])')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
     g.tap('#h_go');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('#h_again');g.wait_for_timeout(1500);ok('starts over',G()['s']<J("import('./game.js').then(m=>m.START[0])")+175,G()['s'])
     # a fall, and a tap that gets him up
-    J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(1200);ok('he is up again',not G()['crash'],G()['crash'])
+    J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(2600 if J('document.body.classList.contains("lying")') else 1200);ok('he is up again',not G()['crash'],G()['crash'])
     # the end: a late thumb does not wipe it away, a later tap begins the next ride
     J("async()=>{const W=await import('./world.js');RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=700}");g.wait_for_function("document.body.classList.contains('over')",timeout=9000);g.touchscreen.tap(W/2,H/3);g.wait_for_timeout(3200);ok('the end stays',J("document.body.classList.contains('over')"));pic('end');g.touchscreen.tap(W/2,H/4);g.wait_for_timeout(1300);ok('a tap: the next ride',not J("document.body.classList.contains('over')"))
     # a phone that is too slow: every picture is held up, and it has to draw less by itself

@@ -1,5 +1,5 @@
 // The kinds of cars on the road, and how large each is. Whoever needs a car's size reads it here: the ride (who touches it), the body that falls against it, shade and mirrors in the shaders.
-// Metres from the middle of the car, y forward, z up from the road. A car's shape is in a file of its own: car.js, rally.js, pickup.js, camper.js, mini.js, postbus.js
+// Metres from the middle of the car, y forward, z up from the road. A car's shape is in a file of its own: car.js, rally.js, pickup.js, camper.js, mini.js, postbus.js, skibus.js
 // half: half its width, long: from its middle to its nose. wheels: rear axle, front axle, radius of a wheel, and from the middle of the car to the middle of a tyre
 // body, cabin: two boxes [x half, y from, y to, z from, z to] that stand for it in shade and mirrors
 // screen: where the windscreen begins, bonnet, roof: how high they are, back: where the cabin ends behind (all four for body.js). sit: how far the driver sits from where he does in the wagon
@@ -10,7 +10,9 @@ export const KINDS=[
   {name:'pickup',half:.95,long:2.60,wheels:[-1.62,1.62,.354,.79],body:[.93,-2.57,2.57,.36,1.10],cabin:[.72,-.62,.68,1.08,1.77],screen:1.00,bonnet:1.17,roof:1.80,back:.62,sit:[0,.13,.29],in:[.80,-.485,1.25,.90,1.735],rows:1},
   {name:'camper',half:1.03,long:2.78,wheels:[-1.72,1.88,.350,.86],body:[1.00,-2.66,2.72,.27,1.30],cabin:[.93,-2.52,2.32,1.28,2.42],screen:2.42,bonnet:1.24,roof:2.53,back:2.77,sit:[-.05,1.50,.53],in:[.92,-2.52,2.50,.90,2.03],rows:1},
   {name:'mini',half:.75,long:1.63,wheels:[-1.02,1.04,.262,.625],body:[.74,-1.61,1.61,.12,.84],cabin:[.60,-1.40,.52,.82,1.34],screen:.62,bonnet:.84,roof:1.36,back:1.62,sit:[.06,-.10,-.05],in:[.62,-1.36,.86,.62,1.31],rows:2},
-  {name:'postbus',half:1.17,long:4.20,wheels:[-2.20,2.35,.42,.98],body:[1.16,-4.18,4.18,.26,1.42],cabin:[1.12,-4.14,4.05,1.40,2.96],screen:3.80,bonnet:1.40,roof:3.00,back:4.20,sit:[-.18,3.10,.82],in:[1.10,-4.05,4.02,.50,2.62],rows:5}];
+  {name:'postbus',half:1.17,long:4.20,wheels:[-2.20,2.35,.42,.98],body:[1.16,-4.18,4.18,.26,1.42],cabin:[1.12,-4.14,4.05,1.40,2.96],screen:3.80,bonnet:1.40,roof:3.00,back:4.20,sit:[-.18,3.10,.82],in:[1.10,-4.05,4.02,.50,2.62],rows:5},
+  // the small bus that brings people and sledges up in winter. rush: it drives as rush.js says. near: from how close it pays to get past, m
+  {name:'skibus',rush:1,near:.87,half:.97,long:3.45,wheels:[-1.75,2.28,.36,.80],body:[.95,-3.42,3.42,.28,1.32],cabin:[.92,-3.40,2.30,1.30,2.72],screen:2.45,bonnet:1.18,roof:2.75,back:3.42,sit:[-.05,1.42,.52],in:[.90,-3.36,2.36,.55,2.60],rows:5}];
 // a number of the table as the shaders want it
 const f=x=>{const s=String(+x.toFixed(4));return/[.]/.test(s)?s:s+'.'},v3=l=>`vec3f(${l.map(f)})`,all=(t,g)=>`array<${t},${KINDS.length}>(${KINDS.map(g)})`;
 export const TABLE=/*wgsl*/`
@@ -28,4 +30,4 @@ fn kindOf(i:i32)->i32{return i32(F.carC[i].b*.5);}
 struct Look{alb:vec3f,rg:f32,f0:vec3f,coat:f32,emi:vec3f,occ:f32,n:vec3f,gl:f32};
 `;
 // what a car is painted that is not a wagon. the wagon has the colours of the road's own list
-export const PAINTS={pickup:[[.245,.033,.024],[.045,.095,.060],[.36,.36,.34],[.045,.075,.13],[.42,.30,.12]],camper:[[.56,.185,.030],[.10,.23,.22],[.20,.27,.13],[.44,.31,.07],[.09,.17,.30]],postbus:[[.84,.447,.007],[.832,.444,.007]],mini:[[.34,.022,.020],[.022,.085,.045],[.52,.36,.03],[.10,.24,.36],[.50,.48,.42]]};
+export const PAINTS={pickup:[[.245,.033,.024],[.045,.095,.060],[.36,.36,.34],[.045,.075,.13],[.42,.30,.12]],camper:[[.56,.185,.030],[.10,.23,.22],[.20,.27,.13],[.44,.31,.07],[.09,.17,.30]],postbus:[[.84,.447,.007],[.832,.444,.007]],skibus:[[.46,.013,.010],[.43,.016,.012]],mini:[[.34,.022,.020],[.022,.085,.045],[.52,.36,.03],[.10,.24,.36],[.50,.48,.42]]};

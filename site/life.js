@@ -21,13 +21,13 @@ const village=(path,s)=>{if(!RUN.WALLS)return false;for(const d of[-20,0,20]){co
 // how much of the road a herd may take from its edge inward: whoever comes gets past on the other side
 const takes=(k,h)=>k==='cow'?clamp(2*h-2.7,.7,2.3):clamp(2*h-2.3,.8,h+.2);
 // ---------- who is there on a ride. luck: numbers of its own, cars: what the ride has planned, busy: stretches where something else happens
-export const company=(path,luck,cars=[],busy=[],n=2)=>{const from=max(RUN.START[0]+200,(RUN.GUIDED??0)+70),to=FINISH-130,L=to-from,out=[];if(L<150||!VERGES[RUN.of||RUN.name])return out;
+export const company=(path,luck,cars=[],busy=[],n=2)=>{if(RUN.FOLK===false)return[];const from=max(RUN.START[0]+200,(RUN.GUIDED??0)+70),to=FINISH-130,L=to-from,out=[];if(L<150||!VERGES[RUN.of||RUN.name])return out;
   const free=(s,a,b)=>busy.every(([p,q])=>s+b<p||s-a>q)&&out.every(o=>s-a>o.at+o.off||s+b<o.at-o.off),
     // cars that are met or overtaken there: none at a herd, but they pass it before or after
     calm=(s)=>cars.every(c=>c.dir<0?c.at<s-(c.wild?230:140)||c.at>s+(c.wild?80:55):c.at<s-70||c.at>s+150),
     // all along the road: each of n in a piece of its own, and only if there is no place in it anywhere else
     pick=(tries,i,n,ok)=>{for(let k=0;k<tries;k++){const s=k<tries*.7?from+(i+luck())/n*L:from+luck()*L;if(ok(s))return s}return null};
-  let herds=max(L>1800?1:luck()<.7?1:0,round(L/2700+luck()*.9-.45)),groups=max(1,round(L/1500+luck()-.5));let kind=n<=1||luck()<.6?'cow':'sheep';
+  let herds=RUN.HERDS===false?0:max(L>1800?1:luck()<.7?1:0,round(L/2700+luck()*.9-.45)),groups=max(1,round(L/1500+luck()-.5));let kind=n<=1||luck()<.6?'cow':'sheep';
   for(let i=0;i<herds;i++){let o=0;const s=pick(110,i,herds,s=>{if(!free(s,130,90)||!calm(s)||sightAt(s)<75||least(sightAt,s-15,s+10)<55||bent(path,s-25,s+15)>.016||least(q=>-woodAt(q),s-10,s+10)<-5||village(path,s))return false;const r=least(q=>roomAt(q,1),s-9,s+9),l=least(q=>roomAt(q,-1),s-9,s+9);if(max(r,l)<2.25)return false;o=r>=l?1:-1;return true});if(s===null)break;
     out.push(herd(path,s,o,kind,luck,luck()<(out.some(h=>h.on)?.6:.85)));kind=kind==='cow'?'sheep':'cow'}
   for(let i=0;i<groups;i++){const dir=luck()<.6?-1:1;let o=-dir;   // on the left, where one sees who comes toward one: that is how one walks where there is no pavement

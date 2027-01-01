@@ -1,7 +1,7 @@
 // How the ride is drawn: what the programs on the graphics card are given (layouts), their texts, and the programs themselves (programs). To make them is the longest work before a ride, some sixty and up to two seconds each, for whoever comes for the first time or after a change to one of them. After that the browser keeps them.
 // So they are asked for as early as can be: a few at a time while somebody is still choosing a road (early in main.js), else while the files of the road are on their way. What has been asked for once is there for everybody who asks for the same: it goes by the texts, not by the names of the roads (Made)
 import {COMMON,NORM,WORLD,POST,FX,crowd} from './shaders.js';import {LAKE} from './water.js';import {plain} from './plain.js';import {LITE} from './lite.js';import {inTurn,wrong,WEBKIT} from './turns.js';
-import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';import {Beings,met} from './beings.js';
+import {layout as sheeted} from './pictures.js';import * as OWN from './own.js';import {PS,MS} from './fx.js';import {FLOATS} from './loose.js';import {sign as goes} from './postbus.js';import {drawnAs} from './scene.js';import {Beings,met} from './beings.js';import {SNOW_AT} from './season.js';
 export const hdrF='rgba16float';
 // what has been made on a card: shaders by their text, programs by all that is said of them. one that fails is forgotten, so that whoever needs it gets to hear why
 class Made{
@@ -18,9 +18,9 @@ let open=null;export const card=()=>open??=(async()=>{
   const ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!ad)throw new Error('No graphics adapter found.');
   const ts=ad.features.has('timestamp-query'),r11=ad.features.has('rg11b10ufloat-renderable'),D=await ad.requestDevice({requiredFeatures:[...(ts?['timestamp-query']:[]),...(r11?['rg11b10ufloat-renderable']:[])],requiredLimits:{maxStorageBuffersPerShaderStage:Math.min(10,ad.limits.maxStorageBuffersPerShaderStage),maxTextureArrayLayers:Math.min(1024,ad.limits.maxTextureArrayLayers)}});
   inTurn(D);D.lost.then(()=>open=null);return{ad,D,ts,glowF:r11?'rg11b10ufloat':hdrF,made:new Made(D)}})().catch(e=>{open=null;throw e});
-// what the programs are given. pics: whether the rider has pictures on him, levels: levels.js, if there are riders of the plainer kind
-const layouts=(D,pics,levels)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.FRAGMENT,VF=V|FR,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),lay=(...l)=>D.createBindGroupLayout({entries:l.flat()}),arr={viewDimension:'2d-array'},dep={sampleType:'depth'},folk=levels?levels.Riders.layout(VF):[],beings=levels?[]:Beings.entries(VF),
-    num={binding:0,visibility:VF,buffer:{}},smp=(b,o={})=>({binding:b,visibility:VF,sampler:o}),four=[num,smp(1),smp(2),smp(3,{type:'comparison'})],air=[...four,tx(4),tx(5,arr)],bgl=lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),[8,9,12,13,15,16,17,18,19].map(i=>tx(i,arr)),folk,beings);
+// what the programs are given. pics: whether the rider has pictures on him, levels: levels.js, if there are riders of the plainer kind, snow: whether the road is one in winter
+const layouts=(D,pics,levels,snow)=>{const V=GPUShaderStage.VERTEX,FR=GPUShaderStage.FRAGMENT,VF=V|FR,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),lay=(...l)=>D.createBindGroupLayout({entries:l.flat()}),arr={viewDimension:'2d-array'},dep={sampleType:'depth'},folk=levels?levels.Riders.layout(VF):[],beings=levels?[]:Beings.entries(VF),
+    num={binding:0,visibility:VF,buffer:{}},smp=(b,o={})=>({binding:b,visibility:VF,sampler:o}),four=[num,smp(1),smp(2),smp(3,{type:'comparison'})],air=[...four,tx(4),tx(5,arr)],bgl=lay(air,tx(6,dep),tx(7,dep),tx(10),tx(11,dep),[8,9,12,13,15,16,17,18,19].map(i=>tx(i,arr)),folk,beings,snow?[{binding:SNOW_AT,visibility:FR,buffer:{type:'read-only-storage'}}]:[]);
   return{bgl,
     // the passes that only read depth and haze need less of it
     fgl:lay(air,tx(6,dep),tx(7,dep),tx(11,dep)),
@@ -38,7 +38,7 @@ const LONG=['fsCar','fs','fsTun','fsTerr','fsFar','fsTree','fsRock','fsRoad','fs
 // all of them for one road. c: the card, run: the run file, W: its world.json, M: what his file says of the rider. many: more than two are drawn in full, party: a race over the network, fmt: the format of the canvas, bright: whether it can go brighter than white, lab: cost.js, Q: the address
 // nothing is made yet by this. all: what there is to make, in what order, for whoever does it bit by bit. begin: asks for it. ready: when it is there
 export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
-  const{D,made,glowF}=c,L=c.lay??=layouts(D,!!M.pictures,levels),{bgl,fgl,wgl,rgl,sbgl,lgl,rbgl,dgl,pbgl}=L;
+  const{D,made,glowF}=c,L=(c.lay??=[])[+!!run.SNOW]??=layouts(D,!!M.pictures,levels,run.SNOW),{bgl,fgl,wgl,rgl,sbgl,lgl,rbgl,dgl,pbgl}=L;
   // ---------- the texts
   const tried=(change,c)=>{try{return change(c)}catch(e){console.error(e.message);window.GPUERR=(window.GPUERR||'')+e.message+'\n';return c}},dress=(c,l,less)=>{if(run.shaders)c=tried(c=>run.shaders(l,c),c);if(less)c=plain(c,l);return l==='world'&&lab?tried(c=>lab.world(lab.common(c)),c):c},code=(c,l,less=LITE&&!many)=>{c=(many?crowd:c=>c)(dress(c,l,less)).replace('const GLOOM=.084;',`const GLOOM=${(run.GLOOM||.084).toFixed(3)};`).replace('const ENV=20.;',`const ENV=${(run.ENV||20).toFixed(1)};`).replace(goes(),goes(run.BUS));return levels?l==='world'||l==='rider'?levels.shaded(c):c:l==='world'||l==='beings'?met(c):c},text=(c,l,less)=>made.shader(code(c,l,less),l),twins_=new Map(),
     // each shader, and how to get its plainer twin (plain.js). on a phone there is only the plainer one
@@ -74,7 +74,7 @@ export const programs=(c,{run,W,M,many,party,fmt,bright,levels,lab,Q})=>{
   full(p=>P.haze=p,'fsV');full(p=>P.hazeUp=p,'fsU',{color:one('one','one'),alpha:one('zero','one')});full(p=>P.ao=p,'fsA',null,'rg16float');full(p=>P.aoUp=p,'fsB',{color:one('dst','zero'),alpha:one('zero','one')});late(()=>full(p=>P.wideUp=p,'fsD',{color:one('one','one-minus-src-alpha'),alpha:one('zero','one')}));
   // how things are drawn: all of a kind the same way, wherever they stand. equip asks for what is missing, outfit hands it out once it is there
   const kinds={},kind=(k,make)=>{if(!kinds[k])make(kinds[k]={});return kinds[k]},equip=world=>{for(const w of world){const i=!!w.inst,cut=w.fs==='fsTree';
-      w.K=[kind((i?'I':'')+w.fs,q=>{mkP(p=>q.p=p,[bgl],wM,i?'vsI':'vs',w.fs,i?ib:vb,cut?ds('equal',false):ds());if(cut)mkP(p=>q.pz=p,[bgl],wM,'vsI','fsTreeZ',ib,ds(),tg.map(t=>({...t,writeMask:0})))}),
+      w.K=[kind((i?'I':'')+w.fs,q=>{mkP(p=>q.p=p,[bgl],wM,i?'vsI':run.VS?.[w.fs]||'vs',w.fs,i?ib:vb,cut?ds('equal',false):ds());if(cut)mkP(p=>q.pz=p,[bgl],wM,'vsI','fsTreeZ',ib,ds(),tg.map(t=>({...t,writeMask:0})))}),
         kind(w.leaf?'shade of leaves':i?'shade of copies':'shade',q=>{if(w.leaf){const mk=(set,vs)=>mkP(set,[lgl],wM,vs,'fsLS',ib,sh,[]);mk(p=>q.ps=p,'vsLS');mk(p=>q.pn=p,'vsLN')}
           else{mkP(p=>q.ps=p,[sbgl],wM,i?'vsIS':'vsS',null,i?ib:vb,sh);mkP(p=>q.pn=p,[sbgl],wM,i?'vsIN':'vsN',null,i?ib:vb,sh)}})]}},outfit=world=>{for(const w of world)Object.assign(w,...w.K)};
   equip(drawnAs(W));if(W.mesh.lake)mkP(p=>P.lake=p,[wgl,dgl],mod(COMMON+LAKE,'lake'),'vsLake','fsLake',vb,ds('greater',false));

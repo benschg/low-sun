@@ -37,15 +37,19 @@ def do_near():
         y=round((TOP-(Y0+(round((TOP-HM-Y0)/NC)+j)*NC))*2);a=np.array(G[max(0,y-2):y+3,:]);m=a.mean(0);c=np.convolve(np.nan_to_num(m),np.ones(5)/5,'same');b=np.convolve(np.isfinite(m).astype(float),np.ones(5)/5,'same');c[b<.99]=np.nan;q[round((TOP-HM-Y0)/NC)+j,i0:i0+n]=c[(np.arange(n)*NC*2).astype(int)]
     ok=np.isfinite(q);w=np.clip((distance_transform_edt(ok)-1)/16,0,1);w=w*w*(3-2*w);print('fine against coarse',np.percentile((q-h)[w>.9],[1,5,50,95,99]).round(2),'share of fine cells',ok.mean().round(3));h=np.where(ok,np.nan_to_num(q)*w+h*(1-w),h);h.astype(np.float32).tofile(HERE+'near.f32');print('near',h.min().round(),h.max().round())
     g=cv2.remap(h.astype(np.float32),np.float32((WAY[:,:1]-X0)/NC),np.float32((WAY[:,1:]-Y0)/NC),cv2.INTER_LINEAR)[:,0]-ZW;print('ground less the course, on its middle',np.percentile(g,[1,5,50,95,99]).round(2),'worst',[(int(s),round(float(g[s]),1)) for s in np.argsort(-abs(g))[:200:20]])
-def do_range():   # as k/real/range.py
+def beyond():   # the land out to 48 km in cells of 125 m: E, N, heights less the curve of the earth, heights, size of a cell, how far west and south of the origin it begins, how many cells
     A=np.zeros((1024,1024),np.float32);D=HERE+'../../schiers/real/raw-kueblis/'
     for (x,y),k in {(0,0):'vwm1sk',(1,0):'xsicfu',(0,1):'wb8ho6',(1,1):'1sqgxa'}.items():
         im=cv2.imread(glob.glob(D+'*-'+k+'-*')[0])[234:746,244:756,::-1].astype(np.float32);A[y*512:y*512+512,x*512:x*512+512]=im[...,0]*256+im[...,1]+im[...,2]/256-32768
     C=125.;W0,W1,S0,S1=-44250,52000,-35375,42000;nx=int((W1-W0)/C)+1;ny=int((S1-S0)/C)+1;E,N=np.meshgrid(OE_+W0+np.arange(nx)*C,ON_+S0+np.arange(ny)*C);lo,la=lonlat(E,N);k=2.**9;X=((lo+180)/360*k-269)*512-.5;Y=((1-np.arcsinh(np.tan(la))/math.pi)/2*k-179)*512-.5;print('range: the tiles hold',X.min().round(),X.max().round(),Y.min().round(),Y.max().round(),'of 0 to 1023')
-    H=cv2.remap(A,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);Hc=H-((E-OE_)**2+(N-ON_)**2)/(2*6371000)*.87;F=far();see=np.zeros(H.shape,bool);az=np.radians(np.arange(0,360,.06));r=np.r_[np.arange(60,2000,25),np.arange(2000,13000,60),np.arange(13000,58000,90.)];IN=13300
+    H=cv2.remap(A,X.astype(np.float32),Y.astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);return E,N,H-((E-OE_)**2+(N-ON_)**2)/(2*6371000)*.87,H,C,W0,S0,nx,ny
+def do_range():   # as k/real/range.py
+    E,N,Hc,H,C,W0,S0,nx,ny=beyond();F=far();see=np.zeros(H.shape,bool);az=np.radians(np.arange(0,360,.06));r=np.r_[np.arange(60,2000,25),np.arange(2000,13000,60),np.arange(13000,58000,90.)];IN=13300
     for i in range(0,len(WAY),320):
         e=WAY[i,0]+np.sin(az)[:,None]*r;n=WAY[i,1]+np.cos(az)[:,None]*r;a=(e-FE)/FC;b=(n-FN)/FC;ins=(a>=0)&(b>=0)&(a<FS-1)&(b<FS-1);h=np.full(e.shape,-9999.,np.float32);h[ins]=F[b[ins].astype(int),a[ins].astype(int)];q=(e-OE_-W0)/C;w=(n-ON_-S0)/C;o=~((abs(e-OE_)<IN)&(abs(n-ON_)<IN))&(q>=0)&(w>=0)&(q<nx-1)&(w<ny-1);qi=q.round().astype(int).clip(0,nx-1);wi=w.round().astype(int).clip(0,ny-1);h=np.where(o,Hc[wi,qi],h);t=(h-ZW[i]-2.2)/r;m=np.maximum.accumulate(t,1);v=(t>=m-.0012)&o&(h>-5000);see[wi[v],qi[v]]=True
     see=binary_dilation(see,np.ones((3,3)),iterations=2);n_=max(nx,ny);V=vis(Hc,C,0,0,C,n_);gy,gx=np.gradient(Hc,C);ln=np.sqrt(gx*gx+gy*gy+1);inb=(abs(E-OE_)<IN-500)&(abs(N-ON_)<IN-500);cell=(see[:-1,:-1]|see[1:,:-1]|see[:-1,1:]|see[1:,1:])&~inb[:-1,:-1];jj,ii=np.nonzero(cell);a=jj*nx+ii;T=np.concatenate([np.c_[a,a+1,a+nx+1],np.c_[a,a+nx+1,a+nx]]);u,inv=np.unique(T,return_inverse=True);low=np.where((abs(E-OE_)<IN+200)&(abs(N-ON_)<IN+200),45,0)
     O=np.c_[E.ravel()[u]-OE_,N.ravel()[u]-ON_,(Hc-low).ravel()[u],(-gx/ln).ravel()[u],(-gy/ln).ravel()[u],(1/ln).ravel()[u],V[:ny,:nx].ravel()[u]].astype(np.float32);O.tofile(HERE+'range_v.f32');inv.astype(np.uint32).tofile(HERE+'range_i.u32');print('range: points',len(u),'triangles',len(T),'highest',H.ravel()[u].max().round())
+def reach():   # how much of the sun that is set (SUN, TANEL) gets to each point of range_v.f32
+    O=np.fromfile(HERE+'range_v.f32',np.float32).reshape(-1,7);_,_,Hc,_,C,W0,S0,nx,ny=beyond();V=vis(Hc,C,0,0,C,max(nx,ny));return V[((O[:,1]-S0)/C).round().astype(int),((O[:,0]-W0)/C).round().astype(int)]
 if __name__=='__main__':
     for k in sys.argv[1:] or['far','near','range']:globals()['do_'+k]()

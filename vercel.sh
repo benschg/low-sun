@@ -11,11 +11,19 @@ for f in nets.json nets/shirt.bin nets/long.bin nets/tank.bin nets/button.bin ne
 # people on foot, cows and sheep, and their voices (life/). without them the road is empty
 for p in hiker_a hiker_b hiker_c hiker_d cow sheep; do for f in .json .bin _c.webp _n.webp; do [ -s "site/assets/life/$p$f" ] || { echo "missing: site/assets/life/$p$f (life/)"; bad=1; }; done; done
 for f in shout_anna_1 shout_anna_2 shout_anna_3 shout_vreni_1 shout_vreni_2 shout_vreni_3 shout_ueli_1 shout_ueli_2 shout_ueli_3 shout_reto_1 shout_reto_2 shout_reto_3 moo_a moo_b moo_c baa_a baa_b baa_c baa_d bell_a bell_b bell_c bell_s bells_far; do [ -s "site/assets/$f.mp3" ] || { echo "missing: site/assets/$f.mp3 (life/sound/make.py)"; bad=1; }; done
+# the sounds of the winter (sledge.js). without those of the runners a sledge would ride on made noise
+for f in snow deep ice scrape tear crunch grain_a grain_b grain_c grain_d grain_e tick_a tick_b tick_c ash_a ash_b ash_c creak_a creak_b creak_c snow_a snow_b snow_c snow_d step_a step_b step_c brush van van_a van_b raven raven_b; do [ -s "site/assets/$f.mp3" ] || { echo "missing: site/assets/$f.mp3 (life/snow/make.py)"; bad=1; }; done
 for f in cow_c2.webp cow_c3.webp cow_c4.webp cow_c5.webp sheep_c2.webp LICENSE.txt LICENSE-rocketbox.txt; do [ -s "site/assets/life/$f" ] || { echo "missing: site/assets/life/$f (life/)"; bad=1; }; done
 # the small pictures a ride begins with, and Nico's plan for every road
 for f in $(grep -o '[a-z]*-[0-9a-f]*\.webp' site/first.js | sort -u); do [ -s "site/first/$f" ] || { echo "missing: site/first/$f (node k2/first.mjs)"; bad=1; }; done
 # the worlds: every piece that the list of a world or of one of its lights names (node schiers/k2/split.mjs)
 for j in site/assets-*/world.json site/assets-*/*/light.json; do k=$(basename "$j" .json); l=$(grep -o '"f":"[0-9a-f]*"' "$j" | cut -d'"' -f4); [ -n "$l" ] || { echo "names no pieces: $j"; bad=1; }; for f in $l; do [ -s "$(dirname "$j")/$k-$f.png" ] || { echo "missing: $(dirname "$j")/$k-$f.png"; bad=1; }; done; done
+# every light of a world has its far mountains too, the same ones in each (light/), and the sky each light names lies there (lights.js)
+for d in site/assets-*/; do want=""; for l in "$d"*/light.json; do [ -s "$l" ] || continue; k=$(dirname "$l"); have=$(ls "$k" | grep '^far_' | tr '\n' ' '); [ -n "$want" ] || want=$have; [ "$have" = "$want" ] || { echo "not the same far mountains as in the other lights: $k"; bad=1; }; done; done
+for f in $(grep -oh 'sky[a-z_-]*\.\(jpg\|webp\)' site/lights.js | sort -u); do [ -s "site/assets/$f" ] || { echo "missing: site/assets/$f (light/)"; bad=1; }; done
+# the scripts: whatever a script or the list of what a road needs (scripts.js) names, so also the runs of the winter, which nobody finds on the start screen as yet
+for f in $(grep -oh "'\./[a-z0-9_-]*\.js'" site/*.js | tr -d "'" | sort -u) $(grep -oh '"[a-z0-9_-]*\.js"' site/scripts.js | tr -d '"' | sort -u); do [ -s "site/$f" ] || { echo "missing: site/$f"; bad=1; }; done
+for r in $(grep -oh "{name:'[a-z]*'" site/roads.js | cut -d"'" -f2); do [ -s "site/run-$r.js" ] || { echo "missing: site/run-$r.js"; bad=1; }; done
 n=$(grep -rlI "^version https://git-lfs" site | wc -l)
 [ "$n" -eq 0 ] || { echo "$n files are only Git LFS pointers: switch on Git LFS in the project settings on Vercel (Git), or this month's Git LFS allowance at GitHub is used up"; bad=1; }
 # visits are counted (Vercel Web Analytics, without cookies). the tag goes only into the copy that Vercel puts online: at home and in the artifact there is nothing behind that address

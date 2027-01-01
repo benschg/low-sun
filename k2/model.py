@@ -87,6 +87,7 @@ HEAD="""// The mountains of the start screen and the roads down each of them. Wr
 // line: a point every step metres from start to finish, for points(): the first in decimetres, then the way to each next one, a signed byte each for x, y and z
 // of: a short ride (parts.js), a piece of that road. it stands behind the roads and has no line of its own. at: from where to where it goes, metres from the start of its road
 """
+TRIED="// roads that are only tried out (trial in roads.js), told as short rides are. they stand on no mountain, and the page shows them only to whoever asks for them by their address (start.js)\n"
 TAIL="""// the line of a road as [[x,y,z],...], in metres, a point every step of it
 const line=r=>{const[x,y,z,b]=r.line.split(' '),d=Int8Array.from(atob(b),c=>c.charCodeAt(0)),p=[+x,+y,+z],o=[p.map(v=>v/10)];for(let i=0;i<d.length;i+=3)o.push(p.map((_,k)=>(p[k]+=d[i+k])/10));return o};
 export const points=r=>{if(!r.of)return line(r);const w=MOUNTAINS.flatMap(m=>m.roads).find(q=>q.name===r.of),P=line(w),[a,b]=r.at,n=Math.round((b-a)/r.step);return Array.from({length:n+1},(_,i)=>{const f=Math.min((a+(b-a)*i/n)/w.step,P.length-1.001),j=Math.floor(f),t=f-j;return P[j].map((v,k)=>v+(P[j+1][k]-v)*t)})};
@@ -111,4 +112,5 @@ if __name__=='__main__':
         print(f'  heights {w} x {h}, {len(b)/1e3:.0f} kB; photograph {I.size[0]} x {I.size[1]}, {os.path.getsize(SITE+"assets/"+p)/1e3:.0f} kB; land from {A.min():.0f} to {A.max():.0f} m');total+=len(b)+os.path.getsize(SITE+'assets/'+p)
         R=[{**{k:v for k,v in o.items() if k not in('points','fine','ends','line')},'line':packed(o['line'])} for o in m['roads']]
         o={k:m[k] for k in('name','title','say','real','picture')};o['model']=dict(w=w,h=h,box=m['box'],low=low,step=STEP,water=None,photo=p,heights=f);out.append(js(o)[:-1]+',roads:[\n  '+',\n  '.join(map(js,R))+short(n)+']}')
-    open(SITE+'mountains.js','w').write(HEAD+'export const MOUNTAINS=[\n '+',\n '.join(out)+'];\n'+TAIL);print(f'together {total/1e6:.2f} MB, mountains.js {os.path.getsize(SITE+"mountains.js")/1e3:.0f} kB')
+    tried=json.load(open(OUT+'tried.json'))
+    open(SITE+'mountains.js','w').write(HEAD+'export const MOUNTAINS=[\n '+',\n '.join(out)+'];\n'+TRIED+'export const TRIED=[\n  '+',\n  '.join(map(js,tried))+'];\n'+TAIL);print(f'together {total/1e6:.2f} MB, mountains.js {os.path.getsize(SITE+"mountains.js")/1e3:.0f} kB')

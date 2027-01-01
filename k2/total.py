@@ -33,7 +33,7 @@ def work():
             NEW[f'{ride}/{l}']=n;print(f'{ride}/{l}: {n/1e6:.1f} MB in {k} files (main.js says {OLD.get(f"{ride}/{l}",0)/1e6:.1f})',flush=True)
         b.close()
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chromium');g=b.new_page();g.goto(U+'supply.js');L=g.evaluate("async()=>{const{LIGHTS}=await import('./lights.js'),{ROADS}=await import('./roads.js');return ROADS.map(r=>[r.name,Object.keys(LIGHTS[r.of||r.name]).filter(k=>k!=='first')])}");b.close()
+    b=p.chromium.launch(channel='chromium');g=b.new_page();g.goto(U+'supply.js');L=g.evaluate("async()=>{const{LIGHTS}=await import('./lights.js'),{ROADS}=await import('./roads.js');return ROADS.map(r=>[r.name,Object.keys(LIGHTS[r.of||r.name]).filter(k=>k!=='first'&&(!LIGHTS[r.of||r.name][k].snow||r.snow))])}");b.close()
 for ride,lights in L:
     if A and ride not in A:continue
     for l in lights:todo.put((ride,l,''))

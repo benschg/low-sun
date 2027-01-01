@@ -1,4 +1,4 @@
-import {TABLE} from './kinds.js';import {PARTS} from './bodywork.js';import {PICKUP} from './pickup.js';import {CAMPER} from './camper.js';import {MINI} from './mini.js';import {POSTBUS} from './postbus.js';
+import {TABLE} from './kinds.js';import {PARTS} from './bodywork.js';import {PICKUP} from './pickup.js';import {CAMPER} from './camper.js';import {MINI} from './mini.js';import {POSTBUS} from './postbus.js';import {SKIBUS} from './skibus.js';
 import {WEAR} from './looks.js';
 export const COMMON=/*wgsl*/`
 struct Frame{vp:mat4x4f,vpN:mat4x4f,vpP:mat4x4f,sunR:mat4x4f,sunW:mat4x4f,rm:mat4x4f,rmP:mat4x4f,
@@ -704,7 +704,7 @@ fn hollow(p:vec2f)->vec3f{let D=.046*F.hurt.z;let q=p-F.hurt.xy+(vec2f(vn2(p*4.3
  // its rim runs out softly on one side and stands as an edge on the other. one crease goes on from there toward the wing
  let so=mix(.004,.030,smoothstep(-.12,.16,q.x*.8-q.y*.6));let f=vec2f(dot(q,vec2f(.86,.51)),dot(q,vec2f(-.51,.86))+.03);let r=smoothstep(-.005,.005,f.y)*2.-1.;
  return vec3f(g/k*smoothstep(0.,so,D-m)-vec2f(-.51,.86)*r*exp(-abs(f.y)*24.)*smoothstep(.16,.26,f.x)*smoothstep(.62,.30,f.x)*F.hurt.z*.075,max(D-m,0.));}
-${PARTS}${PICKUP}${CAMPER}${MINI}${POSTBUS}
+${PARTS}${PICKUP}${CAMPER}${MINI}${POSTBUS}${SKIBUS}
 @fragment fn fsCar(o:CV,@builtin(front_facing) ff_:bool)->FO{let r=o.r;let ax=abs(r.x);var rn=normalize(o.rn);let kd=i32(o.k.x+.5);let ff=ff_;let ci=i32(o.k.y+.5);let kc=kindOf(ci);let kw=KW[kc];let yw=select(kw.x,kw.y,r.y>0.);let wd=length(vec2f(r.y-yw,r.z-kw.z));let shell=kd==0||(kd>=10&&kd%10==0);let tyre=kd%10==1;
  let V=normalize(F.cam.xyz-o.w);let L=F.sun.xyz;let E=F.sunE.rgb;var N=normalize(o.n);if(!ff){N=-N;}let e=distance(F.cam.xyz,o.w)*F.cR.w+.0004;near_(F.prb[ci*12+26].w,.5);if(shell&&ax>kw.w-.235&&r.z<kw.z+.402&&wd<kw.z+.048&&ff){discard;} // the far side stays whole seen from within, or one looks through both wheel arches at the road beyond
  let stp=step(1.5,F.carC[ci].r);let fst=step(1.5,F.carC[ci].g);var alb=F.carC[ci].rgb-vec3f(2.*stp,2.*fst,2.*f32(kc));var rg=.40;var film=0.;var f0=vec3f(.04);var coat=1.;var emi=vec3f(0.);var occ=mix(.62,1.,smoothstep(.10,.80,r.z));var flat_=vec4f(0.);var thru=vec3f(0.);var gl=0.;
@@ -766,7 +766,7 @@ ${PARTS}${PICKUP}${CAMPER}${MINI}${POSTBUS}
    alb=plateC(ci,vec2f(.128-r.x,.465-r.z),e);alb*=1.-.8*step(.149,ax);f0=vec3f(.04);rg=.45;}}
  else if(kd==3){alb=vec3f(.012);rg=.6;coat=0.;}else if(kd==4){alb=vec3f(.02);f0=vec3f(.40);rg=.35;coat=0.;occ=1.;}else if(kd==6){alb=vec3f(.02);f0=vec3f(.60,.585,.56);rg=.17+.12*vn2(r.yz*60.);coat=0.;occ=select(1.,smoothstep(2.235,2.262,r.y),r.y>2.1);}
  else if(kd>=20){ // ---------- pickup, camper and mini, each drawn by its own file
-  var k:Look;let D0=-carP(ci,V);if(kd<30){k=pickupC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<40){k=camperC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<50){k=miniC(ci,kd,r,rn,e,alb,stp,D0,wd);}else{k=postbusC(ci,kd,r,rn,e,alb,stp,D0,wd);}
+  var k:Look;let D0=-carP(ci,V);if(kd<30){k=pickupC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<40){k=camperC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<50){k=miniC(ci,kd,r,rn,e,alb,stp,D0,wd);}else if(kd<60){k=postbusC(ci,kd,r,rn,e,alb,stp,D0,wd);}else{k=skibusC(ci,kd,r,rn,e,alb,stp,D0,wd);}
   alb=k.alb;rg=k.rg;f0=k.f0;coat=k.coat;emi=k.emi*E.g;occ=k.occ*mix(.62,1.,smoothstep(.10,.80,r.z));gl=k.gl;N=normalize(N+carW(vec4f(0.,0.,0.,F.carA[ci].w),0.,k.n));}
  else if(kd>=10){ // ---------- the saloon of those in a hurry (rally.js)
   let W0=vec4f(0.,0.,0.,F.carA[ci].w);let side=smoothstep(.45,.65,abs(rn.x));let D0=-carP(ci,V);alb*=.92;

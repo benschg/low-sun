@@ -2,7 +2,7 @@
 // One person opens a room for the road that is chosen (host), the others come in with the link (enter). Names are text from strangers: they go into the page as textContent, never as markup
 import {Party} from './netrace.js';
 import {rooms,fresh,people,taken} from './net.js';import {qr} from './qr.js';
-import {sent,build,vehicle} from './looks.js';import {worded} from './vehicles.js';import {ROADS,tooBig} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
+import {sent,build,vehicle} from './looks.js';import {worded} from './vehicles.js';import {ROADS,tooBig,snowy} from './roads.js';import {NAMES as LIGHTS} from './lights.js';
 import {clean,called,rename} from './board.js';import {bot,MOST} from './bots.js';import {GLASS,awake} from './touch.js';import {open} from './menu.js';import {exact} from './times.js';import {say as signed} from './icons.js';
 const EACH=MOST,HOST='low-sun-host',KEY='low-sun-seat',CREW='low-sun-players',$=id=>document.getElementById(id),el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 // each rider's colour, in the order in which they stand in the room: the same on every screen
@@ -10,8 +10,8 @@ export const COLOURS=['#ffcf6b','#8fe3a4','#7cc4ff','#ff9fc0','#ff9a5c','#c9a6ff
 // the seat is this tab's: a page that is loaded again finds it
 const seat=()=>{let k='';try{k=sessionStorage.getItem(KEY)||''}catch(e){}if(!k){k=fresh(20);try{sessionStorage.setItem(KEY,k)}catch(e){}}return k};
 // look: the six numbers of his outfit and stance (sent in looks.js), no more, or the room refuses him. build: a word of its own (builds.js). he rides by it at every computer, whether the row Build is shown there or not. what he rides on stands behind it in the same word (worded in vehicles.js)
-// and bots, who ride by themselves at this computer
-const folk=n=>Array.from({length:n},(_,i)=>({name:called(i),look:sent(i),build:worded(build(i).key,vehicle(i).key)})),crew=(n,bots=0)=>[...folk(n),...Array.from({length:Math.max(0,Math.min(bots,EACH-n))},(_,i)=>bot(i))],link=c=>`${location.origin}${location.pathname}?race=${c}`;
+// and bots, who ride by themselves at this computer. road: which one it is, for on snow he rides on something else (season.js). here nobody has set the time of the year yet
+const folk=(n,road)=>Array.from({length:n},(_,i)=>({name:called(i),look:sent(i),build:worded(build(i).key,vehicle(i,snowy(road)).key)})),crew=(n,bots=0,road)=>[...folk(n,road),...Array.from({length:Math.max(0,Math.min(bots,EACH-n))},(_,i)=>bot(i))],link=c=>`${location.origin}${location.pathname}?race=${c}`;
 // how many sit here (nobody: this page only watches) and how many bots there are, for this room. a page that is loaded again finds it
 const note=(code,n,bots)=>{try{sessionStorage.setItem(HOST,JSON.stringify([code,n,bots]))}catch(e){}},noted=code=>{try{const[c,n,b]=JSON.parse(sessionStorage.getItem(HOST));if(c===code&&n>=0&&n<=EACH&&b>=0&&b<=EACH)return[n,b]}catch(e){}return null};
 const WHY={none:'There is no such race any more.',full:'This race is full.',taken:'Try again.',elsewhere:'This race is open in another tab.',line:'The room server cannot be reached.',odd:'Something went wrong with this race.'};
@@ -20,14 +20,14 @@ const join=(code,riders,made)=>new Promise((done,fail)=>{const p=new Party({url:
   // the clock and the line are looked after even when no picture is drawn
   let was='';p.beat=setInterval(()=>{p.net.tick(p.racing||p.busy||p.net.clock()<p.hurry);const b=[p.busy,p.net.on,p.lobby?.can,p.race?.all.map(q=>+!!q.absent).join('')].join();if(b!==was){was=b;p.lobby?.draw()}},250);p.no=no;p.changed=()=>{if(p.in_){clearTimeout(t);p.changed=()=>p.lobby.draw();p.no=w=>p.lobby.said(w);p.lobby=new Lobby(p);done(p)}}});
 // opens a room. road, light: what is ridden, players: how many sit here, bots: how many ride along. the lobby can change both
-export const host=async({road,light,players,bots=0})=>{for(let i=0;;i++){const code=fresh();try{const p=await join(code,crew(players,bots),{road,light});if(bots)note(code,players,bots);history.replaceState(null,'',link(code));return p}catch(e){if(e.why!=='taken'||i>3)throw e}}};
+export const host=async({road,light,players,bots=0})=>{for(let i=0;;i++){const code=fresh();try{const p=await join(code,crew(players,bots,road),{road,light});if(bots)note(code,players,bots);history.replaceState(null,'',link(code));return p}catch(e){if(e.why!=='taken'||i>3)throw e}}};
 // comes in by link. if that is not possible it says why, and leads to the start page
 export const enter=code=>{let n=1;try{n=GLASS?1:Math.min(4,Math.max(1,Math.round(+localStorage.getItem(CREW))||1))}catch(e){}let bots=0;const was=noted(code);if(was)[n,bots]=was;const msg=$('msg');msg.textContent='Looking for the race';
   // where there is no room for all who last sat here, there may be for one
   const one=n=>join(code,crew(n,bots),null).catch(e=>e.why==='full'&&n>1?one(1):Promise.reject(e));
   // full, but somebody's line is gone: his place is free again in a moment. often it is one's own, from a page that was closed just now
   const go=k=>one(n).catch(e=>{const l=e.why==='full'&&k?e.room?.seats.filter(s=>s.lost)||[]:[];if(!l.length)throw e;msg.textContent='This race is full. A place may be free in a moment';return new Promise(f=>setTimeout(f,Math.max(1000,Math.min(...l.map(s=>s.lost))+21000-e.room.now))).then(()=>go(k-1))});
-  return go(4).then(p=>{if(!ROADS.some(r=>r.name===p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This page does not know the road. Load it again.')}if(tooBig(p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This race is on a road too large for a phone. Join it at a computer.')}return p}).catch(e=>new Promise(()=>{msg.textContent='';const d=el('div','m_no',msg);el('p','',d,e.message);el('button','m_big',d,'To the start page').onclick=()=>location.href=location.pathname;style()}))};
+  return go(4).then(p=>{if(!ROADS.some(r=>r.name===p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This page does not know the road. Load it again.')}if(tooBig(p.room.road)){p.leave();clearInterval(p.beat);p.lobby.e.remove();throw new Error('This race is on a road too large for a phone. Join it at a computer.')}if(snowy(p.room.road))p.lobby.sit(p.folk);/* only now it is known that it goes down on snow */return p}).catch(e=>new Promise(()=>{msg.textContent='';const d=el('div','m_no',msg);el('p','',d,e.message);el('button','m_big',d,'To the start page').onclick=()=>location.href=location.pathname;style()}))};
 
 let styled=false;const style=()=>{if(!styled){styled=true;document.head.append(el('style','',null,STYLE))}};
 export class Lobby{
@@ -52,7 +52,7 @@ export class Lobby{
   seats(n){const p=this.p;if(n===p.folk||p.busy)return;if(n-p.folk>p.room.most-taken(p.room)){this.said('full');return}if(n)try{localStorage.setItem(CREW,n)}catch(e){}const views=Math.max(1,p.folk);note(p.code,n,this.bots);if(p.fixed&&views!==Math.max(1,n)){location.reload();return}this.sit(n)}
   // so many bots. they ride at this computer, and make room for people
   add(k){const p=this.p;if(p.busy)return;this.bots=k;note(p.code,p.folk,k);this.sit(p.folk)}
-  sit(n){const p=this.p;p.riders=crew(n,this.bots);p.net.send('me',p.riders);this.draw()}
+  sit(n){const p=this.p;p.riders=crew(n,this.bots,p.room.road);p.net.send('me',p.riders);this.draw()}
   name(i,v){const p=this.p,n=clean(v);rename(i,n);p.riders[i].name=n;p.net.send('me',p.riders)}
   // held: it is not over with a few seconds. this page is out of the room, or its line is shut for good
   said(w){const{p}=this;this.word=WHY[w]||'';this.held=w!=='line'&&(p.net.shut||p.room.you<0);this.draw();if(w!=='line'&&!this.held){const x=this.word;setTimeout(()=>{if(this.word!==x||this.held)return;this.word='';this.draw()},4000)}}

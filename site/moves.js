@@ -40,8 +40,8 @@ export class Body{
     // hips and back
     const H=facing(...p.pelvis),C=facing(...p.chest),N=facing(...p.head),hips=b('pelvis');set(hips,H,O?add(p.hips,[0,0,O.up-STAGE.DECK]):p.hips);P[b('Root')]=[...P[hips]];
     this.back.forEach((i,k)=>hang(i,between(H,C,[.26,.55,1][k])));hang(b('neck_01'),between(C,N,.45));hang(b('head'),N);
-    // feet on the board, knees where they are told to go
-    for(const g of this.legs){const[x,y0,a,heel]=p[g.on],y=O?y0-O.shift:y0,q=qm(D,qm(spin(UPW,PI-a*DEG),spin(AX,heel*DEG))),R0=J[g.ball],at=add(P[deck].length?xf(P[deck],[x,y,STAGE.GRIP+R0[2]]):0,[0,0,0]);set(g.ft,q,add(at,rotv(q,sub(g.W,R0))));set(g.ball,qm(q,spin(AX,-min(heel,60)*DEG)),at);
+    // feet on the board, knees where they are told to go. low: a fifth number, for one who sits: so far over the deck his foot is, beside it in the snow or up at the horns. heel: below 0 his toes are up
+    for(const g of this.legs){const[x,y0,a,heel,low=0]=p[g.on],y=O?y0-O.shift:y0,q=qm(D,qm(spin(UPW,PI-a*DEG),spin(AX,heel*DEG))),R0=J[g.ball],at=add(P[deck].length?xf(P[deck],[x,y,STAGE.GRIP+low+R0[2]]):0,[0,0,0]);set(g.ft,q,add(at,rotv(q,sub(g.W,R0))));set(g.ball,qm(q,spin(AX,-clamp(heel,0,60)*DEG)),at);
       const S=xf(P[hips],g.S),W=xf(P[g.ft],g.W),v=sub(W,S),l=len(v),n=mul(v,1/l),d=min(l,g.A+g.B-.002),c=clamp((g.A*g.A+d*d-g.B*g.B)/(2*g.A*d),-1,1),u=part(p[g.knee],n),E=add(S,add(mul(n,g.A*c),mul(u,g.A*sqrt(1-c*c)))),n0=nrm(sub(g.W,g.S)),h0=cross(n0,part([0,-1,0],n0)),h=cross(n,u);
       set(g.th,hinged(sub(g.E,g.S),h0,sub(E,S),h),S);set(g.ca,hinged(sub(g.W,g.E),h0,sub(W,E),h),E)}
     // arms
@@ -158,7 +158,7 @@ const smooth=(X,Y)=>{const n=X.length,h=[],d=[],m=new Array(n).fill(0);for(let i
   return t=>{if(t<=X[0])return Y[0];if(t>=X[n-1])return Y[n-1];let i=0;while(t>X[i+1])i++;const s=(t-X[i])/h[i],r=s*s,c=r*s;return(2*c-3*r+1)*Y[i]+(c-2*r+s)*h[i]*m[i]+(3*r-2*c)*Y[i+1]+(c-r)*h[i]*m[i+1]}};
 // the numbers of a movement at any second
 export function track(keys){const X=keys.map(k=>k[0]),L=Object.keys(keys[0][1]).map(n=>[n,LATE(n),keys[0][1][n].map((_,i)=>smooth(X,keys.map(k=>k[1][n][i])))]);return t=>{const p={};for(const[n,late,f]of L)p[n]=f.map(g=>g(t-late));return p}}
-const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
+export const back_=smooth(BACK.map(k=>k[0]),BACK.map(k=>k[1]));
 // the way up out of the tuck, at an even pace: which second of it belongs to which share of the way that hands, head and hips cover together, a little softer at both ends
 const RISE=[.2,1.1],evenly=(B,at)=>{const N=36,pts=['hand_l','hand_r','head','pelvis','lowerarm_l','lowerarm_r'].map(B.b),P=[];for(let i=0;i<=N;i++){const q=B.pose(at(mix(...RISE,i/N)));P.push(pts.map(b=>xf(q[b],B.J[b])))}const S=[0];for(let i=1;i<=N;i++)S.push(S[i-1]+.004+Math.max(...pts.map((_,k)=>len(sub(P[i][k],P[i-1][k]))*(k===2||k===3?1.6:1))));
   return t=>{if(t<=RISE[0]||t>=RISE[1])return t;const x=(t-RISE[0])/(RISE[1]-RISE[0]),y=mix(x,x*x*(3-2*x),.35)*S[N];let i=0;while(S[i+1]<y)i++;return mix(...RISE,(i+(y-S[i])/(S[i+1]-S[i]))/N)}};
@@ -191,7 +191,7 @@ export function trunk(fig,Q,R){const f=frames(fig),q=[f.pel,f.bel,f.che].map((b,
 export function settle(fig,Q,v){const f=frames(fig);if(v.fall)return;
   // the head: what the neck does not give he looks less far
   {const h=qm(Q[fig.head],f.t),n=within(qm(Q[f.che],f.t),h,LIM.neck);if(n!==h){const D=qm(n,inv(h)),N=xf(Q[fig.neck],fig.J.neck_01),H=xf(Q[fig.head],fig.J.head);about(Q[fig.neck],between([1,0,0,0],D,.5),N,N);about(Q[fig.head],D,H,xf(Q[fig.neck],fig.J.head))}}
-  fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!i||!v.life?.kick));
+  if(fig.on?.feet)fig.on.feet(fig,Q,v);else fig.legs.forEach((g,i)=>foot(fig,Q,g,f.legs[i],f.t,i,!fig.on?.sits&&(!i||!v.life?.kick)));
   // an arm that is free goes round his legs and not through them
   if(!v.life?.jab)fig.arms.forEach(a=>{if(a.down<.5)round_(fig,Q,a,1-2*a.down)});
   // the wrists. a hand on the road stays where its puck lies, and the arm goes along
@@ -207,7 +207,7 @@ function lift(Q,a,tips){let left=0;for(const[l,J]of tips){const A=xf(Q[l[0]],J[0
 const COST=[.10,.40,.28,.16];
 function foot(fig,Q,g,f,t,i,stands){const hip=qm(Q[fig.back[0][0]],t),S=xf(Q[g.th],g.S),K=xf(Q[g.ca],g.E),W0=xf(Q[g.ft],g.W),B0=xf(Q[g.ft],f.ball),n=rotv(Q[fig.deck],UPW),off=stands?dot(sub(B0,xf(Q[fig.deck],[0,0,STAGE.GRIP+f.ball[2]])),n):0,W=sub(W0,mul(n,off)),B=sub(B0,mul(n,off)),toe=part(rotv(Q[g.ft],[0,-1,0]),n),lat=cross(toe,n),n0=nrm(sub(W0,S)),e0=part(sub(K,S),n0),h0=cross(n0,e0),w=sub(W,B),shin=qaxes(sub(K,W0),h0),A=g.A,L=g.B,tip=Math.asin(clamp(-dot(rotv(Q[g.ft],[0,-1,0]),n),-1,1))/DEG,m_=fig.more||NONE,stout=stoutly(m_)>0,o_=fig.legs[0],bar=stout&&(i?[xf(Q[o_.ca],o_.E),xf(Q[o_.ca],o_.W)]:[]),lap=stout&&[-1,1].map(o=>xf(Q[fig.frames.bel],belly_(m_,o*.065)));
   const at=v=>{const Rb=qm(spin(n,v[2]*DEG),spin(toe,v[1]*DEG)),Rf=qm(Rb,spin(lat,-v[0]*DEG)),W1=add(B,rotv(Rf,w)),d=sub(W1,S),l=len(d),m=mul(d,1/l),D=min(l,A+L-.0015),c=clamp((A*A+D*D-L*L)/(2*A*D),-1,1),u=rotv(spin(m,v[3]*DEG),part(rotv(arc(n0,m),e0),m)),K1=add(S,add(mul(m,A*c),mul(u,A*sqrt(1-c*c)))),h1=cross(m,u),Rc=hinged(sub(W0,K),h0,sub(W1,K1),h1);
-    const a=bent(qm(Rc,shin),qm(qm(Rf,Q[g.ft]),t)),o=far(a,LIM.ankle),h=far(bent(hip,qaxes(sub(S,K1),h1)),LIM.hip[i]),p=tip+v[0];return{r:[1.5*o[0],1.5*o[1],...h,max(0,p-58)+min(0,p),.8*max(0,abs(v[1])-8),3*over((.270-l)*100),COST[0]*v[0],COST[1]*v[1],COST[2]*v[2],COST[3]*v[3],...(stout?[2*press(m_,...lap,S,K1),i?beside(m_,S,K1,...bar):0]:[])],Rb,Rf,W1,K1,h1,Rc}};
+    const a=bent(qm(Rc,shin),qm(qm(Rf,Q[g.ft]),t)),o=far(a,LIM.ankle),h=far(bent(hip,qaxes(sub(S,K1),h1)),LIM.hip[i]),p=tip+v[0];return{r:[1.5*o[0],1.5*o[1],...h,max(0,p-58)+(fig.on?.sits?0:min(0,p)),.8*max(0,abs(v[1])-8),3*over((.270-l)*100),COST[0]*v[0],COST[1]*v[1],COST[2]*v[2],COST[3]*v[3],...(stout?[2*press(m_,...lap,S,K1),i?beside(m_,S,K1,...bar):0]:[])],Rb,Rf,W1,K1,h1,Rc}};
   const o0=at([0,0,0,0]).r,far_=o0[0]+o0[1]+o0[2]+o0[3]+(o0[11]||0)+(o0[12]||0);if(far_<.01&&abs(off)<5e-4)return;const o=far_<.01?at([0,0,0,0]):least(at,4,24,25);
   about(Q[g.ft],o.Rf,B0,B);about(Q[f.bb],o.Rb,xf(Q[f.bb],f.ball),B);about(Q[g.th],hinged(sub(K,S),h0,sub(o.K1,S),o.h1),S,S);about(Q[g.ca],o.Rc,K,o.K1)}
 // how he sits over his feet. where a thigh would have to come up or out farther than the hip lets it, or into his belly, the hips tip the other way, he sits a little higher, the knee swings aside or the back comes up: whichever takes least
@@ -217,7 +217,7 @@ const SEAT=[.16,.2,.2,.45,.16,.16,.2],SHIN=.118,NONE={belly:0,chest:0,wide:0,rea
 const belly_=(e,x)=>[x,-.005-.5*e.belly,1.15-(e.belly>0?.25:.1)*e.belly],up4=(S,K)=>add(S,mul(sub(K,S),.25)),press=(e,p,q,S,K)=>{const T=up4(S,K),[,o,x]=near(p,q,T,K);return over((stop(e)-x-.026*len(sub(o,T))/len(sub(K,T)))*400)},apart=(e,S,[[,K],[,L]])=>{const T=up4(S[0],K),U=up4(S[1],L),[p,q,x]=near(T,K,U,L);return over((.169+2*e.thigh-x-.026*(len(sub(p,T))/len(sub(K,T))+len(sub(q,U))/len(sub(L,U))))*300)},beside=(e,S,K,A,B)=>over((SHIN+e.thigh-near(up4(S,K),K,A,B)[2])*300);
 export function seat(fig,Q,R,at,to,hips,W,u){const down=fig.arms.filter(a=>a.down>.05).map(a=>({right:a===fig.arms[1],S:sub(add(to[3],rotv(R[3],sub(xf(Q[a.up],a.S),at[3]))),to[1]),W:[a.wrist[0],a.wrist[1],mix(a.wrist[2],min(a.wrist[2],a.foot),a.touch)],L:a.A+a.B-.016,k:.8*a.down,on:sst(.8,1,a.touch)})).map(a=>{const d=sub(a.W,add(to[1],a.S));return{...a,L:mix(max(a.L,len(d)),a.L,a.on),H:mix(max(.505,-d[2]),.505,a.on)}}),f=frames(fig),q=qm(qm(R[0],Q[f.pel]),f.t),b=qm(qm(R[2],Q[f.bel]),f.t),X=rotv(q,AX),Y=rotv(q,AY),Z=rotv(q,UPW),P=to[1],go=(i,x)=>add(to[i],rotv(R[i],sub(x,at[i]))),X_=fig.more||NONE,belly=sub(go(2,xf(Q[f.bel],belly_(X_,0))),P),chest=sub(go(3,xf(Q[f.che],[0,-.03-.4*X_.chest,1.28])),P),high=sub(go(3,xf(Q[f.che],[0,-.02-.4*X_.chest,1.37])),P),{ra,rc,h:hw}=room(X_,down.reduce((m,a)=>max(m,a.k/.8),0)),wb=rotv(b,[-hw,0,0]),wc=rotv(qm(qm(R[3],Q[f.che]),f.t),[-max(hw,.055),0,0]),
     n0=hips.map((S,i)=>nrm(sub(W[i],S))),stout=2.2*stoutly(X_);
-  const at_=v=>{const D=qm(spin(X,v[0]*DEG),qm(spin(Y,v[1]*DEG),spin(Z,v[2]*DEG))),P1=[P[0],P[1],P[2]+v[3]*.01],hq=qm(D,q),B=spin(X,v[6]*DEG),r=[],bel=add(P1,rotv(B,belly)),che=add(P1,rotv(B,chest)),top=add(P1,rotv(B,high)),S1=[],bars=[];let low=0;
+  const at_=v=>{const D=qm(spin(X,v[0]*DEG),qm(spin(Y,v[1]*DEG),spin(Z,v[2]*DEG))),P1=[P[0],P[1],P[2]+(fig.on?.sits?0:v[3])*.01],hq=qm(D,q),B=spin(X,v[6]*DEG),r=[],bel=add(P1,rotv(B,belly)),che=add(P1,rotv(B,chest)),top=add(P1,rotv(B,high)),S1=[],bars=[];let low=0;
     fig.legs.forEach((g,i)=>{const S=S1[i]=add(P1,rotv(D,sub(hips[i],P))),d=sub(W[i],S),l=len(d),m=mul(d,1/l),D1=min(l,g.A+g.B-.0015),c=clamp((g.A*g.A+D1*D1-g.B*g.B)/(2*g.A*D1),-1,1),w=rotv(spin(m,v[4+i]*DEG),part(rotv(arc(n0[i],m),u[i]),m)),K=add(S,add(mul(m,g.A*c),mul(w,g.A*sqrt(1-c*c)))),h=far(bent(hq,qaxes(sub(S,K),cross(m,w))),LIM.hip[i]);
       // knees bend so far and no farther, and a leg is only so long
       r.push(h[0],h[1],3*over((.270-l)*100),over((l-(g.A+g.B)*.99)*100));const e=sub(K,S);const T=add(S,mul(e,.25));bars.push([T,K]);[[bel,ra,rotv(B,wb)],[che,rc,rotv(B,wc)],[top,rc-.012,rotv(B,wc)]].forEach(([p,a,w],k)=>{r.push(1.6*over((a-near(add(p,w),sub(p,w),T,K)[2])*100)+(k||!stout?0:1.4*stout*press(X_,add(p,w),sub(p,w),S,K)))})});

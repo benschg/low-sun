@@ -1,4 +1,4 @@
-import {BUILDS,STRONG} from './builds.js';import {VEHICLES,BOARD,mount} from './vehicles.js';
+import {BUILDS,STRONG} from './builds.js';import {VEHICLES,ROLLS,SLEDGES,mount,plainOf} from './vehicles.js';import {snow} from './season.js';
 // What the riders wear: skin, shirt, trousers, shoes and helmet, for each of the four. The colours stand here once, for the shaders (WEAR) and for the wardrobe on the start screen (wardrobe.js). They are measured in light, 0 to 1, not in screen values.
 // skin: what it does to the light of the skin that is drawn, then the hair. shirt: its cloth, a second colour, how it is patterned. pants: its cloth, whether it is denim (0) or canvas (1): what is of canvas is no pair of jeans in another colour but chinos, a piece of its own (CHINO). shoes: toe, heel, saddle, band of the sock, side of the sole, laces. number 0 is drawn as its picture is, so its colours stand here only for the wardrobe, taken from there (MARKS.shoes in pictures.js). helmet: shell, stripe, line
 // top, legs: how shirt and trousers are cut. the first are his own (rider.bin), the others are pieces (garments.js) and fetched when somebody first wears one. of: the row whose colours they come in. file: below assets/own. gone: the parts of his own that are left out for it. bare: it shows skin that he has none of himself, so all of it comes from the file for that. canvas: of canvas in every colour, and of a shirt: woven, not knitted. words: what a colour is called there, if not as on the first
@@ -22,10 +22,11 @@ export const WARDROBE=[
   {key:'legs',name:'Cut of the trousers',of:2,list:[{n:'Long'},{n:'Shorts',file:'legs/shorts',gone:['pants','socks'],bare:1,canvas:1,words:['Blue','Tan','Black','Ecru','Olive','Camouflage','Side stripes','Brick']}]},
   // what he puts on against a fall: pieces like the cuts, but worn over the clothes, which they hold down (held in garments.js). never more than five entries, see sent. they do not change how he rides
   {key:'gear',name:'Pads',list:[{n:'None'},{n:'Knees',wear:[KNEES]},{n:'Elbows',wear:[,ELBOWS]},{n:'Both',wear:[KNEES,ELBOWS]}]},
-  {key:'vehicle',name:'Vehicle',list:VEHICLES.map(v=>({n:v.name}))}];   // what he rides down on, and so how he rides (vehicles.js). it is sent with the build, not with the look (online.js)
+  {key:'vehicle',name:'Vehicle',list:ROLLS.map(v=>({n:v.name}))},   // what he rides down on, and so how he rides (vehicles.js). it is sent with the build, not with the look (online.js)
+  {key:'sledge',name:'Sledge',list:SLEDGES.map(v=>({n:v.name}))}];   // and in winter. each of the two seasons keeps its own choice
 // the high-top (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs, but for the first, which is dyed like a sunset. LOW: how many there are without it
 const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-top',high:true,c:[[.80,.44,.006],[.010,.010,.011],[.72,.70,.67],[.80,.44,.006],[.70,.68,.61],[.008,.007,.009]]},...[{n:'Sunset',c:[[.78,.150,.085],[.170,.030,.150],[.62,.55,.43],[.020,.30,.29],[.55,.515,.445],[.030,.40,.37]]},...WARDROBE[SHOE].list.slice(1)].map(q=>({n:'High-top, '+q.n.toLowerCase(),high:true,c:q.c})));
-const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0,0,0]),KEY='low-sun-looks',SKIN=0,HELMET=4,STANCE=5,TOP=7,LEGS=8,GEAR=9,VEHICLE=10,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
+const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map(l=>[...l,0,0,0,0,0]),KEY='low-sun-looks',SKIN=0,HELMET=4,STANCE=5,TOP=7,LEGS=8,GEAR=9,VEHICLE=10,SLEDGE=11,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
 // looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears. what is not there, or no number of anything, is as at first: looks kept before there were cuts have none of them
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 // DUMMY: the place behind the four for whoever stands in for the small pictures in the wardrobe (fitting.js). it is never kept
@@ -45,8 +46,9 @@ export const packed=(i,mirror)=>[...worn(i).slice(0,5),mirror?1:0,0,0],goofy=i=>
 // which build player i at this page has chosen, and which body stands in front of the mirror: slim, strong or heavy. what is no number of a build is strong. it is asked once, when his ride is made (Ride, Race). after that the ride knows it (ride.build, view().build), and so does that of somebody at another computer
 export const build=i=>{const k=looks[i]?.[6];return Number.isInteger(k)&&BUILDS[k]||STRONG},figure=i=>build(i).key;
 // and what he has chosen to ride on. ?vehicle=cruise in the address: only to try one out, it is not kept unless something is chosen after that
-export const vehicle=i=>VEHICLES[looks[i]?.[VEHICLE]]||BOARD;
-{const v=new URLSearchParams(globalThis.location?.search||'').get('vehicle');if(v)v.split(',').forEach((k,i)=>{if(looks[i])looks[i][VEHICLE]=VEHICLES.indexOf(mount(k))})}
+// winter: which time of the year is meant, if not the one it is on the road that is ridden (season.js)
+export const vehicle=(i,winter=snow)=>(winter?SLEDGES[looks[i]?.[SLEDGE]]:ROLLS[looks[i]?.[VEHICLE]])||plainOf(winter);
+{const v=new URLSearchParams(globalThis.location?.search||'').get('vehicle');if(v)v.split(',').forEach((k,i)=>{const q=VEHICLES.find(v=>v.key===k)||mount(k);if(looks[i])looks[i][q.snow?SLEDGE:VEHICLE]=(q.snow?SLEDGES:ROLLS).indexOf(q)})}
 const v3=c=>`vec3f(${c.map(x=>x.toFixed(4)).join()})`,table=(name,k)=>`fn ${name}(k:i32)->vec3f{switch(${k<4?`i32(F.free[0].${'xyzw'[k]}+.5)`:'i32(F.free[1].x+.5)'}*8+k){${WARDROBE[k].list.flatMap((q,i)=>q.c.map((c,j)=>`case ${i*8+j}:{return ${v3(c)};}`)).join('')}default:{return vec3f(.2);}}}`;
 export const WEAR=`
 // ---------- the wardrobe (looks.js)

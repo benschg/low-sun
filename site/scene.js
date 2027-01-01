@@ -1,7 +1,7 @@
 // The still world of a road, as it is drawn: ground and road, the country, houses, plants and stones, the light of its surroundings. It is made at once, with a place for everything, but empty: what is not there yet counts as lying far below the ground, so nobody sees it.
 // Then the pieces of the world come in (pieces.js), in any order, only the one with the shapes of the plants has to be the first. lay() puts one of them in its place. All of this is done by generators: every yield is a place where they may stop for now, so that while somebody rides no picture has to wait for them (main.js)
 // RUN has to be the road of this world while they work: the one that comes first, where two lie in it (twin.js)
-import {RUN,RHW,FINISH,halfAt,place,crown,profile,clamp,mix,sst,cross,nrm,mul} from './world.js';
+import {RUN,RHW,FINISH,builtAt as halfAt,place,crown,profile,clamp,mix,sst,cross,nrm,mul} from './world.js';
 import {AT,lists,layout,lit} from './pieces.js';import {unpacking} from './unpack.js';import {See,Sheet,Heap} from './see.js';import {Land,posts} from './land.js';import {flags,unflagged} from './parts.js';
 // earth and gravel spill over the rim of the asphalt in tongues, instead of ending along a ruler-straight line. the first points of the ground are moved for it, a few centimetres high and never as far as the wheels may go. how far one reaches at a place, and how high it is
 const tongue=(()=>{const h=x=>{const k=Math.sin(x*127.1)*43758.5453;return k-Math.floor(k)},n1=x=>{const i=Math.floor(x),f=x-i;return mix(h(i),h(i+1),f*f*(3-2*f))};return(s,sg)=>{const q=sg*37,n=.62*n1(s*.31+q)+.38*n1(s*.93+q*2),t=sst(.36,.78,n);return[.03+.34*t,.012+.050*t*n1(s*1.31+q*3)]}})();
@@ -38,12 +38,14 @@ export class Scene{
         dims:m?null:See.size([h,...more].map(m=>F(PB,m))),measure:()=>See.size([m,...more].map(m=>F(WB,m)))};   // dims: how large its shapes are
       if(m){Object.assign(o,geo(m),{fs:thingAs(k)});if(st)o.lod=[{...o,to:st[0]},...st.slice(0,2).map((_,i)=>({...geo(W.mesh[k+(i+1)]),to:st[i+1]??o.far}))];if(o.lod&&leaf&&!/^shrub/.test(k))o.fade=st.map(d=>[d,d*.27]);if(o.lod&&/^fall/.test(k)){o.fade=st.slice(0,2).map(d=>[d,0]);o.size=st[2]}}
       else{Object.assign(o,own(h),{fs:Math.round(new Float32Array(PB,h.off+36,1)[0])===6?'fsProp':'fsRock'});if(PJ[k+1]&&st)o.lod=[{...o,to:st[0]},...st.map((_,i)=>({...own(PJ[k+(i+1)]),to:st[i+1]??o.far}))]}
-      if(skip?.test(k))continue;const list=(n,raw=new Uint32Array(n*7),bins=q.bins)=>{const l={...o,raw,ni:n,bins,ball:See.none(n),inst:this.empty(n*28,BU.VERTEX)};world.push(l);return l};
+      if(skip?.test(k)||RUN.SKIP?.test(k))continue;const list=(n,raw=new Uint32Array(n*7),bins=q.bins)=>{const l={...o,raw,ni:n,bins,ball:See.none(n),inst:this.empty(n*28,BU.VERTEX)};world.push(l);return l};
       things[k]=list(q.n,o.raw);if(RIM[k])things[k].rim=list(q.n);   // rim: the copy of each on the rim of the road, at the same place in a list of its own
       if(k==='flag'&&unflagged(RUN,FINISH,W)){const u=d=>clamp(Math.floor((FINISH+d)/W.unit),0,W.units-1);this.flag={l:list(6,undefined,q.bins.map(()=>0)),a:u(-16),b:u(32)}}}
     // the order things are drawn in: leaves are cut out first (pz), then comes all that is solid, then the leaves are coloured in where they still are in front, and last what cuts itself out while it is coloured in.
     // that pays where crowns stand in front of much (RUN.CROWNS). elsewhere most trees stand behind the slope and would be cut out for nothing, so there what is solid comes first
     for(const w of world)w.last=/^fs(Misc|Prop|FarT)$/.test(w.fs);world.sort((a,b)=>a.last-b.last);
+    // something more along the road, a net that is made while one rides (RIDGE). it comes first, for it hides what lies under it
+    if(RUN.RIDGE)world.unshift(RUN.RIDGE(this));
     // the same land for whoever falls on it, and what he can run into. what is paved beside the road lies among the houses (kind 9, with a fourth value)
     this.things=[];const land=this.land=new Land(path);for(const k of['terrR','terrL','road'])if(nets[k])land.add(nets[k].V,nets[k].cut,k==='road');if(nets.far)land.add(nets.far.V,nets.far.cut);if(RUN.SIDES&&nets.tunnel){const V=nets.tunnel.V;land.add(V,nets.tunnel.cut,true,o=>V[o+8]>=9&&V[o+8]<10&&V[o+9]>.1)}}
   empty(size,usage){return this.kit.D.createBuffer({size:Math.max(4,size),usage:usage|this.kit.BU.COPY_DST})}
@@ -55,7 +57,7 @@ export class Scene{
       // first its light, into the records as they lie in the piece
       if(l.at[j]>=0){const c=from+(AT[e.stride]>>2),b=l.at[j]>>2;for(let k=0;k<n;k++){if(!(k&65535))yield;A[c+k*w]=B[b+k*2];A[c+k*w+1]=B[b+k*2+1]}}
       if(R){let d=from;for(let r=0;r<R.length;r+=2){const m=(R[r+1]-R[r])*w;to.set(A.subarray(d,d+m),O+R[r]*w);d+=m;yield}if(e.q&&all[e.k])runs.push([e.k,R])}
-      else if(e.what==='points'){const q=nets[e.k],g=q.got;for(let k=0;k<n;k++)q.to[A[(num>>2)+k]]=g+k;to.set(A.subarray(from,from+n*w),O+g*w);yield;yield*this.send(q.vb,g*48,new Uint8Array(WB,e.off+g*48,n*48));q.got+=n;touched.add(q)}
+      else if(e.what==='points'){const q=nets[e.k],g=q.got;for(let k=0;k<n;k++)q.to[A[(num>>2)+k]]=g+k;to.set(A.subarray(from,from+n*w),O+g*w);if(e.k==='tunnel'&&RUN.SUNK)this.sink(q.V,g,n);yield;yield*this.send(q.vb,g*48,new Uint8Array(WB,e.off+g*48,n*48));q.got+=n;touched.add(q)}
       else if(e.what==='triangles'){nets[e.k].wait.push(A.subarray(from,from+n));touched.add(nets[e.k])}
       else{const q=all[e.k],g=q?.got;if(!q)continue;to.set(new Uint32Array((yield*See.round(A.slice(from,from+n*7),...RUN.MIDDLE)).buffer),O+g*7);q.got+=n;runs.push([e.k,[g,g+n]])}}   // far trees: see round() in see.js
     // the shapes of the plants, and what of the surroundings is lit
@@ -67,23 +69,28 @@ export class Scene{
   // the things from i up to j of a list get their balls, and are drawn from then on
   show(l,i,j){this.kit.D.queue.writeBuffer(l.inst,i*28,l.raw.buffer,l.raw.byteOffset+i*28,(j-i)*28);See.balls(l.ball,new Float32Array(l.raw.buffer,l.raw.byteOffset,l.raw.length),new Uint8Array(l.raw.buffer,l.raw.byteOffset,l.raw.byteLength),l.dims,l.wind,i,j)}
   // a net has got more points or more triangles: those that have all three of their points now
+  // RUN.SUNK: [metre, to the right of the middle, how far round it], where a wall is to lie under the snow on a run in winter: its points go down by a metre. a post stays (kinds 6 and 7)
+  sink(V,from,n){for(const[s,u,r]of RUN.SUNK){const[x,y]=place(this.path,s,u);for(let i=from;i<from+n;i++){const o=i*12;if(Math.hypot(V[o]-x,V[o+1]-y)<r&&(V[o+8]<6||V[o+8]>=8))V[o+2]-=1}}}
   *join(q){const l=q.wait,n=l.reduce((s,a)=>s+a.length,0),I=new Uint32Array(n),rest=[];q.wait=[];let k=0;for(const a of l)for(let i=0;i<a.length;i+=3){if(!(i%98304))yield;const x=q.to[a[i]],y=q.to[a[i+1]],z=q.to[a[i+2]];if(x<0||y<0||z<0)rest.push(a[i],a[i+1],a[i+2]);else{I[k++]=x;I[k++]=y;I[k++]=z}}
     if(rest.length)q.wait.push(Uint32Array.from(rest));const me=this;if(k)yield*q.cut.add(I.subarray(0,k),q.V,12,RUN.MIDDLE,(at,o)=>me.send(q.ib,at*4,o))}
   // the strips along the road: units has come
-  *ground(units){const{W,nets,path,here:{road:on}}=this,rd=RUN.SIDES&&nets.road;
+  *ground(units){const heap=RUN.HEAP,{W,nets,path,here:{road:on}}=this,rd=RUN.SIDES&&nets.road;
     // none where paved ground joins the road: there the builder made the normals of its strip longer (k2/build.mjs). from 2.3 on: a road whose lines come one by one (PAINT)
     const joins=(s,sg)=>{if(!rd)return false;const{V,m:{grid:{rows,cols,ds}}}=rd,o=(clamp(Math.round(s/ds),0,rows-1)*cols+(sg>0?cols-1:0))*12+3,l=Math.hypot(V[o],V[o+1],V[o+2]);return(l<2.3?l-1:3*(l<3.2?2.9-l:l<4.2?l-3.5:l-4.5))>.3};
     for(const[k,sg]of[['terrR',1],['terrL',-1],['road',0]]){const q=nets[k];if(!q)continue;const{V,cut,vb,m:{grid:{rows,cols,ds}}}=q,per=Math.round(W.unit/ds),row=u=>u>=W.units?rows:Math.min(rows,u*per),there=r=>!!on[Math.min(W.units-1,Math.floor(r/per))],at=(r,c)=>(r*cols+c)*12;
       for(let i=0;i<units.length;i+=2){const a=row(units[i]),b=row(units[i+1]),lo=Math.max(0,a-1),hi=Math.min(rows,b+1);
-        if(sg){for(let r=a;r<b;r++){if(!(r&255))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s))continue;if(Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05)continue;   // no strip there, for the edge lies on the asphalt of the other road (twin.js)
+        if(sg){for(let r=a;r<b;r++){if(!(r&255))yield;const s=V[at(r,0)+6],[w,lip]=tongue(s,sg);if(joins(s,sg)||aloft(s)){heap?.(path,r,ds,sg,V,at(r,0),false);continue}if(Math.hypot(V[at(r,3)]-V[at(r,0)],V[at(r,3)+1]-V[at(r,0)+1])<.05){heap?.(path,r,ds,sg,V,at(r,0),false);continue}   // no strip there, for the edge lies on the asphalt of the other road (twin.js)
             [[0,4.07-w,-.022],[1,4.24-w*.62,lip],[2,4.46-w*.2,lip*.5-.035]].forEach(([c,u,z])=>{const o=at(r,c),g=place(path,s,sg*(u-RHW+halfAt(s)),crown(Math.min(u,4.1))+z);if(c===2&&g[2]<V[o+2])return;V[o]=g[0];V[o+1]=g[1];V[o+2]=g[2];V[o+7]=sg*u});
-            if(!W.mesh.lake)for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}} // the pebbles keep their shape. on a road with lakes that number is how deep the water is, and stays
+            if(!W.mesh.lake)for(let c=2;c>=0;c--){const o=at(r,c),q=at(r,c+1);V[o+8]=V[q+8]-Math.hypot(V[o]-V[q],V[o+1]-V[q+1],V[o+2]-V[q+2])}   // the pebbles keep their shape. on a road with lakes that number is how deep the water is, and stays
+            heap?.(path,r,ds,sg,V,at(r,0),true)}   // the snow, and the bank a plough has left (bank.js)
           // the slope of the first points hangs on the rows before and behind, so those next to what has come get theirs anew
-          for(let r=lo;r<hi;r++){if(!there(r))continue;if(!(r&255))yield;for(let c=0;c<4;c++){const A=at(r&&there(r-1)?r-1:r,c),B=at(r<rows-1&&there(r+1)?r+1:r,c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),e=[0,1,2].map(i=>V[B+i]-V[A+i]),f=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(e,f));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
+          for(let r=lo;r<hi;r++){if(!there(r))continue;if(!(r&255))yield;for(let c=0;c<(heap?25:4);c++){const A=at(r&&there(r-1)?r-1:r,c),B=at(r<rows-1&&there(r+1)?r+1:r,c),C=at(r,Math.max(c-1,0)),D=at(r,c+1),e=[0,1,2].map(i=>V[B+i]-V[A+i]),f=[0,1,2].map(i=>V[D+i]-V[C+i]);let N=nrm(cross(e,f));if(N[2]<0)N=mul(N,-1);const o=at(r,c)+3;V[o]=N[0];V[o+1]=N[1];V[o+2]=N[2]}}}
         const x=there(lo)?lo:a,y=there(hi-1)?hi:b;yield*this.send(vb,x*cols*48,V.subarray(at(x,0),at(y,0)));
         for(let q=Math.floor(lo/Sheet.row),e=Math.ceil(cut.rows/Sheet.row);q<e&&q*Sheet.row<b;q++){if(!(q&31))yield;if(there(q*Sheet.row)&&there(Math.min(rows-1,(q+1)*Sheet.row)))cut.lay(V,q)}}}}
   // plants, stones and the like: runs of a list have come
+  // RUN.GONE: places, metre and to the right of the middle, whose things are left out: for a run on which rider and camera get where nobody gets on the other runs of this road
   *stand(k,runs){const{path,WB}=this,l=this.lists[k],rim=RIM[k],bins=l.bins,F=new Float32Array(WB,l.raw.byteOffset,l.raw.length);
+    for(const[s,u]of RUN.GONE||[]){const[x,y]=place(path,s,u);for(let r=0;r<runs.length;r+=2)for(let i=runs[r];i<runs[r+1];i++)if(Math.hypot(F[i*7]-x,F[i*7+1]-y)<.4)F[i*7+3]=0}
     for(let r=0;r<runs.length;r+=2)for(let i=runs[r],e=runs[r+1];i<e;i+=4096){const j=Math.min(e,i+4096);this.show(l,i,j);for(const p of this.posts(k,i,j))this.things.push(p);yield;if(!rim)continue;
       const[keep,lo,hi,z0,z1,dirt]=rim,D=new Float32Array(l.rim.raw.buffer);let b=0,any=false;for(let a=0,c=bins.length-1;a<c;){const m=a+c+1>>1;if(bins[m]<=i)a=m;else c=m-1;b=a}   // b: which four metres it stands in
       for(let n=i;n<j;n++){if(!(n&1023))yield;while(b<bins.length-1&&bins[b+1]<=n)b++;const x=F[n*7],y=F[n*7+1];let s=b*4+2,u=0;for(let j=0;j<2;j++){const p=path.at(s),dx=x-p.x,dy=y-p.y;s=clamp(s+dx*Math.sin(p.h)+dy*Math.cos(p.h),0,path.len-2);u=dx*Math.cos(p.h)-dy*Math.sin(p.h)}

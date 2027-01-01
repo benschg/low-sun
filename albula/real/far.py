@@ -1,4 +1,4 @@
-# how much of the sun reaches the slopes one sees from afar, for the lights that have a sun of their own (site/lights.js): python3 far.py [light]. ten seconds. run relief.py first
+# how much of the sun reaches the slopes one sees from afar, for the lights that have a sun of their own (site/lights.js): python3 far.py [light]. ten seconds. run relief.py first, and this before build.mjs if the light is one for the winter
 # writes ../../site/assets-<road>/<light>/far_<layer>.jpg, grey, half as fine as the pictures of the land (pn_*), whose third colour they stand in for (main.js). the way of schiers/k2/far.py. layer 29 holds the boards beside the road and keeps what is in it
 import heights as own
 from heights import *
@@ -13,3 +13,5 @@ for l,o in L.items():
         else:V=np.asarray(Image.open(OUT+f'pn_{i}.jpg').resize((n,n),Image.LANCZOS))[...,2]/255
         f=f'{d}far_{i}.jpg';Image.fromarray((V*255+.5).clip(0,255).astype(np.uint8)).save(f,quality=88,optimize=True);z+=os.path.getsize(f)
     print(l,o['sun'],'pictures',o['far'],'%.2f MB'%(z/1e6))
+    # the ranges beyond have the evening sun of the first worlds in their list (range_v.f32). a winter sun stands on their other side: build.mjs reads how much of it gets to them from here
+    if o.get('snow'):V=own.reach();V.tofile(HERE+f'range_{l}.f32');print('ranges beyond: points',len(V),'in the sun %.0f %%'%(V.mean()*100))

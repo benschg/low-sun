@@ -41,3 +41,69 @@ bells_far "Cowbells" by ferdinand9, freesound.org/people/ferdinand9/sounds/25620
 
 The people on foot (life/voices/): shout_anna_1 to 3, shout_vreni_1 to 3, shout_ueli_1 to 3, shout_reto_1 to 3. Swiss German, made by the computer for this game with Qwen3-TTS 1.7B VoiceDesign
           (Apache 2.0, huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) from a written description. They are not recordings of anybody and copy nobody's voice
+
+The winter: runners, heels, snow, wood, the buses and the raven (life/snow/make.py, which also says from which seconds each of them is made: life/snow/sources.json), heard by whoever rides a sledge.
+Cut, freed of rumble, brought to one level and turned into mp3 for this game, all from freesound.org, from the previews there (mp3, 128 kbit/s). The loops (snow, deep, ice, scrape, tear, crunch) are woven
+from many short pieces of their sources, one faded into the next, and brought to the colour that was wanted. The licence of each was read on its page in December 2026.
+
+"sled inuit drag across snow.wav" by kyles, freesound.org/people/kyles/sounds/450847 - CC0
+          snow: wooden runners on trodden snow, dark and lumpy; seconds 0.45 to 1.65, 2.55 to 4.35, 5.25 to 6.75, 7.75 to 9.05 of it
+"Snowboard_Sequence_Mono.wav" by Nox_Sound, freesound.org/people/Nox_Sound/sounds/667729 - CC0
+          snow: wooden runners on trodden snow, dark and lumpy; seconds 60 to 75 of it
+          deep: runners sinking into loose snow, soft and deep; seconds 144.7 to 147.5, 147.7 to 149.2 of it
+"Vesikelkka lumessa / A man pushing a wooden sledge, sleigh, in the snow, footsteps and runners in the snow, a close sound" by YleArkisto, freesound.org/people/YleArkisto/sounds/262523 - CC BY 4.0
+          snow: wooden runners on trodden snow, dark and lumpy; seconds 19.6 to 21.2 of it
+"Luistelua hokkareilla, luonnonjää, jää / A man skating with ice-hockey skates on lake ice, slide and light braking at the end, close sound" by YleArkisto, freesound.org/people/YleArkisto/sounds/262025 - CC BY 4.0
+          ice: blades on lake ice, thin and singing; seconds 22 to 28, 44.5 to 56 of it
+          tear: runners torn sideways over hard snow, wide and hissing; seconds 62.45 to 63.15 of it
+"Luistelua hokkareilla, luonnonjää, jää / A man skating with ice-hockey skates on lake ice, skates rasping, every now and then light brakings, braking and stop at the end, close sound" by YleArkisto, freesound.org/people/YleArkisto/sounds/262256 - CC BY 4.0
+          tear: runners torn sideways over hard snow, wide and hissing; seconds 82.1 to 83.2 of it
+"Skates on Ice.wav" by Rehanjo, freesound.org/people/Rehanjo/sounds/593623 - CC0
+          ice: blades on lake ice, thin and singing; seconds 0.2 to 0.95, 1.55 to 2.75, 3.3 to 4.1, 4.75 to 5.45, 6.05 to 6.55 of it
+"JM_TRANSPORT_EXT_Bobsleigh 01a - Passby - Small.wav" by Julien_Matthey, freesound.org/people/Julien_Matthey/sounds/251403 - CC0
+          ice: blades on lake ice, thin and singing; seconds 0.42 to 0.85, 2.5 to 3 of it
+"hockey outdoor pushing shovel to clear snow from ice rink.flac" by kyles, freesound.org/people/kyles/sounds/450718 - CC0
+          scrape: a wide edge scraping over ice; seconds 27 to 34, 61 to 72, 89 to 102 of it
+"skiing and snowboarding" by Selector, freesound.org/people/Selector/sounds/680075 - CC0
+          tear: runners torn sideways over hard snow, wide and hissing; seconds 15.25 to 17.35 of it
+"120217-001_sledge_ride_Ruhestein.wav" by reinsamba, freesound.org/people/reinsamba/sounds/151389 - CC BY 4.0
+          tear: runners torn sideways over hard snow, wide and hissing; seconds 109.7 to 111.1, 100.6 to 102.9 of it
+"Footsteps in Snow" by papimre, freesound.org/people/papimre/sounds/842972 - CC0
+          crunch: heels ploughing through snow, steps joined to one; seconds 38.42 to 38.9, 42.2 to 42.68, 44.05 to 44.6, 142.18 to 142.45, 145.4 to 145.75, 148.55 to 148.8 of it
+          grain_a: a crumb of frozen snow under a runner; seconds 142.95 to 143.12 of it
+          grain_b: another; seconds 146.98 to 147.12 of it
+          grain_c: another; seconds 143.72 to 143.9 of it
+          grain_d: another; seconds 151.68 to 151.82 of it
+          grain_e: another; seconds 150.08 to 150.24 of it
+          step_a: a boot goes down in snow; seconds 36.75 to 37.12 of it
+          step_b: the other one; seconds 40.32 to 40.78 of it
+          step_c: a slow one, pressed down; seconds 44.02 to 44.7 of it
+"180530 Ice scrapes like skating foley.flac" by TRP, freesound.org/people/TRP/sounds/570990 - CC0
+          tick_a: a runner clicking over a ridge of ice; seconds 88.38 to 88.46 of it
+          tick_b: another; seconds 91.55 to 91.63 of it
+          tick_c: another; seconds 94.36 to 94.44 of it
+"S29-30 Body falls in hard snow.wav" by craigsmith, freesound.org/people/craigsmith/sounds/675895 - CC0
+          crunch: heels ploughing through snow, steps joined to one; seconds 6.75 to 9.3 of it
+          snow_a: a body falls into hard snow; seconds 5 to 5.75 of it
+          snow_b: another time; seconds 10.62 to 11.35 of it
+"Hard Impact on Snow" by Elements-Library, freesound.org/people/Elements-Library/sounds/683789 - CC0
+          snow_c: something hits snow hard; seconds 8.1 to 8.5 of it
+          snow_d: another time; seconds 3.4 to 3.75 of it
+"wooden-wardrobe-pack-1" by Patitodilluvio_, freesound.org/people/Patitodilluvio_/sounds/882297 - CC0
+          ash_a: the wooden sledge knocks; seconds 3.17 to 3.45 of it
+          ash_b: another; seconds 5.33 to 5.62 of it
+          ash_c: another; seconds 8.69 to 8.97 of it
+"Foley_Creak_Wood_Floor_Sequence_Stereo" by Nox_Sound, freesound.org/people/Nox_Sound/sounds/822745 - CC0
+          creak_a: wood creaks as the load on it changes; seconds 1.1 to 1.62 of it
+          creak_b: another; seconds 3.35 to 4 of it
+          creak_c: another; seconds 4.52 to 5.05 of it
+"Brushing snow or rain off a nylon, down coat or jacket" by elementals, freesound.org/people/elementals/sounds/249903 - CC0
+          brush: snow is brushed off a jacket; seconds 8.08 to 9.36 of it
+"Renault Master F3500 dCi135 Foley Horn Outside Mono.wav" by Soundholder, freesound.org/people/Soundholder/sounds/425848 - CC BY 3.0
+          van_a: the horn of a van, short; seconds 1 to 1.55 of it
+          van_b: the same, held; seconds 2 to 3.2 of it
+"Renault Master F3500 dCi135 Exterior Engine Start Up Idle And Drive Away Mono Follow.wav" by Soundholder, freesound.org/people/Soundholder/sounds/425844 - CC BY 3.0
+          van: the diesel of a van, standing; seconds 5.2 to 10.2 of it
+"Raven, Crow, Ravens, Cry, Scream, Rabe, Kolkrabe, Kraehe" by Borgory, freesound.org/people/Borgory/sounds/651186 - CC0
+          raven: a raven, once; seconds 29.15 to 29.55 of it
+          raven_b: and once more; seconds 37.6 to 38 of it

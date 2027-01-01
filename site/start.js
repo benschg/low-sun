@@ -1,7 +1,7 @@
 // The start screen, two pages. The first one shows the mountains: a picture of the one that is lit fills the window, and in the list each stands with its road drawn from the side, all to one scale. The second one (plan.js) shows the lit mountain as a model with its roads, and from there one rides. How many ride and what they wear is chosen on either page.
 // What mountains and roads there are stands in mountains.js. A road can be ridden when roads.js has it and does not hide it; ?roads=all also shows those that are still being built
-import {remember,best,rides,tooBig} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
-import {MOUNTAINS,points} from './mountains.js';
+import {remember,best,rides,asks,tooBig,snowy} from './roads.js';import {NAMES,lightsOf,lightOf} from './lights.js';
+import {MOUNTAINS,TRIED,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
 import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole,awake} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {say} from './icons.js';import {signs,here as here_} from './who.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
 // M: the mountains that are shown, each with its roads R, every one followed by its short rides, the number i of the one that is chosen, and its line from the side. at: the mountain that is lit. page: 'pick' or 'plan'. mode: 'pick' while somebody chooses, 'load' afterwards
 let M=[],at=0,page='pick',mode='',pick=null,plan=null,views=[],rows=[];
-const show=e=>e.hidden=false,hide=e=>e.hidden=true,can=r=>rides(r.name),here=()=>M[at],road=()=>here().R[here().i];
+const show=e=>e.hidden=false,hide=e=>e.hidden=true,can=r=>rides(r.name)||r.tried&&!tooBig(r.name),here=()=>M[at],road=()=>here().R[here().i];
 
 // ---------- the first page
 // a mountain from the side: metres along, metres of height. roads that begin where the one before them ends make one line, else it is the first road alone
@@ -47,7 +47,7 @@ let asking=false;const online=async()=>{if(mode!=='pick'||page!=='plan'||!can(ro
 const wait=()=>{mode='load';awake();shut();   // the mirror of the wardrobe gives back what it had on the card
   for(const id of['p_light','p_kit','p_go','s_with'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);out?.();plan.spin=[0,0];plan.wait();
   // while the road loads: what each of them rides with. on the road itself nothing of it is shown
-  const h=$('p_how');h.replaceChildren(...brief(start.players,plugged()));show(h)};
+  const h=$('p_how');h.replaceChildren(...brief(start.players,plugged(),0,road().snow));show(h)};
 const go=()=>page==='plan'?ride():on();
 // stick and arrows (menu.js). they begin in the list, where up and down choose at once and the lowest button or enter goes on; from there one gets to every other button of the page
 let out=null;const chosen=()=>page==='plan'?$('p_list').querySelector('[aria-checked=true]'):rows[at],
@@ -67,7 +67,8 @@ const pads=()=>{if(mode!=='pick')return;const p=read();
   tell_();plan.spin=page==='plan'?[clamp((p.lx||0)+[...turns].reduce((a,k)=>a+TURN[k],0),-1,1),p.ly||0]:[0,0];requestAnimationFrame(pads)};
 
 // name: the road that is chosen at first. asked: it is shown even if it is not finished. only: there is nothing to choose, so the pictures of the other mountains are not fetched
-const open=(name,asked,only)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name),R=l.filter(r=>!r.of).flatMap(r=>[r,...l.filter(q=>q.of===r.name)]);if(!R.length)return null;const S=from_side(whole_(R));S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
+// what is only tried out (TRIED) stands on no mountain: whoever asks for it sees it as a piece of the road in whose world it lies
+const open=(name,asked,only)=>{start.on=true;const T=asked&&TRIED.find(r=>r.name===name);M=MOUNTAINS.map(m=>{const l=m.roads.filter(r=>can(r)||tooBig(r.name)||Q.get('roads')==='all'||asked&&r.name===name).concat(T&&m.roads.some(r=>r.name===T.of)?[{...T,snow:snowy(name),tried:true}]:[]),R=l.filter(r=>!r.of).flatMap(r=>[r,...l.filter(q=>q.of===r.name)]);if(!R.length)return null;const S=from_side(whole_(R));S.top=S[0][1];const n=R.findIndex(r=>r.name===name);return{m,R,S,deep:S.top-S.at(-1)[1],i:n<0?Math.max(0,R.findIndex(can)):n}}).filter(Boolean);
   at=Math.max(0,M.findIndex(q=>q.R[q.i].name===name));plan=new Plan({can,told:i=>{here().i=i;ready()}});
   views=M.map((q,i)=>{const e=new Image(),n=q.m.picture;e.alt='';e.decoding='async';e.fetchPriority=i===at?'high':'low';if(!only||i===at)e.src=n.includes('/')?n:'assets/'+n;$('s_view').append(e);return e});
   list();hide($('msg'));show($('start'));set(at)};
@@ -75,7 +76,7 @@ const open=(name,asked,only)=>{start.on=true;M=MOUNTAINS.map(m=>{const l=m.roads
 export const start={on:false,picked:false,players:1,bots:0,party:null,seen:null,   // seen: picture and model of the mountain that is lit at first are there, or they have taken too long
   get road(){return M.length?road().name:''},get light(){return lamp},get crew(){return many()},get mates(){return with_()},get planning(){return page==='plan'},get dressing(){return!!dress},   // the one that is chosen, how many ride and how many bots with them, whether somebody is looking at it from close by, on the second page, and whether the wardrobe is open
   // lets somebody choose and answers with the name of the road that is to be ridden. an address that picks one (#pick=, on the way back from a ride) opens on its mountain
-  choose(name){const q=Q.get('run'),look=!!q&&!rides(q)&&MOUNTAINS.some(m=>m.roads.some(r=>r.name===q));   // an address that wants to ride a road which is still being built gets to look at it
+  choose(name){const q=Q.get('run'),look=!!q&&!asks(q)&&[...MOUNTAINS.flatMap(m=>m.roads),...TRIED].some(r=>r.name===q);   // an address that wants to ride a road which is still being built, or is too large for this device, gets to look at it
     if(look)name=q;open(name,look);mode='pick';addEventListener('keydown',keys);addEventListener('keyup',let_go);addEventListener('blur',let_go);$('s_next').onclick=on;$('s_ride').onclick=ride;$('s_net').onclick=online;$('p_back').onclick=back;$('s_crew').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>people(i+1));people(crew);$('s_style').onclick=style;$('s_opt').onclick=()=>options();ways();$('s_bots').onclick=e=>{more();if(e.detail)e.currentTarget.blur()};pads();if(look||rides(Q.get('pick')))on();
     const all=l=>Promise.allSettled(l.flatMap(q=>Object.values(files(q.m))));start.seen=Promise.race([Promise.all([views[at].decode().catch(()=>{}),all([here()])]),new Promise(f=>setTimeout(f,8000))]);return new Promise(f=>pick=f)},
   get others(){return M.filter((_,i)=>i!==at).flatMap(q=>[at_(q.m.model.heights),half(q.m)])},   // the models of the mountains that are not lit, for when there is time for them (early in main.js). one that gets lit is fetched at once
