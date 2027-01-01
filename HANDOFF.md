@@ -314,6 +314,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `lite.py [check=1]` | the half-size pictures for phones, and the half-size photographs of the mountains; run it when pictures change |
 | `scripts.mjs [check]` | which scripts a start needs, so that the browser fetches them all at once: into the head of `site/index.html` and into `site/scripts.js`. Run it when a script was added or taken away (section 21) |
 | `props.mjs [more shapes]` | picks the stones and boulders that the worlds really use out of `schiers/props/` for `site/assets/props*`. Run it when a new world wants a shape that no other has (section 21) |
+| `opens.py [url=https://...] [only=...] [part=0/2]` | whether every ride opens and one gets going on it, hidden ones too, here or online: before and after every merge, in two halves side by side it takes a minute |
 | `phonemem.py [lite=0] [q="..."]` | how much memory the game asks for on a phone, and what takes it |
 | `swap.py root=<folder> at=2150 other=copy\|schiers` | the change of worlds: time, and whether anything is seen |
 | `shot.py run=kueblis s=2000,2600 out=/tmp/x` | pictures along a course; free camera `s=s:u:up:yaw:pitch:fov` |
