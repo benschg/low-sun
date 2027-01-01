@@ -63,7 +63,7 @@ export class Brake{
   // how much of him is down on the road
   get low_(){return min(1,this.of(...LOWS))}
   // stop: the ride is over, and he brakes until he stands
-  step(dt,g,L,stop){const m=g.moves,now=m.state==='in'||m.state==='hold'?m.clip?-1:1:0;this.T+=dt;
+  step(dt,g,L,stop){const m=g.moves,now=m.state==='in'||m.state==='hold'?m.clip?-1:1:0;if(!this.was){this.was=1;if(now&&m.show>.9)this.begins(now,m,L)}this.T+=dt;
     // who is still low when he brakes again stays low, on the other side too
     if(now!==this.on){if(now){const low=this.of(...LOWS)*this.W>.4&&g.v>6;this.T=low?now===this.side?.50:.32:0;this.side=now;this.deep=low?1:0;if(this.W<.02)this.w={}}else this.T=0;this.on=now}
     if(now&&!this.deep&&!stop&&g.down&&this.T>=WAIT[0]&&g.v>WAIT[1])this.deep=1;
@@ -76,6 +76,8 @@ export class Brake{
       for(const k in goal)w[k]??={x:0,v:0,g:0};let all=0;for(const k in w){const q=w[k];q.g+=((goal[k]||0)-q.g)*min(1,dt*22);q.v+=(f*f*(q.g-q.x)-2*f*q.v)*dt;q.x+=q.v*dt;all+=q.x}for(const k in w)w[k].x/=all}
     [plan.front,plan.rear].forEach((l,i)=>{const q=this.turn[i],[,k,w]=at(l,t);if(!k)this.f[i]=null;else if(k!=='='){const[x,y,a,d]=KEYS_[k].feet[i],o=1+4*i,X=x-piv[0],Y=y-piv[1];this.f[i]={x:piv[0]+X*cs+Y*sn+D[o],y:piv[1]-X*sn+Y*cs+D[o+1],a:(a+D[o+2])*DEG+S,tilt:clamp(d+D[o+3],-28,28)*DEG,w}}
       const a=this.f[i]?.a||0,u=this.f[i]?.w||13;q.v+=(u*u*(a-q.x)-2*u*q.v)*dt;q.x+=q.v*dt})}
+  // a ride that opens with a slide: he stands in it in the first picture already, with one plate across, and goes on from there
+  begins(now,m,L){this.on=this.side=now;this.T=WAIT[0]-.05;this.W=this.off=1;this.up=m.up;this.plan=GO[now<0?'heel':'toe'];const k=now<0?'HC':'TC';for(const n of NAMES)this.w[n]=this.low(k,1);KEYS_[k].feet.forEach(([x,y,a,d],i)=>{Object.assign(L.l[i],{x,y,tilt:d*DEG});this.turn[i].x=a*DEG})}
   // his work while he holds it. dice of his own for each thing, so no slide is like another, and it comes out the same however long a step is
   works(dt,g,L,on){this.h+=(on-this.h)*min(1,dt*7);this.d.forEach((q,i)=>{const[,pace,w]=WORK[i],any=()=>L.any(7+i);if((q.t-=dt)<0){q.t+=pace*mix(.5,1.5,any());q.g=(q.g>0?-1:1)*mix(.25,1,any())}q.v+=(w*w*(q.g-q.x)-2*w*q.v)*dt;q.x+=q.v*dt});
     // the wheels grip and let go, ten times a second and more, each plate for itself, now harder, now hardly at all
