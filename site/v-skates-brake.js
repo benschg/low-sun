@@ -21,14 +21,14 @@ const KEYS_={
   H5:{...AIR,...DOWN,feet:[[-.28,.21,-86,-24],[.3,.21,-89,-24]],hips:[-.017,-.282,.239],pelvis:[-3,-43,3],chest:[2,14,1],head:[0,8,0],kneeF:[-.7,.5,.6],kneeR:[.7,.5,.6],
     palmL:[-.21,-.19,-.9],wristL:[-22,-11.39,.09],palmR:[-.92,.19,-.62],wristR:[-35,18,.12],upL:[.22,-.19,-.42],foreL:[.28,.18,-1.1],roadL:[1,-.32,-.43,-48.93],upR:[.2,-.38,-.76],foreR:[.54,-.32,-.95],roadR:[1,.4,-.41,112.52]},
   // and on: turned to the left, the rear leg folded, the front one long, leaning back on the rear hand. the front one is light
-  H7:{...AIR,...DOWN,feet:[[-.52,.25,-115,-24],[-.08,.14,-127,-21]],hips:[.067,-.335,.24],pelvis:[-38,-36,5],chest:[-31,-30,19],head:[0,12,2],kneeF:[-.8,.35,.6],kneeR:[.35,.6,.7],palmL:[-.23,.31,-1.11],wristL:[-8,9.43,.25],
-    palmR:[-.38,.19,-.74],wristR:[-47,-5,.12],upL:[.77,0,-.06],foreL:[.78,.62,-.28],roadL:[0,-.4,-.2,-90],upR:[.27,-.28,-.96],foreR:[.56,-.62,-.66],roadR:[1,.67,-.27,109.12]},
+  H7:{...AIR,...DOWN,feet:[[-.52,.25,-115,-24],[-.08,.14,-127,-21]],hips:[.07,-.34,.18],pelvis:[-37.1,-49.63,-8.71],chest:[-26.04,-35.41,9.6],head:[0,12,2],kneeF:[-.8,.35,.6],kneeR:[.35,.6,.7],palmL:[-.28,.31,-.91],wristL:[-10,6.09,.32],
+    palmR:[-.23,.38,-.67],wristR:[-47,-8.02,.14],upL:[.18,-.21,-.94],foreL:[.43,.99,-.76],roadL:[1,.14,-.59,-74.82],upR:[.36,-.54,-.52],foreR:[.65,-.07,-.78],roadR:[1,.69,-.27,108.01]},
   // out of it: the front plate rolls again under him, the rear one comes in, and the hands leave the road
   HP:{feet:[[-.04,.15,0,2],[.36,-.06,-6,-6]]},
-  HX:{...AIR,...DOWN,feet:[[-.04,.11,-5,3],[.23,.11,-64,-15]],hips:[-.33,-.15,.43],pelvis:[53.58,11.98,3],chest:[26.76,33.5,3.75],head:[0,14,-2],kneeF:[.57,.75,.66],kneeR:[.41,.22,.19],
-    palmL:[-.16,.05,-.5],wristL:[-30,16.15,.14],palmR:[-.6,0,-.8],wristR:[-30,12,.12],upL:[.73,-.05,-.61],foreL:[.6,.53,-.05],roadL:[0,-.41,.02,-70.16],upR:[.99,-.55,-.61],foreR:[.27,-.32,-.93],roadR:[0,.3,-.46,110]},
-  HO:{...AIR,...DOWN,feet:[[-.05,.15,0,3],[.1,-.1,-13,1]],hips:[-.36,-.1,.52],pelvis:[90.91,-2.11,-9.93],chest:[33,35,-3],head:[2,18,0],kneeF:[.9,.3,.3],kneeR:[.8,.4,.35],palmL:[-.3,-.1,-.9],wristL:[-4,0,.3],
-    palmR:[-.3,.3,-.8],wristR:[-30,0,.12],upL:[.43,.35,-.67],foreL:[.27,.86,-.11],upR:[.4,-.45,-.78],foreR:[.35,-.1,-.92],roadR:[0,.36,-.46,125]},
+  HX:{...AIR,...DOWN,feet:[[-.04,.11,-5,3],[.23,.11,-64,-15]],hips:[-.33,-.15,.43],pelvis:[53.58,11.98,3],chest:[26.76,33.5,3.75],head:[0,14,-2],kneeF:[.76,1.18,.59],kneeR:[.41,.37,.21],
+    palmL:[-.42,-1.17,-.99],wristL:[-10,-9.9,.27],palmR:[-.67,0,-.73],wristR:[-30,12,.1],upL:[.52,-.1,-.9],foreL:[.52,.13,-1.2],roadL:[0,-.41,.02,-70.16],upR:[.82,-.48,-.64],foreR:[.05,-.35,-.93],roadR:[0,.3,-.46,110]},
+  HO:{...AIR,...DOWN,feet:[[-.05,.15,0,3],[.1,-.1,-13,1]],hips:[-.36,-.1,.52],pelvis:[90.91,-2.11,-9.93],chest:[33,35,-3],head:[2,18,0],kneeF:[.9,.3,.3],kneeR:[.8,.4,.35],palmL:[-.76,-.39,-1.15],wristL:[-4,3.77,.42],
+    palmR:[-.3,.3,-.8],wristR:[-30,0,.12],upL:[.35,.43,-.22],foreL:[.3,.46,-.18],upR:[.39,-.58,-.84],foreR:[.35,-.1,-1.11],roadR:[0,.36,-.46,125]},
   // on his toes, one plate across behind him on the left
   TC:{...AIR,...HANDS,feet:[[.04,.16,0,12],[-.43,-.06,53,25]],hips:[-.132,.079,.874],pelvis:[126,7,2],chest:[70,34,8],head:[8,12,8],kneeF:[.98,.1,.05],kneeR:[.35,-.9,.1],
     upL:[.86,.14,-.16],foreL:[.8,.46,.02],upR:[.49,-.19,-.65],foreR:[.57,.53,-.85]},
@@ -47,7 +47,7 @@ const PARTS={hips:[['hips','pelvis'],10,0],legs:[['kneeF','kneeR'],11,.02],chest
 // out: the same when he lets go: the plate that carries him turns parallel first, while the other one still brakes, and that one comes in after it. stay: how long he is in these poses at all
 const WAIT=[.32,10.3],
   GO={heel:{body:[[0,'HC']],front:[[0,'HC',9]],rear:[[0,'HC',11]],out:{body:[[0,'HC'],[.14,0]],front:[[0,'HC',9],[.12,0]],rear:[[0,'HP',13],[.20,0]],stay:.22}},
-    heels:{body:[[0,'HC'],[.32,'H2'],[.48,'H3'],[.68,'H5'],[.92,'H7']],armL:[[0,'HC'],[.30,'H2'],[.48,'H3'],[.68,'H5'],[1.06,'H7']],front:[[0,'HC',9],[.32,'H2',11],[.62,'H5',17],[.92,'H7',8]],rear:[[0,'HC',11],[.32,'H3',12],[.74,'H5',10],[.96,'H7',8]],out:{body:[[0,'HX'],[.22,'HO'],[.36,0]],front:[[0,'HX',10],[.40,0]],rear:[[0,'HX',8],[.24,'HO',12],[.44,0]],stay:.54}},
+    heels:{body:[[0,'HC'],[.32,'H2'],[.48,'H3'],[.68,'H5'],[.92,'H7']],armL:[[0,'HC'],[.30,'H2'],[.48,'H3'],[.68,'H5'],[1,'H7']],front:[[0,'HC',9],[.32,'H2',11],[.62,'H5',17],[.92,'H7',8]],rear:[[0,'HC',11],[.32,'H3',12],[.74,'H5',10],[.96,'H7',8]],out:{body:[[0,'HX'],[.22,'HO'],[.36,0]],front:[[0,'HX',10],[.40,0]],rear:[[0,'HX',8],[.24,'HO',12],[.44,0]],stay:.54}},
     toe:{body:[[0,'TC']],front:[[0,'TC',9]],rear:[[0,'TC',11]],out:{body:[[0,'TC'],[.14,0]],front:[[0,'TC',9],[.12,0]],rear:[[0,'TP',13],[.20,0]],stay:.22}},
     toes:{body:[[0,'TC'],[.32,'T2'],[.52,'T7']],front:[[0,'TC',9],[.32,'T2',10],[.53,'T7',15]],rear:[[0,'TC',11],[.32,'T2',11],[.46,'T7',11]],out:{body:[[0,'TO'],[.24,0]],front:[[0,'TO',15],[.32,0]],rear:[[0,'='],[.17,'TO',13],[.38,0]],stay:.40}},
     stop:{body:[[0,'TC'],[.26,'TS']],front:[[0,'TC',9],[.30,'TS',11]],rear:[[0,'TS',10]],out:{body:[[0,'TC'],[.14,0]],front:[[0,'TC',12],[.16,0]],rear:[[0,'TP',12],[.24,0]],stay:.26}}},LOWS=['H2','H3','H5','H7','HX','HO','T2','T7','TO'];
@@ -56,13 +56,13 @@ const at=(l,t)=>{let q=l[0];for(const x of l)if(x[0]<=t)q=x;return q};
 const WORK=[[13,.66,5,.35],[.045,.46,7,.4],[.034,.40,7,.4],[9,.36,9,.3],[4,.30,10,.5],[.045,.42,7,.8],[.036,.36,7,.8],[10,.33,9,.9],[4.5,.28,10,1],[.026,.55,5,.8],[.022,.46,6,.8],[6,.62,5,.8],[.035,.55,6,0]];
 export class Brake{
   // side: -1 on his heels, 1 on his toes, as he was last. on: whether he brakes, T: for how long, or how long he has stopped. W: how much of him is in one of these poses, off: how far his feet have left the wave, if he was gaining speed: they have farther to go than the rest of him. f: where each foot goes, or nothing: then it rolls along as ever. turn: which way each plate points, w: for each part how much there is of each pose. d: WORK, h: how much of it. jar: how each plate chatters just now: right, ahead, turn, tilt
-  constructor(){this.on=0;this.side=-1;this.T=9;this.W=this.Wv=this.deep=this.h=this.off=this.ov=this.fist=this.fv=0;this.rise=1;this.f=[null,null];this.turn=[{x:0,v:0},{x:0,v:0}];this.w={};this.plan=GO.heel;this.d=WORK.map(()=>({x:0,v:0,g:0,t:0}));this.jar=[[0,0,0,0],[0,0,0,0]];this.p=[0,2]}
+  constructor(){this.on=0;this.side=-1;this.T=9;this.W=this.Wv=this.deep=this.h=this.off=this.ov=0;this.fist=[0,0];this.fv=[0,0];this.hit=[0,0];this.hv=[0,0];this.rise=1;this.f=[null,null];this.turn=[{x:0,v:0},{x:0,v:0}];this.w={};this.plan=GO.heel;this.d=WORK.map(()=>({x:0,v:0,g:0,t:0}));this.jar=[[0,0,0,0],[0,0,0,0]];this.p=[0,2]}
   // how much there is in his hips of a pose, or of those low down on the road
   of(...l){let n=0;for(const k of l)n+=this.w.hips?.[k]?.x||0;return n}
   get stands(){return this.of('TS')}
   // what rubs on the road just now, 0 to 1: the front and the rear plate, one wheel after the other, the left and the right hand. for dust, marks and sound
-  get rub(){const[f,r]=this.turn.map(q=>this.W*sst(.25,.75,abs(sin(q.x)))),[l,h]=['L','R'].map(k=>{let n=0;for(const p in this.w['arm'+k])n+=this.w['arm'+k][p].x*(KEYS_[p]?.['road'+k]?.[0]||0);if(k==='R')n*=1-this.fist;return sst(.75,.97,n*this.W)});return[f,r,f,r,l,h]}
-  // how much of him is down on the road. fist: how far the hand he leans on has left it, because he strikes to that side
+  get rub(){const[f,r]=this.turn.map(q=>this.W*sst(.25,.75,abs(sin(q.x)))),[l,h]=['L','R'].map(k=>{let n=0;for(const p in this.w['arm'+k])n+=this.w['arm'+k][p].x*(KEYS_[p]?.['road'+k]?.[0]||0);n*=1-this.fist[+(k==='R')];return sst(.75,.97,n*this.W)});return[f,r,f,r,l,h]}
+  // how much of him is down on the road. fist: how far the left and the right hand have left it, because he strikes to that side or lets go. hit: how far that forearm is up for a punch: a hand close to the road would be held down there
   get low_(){return min(1,this.of(...LOWS))}
   // stop: the ride is over, and he brakes until he stands
   step(dt,g,L,stop){const m=g.moves,now=m.state==='in'||m.state==='hold'?m.clip?-1:1:0;if(!this.was){this.was=1;if(now&&m.show>.9)this.begins(now,m,L)}this.T+=dt;
@@ -70,7 +70,7 @@ export class Brake{
     if(now!==this.on){if(now){const n=this.of(...LOWS)*this.W,low=n>.4&&g.v>6;this.T=low?now===this.side&&this.of('H3','H5','H7','T7')*this.W>.6?.50:.32:0;this.side=now;this.deep=low?1:0;if(this.W<.02)this.w={}}else this.T=0;this.on=now}
     if(now&&!this.deep&&!stop&&g.down&&this.T>=WAIT[0]&&g.v>WAIT[1])this.deep=1;
     if(now){const k=stop&&this.side>0&&(!this.deep||g.v<6)?'stop':(this.side<0?'heel':'toe')+(this.deep?'s':'');if(k==='stop'&&this.deep){this.deep=0;this.T=.3}this.plan=GO[k]}
-    {const q=g.punch,on=q&&q.t<.30&&q.o*(g.goofy?-1:1)>0&&this.side<0&&this.low_>.5?1:0;this.fv+=(30*30*(on-this.fist)-2*30*this.fv)*dt;this.fist=clamp(this.fist+this.fv*dt,0,1)}
+    {const q=g.punch,o=q&&q.t<.30&&this.side<0&&this.low_>.5?q.o*(g.goofy?-1:1):0;for(const i of[0,1]){const hit=i?o>0:o<0,to=hit||!now&&this.side<0?1:0,w=hit?30:to?i?11:20:16,z=hit?30:16;this.fv[i]+=(w*w*(to-this.fist[i])-2*w*this.fv[i])*dt;this.fist[i]=clamp(this.fist[i]+this.fv[i]*dt,0,1);this.hv[i]+=(z*z*(hit-this.hit[i])-2*z*this.hv[i])*dt;this.hit[i]=clamp(this.hit[i]+this.hv[i]*dt,0,1)}}
     const t=this.T,plan=now?this.plan:this.plan.out,up=this.up=now?m.up:m.look,go=now||t<plan.stay?1:0;
     this.rise+=(up-this.rise)*(this.W<.02?1:min(1,dt*25));
     {const w=go?14:10;this.Wv+=(w*w*(go-this.W)-2*w*this.Wv)*dt;this.W=clamp(this.W+this.Wv*dt,0,1);this.ov+=(56*(go-this.off)-15*this.ov)*dt;this.off=clamp(this.off+this.ov*dt,0,1)}
@@ -94,7 +94,7 @@ export class Brake{
 export const bodied=(fig,L,{up,tuck,foot,SHIFT})=>{const B=L.brake,W=B.W;if(W<1e-3)return;
   const own=fig.brakes??=(()=>{const on=fig.on,i=n=>BONES.indexOf(n),body=new Body(BONES,fig.J,[...on.wheels.map((c,k)=>({b:i('wheel_'+['fl','fr','bl','br'][k]),c})),{c:fig.arms[0].puck},{c:fig.arms[1].puck}],on),e=fig.more,fit=e&&Object.values(e).some(x=>abs(x)>.002),as=p=>{const q={...p,board:[0,0,0,0],hips:[p.hips[0],p.hips[1]+(p.feet?SHIFT:0),p.hips[2]]};for(const k of['roadL','roadR'])if(p.feet)q[k]=[p[k][0],p[k][1],p[k][2]+SHIFT,p[k][3]];if(p.feet)p.feet.forEach(([x,y,a,d],k)=>q[k?'rear':'front']=foot(k,x,y,a,d));delete q.feet;return fit?tailored(body,fig,q,e):q},keys={};for(const k in KEYS_)if(KEYS_[k].hips)keys[k]=as(KEYS_[k]);keys.up=as(up);keys.tuck=as(tuck);return{body,keys,q:new Float64Array(3*fig.n*4),t:new Float64Array(3*fig.n*3)}})();
   const p={board:[0,0,0,0]};for(const n of NAMES){const w=B.w[n];for(const f of PARTS[n][0]){const first=Object.keys(w)[0],o=new Array(own.keys[first][f].length).fill(0);if(/^(road|back)/.test(f)){let all=0;for(const k in w)all+=w[k].x*own.keys[k][f][0];o[0]=clamp(all,0,1);for(const k in w){const q=own.keys[k][f],x=all>1e-3?w[k].x*q[0]/all:w[k].x;for(let i=1;i<o.length;i++)o[i]+=x*q[i]}}else for(const k in w){const q=own.keys[k][f];for(let i=0;i<o.length;i++)o[i]+=w[k].x*q[i]}p[f]=o}}
-  p.roadR[0]*=1-B.fist;
+  ['L','R'].forEach((k,i)=>{p['road'+k][0]*=1-B.fist[i];p['up'+k][2]+=.3*B.hit[i];p['fore'+k][2]+=1.4*B.hit[i]});
   {const D=B.D;if(D){p.hips[0]+=D[9];p.hips[2]+=D[10];p.pelvis[0]+=D[0];p.chest[0]+=.8*D[0];p.pelvis[1]+=.5*D[11];p.chest[1]+=D[11];/* the hands go round with him, or an arm would soon be too short */const[px,py]=B.piv,c=cos(D[0]*DEG),n=sin(D[0]*DEG);for(const k of['roadL','roadR']){const X=p[k][1]-px,Y=p[k][2]-py-SHIFT;p[k][1]=px+X*c+Y*n+D[12]*(k==='roadR'?1:-.6);p[k][2]=py+SHIFT-X*n+Y*c+D[12]*.7;p[k][3]+=D[0]}}}
   L.l.forEach((l,i)=>{const j=B.jar[i];p[i?'rear':'front']=foot(i,l.x+j[0],l.y+j[1],(B.turn[i].x+j[2])/DEG,(l.tilt+j[3])/DEG)});
   const P=own.body.pose(p),{q,t}=own,n=fig.n,A=fig.acc;fig.braked=p;

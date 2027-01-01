@@ -283,7 +283,8 @@ export const ending=Rest=>class extends Rest{
   slows(dt,D){const v=this.v,full=v*v/(2*D);if(!this.sl&&this.t>.05&&D<v*ACROSS+v*v/(2*BRAKE)&&(D<6||v>3))this.sl=this.M;
     if(this.sl&&v<.6&&D>1.5)this.sl=0;   // somebody is in his way before that: he stands on them and waits
     return[this.sl?full*sst(.05,.8,this.moves.depth):v<4.6&&D>v*v/3+v?-1.3:.35,full>9?full:0]}
-  step(dt){super.step(dt);const p=this.pump;p.step(this.me?dt:0,this.v,false,true,false);if(this.me)steps(dt,this.me.mirrored,p);
+  // going: the ride has stepped in the moment of the line already, and his feet and hands would take one step too many
+  step(dt){super.step(dt);const p=this.pump,on=this.going;this.going=1;p.step(this.me&&on?dt:0,this.v,false,true,false);if(this.me&&on)steps(dt,this.me.mirrored,p);
     // rolling along he draws his S, narrower the slower he gets
     const k=sst(.4,2.2,this.v);Object.defineProperty(this.me,'kick',{configurable:true,value:{now:{...p.now,w:p.now.w*k,a:p.now.a*k,av:p.now.av*k}}})}
   get foot(){return 0}
