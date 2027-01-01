@@ -2,7 +2,7 @@
 // He sits on it with his feet up at the horns, holds the cord, lies back when it is to go fast, steers with one heel in the snow and brakes with both
 import {mix,sst} from './shapes.js';
 import {UP,shape} from './davoser.js';
-import {ENDS,hang,loose} from './cord.js';
+import {ENDS,hang,loose,grasp} from './cord.js';
 import {add,sub,mul,dot,nrm,cross} from './world.js';
 import {hinged,xf,rotv,qm,arc,spin,about,between} from './motion.js';
 import {shares} from './push.js';
@@ -75,7 +75,7 @@ export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0
       // then all of it goes down until the ends of his fingers are in the snow, as far as the arm is long. as long as he only leans over it stays above it
       const gap=min(...a.fingers.map(b=>xf(Q[b],fig.skel.J[b])[2]))+dn+.006-(K.floor||0)*low_(K),far=.985*(a.A+a.B);P[2]=max(P[2]-gap,S[2]-far*mix(.80,1,low_(K)));way();limp(mix(1.6,WRIST,sst(0,LIMP,t)));go()}
     else{const q=K&&s===o?(K.tight||0)*sst(.1,.4,over)*(1-back):0;if(q>0)to=add(to,rotv(D,[s*.028*q,0,0]));go(ELBOW*s*lie*on);const l=max(sst(0,.4,off),back*(1-lost)*.55,q);if(l>0){limp(mix(1.6,WRIST,l));go()}}
-    fig.clench(Q,a,mix(.95,.22,snow)*on);held[i]=(1-sst(.02,.28,back))*(1-sst(.02,.22,snow))*sst(.5,.95,on)});else held.fill(0);hang(fig,Q,v,held,pull)}
+    fig.clench(Q,a,mix(.95,.22,snow)*on);held[i]=(1-sst(.02,.28,back))*(1-sst(.02,.22,snow))*sst(.5,.95,on);grasp(fig,Q,i,'cord',held[i]);grasp(fig,Q,i,'edge',sst(.35,.9,back)*(1-snow)*on)});else held.fill(0);hang(fig,Q,v,held,pull)}
 // beside the bank there is no room for the heel that ploughs: that foot comes in as far as it has to (leg in Feel.works), the knee gives way in the plane it is in
 const closer=(fig,Q,K)=>{const g=fig.legs[K.x>0?1:0],o=K.x>0?1:-1,D=Q[fig.deck],X=rotv(D,[o,0,0]),b=g.sole.find(k=>k!==g.ft),d=dot(sub(xf(Q[b],fig.skel.J[b]),[D[4],D[5],D[6]]),X)-(K.leg??9);if(d<=.001)return;
   const S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),W=xf(Q[g.ca],g.W),K_=xf(Q[g.ca],g.E),W1=sub(W,mul(X,d)),v=sub(W1,S),l=min(Math.hypot(...v),g.A+g.B-.0015),n=nrm(v),n0=nrm(sub(W,S)),flat=(e,n)=>nrm(sub(e,mul(n,dot(e,n)))),u=flat(rotv(arc(n0,n),flat(sub(E,S),n0)),n),c=max(-1,min(1,(g.A*g.A+l*l-g.B*g.B)/(2*g.A*l))),E1=add(S,add(mul(n,g.A*c),mul(u,g.A*Math.sqrt(1-c*c)))),to=add(S,mul(n,l)),h0=nrm(cross(n0,sub(E,S))),h1=cross(n,u);
