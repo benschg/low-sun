@@ -1,8 +1,8 @@
 // How one goes on a sledge, in few words: in the wardrobe under the one that is chosen, and before the first rides in the snow. Whoever comes from a board knows none of it
-import {ROADS,best} from './roads.js';import {mount} from './vehicles.js';import {vehicle} from './looks.js';import {brief} from './panels.js';import {pads} from './pad.js';
+import {ROADS,best} from './roads.js';import {vehicle} from './looks.js';import {brief} from './panels.js';import {pads} from './pad.js';
 const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;p?.append(e);return e};
 // v: a sledge (vehicles.js). pairs: what one does, and what comes of it
-export const how=v=>{v=mount(v);return[[v.tucks,'faster, with less hold'],[v.stands,'more hold in the bends'],[v.slows,v.tips[0]],...drifts(v)]};
+export const how=v=>[[v.tucks,'faster, with less hold'],[v.stands,'more hold in the bends'],[v.slows,v.tips[0]],...drifts(v)];
 const drifts=v=>v.drift?[[v.slows+' and steer','it drifts through the bend']]:[];
 // and what there is on that road which no other has: small buses in a hurry (rush.js)
 const way=name=>ROADS.find(r=>r.name===name)?.buses?[['Keep right','small buses come up and down, and pass on the left']]:[];
