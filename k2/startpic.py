@@ -23,6 +23,7 @@ TAKE="""async([s,back,side,up,fov,nx,ny,nico=0,lead=70])=>{const w=await import(
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:900]))
     g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={args.get("run","kueblis")}&w={W}&h={H}&{args.get("more","")}');g.wait_for_function('window.GAME||window.GPUERR',timeout=60000);print((g.evaluate('window.GPUERR')or'')[:900])
+    g.evaluate('Promise.all([GAME.whole,GAME.coming?.all()])');g.wait_for_timeout(600)   # the road ahead, and what is made for the size of the picture
     for i,a in enumerate(args['at'].split(',')):
         r=g.evaluate(TAKE,[float(x) for x in a.split(':')]);I=Image.open(io.BytesIO(base64.b64decode(r['url'].split(',')[1])));print(i,a,r['info'],flush=True)
         if args.get('web'):I.save(args['web'],quality=int(args.get('webq',86)),method=6)
