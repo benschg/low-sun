@@ -71,7 +71,7 @@ export class Rest{
   // how he is heard: his own speed, his own slide
   get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,drift:this.far,spin:this.across?.v||0,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
-  apart(){let a=0;for(const o of this.crew)if(o.rolls){const d=this.u-o.u,w=d||this.no-o.no,k=sst(1.5,.7,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
+  apart(){let a=0;const[n0,n1]=this.beside;for(const o of this.crew)if(o.rolls||this.stays){const d=this.u-o.u,w=d||this.no-o.no,k=sst(n0,n1,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
   // what takes the speed off on the last metres: how hard he brakes in this step, m/s2, and how hard he would have to for the way that is left (D). another vehicle may do it in its own way (ending in vehicles.js)
   slows(dt,D,peg){const v=this.v,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
     // a hand down and the board across takes the speed off first, if there is a lot of it
@@ -83,6 +83,11 @@ export class Rest{
   get edge(){return halfAt(this.S)-ASIDE}
   past(a){return min(a[1],halfAt(a[0])+.3)-PASS}
   get long(){return 0}
+  // beside: from how far apart along the road two who are side by side keep clear of each other, and where they do it with all their might. behind: how close to the back of another he brakes for him, how far he may be to the side of him to ride past, from where that braking grows, and how much of what the other brakes he brakes along with him
+  get beside(){return[1.5,.7]}
+  get behind(){return[2.6,.95,3.4,0]}
+  // stays: who stands does not walk off, so there is no way through him: how far behind him he stops, metres, 0: they all walk to the edge
+  get stays(){return 0}
   get tail(){return halfAt(this.S)<LANE?.8:1.2}
   get ready(){return true}
   play(dt){this.moves.step(dt,this.sl,1,false)}
@@ -94,7 +99,7 @@ export class Rest{
     U=max(U,-halfAt(this.S)+(halfAt(this.S)<LANE?.6:1));this.U=U;
     const peg=this.peg;let[a,full]=this.slows(dt,D,peg);
     // nobody rolls into the back of another. and on a lane nobody through one who steps off in the middle of it, nor onto the place behind him to which that one will walk
-    const lane=halfAt(this.S)<LANE;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&to>this.s?min(o_,to):o_;if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+2.6&&abs(ou-this.u)<(r?.95:.75))a=max(a,(v-(r?o.v:0)+.6)*(3.4-os+this.s)*2.5)}
+    const lane=halfAt(this.S)<LANE;const[b0,b1,b2,b3]=this.behind,stays=this.stays;let stuck=0;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&!stays&&to>this.s?min(o_,to):o_;if(stays&&!r){const d=os-this.s-stays,n=v*v/(2*max(.05,d));if(os>this.s&&abs(ou-this.u)<.8&&(n>2.5||d<.3)){a=max(a,n,1.5);stuck=1}}else if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+b0&&abs(ou-this.u)<(r?b1:.75))a=max(a,(v-(r?o.v:0)+.6)*(b2-os+this.s)*2.5+(r?b3*o.dec:0))}
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
     if(full>9||peg)a=max(a,full);this.dec+=(a-this.dec)*(1-exp(-dt*14));this.v=max(0,v-a*dt);
     // across: so that he gets there just before he stands
@@ -103,7 +108,7 @@ export class Rest{
     {const o=sign(this.vu),m=sqrt(10*max(0,halfAt(this.s)-.25-o*this.u));if(abs(this.vu)>m)this.vu=o*max(m,abs(this.vu)-9*dt)}
     const k=P.at(this.s).k;this.u+=this.vu*dt;this.s+=this.v*dt/max(.6,1-k*this.u);const z=this.across;if(z)this.psi-=z.x;this.psi+=(atan2(this.vu,max(this.v,.4))-this.psi)*(1-exp(-dt*9))*sst(0,1.2,this.v);if(z){this.psi+=z.to(0,z.w,dt);if(abs(z.x)<.003&&abs(z.v)<.01)this.across=null}
     // held up on a lane well before his place: he waits on his board until the way is free. if he stepped off there he would have to walk through the others
-    const held=lane&&D>1.5&&!peg;if(this.v<=.02&&(!held||a>0)||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
+    const held=lane&&D>1.5&&!peg&&!stuck;if(this.v<=.02&&(!held||a>0)||D<.004){this.v=this.vu=0;this.s=min(this.s,this.S)}
     // the last bit of the way: the foot stands still on the road, he comes to stand on it, and the board rolls on under the other one until its tail is beside him
     if(!peg&&this.foot>.99&&D<ON){const b=this.B=this.base();this.peg=this.out(this.feet[1].x,this.feet[1].y,b);this.hung=this.t}
     if((this.v===0&&!held||this.v<.05&&D<.02)&&this.ready){this.phase='off';this.q=0;this.go()}}

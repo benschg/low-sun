@@ -109,7 +109,11 @@ export const ending=Rest=>class extends Rest{
   constructor(g){super(g);this.busy=1;this.halt=0}
   go(){} walk(){} body(){} hold(){} leave(){this.phase='wait'}
   step(dt){super.step(dt);const on=this.rolls&&(this.down||this.v>0&&this.v<4)&&!this.sl;this.halt+=clamp_((on?1:0)-this.halt,dt/(on?.35:.9))}
-  // who stands gets upright at the line, but a sledge lies on the slope as it did before, and he with it
-  root(){const p=this.phase;this.phase='roll';const r=super.root(),t=(this.me||this.g).root(true);this.phase=p;return{...r,r:t.r,f:t.f,up:t.up,m:new Float32Array([...mul(t.r,this.M),0,...t.f,0,...t.up,0,...r.P,1])}}
+  // a sledge is longer than a board and its feet go ahead: he keeps farther from the others, and brakes with the one before him
+  get beside(){return[2.2,1.4]}
+  get behind(){return[3.6,.95,4.6,1]} get stays(){return 1.9}
+  // who stands gets upright at the line, but a sledge lies on the slope as it did before, and he with it. the way it points is in psi already, all of it: what the ride below still turns by (two of them rub each other there) is none of his
+  root(){const p=this.phase;this.phase='roll';const r=super.root(),t=(this.me?Object.create(this.me,ONCE):this.g).root(true);this.phase=p;return{...r,r:t.r,f:t.f,up:t.up,m:new Float32Array([...mul(t.r,this.M),0,...t.f,0,...t.up,0,...r.P,1])}}
   view(){return{...super.view(),rest:null,halt:this.halt}}};
+const ONCE={jog:{value:0},skew:{value:0},drift:{value:0}};
 const clamp_=(x,m)=>max(-m,min(m,x));
