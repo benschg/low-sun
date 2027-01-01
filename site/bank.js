@@ -53,10 +53,12 @@ export const uneven=d=>sst(-.10,.12,d)*(1-sst(1.6,2.5,d));
 const half=x=>{F16[0]=x;const v=U32[0],s=v>>>16&0x8000,e=(v>>>23&255)-112;return e<=0?s:e>30?s|0x7bff:s|e<<10|v>>>13&1023},full=h=>{const e=h>>10&31,m=h&1023;return(h&0x8000?-1:1)*(e?2**(e-15)*(1+m/1024):m*2**-24)};
 export class Banks{
   // SHUT, HALF, BUILT: those of the run, low: [from, to, side, how high at most], ground: how high the ground of the summer lies beside the road (its profile), paved: how high paving lies at a place of the world, or null
-  constructor(o){Object.assign(this,{low:[],T:[new Map(),new Map()],laid:[new Map(),new Map()]},o)}
+  constructor(o){Object.assign(this,{low:[],ds:.8,T:[new Map(),new Map()],laid:[new Map(),new Map()]},o)}
   // how much of it there is in a row: 0 none, 1 all of it
   there(path,r,ds,sd){const T=this.T[sd>0?0:1];let k=T.get(r);if(k===undefined){k=END;const n=Math.ceil(END/ds);for(let j=0;j<=n&&j*ds<k;j++)for(const i of[r-j,r+j])if(this.open(path,i,ds,sd)){k=j*ds;break}k=sst(0,END,k);T.set(r,k)}return k}
   open(path,r,ds,sd){const s=r*ds;return!this.SHUT(path,s,sd)||!!RUN.BRIDGES?.some(([a,b])=>s>a-.8&&s<b+.8)}
+  // the same at any metre
+  lies(path,s,sd){const r=s/this.ds,i=floor(r);return mix(this.there(path,i,this.ds,sd),this.there(path,i+1,this.ds,sd),r-i)}
   // how far over paved ground a row lies, 0 to 1: the bank changes its shape within a few metres there and not from one row to the next, or it would hang there in folds like a curtain
   bare(r,ds,sd){const L=this.laid[sd>0?0:1];if(L.get(r)!==false)return 0;let n=1;while(n<EDGE&&L.get(r-n)===false&&L.get(r+n)===false)n++;return sst(0,EDGE,n)}
   // its shape at a metre. bare: over paved ground, where no deep snow lies behind it
@@ -64,7 +66,7 @@ export class Banks{
   // the same for the ride, whole: it asks for one place many times
   near(s,sd){const o=this.last;return o&&o.s===s&&o.sd===sd?o.R:(this.last={s,sd,R:this.at(s,sd,1)}).R}
   // a row of a strip of the world: its points get as much higher as snow lies there. V: all points, o: where the row begins, laid: whether it is ground there and no paving. what is filed besides, for the net below and for the shading (winter.js): in the ninth number how thick clods lie, 5 and more, and in the tenth, which says how much wood stands there, -20 and less for the points that sink near the camera
-  row(path,r,ds,sd,V,o,laid){const s=r*ds,k=this.there(path,r,ds,sd),more=3.75+this.HALF(s)-this.BUILT(s);this.laid[sd>0?0:1].set(r,laid);if(!laid){for(let c=0;c<20;c++)V[o+c*12+8]=5;return}
+  row(path,r,ds,sd,V,o,laid){this.ds=ds;const s=r*ds,k=this.there(path,r,ds,sd),more=3.75+this.HALF(s)-this.BUILT(s);this.laid[sd>0?0:1].set(r,laid);if(!laid){for(let c=0;c<20;c++)V[o+c*12+8]=5;return}
     const R=k>0?this.at(s,sd,k):null;for(let c=0;c<24;c++){const q=o+c*12,d=abs(V[q+7])-more;if(d<3)V[q+8]=5+(R?strewn(R,d)*k:0);if(!R)continue;V[q+2]+=rise(R,s,sd,d);if(d>-.02&&d<1.9)V[q+9]=-20-max(V[q+9],0)}}
 }
 // ---------- the net near the camera, in pieces of LONG rows of the strip and one side. PARTS: how many steps from the lane to the foot, up the face, over the crest, and behind it, STEP: metres along the road, both on a computer and on a phone
