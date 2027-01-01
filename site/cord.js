@@ -21,7 +21,7 @@ const way=()=>{const o=[],put=(p,w)=>o.push({p,w}),bow=(a,b,c,wa,wb,wc,n)=>{for(
   line(Rb,Ra,'r',20);bow(Ra,AT.sag,tie(1),'r','sag','deck',150);put(tie(1),{deck:1});
   const s=[0];for(let i=1;i<o.length;i++)s.push(s[i-1]+far(o[i].p,o[i-1].p));
   // the same way again in steps of one length
-  const step=.11/12,all=s.at(-1),n=Math.round(all/step),round=.011,out=[];for(let j=0;j<=n;j++){const at=all*j/n,R=min(round,at,all-at),p=[0,0,0],w={deck:0,l:0,r:0,sag:0,loop:0};let sum=0;const give=(q,k)=>{sum+=k;for(let i=0;i<3;i++)p[i]+=q.p[i]*k;for(const b in q.w)w[b]+=q.w[b]*k};
+  const step=.11/12,all=s.at(-1),n=Math.round(all/step),round=.021,out=[];for(let j=0;j<=n;j++){const at=all*j/n,R=min(round,at,all-at),p=[0,0,0],w={deck:0,l:0,r:0,sag:0,loop:0};let sum=0;const give=(q,k)=>{sum+=k;for(let i=0;i<3;i++)p[i]+=q.p[i]*k;for(const b in q.w)w[b]+=q.w[b]*k};
     for(let k=-6;k<=6;k++){const x=at+R*k/6;let i=s.findIndex(v=>v>=x-1e-12);if(i<0)i=s.length-1;const a=max(0,i-1),t=i===a?0:(x-s[a])/max(1e-9,s[i]-s[a]),c=1-(k/7)**2,mixed={p:mid(o[a].p,o[i].p,t),w:{}};for(const b of['deck','l','r','sag','loop'])mixed.w[b]=mix(o[a].w[b]||0,o[i].w[b]||0,t);give(mixed,c)}
     out.push({p:p.map(x=>x/sum),w:['deck','l','r','sag','loop'].filter(b=>w[b]/sum>.002).map(b=>[BONE[b]||b,w[b]/sum])})}return out};
 // a cord along a way that hangs on something at each place. the picture of it goes there and back again (v)
