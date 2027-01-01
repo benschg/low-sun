@@ -87,6 +87,13 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 - Fetched when somebody first wears it, at this page or as a guest in a race. Until then, and if it does not come, he goes on in T-shirt or jeans.
 - Races: six numbers a rider as before. The cut of the shirt is sent on top of the stance, that of the trousers on top of the skin (`sent` in `looks.js`); games without cuts show T-shirt and jeans in the right colours.
 
+**The clothes of the winter** (`winter/`, since 1 January 2027, made by `figure/winter.py`): `winter/coat` and `winter/shell` are tops, `winter/pants` trousers, `winter/kit` all the rest in one piece: ski helmet, goggles, a tube of cloth up to the nose, gloves, boots. The same files as above, and besides:
+- `meta.cold` (1 jacket, 2 trousers, 3 kit) turns on `cold_()` of `site/cold.js` in place of the materials of the summer. There every garment has three colours. In `_c` red says how light the cloth is (128 plain), green how much of it has the second colour, blue how much the third; alpha 0 is what stays black or grey whatever is chosen. `_n` as above
+- The kit has no build files and no shapes, pid 15, and stands in the place of the pads. Which quarter of its picture belongs to which thing says `BOX` in `figure/winter.py`, and with the same numbers `cold_()`
+- `give` below .4: the hem is free to move in the wind (`wind.js`); above, as at the hoodie, it is held by ribs
+- After a fall snow hangs on them and no dust (`pictured()` in `site/pictures.js`)
+- The plainer levels do not know them
+
 `figure/outfit.py <this folder> <this folder> <top or -> <legs or -> <out>` puts pieces together, from these files alone, into a folder in the form of `rider.bin` (one sheet of 4096 instead of two): to look at an outfit in the game as it is, and as a pattern for reading them. The light (`folds`, fourth number, and `open`) was worked out in one outfit for each piece: tops over the jeans, trousers and the skin under the T-shirt.
 
 **The plainer levels, later** (not built). Same split, so nothing is made for a pairing: `<x>_levels.bin` for each piece, one for the skin, one for the rest (shoes, helmet, gloves, board).
