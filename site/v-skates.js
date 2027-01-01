@@ -273,7 +273,7 @@ export const SHOE=.0155;
 const lowOf=(q,i)=>{const p=PLATES[i],c=xf(q,p.c),A=rotv(q,p.ahead)[2],T=rotv(q,p.toes)[2],U=rotv(q,UPW)[2];return min(lowest(q,i),lowest(q,i+2),c[2]-LONG*abs(T)*.97,c[2]-WIDE*abs(A),c[2]-hypot(.075*T,.06*A)*1.3)-max(0,U)*.004};
 const swell=(q,a,b)=>sst(a,b,q),turned_=a=>a-2*PI*Math.round(a/2/PI);
 export const ending=Rest=>class extends Rest{
-  constructor(g){super(g);this.w=0;this.feet=HALT.map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));this.In=this.M>0?0:1;this.Ou=1-this.In;if(this.sl!==this.M)this.sl=0;{const m=this.moves;if(m.state==='in'&&m.t>2.34)m.state='hold'}/* he is deep in the slide already: going into it once more would throw the clip back by a quarter of a second, and his hand by 4 cm */{const m=this.moves;if(m.hold<3&&m.ran<0){m.sway=-1;m.hold-=(7*g.vehicle.quick-5)/120}}/* and his arms go on the way they were going: turning round on the line itself they would jump by as much */this.pump=Object.assign(new g.kick.constructor(),g.kick,{ends:1});g.kick.legs=null/* his feet go on here. the ride below gets others, which nobody sees */;this.sway_=[0,1].map(()=>new this.c.h.constructor());for(const[k,x]of[['h',FACE],['c',FACE-14],['n',FACE-60],['np',10]])this.c[k].x=x}
+  constructor(g){super(g);this.w=0;this.feet=HALT.map(([x,y,yaw])=>({x,y,yaw,p:0,z:0,on:1}));this.In=this.M>0?0:1;this.Ou=1-this.In;if(this.sl!==this.M)this.sl=0;{const m=this.moves;if(m.state==='in'&&m.t>2.34)m.state='hold'}/* he is deep in the slide already: going into it once more would throw the clip back by a quarter of a second, and his hand by 4 cm */{const m=this.moves;if(m.hold<3&&m.ran<0){m.sway=-1;m.hold-=(7*g.vehicle.quick-5)/120}}/* and his arms go on the way they were going: turning round on the line itself they would jump by as much */this.pump=Object.assign(new g.kick.constructor(),g.kick,{ends:1});this.going=!g.kick.legs;g.kick.legs=null/* his feet go on here. the ride below gets others, which nobody sees */;this.sway_=[0,1].map(()=>new this.c.h.constructor());for(const[k,x]of[['h',FACE],['c',FACE-14],['n',FACE-60],['np',10]])this.c[k].x=x}
   // the soles stand on the plates, and on the road with what a shoe has under it. low: how much lower a plate and its foot really stood on a tilted road than reckoned. stepping back he comes down on the balls of his feet, and crouching he stays on them
   z_(f){return f.on?this.B.z+UP+SOLE+this.slope(f.x,f.y):f.z}
   sole(f){const s=super.sole(f);if(!this.bare){s.z+=SHOE;if(f.low&&f.air)s.z-=f.low*(1-sst(0,.6,f.way))}return s}
@@ -283,7 +283,7 @@ export const ending=Rest=>class extends Rest{
   slows(dt,D){const v=this.v,full=v*v/(2*D);if(!this.sl&&this.t>.05&&D<v*ACROSS+v*v/(2*BRAKE)&&(D<6||v>3))this.sl=this.M;
     if(this.sl&&v<.6&&D>1.5)this.sl=0;   // somebody is in his way before that: he stands on them and waits
     return[this.sl?full*sst(.05,.8,this.moves.depth):v<4.6&&D>v*v/3+v?-1.3:.35,full>9?full:0]}
-  // going: the ride has stepped in the moment of the line already, and his feet and hands would take one step too many
+  // going: where a ride comes before the end it has stepped in the moment of the line already, and his feet and hands would take one step too many
   step(dt){super.step(dt);const p=this.pump,on=this.going;this.going=1;p.step(this.me&&on?dt:0,this.v,false,true,false);if(this.me&&on)steps(dt,this.me.mirrored,p);
     // rolling along he draws his S, narrower the slower he gets
     const k=sst(.4,2.2,this.v);Object.defineProperty(this.me,'kick',{configurable:true,value:{now:{...p.now,w:p.now.w*k,a:p.now.a*k,av:p.now.av*k}}})}
