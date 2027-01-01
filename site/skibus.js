@@ -196,9 +196,10 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
    let fo=bx(p,vec2f(.655,.600),vec2f(.070,.034),.020);if(fo<0.){k=plain_(vec3f(.30,.29,.26)*(.75+.3*sin(r.x*420.)*(1.-smoothstep(.002,.008,e))),.12,1.);k.emi=vec3f(.04,.04,.036);}k.alb*=1.-.8*ln(fo,.006,e);}
   let gy=busGrey(r,tc,wd,yw,.95);k.alb=mix(k.alb,SALT*.9,sat(gy*.30+.02));let cr=smoothstep(.50,.62,n*.6+.4*fb2(tc*31.)+.42*smoothstep(.35,.9,rn.z)+.09*smoothstep(.42,.24,r.z));k.alb=mix(k.alb,SNB*.92,cr*.9);k.rg=mix(k.rg,.92,cr);return k;}
  // ---------- painted metal: the box on the tail, and the shell
- var k=plain_(paint*1.02,.30,1.);var c=k.alb;var gap=0.;var g=9.;let boxy=kd==62;let top_=rn.z>.55;let fr=r.y>2.3&&!top_&&r.z<1.02;
+ // snow all round throws so much light on it that the red of the table would turn pink in the sun
+ let red_=paint*vec3f(.80,.55,.60);var k=plain_(red_,.30,1.);var c=k.alb;var gap=0.;var g=9.;let boxy=kd==62;let top_=rn.z>.55;let fr=r.y>2.3&&!top_&&r.z<1.02;
  if(!boxy){let wing=.690+.125*smoothstep(3.22,2.50,r.y);let crest=.985+busRidge(r.y,s*50.+4.)+.10*smoothstep(1.9,2.9,r.y)-.05*smoothstep(-1.2,-2.3,r.y);let d=crest-r.z;let in_=smoothstep(-e,e,d)*smoothstep(wing-e,wing+e,ax+step(r.y,2.1))*step(r.z,1.43);if(in_>0.){c=mix(c,busHills(r.y,r.z,d,s*50.+4.,e),in_);}
-  let h=ln(r.z-.462,.016,e)*side;c=mix(c,paint*.9,h);}
+  let h=ln(r.z-.462,.016,e)*side;c=mix(c,red_*.9,h);}
  // what is cut into the sheet: how far each gap is
  if(side>.5&&!boxy){let pil=${f(DOOR[1]+.085)}-.93*max(r.z-1.375,0.);let arch=${f(ARCH[1]+.085)}-length(vec2f(r.y-${f(FRONT)},r.z-${f(ARCH[0])}));g=max(max(.885-r.y,r.y-pil),max(max(.505-r.z,r.z-1.990),arch));
   if(r.x>0.){g=select(g,bx(r.yz,vec2f(.205,1.247),vec2f(.640,.743),.05),r.y<.865);}else{g=min(abs(g),min(abs(bx(r.yz,vec2f(.655,.915),vec2f(.085,.085),.02)),abs(r.y+.37)+step(1.40,r.z)));}
@@ -270,6 +271,8 @@ export const ridden=(l,c)=>{if(l!=='world')return c;const s=(a,b)=>c=swap(c,a,b)
   s('sh*=max(1.-smoothstep(kw.z+.022,kw.z+.048,length(h.yz-vec2f(yw,kw.z))),',`sh*=max(1.-smoothstep(kw.z+select(.022,.070,kc==6),kw.z+select(.048,.100,kc==6),length(h.yz-vec2f(yw,kw.z+select(0.,.045,kc==6)))),`);
   // its cabin: nothing to be seen through at the back, where the box stands. the driver: a red jacket and a dark cap of wool
   s('if(gl>.01){let D=-carP(ci,V);','if(gl>.01){let ski=kc==6;let D=-carP(ci,V);');
+  // and brighter than in summer: with snow all round, light comes in from below through every window
+  s('*lit*1.9+E*sunin*.085)','*lit*select(1.9,3.6,ski)+E*sunin*select(.085,.13,ski))');
   s('let two=ci==1;','let two=ci==1&&!ski;');s('let coat_=select(vec3f(.082,.066,.044),','let coat_=select(select(vec3f(.082,.066,.044),vec3f(.24,.022,.016),ski),');s('let cap_=select(vec3f(.115,.030,.020),','let cap_=select(select(vec3f(.115,.030,.020),vec3f(.030,.032,.040),ski),');
   s('var op=wy*pil*select(0.,1.,sideW||endW);','var op=wy*pil*select(0.,1.,sideW||(endW&&!(ski&&D.y<0.)));');
   s('let bus=kc==5;','let bus=kc>=5;');s('r.x+select(.52,.20,bus)','r.x+select(select(.52,.20,bus),.46,ski)');s('let wo=select(.60,.75,bus);let wi=select(.13,.25,bus);','let wo=select(select(.60,.75,bus),.60,ski);let wi=select(select(.13,.25,bus),.11,ski);');
