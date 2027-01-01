@@ -3,7 +3,7 @@
 import {remember,best,rides,asks,tooBig,snowy} from './roads.js';import {winter} from './season.js';import {NAMES,lightsOf,lightOf} from './lights.js';
 import {MOUNTAINS,TRIED,points} from './mountains.js';
 import {Plan,files,half,at_} from './plan.js';
-import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {shut} from './fitting.js';import {whole,awake} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {say} from './icons.js';import {signs,here as here_} from './who.js';
+import {read,pads as plugged} from './pad.js';import {wardrobe} from './wardrobe.js';import {before} from './howto.js';import {shut} from './fitting.js';import {whole,awake} from './touch.js';import {rooms} from './net.js';import {MOST} from './bots.js';import {open as menu} from './menu.js';import {options,brief} from './panels.js';import './voice.js';import {exact} from './times.js';import {say} from './icons.js';import {signs,here as here_} from './who.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),NS='http://www.w3.org/2000/svg',Q=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
 // what comes after the files have arrived, and how far along it is
 const LATE={'Setting the road':.84,'Preparing the picture':.9,'Warming up':.95},FILES=.8;
@@ -55,7 +55,7 @@ let asking=false;const online=async()=>{if(mode!=='pick'||page!=='plan'||!can(ro
 const wait=()=>{mode='load';awake();shut();   // the mirror of the wardrobe gives back what it had on the card
   for(const id of['p_light','p_kit','p_go','s_with','s_when'])hide($(id));show($('p_load'));$('p_back').disabled=true;removeEventListener('keydown',keys);out?.();plan.spin=[0,0];plan.wait();
   // while the road loads: what each of them rides with. on the road itself nothing of it is shown
-  const h=$('p_how');h.replaceChildren(...brief(start.players,plugged(),0,road().snow));show(h)};
+  const h=$('p_how');h.replaceChildren(...before(road().name),...brief(start.players,plugged(),0,road().snow));show(h)};
 const go=()=>page==='plan'?ride():on();
 // stick and arrows (menu.js). they begin in the list, where up and down choose at once and the lowest button or enter goes on; from there one gets to every other button of the page
 let out=null;const chosen=()=>page==='plan'?$('p_list').querySelector('[aria-checked=true]'):rows[at],
