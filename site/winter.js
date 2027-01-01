@@ -58,6 +58,8 @@ export const winter=(l,c,shade)=>{
   let th=mix(.30,.72,o.k.z);let a=pow(en,1.4)*(.20*(1.-o.k.z)+1.1*mix(1.-th*1.1,smoothstep(th-.16,th+.22,n),fi))*smoothstep(1.,.7,o.k.z)*smoothstep(0.,1.,near/.04+.15)*o.l.w;return vec4f(o.l.rgb*(.90+.35*n*fi)*a,min(a,1.));}
  if(o.k.w>.7&&o.k.w<.95){let r2=dot(o.q,o.q);let n=fb2(vec2f(o.q.x*o.r,o.q.y)*1.5+vec2f(o.k.y*61.,o.k.z*.8));let a=pow(sat(1.-r2),1.3)*(.25+1.5*smoothstep(.25,.75,n))*smoothstep(0.,1.,near/.07+.08)*o.l.w;return vec4f(o.l.rgb*(.94+.12*n)*a,min(a,1.));}
  // a puff: soft all round,`);
+    // where a body slides. the threads are laid along its way and across it, not into the map: a piece of the way that leads a little elsewhere than the one before got quite other threads, and on ice the track lay there as a row of bright boxes. and snow does not get twice as bright
+    c=swap(swap(swap(c,'let al=dot(o.w.xy,o.b.yz);','let al=o.w.x*.8+o.w.y*.6;'),'let ac=dot(o.w.xy,vec2f(o.b.z,-o.b.y));','let ac=o.q.y*.088+9.;'),'vec3f(2.10,2.02,1.88)','vec3f(1.58,1.53,1.47)');
     // what is scraped into the snow (tracks in drift.js), a: where it begins, b: where it ends. the number says how wide it is, to which side the ridge lies, how deep it goes and how much ice there is. MO: y: how far from the middle, metres, to the side of the ridge, and how wide it is from the middle. e: ice, and how much sun there is
     c=swap(swap(c,'@location(3) @interpolate(flat) b:vec3f};','@location(3) @interpolate(flat) b:vec3f,@location(4) e:vec2f};'),'@vertex fn vsM(',`fn sq(x:f32)->f32{return x*x;}
 fn cut_(w:f32)->vec4f{let n=abs(w)-4.;let c=floor(n);let k=(n-c)*4096.;let l=k-floor(k/256.)*256.;return vec4f(c*.01,floor(k/256.)/15.,floor(l/16.)/15.,(l-floor(l/16.)*16.)/15.);}
