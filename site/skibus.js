@@ -255,7 +255,7 @@ fn vsBus(v:VI,i:i32)->CV{var o:CV;let a=F.carA[i];let g=F.carC[i].w;var p=v.p;va
 // the light of its lamps on the snow: two that lie flat over the road ahead of it, and a red glow behind, which grows when it brakes. by day it is little, and only to be seen where there is shade
 const GLOW=/*wgsl*/`fn busGlow(P:vec3f,N:vec3f)->vec3f{var o=vec3f(0.);for(var i=0;i<3;i++){if(F.carA[i].z<-5e3){break;}let a=P-F.carA[i].xyz;if(dot(a,a)>1000.||kindOf(i)!=6){continue;}let p=carP(i,a);let n=carP(i,N);
  if(p.y>3.4){for(var j=0;j<2;j++){let q=p-vec3f(select(-${f(LAMP[0])},${f(LAMP[0])},j==0),3.1,${f(LAMP[1])});let u=q.xz/q.y;let k=exp(-sq(u.x/.30))*smoothstep(.015,-.05,u.y)*(.35+.65*exp(-sq((u.y+.07)/.10)));o+=vec3f(1.,.90,.72)*(k*sat(.12-dot(n,normalize(q)))*9./(dot(q,q)+12.))*smoothstep(31.,20.,q.y);}}
- else if(p.y<-3.0){let st=step(1.5,F.carC[i].r);for(var j=0;j<2;j++){let q=p-vec3f(select(-${f(TAIL[0])},${f(TAIL[0])},j==0),-3.36,${f(TAIL[1])});o+=vec3f(1.,.055,.022)*(sat(.2-dot(n,normalize(q)))*smoothstep(.15,-.25,q.y)*mix(.03,.17,st)*smoothstep(4.,.5,length(q))/(dot(q,q)+.30));}}}
+ else if(p.y<-3.0){let st=step(1.5,F.carC[i].r);for(var j=0;j<2;j++){let q=p-vec3f(select(-${f(TAIL[0])},${f(TAIL[0])},j==0),-3.36,${f(TAIL[1])});o+=vec3f(1.,.055,.022)*(sat(.2-dot(n,normalize(q)))*smoothstep(.15,-.25,q.y)*mix(.03,.11,st)*smoothstep(4.,.5,length(q))/(dot(q,q)+.30));}}}
  return o*F.sunE.g/PI;}
 `;
 // l: which text, c: the text
