@@ -1,7 +1,7 @@
-# the start screen on phones held upright, with and without the bars of the browser: does anything lie over anything else, is anything cut off, how much of the list of rides is to be seen? both pages, both seasons, each mountain
-# small.py [sizes=390x844,390x664,375x553,360x640,320x568] [out=<picture>] [root=<site>]        half a minute. root: the files of another state, to compare
+# the start screen on phones, upright with and without the bars of the browser, and sideways: does anything lie over anything else, is anything cut off, how much of the list of rides is to be seen? both pages, both seasons, each mountain
+# small.py [sizes=390x844,390x664,375x553,360x640,320x568,844x390,667x375] [out=<picture>] [root=<site>]        half a minute. root: the files of another state, to compare
 from man import *
-SIZES=args.get('sizes','390x844,390x664,375x553,360x640,320x568').split(',')
+SIZES=args.get('sizes','390x844,390x664,375x553,360x640,320x568,844x390,667x375').split(',')
 # what is seen of each piece of writing and each button, and which of them share a place, in dots. two or three are the air above and below the letters
 OVER="""two=>{const all=two?'#s_opt,#p_back,#p_name,#p_count,#p_head #s_when,#p_side,#p_list,#p_light,#p_kit>*,#s_ride,#s_net,#by,#p_by':'#s_opt,#start header h1,#start header p,#s_side button,#s_road #s_when,#s_name,#s_say,#s_sums,#s_next,#s_kit>*,#by',t=[],o=[];
 for(const e of document.querySelectorAll(all)){const g=document.createRange();g.selectNodeContents(e);const r=(/^H|^P$/.test(e.tagName)||e.id==='p_back'?g:e).getBoundingClientRect(),c=getComputedStyle(e);if(r.width>1&&r.height>1&&c.visibility!=='hidden')t.push([e.id||e.innerText.slice(0,16).trim(),r])}
