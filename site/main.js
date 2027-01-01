@@ -1,6 +1,6 @@
 // Draws the ride: rider, road, hillside, sea and sky, then a camera's worth of blur, glow and grain. WebGPU, no libraries.
 import {mirror} from './fitting.js';import {unpacking} from './unpack.js';
-import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {skibus} from './skibus.js';import {KINDS as CARS} from './kinds.js';
+import {wagon} from './car.js';import {saloon} from './rally.js';import {pickup} from './pickup.js';import {camper} from './camper.js';import {mini} from './mini.js';import {postbus} from './postbus.js';import {skibus,rolls,plume} from './skibus.js';import {KINDS as CARS} from './kinds.js';
 import * as W_ from './world.js';import {twins,stored,both as pieces} from './twin.js';
 import {along,back_,RUN,use as onRoad,halfAt,FINISH,Path,RHW,place,crown,clamp,mix,sst,cross,nrm,sub,add,mul,dot} from './world.js';
 import {COMMON} from './shaders.js';import {card,programs,hdrF} from './programs.js';import {filled,browser,turns,WEBKIT} from './turns.js';import {begin as watch,failed,riding as tells,onCard} from './report.js';
@@ -289,7 +289,7 @@ async function boot(){
     if(cur.knocks)for(const q of cur.knocks.splice(0))knock(q);
     // cars drag the dust of the road along behind them, low and wide, and now and then a dry stalk. h points the way they drive
     if(cur.cars&&!cur.fall)for(const q of cur.cars){if(!(q.v>6))continue;const f=[Math.sin(q.h),Math.cos(q.h)],r=(a,b)=>a+(b-a)*Math.random(),k=Math.min(1,q.v/20),d=Math.hypot(q.P[0]-w[0][0],q.P[1]-w[0][1]);if(d>95)continue;
-      const at=(x,y,z)=>[q.P[0]+f[1]*x+f[0]*y,q.P[1]-f[0]*x+f[1]*y,q.P[2]-q.g*y+z],go=(a,s,up)=>[f[0]*q.v*a+f[1]*s,f[1]*q.v*a-f[0]*s,-q.g*q.v*a+up];wake+=dt*(26*k);
+      const at=(x,y,z)=>[q.P[0]+f[1]*x+f[0]*y,q.P[1]-f[0]*x+f[1]*y,q.P[2]-q.g*y+z],go=(a,s,up)=>[f[0]*q.v*a+f[1]*s,f[1]*q.v*a-f[0]*s,-q.g*q.v*a+up];if(RUN.RUSH){plume(dust,q,at,go,dt);continue}wake+=dt*(26*k);
       while(wake>1){wake--;const x=r(-.95,.95);if(Math.random()<.10)dust.puff(at(x*1.5,-2.2,.06),go(r(.25,.6),r(-1.6,1.6),r(.6,2.2)),r(.010,.024),r(.7,1.6),1,0,0,3);else dust.puff(at(x,r(-2.6,-2.1),r(.05,.20)),go(r(.18,.52),x*r(.3,1.3),r(.05,.45)),r(.12,.28),r(1.1,2.4),r(.030,.080)*k,0,r(.45,.95),.3)}}
     // whoever lies there, one or several
     others.forEach((o,k)=>{if(o?.fall)pose(o,k+1)});
@@ -333,7 +333,7 @@ async function boot(){
     if(MANY){views4.fill(0);for(let i=0;i<4;i++){views4[i*16+15]=1;views4[i*16+14]=2}views4.set(fA.subarray(48,64));for(const{v,i}of rest)views4.set(lightOf(v),i*16)}
     {const b=cur.birds;gulls.own=b?Math.min(9,b.list.length):0;if(b){b.list.slice(0,9).forEach((q,i)=>flock.set([...q.x,b.age<0?1e6:clock-b.age+q.wait,q.h,0,q.k,q.r],i*8));D.queue.writeBuffer(gulls.vb,gulls.n*32,flock)}}
     {const l=cur.loose||[],d=loose.pack(l,!V.prev);if(loose.n)D.queue.writeBuffer(loose.buf,0,d);loose.shades(l,c.c,fA,280)}
-    if(RUN.frame)put(332,RUN.frame(who,c));put(192,packed(0,cur.goofy&&!cur.fall));if(riders)fA[198]=1-(cur.part??1);fA[199]=wears[0]?.smooth||0;fA[200]=stored(RUN,FINISH);
+    if(RUN.frame)put(332,RUN.frame(who,c));put(192,packed(0,cur.goofy&&!cur.fall));if(riders)fA[198]=1-(cur.part??1);fA[199]=wears[0]?.smooth||0;fA[200]=stored(RUN,FINISH);if(RUN.RUSH)put(201,rolls(who.cars,dt));
     {const q=who.rush||0;put(188,[1.1+Math.min(.65,.65*q),.24-.15*Math.min(1.2,q),.52-.11*Math.min(1.2,q),.45*Math.min(1,q)])}   // how much longer things streak toward the edges of the picture, from where to where that grows, and how much longer everywhere
     D.queue.writeBuffer(fB,0,fA);
     // the others' copies: each one's board where the first one's was, his part of the shade map first, his clothes

@@ -1,7 +1,7 @@
 # one kind of car from all sides in the real renderer, on one sheet: carview.py kind=pickup out=/tmp/x.jpg [col=.3,.04,.02] [views=front,side,...] [size=960x540] [s=6900 in the sun, 4900 in shade] [light=evening] [stop=1] [v=0] [run=kueblis]
 # a view of one's own: views=yaw:pitch:distance:fov[:up[:along]], yaw 0 looks at its nose, 90 at its right side, up and along: which place of the car is looked at. v: how far it moves in one picture, m, so .2 is 12 m/s (then spokes blur)
 from man import *
-KIND=['wagon','rally','pickup','camper','mini','postbus'].index(args.get('kind','pickup'));COL=[float(x) for x in args.get('col','').split(',') if x]
+KIND=['wagon','rally','pickup','camper','mini','postbus','skibus'].index(args.get('kind','pickup'));COL=[float(x) for x in args.get('col','').split(',') if x]
 V={'front34':(32,8,7.5,38),'side':(-90,3,8.6,38),'rear34':(150,9,7.5,38),'front':(0,4,8,32),'rear':(180,4,8,32),'top':(40,38,8.5,38),'left34':(-40,5,6.5,40),'eye':(8,3,14,40),'wheel':(62,4,3.2,40),'nose':(18,6,3.8,42),'right':(90,14,6,44),'tail':(162,8,3.8,42)}
 views=args.get('views','front34,side,rear34,front,rear,top').split(',')
 JS="""async([kind,col,view,s,stop,v,w])=>{const W_=await import('./world.js'),G=await import('./game.js'),{PAINTS,KINDS}=await import('./kinds.js');const[yaw,pitch,dist,fov,up=KINDS[kind].roof*.46,along=0]=view,D=Math.PI/180,r=window.R_??=new G.Ride();r.reset(s-60,14);r.traffic.clear();
