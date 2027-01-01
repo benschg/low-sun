@@ -120,7 +120,7 @@ const make=he=>{
       rigOf:(b,on)=>rigs[b.name+(on?' '+on.key:'')]??=rig(M,spots,b.name,on)}})().catch(e=>{stage=null;throw e});
   // a list that takes long is worked through a little at a time (garments.js)
   let since=0;const pause_=()=>performance.now()-since>6?new Promise(f=>setTimeout(()=>{since=performance.now();f()})):null;
-  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wanted=i=>MOVES.build[i]||figure(i),wearing=i=>[...suit(i),piece(vehicle(i))];
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wanted=i=>MOVES.build[i]||figure(i),wearing=i=>[...suit(i),piece(vehicle(i),i)];
   // ---------- one of those who stand there. what he needs on the card is kept for the next time. j: which one, from the left
   const FL=416,f=new Float32Array(FL),slots=[];let high_=null,asked=null,low=null;
   const slot=(o,j)=>slots[j]??=(()=>{const{NV}=o.M,store=()=>D.createBuffer({size:NV*16,usage:ST}),s={pos:store(),nor:store(),prt:store(),dyn:D.createBuffer({size:o.T_.dyn.byteLength,usage:ST|BU.COPY_DST}),fB:D.createBuffer({size:FL*4+4096+SOFT(2)*16,usage:BU.UNIFORM|BU.COPY_DST}),kU:D.createBuffer({size:16,usage:BU.UNIFORM|BU.COPY_DST}),moves:new Map()};D.queue.writeBuffer(s.fB,FL*4,NOISE);s.world=o.world(s.fB);s.sun=D.createBindGroup({layout:o.sbgl,entries:[{binding:0,resource:{buffer:s.fB}}]});s.him=o.rider(s.pos,s.nor,s.prt);

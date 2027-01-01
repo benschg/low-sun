@@ -53,7 +53,7 @@ mats.cord={at:at(900,308,56,208),of:[.027,.11],dot:(u,v)=>{const N=14,a=u*4+v*N,
 // snow that has stayed on it: fine and dull, a little blue in its hollows
 mats.snow={at:at(964,308,56,120),of:[.05,.08],dot:(u,v)=>{const q=n2(u*9+2,v*14+5),s=noise(u*50,v*90);return{c:[.80,.825,.865].map(x=>x*(.90+.10*q+.05*s)),r:.92,h:.0011*q+.0004*s}}};
 // ---------- more than one of them on the road: each rider sits on one of another colour, as they come out of different sheds. TONES: how bright its wood is beside new ash, red, green and blue, how strong its grain, how much of the gloss is gone. the first is what the pictures above show: new ash. then dark from the steam, old and grey, reddish as beech
-const TONES=[null,{k:[.56,.37,.235],grain:1.25,dull:0},{k:[.56,.66,.90],grain:1.7,dull:.75},{k:[.86,.72,.66],grain:.8,dull:.15}];
+const TONES=[null,{k:[.45,.375,.33],grain:1.3,dull:0},{k:[.56,.66,.90],grain:1.7,dull:.75},{k:[.86,.72,.74],grain:.8,dull:.15}];
 // made from the first by taking the picture apart again: every dot of wood is ASH times something plus some of PALE. so the grain has to be painted only once
 const toned=([C,R],T)=>{const size=C.width,lin=Float32Array.from({length:256},(_,i)=>{const x=i/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}),back=Uint8Array.from({length:4097},(_,i)=>{const x=i/4096;return Math.round(255*(x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055))}),c=C.data.slice(),r=R.data.slice(),out_=x=>back[max(0,min(4096,x*4096|0))],D=ASH[0]*PALE[2]-ASH[2]*PALE[0],pad=max(4,size>>7);
   for(const n in mats){if(!/^(slat|runner|yoke|strut|end)/.test(n))continue;const[x0,y0,w,h]=mats[n].at.map(x=>Math.round(x*size));for(let y=max(0,y0-pad/2|0);y<min(size,y0+h+pad/2|0);y++)for(let x=max(0,x0-pad/2|0);x<min(size,x0+w+pad/2|0);x++){const o=(y*size+x)*4,a=lin[c[o]],b=lin[c[o+2]],g=max(0,(a*PALE[2]-b*PALE[0])/D),m=max(0,(ASH[0]*b-ASH[2]*a)/D),q=g*(max(.05,g+m)**(T.grain-1));
@@ -103,6 +103,8 @@ const built=()=>{const S=new Shape(mats,PX);S.on('deck');const top=x=>-dip(x),un
       lies=(y,l,w,h)=>{c++;const q=on(y+.008*(noise(c,5)-.5)),k=.75+.5*noise(c*3.7,s+2);heap(S,q.p,q.d,q.up,l.map(x=>x*k),w,h*(.7+.5*noise(c*1.9,7)),c*13.1)};
     for(const[f]of YOKES){const y=f*L;lies(y-.016,[.050,.012],.027,.0085);lies(y+.014,[.012,.075],.028,.0120)}lies(.935,[.075,.060],.026,.0050);lies(1.015,[.035,.045],.022,.0035);}
   return S.done()};
-let once=null;
+let once=null,wet=null;
+// painting takes most of a second, so what was painted stays for half a minute: whoever rides along asks for his in those moments
+const painted=s=>{if(wet?.s!==s){wet={s,l:once.m.paint(s)};const mine=wet;setTimeout(()=>{if(wet===mine)wet=null},3e4).unref?.()}return wet.l};
 // tint: the wood of which rider: 0 the first one (TONES)
-export const shape=(tint=0)=>{once??=built();const T=TONES[tint%TONES.length];return T?{...once,m:{...once.m,paint:s=>toned(once.m.paint(s),T)}}:once};
+export const shape=(tint=0)=>{once??=built();const T=TONES[tint%TONES.length];return{...once,m:{...once.m,paint:T?s=>toned(painted(s),T):painted}}};
