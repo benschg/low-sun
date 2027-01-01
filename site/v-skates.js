@@ -181,7 +181,7 @@ export const steps=(dt,g,K=g.kick)=>{g.moves.seen.slide=0;/* no slide out of the
 // an arm that balances goes up and back only as far as a shoulder turns: these poses hold both arms out already, and higher in a slide than on a longboard, where one hand is on the road
 // AWAY: leaning to the left the rear arm goes up, and it would go up right behind his head, where one looks from. so the higher it is the farther it comes round to the side, radians
 const AWAY=.75,most=(x,l)=>l*Math.tanh(x/l),calmer=([up,round,...q],sl)=>[up>0?most(up,mix(.62,.42,sl)):up,most(round,mix(.55,.45,sl)),...q];
-// how far he hangs in over his toes in a slide goes by how hard it brakes, and that goes by how fast he is. the pose is that of the fast one. DEEP_: from where to where it changes, m/s, EASE: how much more upright the slow one is: hips (right, ahead, up, metres), hips and chest (back up the road, to the side, radians)
+// how far he leans back up the road as he comes to a stop behind the line goes by how hard it brakes, and that goes by how fast he is. the pose is that of the fast one. DEEP_: from where to where it changes, m/s, EASE: how much more upright the slow one is: hips (right, ahead, up, metres), hips and chest (back up the road, to the side, radians)
 const DEEP_=[7,24],EASE={d:[0,.22,.03],hip:[-.15,0],body:[-.28,0]};
 // when he brakes the whole of him comes from there (v-skates-brake.js), before anything is laid on top of it. how he throws himself into it is in those poses already, so little is left of the lean of the ride
 export const poses=(fig,v)=>{const L=v.life?.kick?.own?.legs;if(L)bodied(fig,L,{up:STAND,tuck:LOW,foot,SHIFT});const w=L?.brake.off;return w>.001?{...v,lean:v.lean*(1-.8*w)}:v};
