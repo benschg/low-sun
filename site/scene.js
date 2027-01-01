@@ -57,7 +57,7 @@ export class Scene{
       // first its light, into the records as they lie in the piece
       if(l.at[j]>=0){const c=from+(AT[e.stride]>>2),b=l.at[j]>>2;for(let k=0;k<n;k++){if(!(k&65535))yield;A[c+k*w]=B[b+k*2];A[c+k*w+1]=B[b+k*2+1]}}
       if(R){let d=from;for(let r=0;r<R.length;r+=2){const m=(R[r+1]-R[r])*w;to.set(A.subarray(d,d+m),O+R[r]*w);d+=m;yield}if(e.q&&all[e.k])runs.push([e.k,R])}
-      else if(e.what==='points'){const q=nets[e.k],g=q.got;for(let k=0;k<n;k++)q.to[A[(num>>2)+k]]=g+k;to.set(A.subarray(from,from+n*w),O+g*w);yield;yield*this.send(q.vb,g*48,new Uint8Array(WB,e.off+g*48,n*48));q.got+=n;touched.add(q)}
+      else if(e.what==='points'){const q=nets[e.k],g=q.got;for(let k=0;k<n;k++)q.to[A[(num>>2)+k]]=g+k;to.set(A.subarray(from,from+n*w),O+g*w);if(e.k==='tunnel'&&RUN.SUNK)this.sink(q.V,g,n);yield;yield*this.send(q.vb,g*48,new Uint8Array(WB,e.off+g*48,n*48));q.got+=n;touched.add(q)}
       else if(e.what==='triangles'){nets[e.k].wait.push(A.subarray(from,from+n));touched.add(nets[e.k])}
       else{const q=all[e.k],g=q?.got;if(!q)continue;to.set(new Uint32Array((yield*See.round(A.slice(from,from+n*7),...RUN.MIDDLE)).buffer),O+g*7);q.got+=n;runs.push([e.k,[g,g+n]])}}   // far trees: see round() in see.js
     // the shapes of the plants, and what of the surroundings is lit
@@ -69,6 +69,8 @@ export class Scene{
   // the things from i up to j of a list get their balls, and are drawn from then on
   show(l,i,j){this.kit.D.queue.writeBuffer(l.inst,i*28,l.raw.buffer,l.raw.byteOffset+i*28,(j-i)*28);See.balls(l.ball,new Float32Array(l.raw.buffer,l.raw.byteOffset,l.raw.length),new Uint8Array(l.raw.buffer,l.raw.byteOffset,l.raw.byteLength),l.dims,l.wind,i,j)}
   // a net has got more points or more triangles: those that have all three of their points now
+  // RUN.SUNK: [metre, to the right of the middle, how far round it], where a wall is to lie under the snow on a run in winter: its points go down by a metre. a post stays (kinds 6 and 7)
+  sink(V,from,n){for(const[s,u,r]of RUN.SUNK){const[x,y]=place(this.path,s,u);for(let i=from;i<from+n;i++){const o=i*12;if(Math.hypot(V[o]-x,V[o+1]-y)<r&&(V[o+8]<6||V[o+8]>=8))V[o+2]-=1}}}
   *join(q){const l=q.wait,n=l.reduce((s,a)=>s+a.length,0),I=new Uint32Array(n),rest=[];q.wait=[];let k=0;for(const a of l)for(let i=0;i<a.length;i+=3){if(!(i%98304))yield;const x=q.to[a[i]],y=q.to[a[i+1]],z=q.to[a[i+2]];if(x<0||y<0||z<0)rest.push(a[i],a[i+1],a[i+2]);else{I[k++]=x;I[k++]=y;I[k++]=z}}
     if(rest.length)q.wait.push(Uint32Array.from(rest));const me=this;if(k)yield*q.cut.add(I.subarray(0,k),q.V,12,RUN.MIDDLE,(at,o)=>me.send(q.ib,at*4,o))}
   // the strips along the road: units has come
