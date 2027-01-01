@@ -9,7 +9,7 @@ import {Ride,autopilot,START,OPENING,begin,HAND} from './game.js';
 import {Fall as Body} from './body.js';import {Fall as Points} from './fall.js';
 import {MOVES,rotv,xf,qm,arc,about} from './motion.js';import {rig,BUILDS,NC} from './moves.js';import * as OWN from './own.js';
 import {NOISE} from './noise.js';
-import {See} from './see.js';
+import {See} from './see.js';import {within} from './passing.js';
 import {Loose,cone,dead,shape} from './loose.js';
 import {KINDS} from './rocks.js';
 import {Soft,SOFT} from './light.js';
@@ -314,7 +314,7 @@ async function boot(){
   // cur: the rider, with the other one as cur.mate. crew: split screen: all who ride, each with a picture of his own. the riders, their shade and their dust are the same in all of them, so they are worked out once
   // a cow or a sheep as somebody who falls runs into her: a row of upright round posts
   const postsOf=q=>{if(q.k<4)return[];const B=q.k===4?BODY.cow:BODY.sheep;return[-.62,0,.62].map(a=>[q.P[0]+Math.sin(q.h)*a*B.long,q.P[1]+Math.cos(q.h)*a*B.long,B.wide*q.scale,q.P[2]+B.high*q.scale,B.wide])};
-  const NARROW=.85,near2=(c,v)=>{const{c:e,F}=v,far=q=>{const x=q.P[0]-e[0],y=q.P[1]-e[1],z=q.P[2]-e[2];return Math.hypot(x,y,z)*(x*F[0]+y*F[1]+z*F[2]<-5?4:1)};return c&&(c.length<4?c:[...c].sort((a,b)=>far(a)-far(b)).slice(0,3))};   // the three that are drawn: the nearest in front of the camera
+  const NARROW=.85,near2=(c,v)=>{const{c:e,F}=v,far=q=>{const x=q.P[0]-e[0],y=q.P[1]-e[1],z=q.P[2]-e[2];return Math.hypot(x,y,z)*(x*F[0]+y*F[1]+z*F[2]<-5?4:1)};c=c?.some(q=>within(q,e))?c.filter(q=>!within(q,e)):c;return c&&(c.length<4?c:[...c].sort((a,b)=>far(a)-far(b)).slice(0,3))};   // the three that are drawn: the nearest in front of the camera, and no bus it stands in (passing.js)
   // seen: how many of the crew have a picture. in a race over the network only the first ones, who sit here
   function frame(cur,dt,clock,crew,seen=crew?.length){if(crew&&seen===1){const q={...cur,cars:near2(cur.cars,cur.c)};return picture([q,...crew.slice(1)],dt,clock,q,0,1)}if(!crew){const q={...cur,cars:near2(cur.cars,cur.c)};return picture([q,q.mate],dt,clock,q,0,1)}crew.slice(0,seen).forEach((q,i)=>picture(crew,dt,clock,{...q,cars:near2(q.cars,q.c),c:{...q.c,fov:Math.atan(Math.tan(q.c.fov*Math.PI/360)*NARROW)*360/Math.PI}},i,seen))}
   function picture(crew,dt,clock,who,nth,many){const cur=crew[0],t0=now(),V=side(nth),{wide,fine,bg,rg,fbg}=V,first=nth===0,duo=both=many>1;if(first&&drape)drape.eyes=many>1?crew.slice(0,many).map(q=>q.c.c):[who.c.c];if(first)skin.forEach((q,i)=>{const w=!!crew[i]&&tops(i);if(w&&!tall)shoes();q.shod=w&&!!q.ran/* it has been moved once already */;if(crew[i]&&clothes){rigOf(i,crew[i].build,crew[i].fall,crew[i].vehicle);/* the body of this picture, not of the last one */clothes.dress(i,wearing(i,crew[i].vehicle),wears[i].name,q.dyn)}});use(who.fall&&V.lesser||V.whole);
