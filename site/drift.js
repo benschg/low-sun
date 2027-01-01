@@ -30,7 +30,12 @@ const OUT=12*DEG,IN=6*DEG;
 const GLIDE=1.1;
 // ONE: whoever brakes and steers has only one heel in the snow. so much of the brake is left then, and less and less of it the farther across the sledge stands (ACROSS): then the heel turns it more than it brakes
 const ONE=.92,ACROSS=.4;
-export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,whirl:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0});
+// EASY: a needle one is already slow enough for. whoever holds both keys there wants the rear out and not to stop, so the heel that has dug in brakes only so much of what it would (the first number) and turns it so much more (the second). slow enough is two things: what the bend asks for, as a share of what the runners hold standing across (all of it below the third, none above the fourth), and how fast he is (all of it below the fifth, m/s, none above the sixth: from 45 km/h on everything is as it was tuned for quick bends). with so little of his weight on the heel it takes longer until the runners let go (KEPT): only so much of that time counts as the seventh says
+// SLIPS: the slower it goes the less the runners dig in: below the first speed, m/s, they scrape only so much as the third says, from the second on all of it
+// FAR: both are for a drift that is well held. farther across than this they go out, and not for whoever has let it go too far either: a lost drift costs and turns as it did, or it would be over a runner more often than round
+// before both of these a drift begun at 30 km/h was a brake: whoever did what the word on the screen says came out of the first needles at a walk
+const EASY=[.3,1.35,.55,.95,9.5,12.5,.6],SLIPS=[7,12.5,.4],FAR=[30*DEG,44*DEG];
+export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,whirl:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0,easy:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
 // how far he turns his head after the way he really goes, against where it points, radians
@@ -44,17 +49,17 @@ export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs
 const loose=g=>sst(KEPT[0],KEPT[1],g.kept);
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
 export const slides=(g,W,steer=0)=>{const l=loose(g),x=abs(g.drift),o=sign(g.drift),s=abs(sin(g.drift)),w=sst(8*DEG,20*DEG,x);
-  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:mix(1,KEPT[5],l)*(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,ACROSS*(1-l),min(1,s*1.2))}};
+  return{w,hold:HOLD*mix(1,.5,sst(45*DEG,90*DEG,x)),pull:o*PULLS*w*max(0,cos(g.drift)),steer:mix(STEER,1.5,sst(60*DEG,100*DEG,x)),drag:mix(1,KEPT[5],l)*mix(mix(SLIPS[2],1,sst(SLIPS[0],SLIPS[1],g.v)),1,max(l,sst(...FAR,x)))*(SCRAPE[0]*(W?.grip??1)+SCRAPE[1]*(W?.on.snow||0))*s*w+SCRAPE[2]*sst(60*DEG,85*DEG,x)*(x<PI/2?1:s),glide:GLIDE*g.glide,heels:mix(1,ONE,clamp(abs(steer)*1.2-.2,0,1))*mix(1,ACROSS*(1-l),min(1,s*1.2))*mix(1,EASY[0],g.easy)}};
 // how hard it is pulled straight again, x across, firm: what it takes to break it out
 const back=(x,firm)=>x<STUCK[0]?firm*x/STUCK[0]:x<STUCK[1]?mix(firm,BACK[0],sst(...STUCK,x)):x<BACK[2]?mix(BACK[0],BACK[1],((x-STUCK[1])/(BACK[2]-STUCK[1]))**1.6):BACK[1]*(1-sst(BACK[2],LOST[0],x));
 // how far a heel has dug in on one side, 0 to 1 (g.dug, and g.heel says for which way), key: what he steers, before it has gone through his body, on: whether he brakes. once the rear is out it holds at once, but never for the other side: whoever steers against a drift with the brake down does not throw it over
 const digs=(g,dt,key,on)=>{const w=abs(key)>.3?sign(key):0,P=g.path,k=max(P.at(g.s).k*w,P.at(g.s+g.v*.35).k*w,P.at(g.s+g.v*.7).k*w);if(w!==g.over){g.over=w;g.leant=g.dug=0;g.heel=w}else if(w)g.leant+=dt;g.braked=on?g.braked+dt:0;
-  g.dug=!on||!w?0:g.drift*w>STUCK[g.out?0:1]?1:g.drift*w<-STUCK[0]?0:min(1,g.dug+dt/mix(SETS[0]*(1+SETS[4]*(g.wx?.on.ice||0))*mix(1,LEANS[2],sst(LEANS[0],LEANS[1],g.leant-g.braked)*sst(LEANS[3],LEANS[4],k))+(g.braked-g.leant>.2?SETS[2]:0),SETS[1],sst(...TIGHT,k))/mix(SETS[3],1,sst(8,14,g.v)));const d=sst(.5,1,g.dug);g.kept=d>.5&&abs(g.drift)>STUCK[1]?g.kept+dt:max(0,g.kept-2.5*dt);return d};
+  g.dug=!on||!w?0:g.drift*w>STUCK[g.out?0:1]?1:g.drift*w<-STUCK[0]?0:min(1,g.dug+dt/mix(SETS[0]*(1+SETS[4]*(g.wx?.on.ice||0))*mix(1,LEANS[2],sst(LEANS[0],LEANS[1],g.leant-g.braked)*sst(LEANS[3],LEANS[4],k))+(g.braked-g.leant>.2?SETS[2]:0),SETS[1],sst(...TIGHT,k))/mix(SETS[3],1,sst(8,14,g.v)));const d=sst(.5,1,g.dug);g.easy=d*sst(...TIGHT,k)*(1-sst(EASY[2],EASY[3],g.v*g.v*k/HOLD/(g.wx?.grip??1)))*(1-sst(EASY[4],EASY[5],g.v))*(1-sst(...FAR,abs(g.drift)));g.kept=d>.5&&abs(g.drift)>STUCK[1]?g.kept+dt*mix(1,EASY[6],g.easy):max(0,g.kept-2.5*dt);return d};
 // one step. key, on: his keys, steer: how far his foot and weight are over by now, brake: how hard he brakes, 0 to 1, a: what turns his way, m/s2, grip: what the runners hold at most
 export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt,key,on),v=max(g.v,1),W=g.wx,q=W?.on,ice=q?.ice||0,snow=q?.snow||0,h=W?.grip??1,x=abs(g.drift),o=sign(g.drift)||sign(steer)||1,rear=PI-x<REAR[0];
   g.load+=(clamp(need*sign(steer)/max(.5,grip),0,1)-g.load)*min(1,dt*4);
   const firm=FIRM*mix(h,1,.3)*(1-LOAD[0]*g.load**2*sst(LOAD[1],LOAD[2],v)),goes=sst(1.5,5,v),swift=sst(...SWIFT,v),
-    keeps=loose(g),heel=(g.heel*steer>0?HEEL*digs_*(1+KEPT[4]*keeps*(1-sst(...SLOW,v))*(1-sst(...LOST,x))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
+    keeps=loose(g),heel=(g.heel*steer>0?HEEL*mix(1,EASY[1],g.easy)*digs_*(1+KEPT[4]*keeps*(1-sst(...SLOW,v))*(1-sst(...LOST,x))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
   let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1+SAVES*sst(30*DEG,50*DEG,x))+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h*mix(1,KEPT[2],keeps))+(away?o*OFF*lost*(.5+.5*h)*goes:0)+(g.along||0)*HOOKS*sst(32*DEG,48*DEG,x)*(x<PI/2)*goes;
   // backwards it runs quite well by itself. after a moment he puts a foot down
   if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.whirl||o)*4.2*goes}else g.behind=0;
@@ -103,9 +108,12 @@ export const tracks=(dust,last,q,m)=>{const Y=[m[4],m[5]];for(let i=0;i<4;i++){c
     ice=o=>n(q.there(p[0]-m[12]+r[0]*half*o,p[1]-m[13]+r[1]*half*o)),w=side*(4+round(100*half)+(n(deep*(.7+.3*q.snow))*256+ice(-1)*16+ice(1))/4096);
   // where it begins it is as wide as there, and not yet deep
   if(d<3)dust.mark(l[3]?l:[p[0]-dx,p[1]-dy,l[2],side*(4+round(100*half)+(abs(w)*4096%256)/4096)],[...p,w]);last[i]=[...p,w]}};
-// ---------- somebody who rides by himself (autopilot and nico in game.js) and knows all this. a: what he was about to do. in a needle where he is too fast to run round it he sets the rear out, holds it at about AIM and lets it catch where the bend ends. everywhere else he keeps it straight. rounds: how much faster he may come to such a bend for that. needle: whether there is one a second or two ahead
+// ---------- somebody who rides by himself (autopilot and nico in game.js) and knows all this. a: what he was about to do. in a needle where he is too fast to run round it he sets the rear out, holds it at about AIM and lets it catch where the bend ends. everywhere else he keeps it straight. rounds: how much faster he may come to such a bend for that. needle: in how many seconds the next one begins at the speed he has, 0 if there is none within two and a half or if he is in one already
 const AIM=25*DEG,NEEDLE=[1/24,1/14];
-export const needle=g=>{const v=g.v;if(v<7)return false;for(let t=.9;t<2;t+=.15)if(abs(g.path.at(g.s+v*t).k)>1/15)return true;return false};
+export const needle=g=>{for(let t=0;t<2.5;t+=.1)if(abs(g.path.at(g.s+g.v*t).k)>1/15)return t;return 0};
+// the word for whoever is to be taught it (play.js): while he still has the time to read it (TEACH: seconds before the needle), quick enough to get something out of it (the third, m/s), and does not stand across already. SAVE: what he is told who is about to lose it
+const TEACH=[1.3,2.4,10];
+export const teach=g=>{if(g.v<TEACH[2]||g.out||abs(g.drift)>STUCK[0])return false;const t=needle(g);return t>=TEACH[0]&&t<TEACH[1]},save=g=>['Steer against it',g.braked>0?'and let go of the brake':'or it goes right round'];
 export const rounds=k=>1+.3*sst(...NEEDLE,abs(k));
 export const tames=(g,a)=>{if(g.done||g.crash||a.steer===undefined)return a;const P=g.path,v=g.v,x=abs(g.drift),W=g.wx,h=W?.grip??1,Y=g.build.grip;let k=0;for(let d=1;d<3+v*.5;d+=2){const q=P.at(g.s+d).k;if(abs(q)>abs(k))k=q}
   const o=sign(k),far=P.at(g.s+v*.45).k*o,want=abs(k)>1/19&&far>1/32&&v>5&&v*v*abs(k)>.82*9*h*Y,aim=want?o*(AIM+clamp((a.line-g.u)*o*7,-7,7)*DEG):0;
