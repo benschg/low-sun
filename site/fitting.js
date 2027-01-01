@@ -70,7 +70,7 @@ fn aces(c0:vec3f)->vec3f{let m1=mat3x3f(.59719,.07600,.02840,.35458,.90834,.1338
 // how close one looks, by what is being chosen: the height of the middle, how much of him has to be seen from top to bottom, and how much from side to side, in metres
 const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.30,.86,.80],head:[1.60,.84,.62]},
   // and on a sledge, where he sits with his feet before him: a fourth number, how far before the middle of the sledge that is
-  SITS={all:[.57,1.5,1.45,.10],top:[.77,1.05,.90,-.14],legs:[.42,.95,1.05,.25],feet:[.26,.66,.80,.62],head:[1.04,.76,.60,-.17]};
+  SITS={all:[.57,1.5,1.45,.10],top:[.77,1.05,.90,-.14],legs:[.42,.95,1.05,.25],feet:[.26,.66,.80,.62],head:[1.04,.76,.60,-.17],hands:[.60,.70,.70,.16]};
 // ---------- the small pictures of what there is to choose: each thing alone and without anything behind it, in the colours it has on whoever chooses. a: from which side, see: as in NEAR and how far to the side, up: how far one looks down on it, own: the parts of his own it is, piece: what it is if he wears something else in the place of those. without own he stands there as a whole
 const BOARD=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],SHIRT=['shirt'],LEGS=['pants','belt','loops'],F_=Math.PI+.42,
   // what he rides on fills its picture. a vehicle for which that does not fit brings its own `see` (vehicles.js)
@@ -79,7 +79,9 @@ const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece
   build:{a:F_,see:()=>snow?[.64,1.30,.70,.05]:[.95,1.96,.5]},stance:{a:1.571,see:[.93,2.08,.5]},gear:{a:F_,see:()=>snow?[.60,1.12,.70,.05]:[.88,1.50,.5]},
   top:{a:F_+.08,see:[1.17,.94,.94],own:SHIRT,piece:()=>suit(DUMMY)[0]},shirt:{a:.38,see:[1.17,.90,.90],own:SHIRT,piece:()=>suit(DUMMY)[0]},
   legs:{a:F_,see:()=>suit(DUMMY)[1]?.bare?[.785,.54,.5]:[.57,.98,.5],own:LEGS,piece:()=>suit(DUMMY)[1]},pants:'legs',
-  high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']}};
+  high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']},
+  // the clothes of the winter. helmet, goggles, gloves and boots are one piece, and far enough apart that each is alone in its picture
+  coat:{a:.38,see:[1.19,.94,.94],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},coatcut:{a:F_+.08,see:[1.19,.98,.98],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},snowpants:{a:F_,see:[.57,1.02,.5],own:LEGS,piece:()=>suit(DUMMY,true)[1]},lid:{a:F_+.5,see:[1.655,.40,.40,.10],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},goggles:{a:F_+.2,see:[1.625,.26,.26,.15],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},boots:{a:4.45,see:[.235,.33,.38,-.14],up:.9,own:['shoes'],piece:()=>suit(DUMMY,true)[2]},gloves:{a:F_,see:[1.0,.46,.46,1.17],own:['gloves'],piece:()=>suit(DUMMY,true)[2]}};
 for(const[k,q]of Object.entries(TILES)){const t=typeof q==='string'?TILES[q]:q;TILES[k]=t;if(Array.isArray(t.own))t.own=new Set(t.own)}
 const pause=()=>new Promise(f=>setTimeout(f)),SR=2048;
 // he: the rider as main.js fetches him. he(): his header and his lists, he.known(): what is known of him before that, he.file(name): one of his pictures
@@ -160,7 +162,7 @@ const make=he=>{
       {const k=e.beginRenderPass({colorAttachments:[{view:v.ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store'}]});k.setPipeline(T?o.pA:o.pF);k.setBindGroup(0,s.fin);k.draw(3);k.end()}D.queue.submit([e.finish()])};
   // ---------- the small pictures. they come one at a time between those of the riders, and what is not there yet is fetched for them, a few things at once. had: those that were made, by what is to be seen on them. todo: the places that wait for one
   const NONE=new Set,had=new Map(),alone=new Map(),bodies=new Set(),todo=new Map(),stand={who:()=>DUMMY,held:true,a:0,va:0};
-  const worth=(k,l)=>TILES[k].own?JSON.stringify([k==='shoes'?'high':k,...{top:[l[1],l[7],l[6]],shirt:[l[1],l[7],l[6]],legs:[l[2],l[8],l[6]],pants:[l[2],l[8],l[6]],vehicle:[l[10]],sledge:[l[11]],helmet:[l[4]]}[k]||[l[3]]]):JSON.stringify([k,snow,...l]);
+  const worth=(k,l)=>TILES[k].own?JSON.stringify([k==='shoes'?'high':k,...{top:[l[1],l[7],l[6]],shirt:[l[1],l[7],l[6]],legs:[l[2],l[8],l[6]],pants:[l[2],l[8],l[6]],vehicle:[l[10]],sledge:[l[11]],helmet:[l[4]],coat:[l[12],l[13],l[6]],coatcut:[l[12],l[13],l[6]],snowpants:[l[14],l[6]],boots:[l[15]],lid:[l[16],l[17]],goggles:[l[16],l[17]],gloves:[l[18]]}[k]||[l[3]]]):JSON.stringify([k,snow,...l]);
   const put=(cv,p)=>{const x=cv.getContext('2d');cv.width=p.width;cv.height=p.height;x.drawImage(p,0,0);cv.classList.add('on')};
   // whether all of it is there. what is not is asked for
   const got=o=>{const b=wanted(DUMMY),{clothes}=o,T=stand.tile,ok=(p,k)=>{if(!bodies.has(k)){bodies.add(k);p().then(()=>bodies.add(k+' there')).catch(()=>setTimeout(()=>bodies.delete(k),6000))}return bodies.has(k+' there')};
@@ -173,7 +175,7 @@ const make=he=>{
       put(cv,p)}}finally{looks.length=DUMMY}};
   // ---------- those who stand before it
   // whoever is to be seen first comes in what he has chosen, if that is not long in coming, else in T-shirt and jeans at first
-  const comes=async(o,v)=>{const i=v.who(),b=wanted(i);await o.closet.need(b);if(o.clothes)await Promise.race([o.clothes.need(wearing(i),b).catch(()=>{}),new Promise(f=>setTimeout(f,700))]);v.ready=true};
+  const comes=async(o,v)=>{const i=v.who(),b=wanted(i);await o.closet.need(b);if(o.clothes)await Promise.race([o.clothes.need(wearing(i),b).catch(()=>{}),new Promise(f=>setTimeout(f,snow?6000:700/* in the snow he does not stand there in a T-shirt first */))]);v.ready=true};
   // one round of pictures at a time, and fewer dots when the graphics card falls behind
   const goes=async me=>{const on=()=>cur===me&&!gone;for(const v of me.views)ahead(wearing(v.who()),wanted(v.who()),pause_).catch(()=>{});const o=await second();if(!on())return;me.o=o;for(const v of me.views){v.ctx=v.cv.getContext('webgpu');v.ctx.configure({device:D,format:fmt,alphaMode:'opaque'})}const come=me.views.map(v=>comes(o,v));come.forEach(p=>p.catch(()=>{}));await Promise.any(come);
     let t=0,last=performance.now(),slow=0,seen=0,SS=2;while(on()){const now=performance.now(),dt=min(.05,(now-last)/1000);last=now;t+=dt;const l=me.views.filter(v=>v.ready);for(const v of l)draw(o,v,me.views.indexOf(v),t,dt,SS);if(l.length&&todo.size)small(o);n=(n+1)%64;await D.queue.onSubmittedWorkDone();if(!on())break;if(bad)throw new Error(bad);const ms=performance.now()-now;if(++seen>6){slow=ms>30?slow+1:max(0,slow-.5);if(slow>12&&SS>1){SS=1;slow=0}}for(const v of l)if(!v.cv.classList.contains('on'))v.cv.classList.add('on');await new Promise(requestAnimationFrame)}};
