@@ -73,19 +73,19 @@ def jacket(thin=False):                                              # thin: the
             hole=next(l for l in loops if P0[l,2].mean()>1.2);h*=sst(0,.028,far(P0,P0[hole]));h=np.where(t<0,.002+.0015*np.sin(np.arctan2(P0[:,1]+.17,P0[:,2]-1.06)*13),h);h+=mix(seam,.004,sst(0,-.6,t))
         q.S=q.S+N*h[:,None,None,None];q.X['h']=h;done.append(q)
     t,l,r=done;flat=lambda R,O0:np.concatenate([np.clip(O0*k,0,1)[None] for k in R])
-    # the edges: hem and cuffs are turned in and have a lining, the sleeves go on a little under the seam at the shoulder
+    # the edges: hem and cuffs are turned in and have a lining, the sleeves go on a little under the seam at the shoulder. in the picture they lie well away from the front (it ends at .396) and from the right edge, which goes on at the left: seen from afar the dots of neighbours run together, and a dashed line of the second colour stood down his sides
     def edge(q,ring,out,down,way,box,lin,k):q.X.setdefault('lin',np.zeros(q.n));q.X.setdefault('col',np.full(q.n,-1.));S=np.stack([q.S[ring]+out*a+down*b for a,b in way]);return q.rows(ring,S,box,O=flat(k,q.O[ring]),X=dict(lin=np.array(lin,float)[:,None],col=-1,h=0),more=lambda L,j:np.stack([L,np.full(len(L),.02*j)],1))
     turn=[(-.003,.0035),(-.008,.0035),(-.011,0),(-.012,-.015),(-.012,-.045)];n_=lambda q,ring:unit(np.stack([q.X[f'n{k}'][ring] for k in range(54)],1).reshape(-1,3,6,3))
-    hem=next(x for x in t.loops() if t.P[x,2].mean()<.95);edge(t,hem,n_(t,hem),np.array([0,0,-1.]),turn,(.41,.76,.99,.80),[0,0,1,1,1],[.8,.4,.1,0,0])
+    hem=next(x for x in t.loops() if t.P[x,2].mean()<.95);edge(t,hem,n_(t,hem),np.array([0,0,-1.]),turn,(.47,.76,.94,.80),[0,0,1,1,1],[.8,.4,.1,0,0])
     for q,x in((l,1),(r,-1)):
         for g in q.loops():
-            if q.P[g,2].mean()<1.2:edge(q,g,n_(q,g),ARM[1]*[x,1,1],[(-.002,.003),(-.006,.003),(-.0075,0),(-.0085,-.02),(-.0085,-.05)],(.41,.82,.69,.86),[0,0,1,1,1],[.8,.4,.1,0,0])
-            else:edge(q,g,n_(q,g),np.array([-.80*x,0,.35]),[(-.006,.008),(-.018,.016)],(.41,.88,.69,.90),[0,0],[.7,.4])
+            if q.P[g,2].mean()<1.2:edge(q,g,n_(q,g),ARM[1]*[x,1,1],[(-.002,.003),(-.006,.003),(-.0075,0),(-.0085,-.02),(-.0085,-.05)],(.47,.82,.70,.86),[0,0,1,1,1],[.8,.4,.1,0,0])
+            else:edge(q,g,n_(q,g),np.array([-.80*x,0,.35]),[(-.006,.008),(-.018,.016)],(.47,.88,.70,.90),[0,0],[.7,.4])
     # the collar stands on the seam at the neck, two tubes high, padded inside as well
     g=next(x for x in t.loops() if t.P[x,2].mean()>1.4);P=t.P[g];f=sst(.04,-.10,P[:,1]);high=mix(.050,.068,f);c=np.array([0,-.030]);o=unit(np.c_[P[:,:2]-c,np.zeros(len(P))]);tall=unit(np.stack([0*f,mix(-.22,-.30,f),np.ones_like(f)],1));L=ring_len(P)
     way=[(0,.00),(.05,.25),(.14,.55),(.25,.75),(.36,.55),(.45,.2),(.49,0),(.53,.2),(.62,.6),(.74,.8),(.86,.65),(.95,.3),(1.0,-.35),(1.01,-.85),(.97,-1.35),(.88,-1.6),(.70,-1.7),(.5,-1.6),(.2,-1.5)][1:];R=np.linalg.norm(P[:,:2]-c,axis=1)
     ta=np.arctan2(P[:,0],-(P[:,1]-c[1]));ring=np.stack([.085*np.sin(ta),c[1]-.010-.080*np.cos(ta),mix(1.588,1.540,.5+.5*np.cos(ta))],1)-P;rows=np.stack([mix(tall*(high*a)[:,None],ring*min(a,1.)+tall*(high*max(a-1,0))[:,None],float(sst(0,.5,a)))+o*(.0115*b*(.42 if thin and b>-.9 else 1)-.002*a) for a,b in way]);S=t.S[g][None]+rows[:,:,None,None];a=np.array([w[0] for w in way])[:,None,None];to=np.zeros(NB);to[BONES.index('spine_03')]=.5;to[BONES.index('neck_01')]=.5;W=mix(t.W[g][None],to,np.clip(a,0,1)*.75)
-    inner=np.array([b<-.9 for _,b in way],float);far_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[np.zeros((1,len(P),3)),rows],axis=0),axis=2).mean(1))];t.rows(g,S,(.41,.52,.99,.74),O=np.stack([np.full((len(g),3,NS),mix(.85,.10,sst(-.2,-1.7,b))*(1 if b>-1.55 else .5)) for _,b in way]),W=W,X=dict(lin=inner[:,None],col=far_[1:,None],h=0),v=far_/far_[-1],more=lambda L,j:np.stack([L,np.full(len(L),far_[j])],1))
+    inner=np.array([b<-.9 for _,b in way],float);far_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[np.zeros((1,len(P),3)),rows],axis=0),axis=2).mean(1))];t.rows(g,S,(.47,.52,.94,.74),O=np.stack([np.full((len(g),3,NS),mix(.85,.10,sst(-.2,-1.7,b))*(1 if b>-1.55 else .5)) for _,b in way]),W=W,X=dict(lin=inner[:,None],col=far_[1:,None],h=0),v=far_/far_[-1],more=lambda L,j:np.stack([L,np.full(len(L),far_[j])],1))
     for q in(l,r):q.X['arm']=np.ones(q.n)
     j=joined(done);print('jacket',j.n,len(j.T));n='shell' if thin else 'coat';(shelled if thin else coat)(Sheet(j,1024),[0,far_[7],far_[16]]);piece(OUT+n,[('shirt',0,j)],dict(name=n,kind='top',pictures=dict(colour=n+'_c.webp',relief=n+'_n.webp'),size=1024,cold=1,give=.36 if thin else .22));return j
 # its pictures. red: how light the cloth is, 128 plain. green: how much of it has the second colour, blue: the third. alpha: 0 what stays black, whatever the colours are

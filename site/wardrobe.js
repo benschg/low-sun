@@ -13,8 +13,8 @@ const K=k=>WARDROBE.findIndex(w=>w.key===k),KINDS=[
   ['Trousers',['legs','Cut','legs'],['pants','Colour','legs']],
   ['Shoes',['high','Cut','feet'],['shoes','Colour','feet']],
   ['Safety',['helmet','Helmet','head'],['gear','Pads','all']]],
-  // where there is snow a sledge stands in the place of the vehicle, a row of its own: what one rides in summer stays as it is meanwhile. and there is no foot in front
-  COLD={0:['Sledge',['sledge','Sledge','all']],1:KINDS[1].filter(r=>r[0]!=='stance'),
+  // where there is snow a sledge stands in the place of the vehicle, a row of its own: what one rides in summer stays as it is meanwhile. and there is no foot in front, nor any skin to be seen
+  COLD={0:['Sledge',['sledge','Sledge','all']],1:KINDS[1].slice(0,2),
     // and the clothes are those of the winter, which are kept beside the others (cold.js)
     2:['Jacket',['coatcut','Cut','top'],['coat','Colour','top']],3:['Trousers',['snowpants','Colour','legs']],4:['Shoes',['boots','Boots','feet']],5:['Safety',['lid','Helmet','head'],['goggles','Goggles','head'],['gloves','Gloves','hands']]};
 // the shoes stand in one list, the low ones first, then the high-top, once in its own colours and once in each of theirs. here they are two cuts with the colours of each

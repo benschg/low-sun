@@ -27,8 +27,8 @@ export const WARDROBE=[
 // the high-top (own.js): behind the shoes above, first in its own colours, yellow, black and white, then in each of theirs, but for the first, which is dyed like a sunset. LOW: how many there are without it
 const SHOE=3,LOW=WARDROBE[SHOE].list.length;WARDROBE[SHOE].list.push({n:'High-top',high:true,c:[[.80,.44,.006],[.010,.010,.011],[.72,.70,.67],[.80,.44,.006],[.70,.68,.61],[.008,.007,.009]]},...[{n:'Sunset',c:[[.78,.150,.085],[.170,.030,.150],[.62,.55,.43],[.020,.30,.29],[.55,.515,.445],[.030,.40,.37]]},...WARDROBE[SHOE].list.slice(1)].map(q=>({n:'High-top, '+q.n.toLowerCase(),high:true,c:q.c})));
 const FIRST=[[2,0,0,0,0,0,1],[4,1,1,1,1,0,1],[1,8,4,3,3,0,1],[5,9,2,5,4,0,1]].map((l,i)=>[...l,0,0,0,0,0,...THERE[i]]),KEY='low-sun-looks',SKIN=0,HELMET=4,STANCE=5,TOP=7,LEGS=8,GEAR=9,VEHICLE=10,SLEDGE=11,COAT=12,cut=(k,v)=>WARDROBE[k].list[v]?v:0;
-// whether a row is for that time of the year. skin, stance and build are for both
-const SUMMER=['shirt','pants','shoes','helmet','top','legs','gear','vehicle'];export const fits=(w,winter=snow)=>w.snow?!!winter:!winter||!SUMMER.includes(w.key);
+// whether a row is for that time of the year. the build is for both. in the snow nothing is to be seen of the skin, and nobody has a foot in front, so there these two are not asked for and stay as they are
+const SUMMER=['skin','stance','shirt','pants','shoes','helmet','top','legs','gear','vehicle'];export const fits=(w,winter=snow)=>w.snow?!!winter:!winter||!SUMMER.includes(w.key);
 // looks[0]: the first rider, looks[1]: Nico, or the second player, then the third and the fourth. for each part of WARDROBE the number of what he wears. what is not there, or no number of anything, is as at first: looks kept before there were cuts have none of them
 export const looks=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return FIRST.map((f,i)=>f.map((d,k)=>{const v=o?.[i]?.[k];return Number.isInteger(v)&&v>=0&&v<WARDROBE[k].list.length?v:d}))})();
 // DUMMY: the place behind the four for whoever stands in for the small pictures in the wardrobe (fitting.js). it is never kept

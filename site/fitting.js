@@ -70,7 +70,7 @@ fn aces(c0:vec3f)->vec3f{let m1=mat3x3f(.59719,.07600,.02840,.35458,.90834,.1338
 // how close one looks, by what is being chosen: the height of the middle, how much of him has to be seen from top to bottom, and how much from side to side, in metres
 const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.30,.86,.80],head:[1.60,.84,.62]},
   // and on a sledge, where he sits with his feet before him: a fourth number, how far before the middle of the sledge that is
-  SITS={all:[.57,1.5,1.45,.10],top:[.77,1.05,.90,-.14],legs:[.42,.95,1.05,.25],feet:[.26,.66,.80,.62],head:[1.04,.76,.60,-.17]};
+  SITS={all:[.57,1.5,1.45,.10],top:[.77,1.05,.90,-.14],legs:[.42,.95,1.05,.25],feet:[.26,.66,.80,.62],head:[1.04,.76,.60,-.17],hands:[.60,.70,.70,.16]};
 // ---------- the small pictures of what there is to choose: each thing alone and without anything behind it, in the colours it has on whoever chooses. a: from which side, see: as in NEAR and how far to the side, up: how far one looks down on it, own: the parts of his own it is, piece: what it is if he wears something else in the place of those. without own he stands there as a whole
 const BOARD=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],SHIRT=['shirt'],LEGS=['pants','belt','loops'],F_=Math.PI+.42,
   // what he rides on fills its picture. a vehicle for which that does not fit brings its own `see` (vehicles.js)
@@ -81,7 +81,7 @@ const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece
   legs:{a:F_,see:()=>suit(DUMMY)[1]?.bare?[.785,.54,.5]:[.57,.98,.5],own:LEGS,piece:()=>suit(DUMMY)[1]},pants:'legs',
   high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']},
   // the clothes of the winter. helmet, goggles, gloves and boots are one piece, and far enough apart that each is alone in its picture
-  coat:{a:.38,see:[1.19,.94,.94],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},coatcut:{a:F_+.08,see:[1.19,.98,.98],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},snowpants:{a:F_,see:[.57,1.02,.5],own:LEGS,piece:()=>suit(DUMMY,true)[1]},lid:{a:F_+.5,see:[1.655,.40,.40,.10],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},goggles:{a:F_+.2,see:[1.625,.26,.26,.15],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},boots:{a:4.45,see:[.215,.33,.38,-.14],up:.9,own:['shoes'],piece:()=>suit(DUMMY,true)[2]},gloves:{a:F_,see:[1.0,.34,.34,.2],own:['gloves'],piece:()=>suit(DUMMY,true)[2]}};
+  coat:{a:.38,see:[1.19,.94,.94],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},coatcut:{a:F_+.08,see:[1.19,.98,.98],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},snowpants:{a:F_,see:[.57,1.02,.5],own:LEGS,piece:()=>suit(DUMMY,true)[1]},lid:{a:F_+.5,see:[1.655,.40,.40,.10],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},goggles:{a:F_+.2,see:[1.625,.26,.26,.15],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},boots:{a:4.45,see:[.215,.33,.38,-.14],up:.9,own:['shoes'],piece:()=>suit(DUMMY,true)[2]},gloves:{a:F_,see:[1.0,.46,.46,1.17],own:['gloves'],piece:()=>suit(DUMMY,true)[2]}};
 for(const[k,q]of Object.entries(TILES)){const t=typeof q==='string'?TILES[q]:q;TILES[k]=t;if(Array.isArray(t.own))t.own=new Set(t.own)}
 const pause=()=>new Promise(f=>setTimeout(f)),SR=2048;
 // he: the rider as main.js fetches him. he(): his header and his lists, he.known(): what is known of him before that, he.file(name): one of his pictures
