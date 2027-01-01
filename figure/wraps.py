@@ -80,7 +80,7 @@ class Net:
             if x==a and len(l)>8:o.append(np.array(l))
         return o
     def rows(s,ring,S,box,O=None,X=None,W=None,v=None,more=None):     # rows of new points from a ring on: S (rows, ring, builds, 6, 3). box: where they lie in the picture (u0,v0,u1,v1). v: how far down in it each row is, 0 to 1, the ring itself first. more: what stands behind that in C, given how far along and which row
-        R,n=len(S),len(ring);N=s.n;v=np.linspace(0,1,R+1) if v is None else np.asarray(v,float);L=np.r_[0,np.cumsum(np.linalg.norm(s.P[np.roll(ring,-1)]-s.P[ring],axis=1))];u=L/L[-1];k=s.C.shape[2]-2;at=lambda j,i:np.concatenate([np.stack([mix(box[0],box[2],u[i]),np.full(len(i),mix(box[1],box[3],v[j]))],1),(more(L[i],j) if more else np.zeros((len(i),k))).reshape(-1,k)],1)
+        R,n=len(S),len(ring);N=s.n;v=np.linspace(0,1,R+1) if v is None else np.asarray(v,float);L=np.r_[0,np.cumsum(np.linalg.norm(s.P[np.roll(ring,-1)]-s.P[ring],axis=1))];u=L/L[-1];k=s.C.shape[2]-2;at=lambda j,i:np.concatenate([np.stack([mix(box[0],box[2],u[i]),np.full(len(i),mix(box[1],box[3],v[j]))],1),(more(L[i],j) if more else np.zeros((len(i),k))).reshape(len(i),k)],1)
         for A in s.parts():
             Y=s.get(A);new=np.concatenate([Y[ring]]*R) if A[0]!='S' else S.reshape(-1,*S.shape[2:])
             if A==('O',None) and O is not None:new=O.reshape(-1,*O.shape[2:])
@@ -92,6 +92,12 @@ class Net:
         s.T=np.concatenate([s.T]+nt);s.C=np.concatenate([s.C]+nc);return I[1:]
     def split(s):                                                    # one point for each place in the picture, as the file wants it. gives back which point each is
         c=np.round(s.C[:,:,:2].reshape(-1,2)*65534).astype(np.int64);k=s.T.ravel()*(1<<34)+(c[:,0]<<17)+c[:,1];u,f,i=np.unique(k,return_index=True,return_inverse=True);own=s.T.ravel()[f];o=np.argsort(own,kind='stable');r=np.empty_like(o);r[o]=np.arange(len(o));return own[o],c[f][o].astype(np.uint16),r[i].reshape(-1,3)
+def charts(net):                                                     # which piece of the picture each triangle lies in
+    own,_,t=net.split();l=np.arange(len(own))
+    while True:
+        n=l.copy();a=l[t].min(1);[np.minimum.at(n,t[:,k],a) for k in range(3)];n=n[n]
+        if (n==l).all():return np.unique(l[t[:,0]],return_inverse=True)[1]
+        l=n
 def joined(l):                                                       # several nets as one. what one of them does not know is 0 there
     X={k:None for q in l for k in q.X};f=np.r_[0,np.cumsum([q.n for q in l])];return Net(*(np.concatenate([getattr(q,a) for q in l]) for a in 'SWO'),np.concatenate([q.T+i for q,i in zip(l,f)]),np.concatenate([q.C for q in l]),{k:np.concatenate([q.X.get(k,np.zeros(q.n)) for q in l]) for k in X})
 def welded(o,S,O,n):                                                 # a net out of the lists of a file. n: only the first so many points
