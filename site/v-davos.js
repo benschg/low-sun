@@ -1,7 +1,7 @@
 // The Davoser: the sledge everybody up there has at home. Two runners of ash with a strip of steel under them, bent up in front, three yokes, a seat of slats and a cord. What it is like to ride stands in vehicles.js, how it is built up in shapes.js.
 // He sits on it with his feet up at the horns, holds the cord, lies back when it is to go fast, steers with one heel in the snow and brakes with both. As yet its shape is rough, a first one that can be ridden
 import {Shape,frame,mix,sst,n2,noise} from './shapes.js';
-import {add,sub,mul,dot,nrm} from './world.js';
+import {add,sub,mul,dot,nrm,cross} from './world.js';
 import {hinged,xf,rotv,qm,arc,spin,about,between} from './motion.js';
 import {shares} from './push.js';
 import {back_} from './moves.js';
@@ -83,17 +83,21 @@ export const mixes=v=>{const W=v.life?.work,l=steers(v);if(!W)return l;const h=1
 // in a drift (life.work) the hand on the inner side lets go of it, goes out and down, and is dragged through the snow behind him, the other one draws the cord in. when it goes round both of them hold on to the seat
 // in a drift (life.work) the hand on the inner side lets go of it, goes out over his thigh and down, and is dragged through the snow behind him with its fingers, the other one draws the cord in. when it goes round both of them hold on to the seat
 export function move(fig,Q,v){const D=Q[fig.deck],up=rotv(Q[fig.back[3][0]],[0,0,1]),K=v?.fall?null:v?.life?.work,over=K?min(1,abs(K.x)):0,o=K?.x>0?1:-1,low=K?K.low*(1-K.back)*(1-K.round):0,lost=K?.round||0,lie=sst(.15,.80,-up[1])*(1-min(1,over*1.5+lost*2)),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1;
-  const fat=max(0,fig.more?.belly||0),pull=over*(.35+.65*low),G=xf(D,[mix(0,-.055,lie)+o*over*(.05*low-.03*(K?.back||0)),mix(mix(.15,-.03,lie),.03+.8*fat,pull),mix(.335,.325+.6*fat,lie)+.09*pull]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(on<=0)return;
+  const fat=max(0,fig.more?.belly||0),pull=over*(.35+.65*low),G=xf(D,[mix(0,-.055,lie)+o*over*(.05*low-.03*(K?.back||0)),mix(mix(.15,-.03,lie),.03+.8*fat,pull),mix(.335,.325+.6*fat,lie)+.09*pull]),w=fig.bone('wheel_fr');{const r=rotv(D,GRIPAT);Q[w].set([D[0],D[1],D[2],D[3],G[0]-r[0],G[1]-r[1],G[2]-r[2]])}if(K)closer(fig,Q,K);if(on<=0)return;
   fig.arms.forEach((a,i)=>{const s=i?1:-1,back=max(i?lie:0,lost),snow=K&&s===o?over*K.hand:0,al=nrm([-s*.45,.88,-.10]),pn=nrm([-s*.35,-.05,-.95]),T=add(G,[s*.028,s*.030,s*.018]),round=4*back*(1-back),off=4*lost*(1-lost),B=xf(D,[s*(.172+.11*round+.32*off),mix(-.06,-.33,lost)+.06*off,-.012+.10*round+.33*off]),al2=nrm([s*.10,.10,-1]),pn2=nrm([-s,.05,-.05]),W=sub(T,mul(al,.075)),W2=sub(B,add(mul(al2,.075),mul(pn2,.018))),h=Q[a.hand],W0=xf(h,a.W);
     let to=[0,1,2].map(k=>mix(W0[k],mix(W[k],W2[k],back),on)),turn=between([h[0],h[1],h[2],h[3]],between(hinged(a.along,a.palm,al,pn),hinged(a.along,a.palm,al2,pn2),back),on);
     // on its way to and fro his hand hangs on in the way of the forearm and gives back only a little: bent: how far at most, radians
     const go=(f=0)=>fig.reach(Q,a,to,turn,f),limp=bent=>{const f=nrm(sub(xf(Q[a.hand],a.W),xf(Q[a.up],a.E))),A=rotv(turn,a.along),c=dot(A,f);if(c<cos(bent)){const q=nrm(sub(A,mul(f,c)));turn=qm(arc(A,add(mul(f,cos(bent)),mul(q,sin(bent)))),turn)}return f};
-    if(snow>0){const S=xf(Q[a.up],a.S),X=S[0]+s*.18,t=snow,u=1-t,C=xf(D,[s*.70,.0,.50]),P=[X,S[1]+.09,.12],dn=(abs(X)+.16)*K.tilt,from=to,way=()=>{to=from.map((p,k)=>u*u*p+2*u*t*C[k]+t*t*P[k]);go()};way();
+    if(snow>0){const S=xf(Q[a.up],a.S),X=s*min(s*S[0]+.18,max(.38,K.arm??9)),t=snow,u=1-t,C=xf(D,[s*min(.70,(K.arm??9)+.12),.0,.50]),P=[X,S[1]+.09,.12],dn=(abs(X)+.16)*K.tilt,from=to,way=()=>{to=from.map((p,k)=>u*u*p+2*u*t*C[k]+t*t*P[k]);go()};way();
       const f=limp(PI);turn=between(turn,hinged(a.along,a.palm,nrm(add(mul(f,.6),mul(nrm([s*.42,-.45,-.62]),.4))),[-s,-.1,-.35]),sst(0,.35,t));limp(mix(1.6,WRIST,sst(0,LIMP,t)));way();
       // then all of it goes down until the ends of his fingers are in the snow, as far as the arm is long. as long as he only leans over it stays above it
       const gap=min(...a.fingers.map(b=>xf(Q[b],fig.skel.J[b])[2]))+dn+.006-(K.floor||0)*low_(K),far=.985*(a.A+a.B);P[2]=max(P[2]-gap,S[2]-far*mix(.80,1,low_(K)));way();limp(mix(1.6,WRIST,sst(0,LIMP,t)));go()}
-    else{go(ELBOW*s*lie*on);const l=max(sst(0,.4,off),back*(1-lost)*.55);if(l>0){limp(mix(1.6,WRIST,l));go()}}
+    else{const q=K&&s===o?(K.tight||0)*sst(.1,.4,over)*(1-back):0;if(q>0)to=add(to,rotv(D,[s*.028*q,0,0]));go(ELBOW*s*lie*on);const l=max(sst(0,.4,off),back*(1-lost)*.55,q);if(l>0){limp(mix(1.6,WRIST,l));go()}}
     fig.clench(Q,a,mix(.95,.22,snow)*on)})}
+// beside the bank there is no room for the heel that ploughs: that foot comes in as far as it has to (leg in Feel.works), the knee gives way in the plane it is in
+const closer=(fig,Q,K)=>{const g=fig.legs[K.x>0?1:0],o=K.x>0?1:-1,D=Q[fig.deck],X=rotv(D,[o,0,0]),b=g.sole.find(k=>k!==g.ft),d=dot(sub(xf(Q[b],fig.skel.J[b]),[D[4],D[5],D[6]]),X)-(K.leg??9);if(d<=.001)return;
+  const S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),W=xf(Q[g.ca],g.W),K_=xf(Q[g.ca],g.E),W1=sub(W,mul(X,d)),v=sub(W1,S),l=min(Math.hypot(...v),g.A+g.B-.0015),n=nrm(v),n0=nrm(sub(W,S)),flat=(e,n)=>nrm(sub(e,mul(n,dot(e,n)))),u=flat(rotv(arc(n0,n),flat(sub(E,S),n0)),n),c=max(-1,min(1,(g.A*g.A+l*l-g.B*g.B)/(2*g.A*l))),E1=add(S,add(mul(n,g.A*c),mul(u,g.A*Math.sqrt(1-c*c)))),to=add(S,mul(n,l)),h0=nrm(cross(n0,sub(E,S))),h1=cross(n,u);
+  about(Q[g.th],hinged(sub(E,S),h0,sub(E1,S),h1),S,S);about(Q[g.ca],hinged(sub(W,K_),h0,sub(to,E1),h1),K_,E1);for(const k of g.sole)for(let i=0;i<3;i++)Q[k][4+i]+=to[i]-W[i]};
 // WRIST: the most his hand may bend against his forearm, radians, and LIMP: how soon on its way. ELBOW: lying down his elbows point outward, so that his arms are seen beside him from behind and the shirt does not hang from one sleeve to the other, radians
 const WRIST=.42,LIMP=.02,ELBOW=-.8,low_=K=>sst(0,.8,K.low);
 // ---------- getting going: both heels go down ahead of him, pull back beside the runners, come up and go forward again. push.js keeps the time, legs and back follow (live in motion.js)
