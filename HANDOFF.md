@@ -1094,6 +1094,7 @@ Good to try: for the first time the needles right behind the start of `?run=heus
 **After a change of `winter.js` look at snow in the shade on "Viaducts in snow" as well**, not only on the long roads: a short ride has the picture of the surroundings only near him (`split.mjs`), and whatever asks `env()` without `near_()` before it gets the one of the very start, which is not there. So the tracks of every drift in the shade glared white there, alone as well as with others, until now (`scraped` in `winter.js`)
 
 **Not good yet:**
+- Once, in the evening of 1 January 2027, `opens.py` waited 60 s for `snowvia` and no ride came: no script error, no refused shader, no missing file. Then 252 loads of all the rides, 53 of this one, alone, two browsers side by side and with a busy processor, and all came within 6 s. The cause is not known. Should a report of a player say that it stays at "Loading", this may be it
 - At 320 px Reset falls off the lower edge of the wardrobe, and with four people at one screen "Close" lies over the end of the keys of the fourth. Both in summer as well
 
 ### In numbers, for the owner
