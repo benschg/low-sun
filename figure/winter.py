@@ -29,6 +29,14 @@ ARM=np.array([.38314,-.01585,1.17461]),np.array([.50356,-.71770,-.48098]),.25677
 def along(P):sx=np.where(P[...,:1]<0,-1,1)*[1,0,0]+[0,1,1];q=P*sx-ARM[0];f=q@ARM[1];return f,(q-f[...,None]*ARM[1])*sx,sx   # how far down the forearm, and the way out from its middle
 def opened(S,P,wrist):                                               # a sleeve that runs out evenly to the cuff, in every shape
     f,o,_=along(S);r=np.linalg.norm(o,axis=-1);to=mix(.060,.0455,sst(.10,.225,f));return S+o/np.maximum(r,1e-6)[...,None]*(np.maximum(to-r,0)*wrist[:,None,None])[...,None]
+# folds as light stiff cloth throws them: long ones with a sharp back and a wide hollow between them, each begins and ends somewhere. c: how many of them have gone by here, e: how far along them, s: a chance of its own. 0 in the hollow, 1 on the back
+def fold(c,e,s=0.,p=1.5):k=np.floor(c);t=1-np.abs(2*(c-k)-1);return t**p*(.12+.88*sst(.30,.74,noise(k*5.73+s,e*2.7+k*1.9)))
+# where they lie in the ski jacket. x, y, up: a place on him at rest. between the shoulder blades and the small of the back they hang from arm to arm like a cloth over a line, above the hem they lie on top of each other, for he sits, on the yoke they run from the neck to the shoulders. down the sleeve they go round it aslant, closest at the elbow. metres
+def hangs(x,y,up,arm,s=0.,out=0.):
+    ax=np.abs(x);w=(fb(x*5.3+s,up*5.1+y*3,2)-.5)*2.3;back=sst(-.03,.03,y);side=np.sign(x)*.7
+    swag=fold((up+.085*np.cos(np.clip(np.abs(x+.07*np.sin(up*21+1))/.22,0,1)*np.pi/2)+.16*x*np.sin(up*17+3))/.082+w,x*6.3+.4,s+3)*sst(.985,1.05,up)*(1-sst(1.26,1.335,up));stack=fold((up+.018*np.sin(x*13+y*9+1))/.056+w*.8,x*4.2+y*3,s+41)*sst(.895,.915,up)*(1-sst(1.0,1.06,up));pull=fold((ax*.9+(up-1.30)*1.9)/.090+w*.7+side,up*4,s+77+side*9)*sst(1.315,1.35,up)*(1-sst(1.44,1.50,up))*sst(.012,.085,ax)
+    body=(.0112*swag+.0066*stack)*mix(.62,1.,back)+.0046*pull
+    a=np.arctan2(y+.17,ax-.38);at=np.exp(-((up-1.16)/.085)**2);ring=fold((up+.020*np.sin(a+s*2)+.010*np.sin(a*2+1))/mix(.072,.050,at)+(w*.5),a*1.3,s+19);return np.where(arm,ring*mix(.0042,.0074,at),body)
 def jacket(thin=False):                                              # thin: the other one, smooth and without down, with the folds that stiff cloth throws
     hood=json.load(open(OWN+'tops/hoodie.json'))['meta']['hood'][0];m,u,i,o=garment('tops/hoodie',hood);w=woven('tops/hoodie')[:hood];T=o['T'].astype(int);T=T[(T<hood).all(1)];m.C=np.concatenate([m.C,w[T][:,:,:2]],2);c=m.P[m.T].mean(1);side=np.where(m.C[:,:,0].mean(1)<.396,0,np.sign(c[:,0]));k=outer(m,side);m.keep(k);side=side[k];P=m.P
     # a few triangles folded in at the hem hang between the front and the back of the picture and would paint a stripe down all of it: each takes the place of one of its corners
@@ -66,7 +74,7 @@ def jacket(thin=False):                                              # thin: the
         up=q.X['up'];N=np.stack([q.X[f'n{k}'] for k in range(54)],1).reshape(-1,3,6,3);P0=q.P.copy();base,step,amp,seam=(FIRST,TUBE,.0135,.0065) if s==0 else(CUFF,SLEEVE,.0110,.0055);t=(up-base)/step;r=np.floor(t+1e-6);h=puff(t-r)*amp*(not thin);loops=q.loops()
         # down does not lie evenly in them
         h*=.80+.40*noise(np.arctan2(P0[:,1]+.03,P0[:,0])*4.5+r*7.3+s*31,r*3.1)
-        if thin:a=np.arctan2(P0[:,1]+(.03 if s==0 else .17),P0[:,0]-.38*s);h=.0040*noise(a*2.2+s*31,up*11)+.0065*crease(a*1.1+s*17,up*15+.8*np.sin(a*2+s))*(1-.6*sst(1.24,1.34,up) if s==0 else 1)+.001
+        if thin:h=hangs(P0[:,0],P0[:,1],up,np.full(len(up),s!=0),s*7.)+.001
         if s==0:
             z=q.X['zip'];h*=sst(ZIP,.040,z);h*=1-.45*sst(1.50,1.56,up);h=h*(t>0)+np.where(t<0,.004*puff(np.clip((up-.872)/(FIRST-.872),0,1)),0);arms=[l for l in loops if abs(P0[l,0].mean())>.1 and P0[l,2].mean()>1.2];h*=sst(0,.030,far(P0,np.concatenate([P0[l] for l in arms])));h+=seam+.0055*q.X['low']
         else:
@@ -87,11 +95,9 @@ def jacket(thin=False):                                              # thin: the
     ta=np.arctan2(P[:,0],-(P[:,1]-c[1]));ring=np.stack([.085*np.sin(ta),c[1]-.010-.080*np.cos(ta),mix(1.588,1.540,.5+.5*np.cos(ta))],1)-P;rows=np.stack([mix(tall*(high*a)[:,None],ring*min(a,1.)+tall*(high*max(a-1,0))[:,None],float(sst(0,.5,a)))+o*(.0115*b*(.42 if thin and b>-.9 else 1)-.002*a) for a,b in way]);S=t.S[g][None]+rows[:,:,None,None];a=np.array([w[0] for w in way])[:,None,None];to=np.zeros(NB);to[BONES.index('spine_03')]=.5;to[BONES.index('neck_01')]=.5;W=mix(t.W[g][None],to,np.clip(a,0,1)*.75)
     inner=np.array([b<-.9 for _,b in way],float);far_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[np.zeros((1,len(P),3)),rows],axis=0),axis=2).mean(1))];t.rows(g,S,(.47,.52,.94,.74),O=np.stack([np.full((len(g),3,NS),mix(.85,.10,sst(-.2,-1.7,b))*(1 if b>-1.55 else .5)) for _,b in way]),W=W,X=dict(lin=inner[:,None],col=far_[1:,None],h=0),v=far_/far_[-1],more=lambda L,j:np.stack([L,np.full(len(L),far_[j])],1))
     for q in(l,r):q.X['arm']=np.ones(q.n)
-    j=joined(done);print('jacket',j.n,len(j.T));n='shell' if thin else 'coat';(shelled if thin else coat)(Sheet(j,1024),[0,far_[7],far_[16]]);piece(OUT+n,[('shirt',0,j)],dict(name=n,kind='top',pictures=dict(colour=n+'_c.webp',relief=n+'_n.webp'),size=1024,cold=1,give=.36 if thin else .22));return j
+    j=joined(done);print('jacket',j.n,len(j.T));n='shell' if thin else 'coat';(shelled if thin else coat)(Sheet(j,1024),[0,far_[7],far_[16]]);piece(OUT+n,[('shirt',0,j)],dict(name=n,kind='top',pictures=dict(colour=n+'_c.webp',relief=n+'_n.webp'),size=1024,cold=1,**(dict(give=.9,rattles=1) if thin else dict(give=.22))));return j
 # its pictures. red: how light the cloth is, 128 plain. green: how much of it has the second colour, blue: the third. alpha: 0 what stays black, whatever the colours are
 pucker=lambda u,d,k:(noise(u*78+k*31.7,d*30)-.5)*.0030*np.exp(-d/.0125)+(noise(u*175+k*17.3,d*55)-.5)*.0013*np.exp(-d/.0065)
-# a fold as stiff cloth throws it: a sharp back between two flat slopes
-crease=lambda a,b:(1-abs(2*noise(a,b)-1))**3
 def coat(q,collar):
     L,up=q.corner(2),q.corner(3);X={k:q.of(v) for k,v in q.net.X.items() if k[0]!='n'};arm=X['arm']>.5;lin=X['lin']>.5;col=X['col'];ring=(col>=0)&~lin;main=q.ok&~lin&~ring;P=q.P;x=abs(P[...,0]);z=P[...,2];front=main&~arm&(P[...,1]<-.03)
     t=np.where(arm,(up-CUFF)/SLEEVE,(up-FIRST)/TUBE);st=np.where(arm,SLEEVE,TUBE);k=np.round(t);d=abs(t-k)*st;d=np.where(t<-.5,.03,d);cd=np.stack([abs(col-c) for c in collar],0);d=np.where(ring,cd.min(0),d);k=np.where(ring,40+cd.argmin(0),k+arm*50);band=main&(((t<-.02)&(arm|(z<.92)))|(~arm&(z<.896)));d=np.where(lin,.05,d)
@@ -111,7 +117,9 @@ def coat(q,collar):
 # the other jacket: three pieces of stiff cloth with taped seams, a flap over the zip, pockets on chest and sides, straps at the wrists
 def shelled(q,collar):
     L,up=q.corner(2),q.corner(3);X={k:q.of(v) for k,v in q.net.X.items() if k[0]!='n'};arm=X['arm']>.5;lin=X['lin']>.5;col=X['col'];ring=(col>=0)&~lin;main=q.ok&~lin&~ring;P=q.P;x=abs(P[...,0]);z=P[...,2];front=main&~arm&(P[...,1]<-.03);f,o,_=along(P)
-    H=(fb(L*9,up*7,3)-.5)*.0042+(fb(L*26+9,up*17,2)-.5)*.0012+.0030*crease(L*6+3*fb(L*5,up*5),up*19+2*fb(L*7+5,up*4))+.0016*crease(L*19+2*fb(L*9,up*9),up*34+40);shade=.97+.06*fb(L*40,up*40);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.70);occ=np.ones_like(H)
+    # the large folds stand in the net already (hangs). the picture makes their backs sharp, lets less light into the hollows, and lays small ones between them, along them: bumps that lie every way look like clay
+    ar=np.where(arm,np.sign(P[...,0]),0.);big=hangs(P[...,0],P[...,1],up,arm,ar*7.)*main;w=(fb(L*9,up*8,3)-.5)*2.2;small=fold((up+.03*np.sin(L*11))/.021+w,L*5,5.)*.0011+fold((up*.8+L*.5)/.030+w,up*6-L*3,9.)*.0010;H=big*.30+small*(.35+.65*noise(L*7+3,up*6))+(fb(L*30+9,up*26,2)-.5)*.0005;deep=sst(.0062,.0,big)*main
+    shade=(.97+.06*fb(L*40,up*40))*(1-.07*deep);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.54)+.06*fb(L*12,up*12);occ=1-.26*deep
     def seam(d,k=1.,stitch=True):
         nonlocal H,shade,occ
         H=H-.0013*k*np.exp(-(d/.0012)**2)+.0006*k*np.exp(-((d-.004)/.002)**2);shade=shade*(1-.32*k*np.exp(-(d/.0013)**2));occ=occ*(1-.35*k*np.exp(-(d/.003)**2))
