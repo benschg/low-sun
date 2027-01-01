@@ -64,10 +64,14 @@ export const hang=(fig,Q,v,held,tight=0)=>{const D=Q[fig.deck],lies=sst(.25,.85,
   if(dt<0)Object.assign(C,{a:{p:a.slice(),v:[0,0,0]},b:{p:b.slice(),v:[0,0,0]}});else if(dt>0){spring(C.a,a,SWINGS[0],STILL[0],dt);spring(C.b,b,SWINGS[1],STILL[1],dt)}C.t=t;C.ends=ends;
   put(fig,Q,D,[...ends,C.a.p,C.b.p].map(p=>xf(D,p)))};
 // ---------- in a fall nobody holds it. it is tied to the sledge and flies, drags and lies as the four places in it do, each as heavy as the next. F: the fall (body.js), which knows the ground under the sledge
-const H=1/120,PAIRS=[[0,2,.33],[1,2,.33],[0,1,.17],[0,3,.17],[1,3,.17]];
-export const loose=(fig,Q,v)=>{const F=v.fall,S=F?.sim,m=v.r?.m;if(!S||!m)return;const out=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),into=p=>{const q=[p[0]-m[12],p[1]-m[13],p[2]-m[14]];return[0,1,2].map(i=>m[4*i]*q[0]+m[4*i+1]*q[1]+m[4*i+2]*q[2])},D=Q[fig.deck],tied=out(xf(D,KNOT)),t=v.t-F.t0;
-  let C=F.cord;if(!C||t<C.t||t-C.t>.5){const V=S.V||[0,0,0];C=F.cord={t,tied,l:Object.values(BONE).map((n,i)=>{const p=out(xf(Q[fig.bone(n)],ENDS[i]));return{p,o:p.map((x,k)=>x-V[k]*H)}})}}
-  const g=S.B?.[0]?.g,w=S.B?.[0]?.x,n=max(0,min(60,Math.round((t-C.t)/H)));for(let k=1;k<=n;k++){const K=mid(C.tied,tied,k/n);for(const q of C.l)for(let i=0;i<3;i++){const x=q.p[i];q.p[i]+=(x-q.o[i])*.994-(i===2?9.81*H*H:0);q.o[i]=x}
+// BOX: half as wide, from behind to ahead, from below to above
+const H=1/120,BOX=[.155,-.46,.44,-.235,.008],PAIRS=[[0,2,.33],[1,2,.33],[0,1,.17],[0,3,.17],[1,3,.17]];
+export const loose=(fig,Q,v)=>{const F=v.fall,S=F?.sim,m=v.r?.m;if(!S||!m)return;const out=p=>[0,1,2].map(i=>m[i]*p[0]+m[4+i]*p[1]+m[8+i]*p[2]+m[12+i]),into=p=>{const q=[p[0]-m[12],p[1]-m[13],p[2]-m[14]];return[0,1,2].map(i=>m[4*i]*q[0]+m[4*i+1]*q[1]+m[4*i+2]*q[2])},D=Q[fig.deck],back=[D[0],-D[1],-D[2],-D[3]],D5=[D[4],D[5],D[6]],tied=out(xf(D,KNOT)),t=v.t-F.t0;
+  // a picture can be drawn twice, and steps of one length never end just where it is: only a real step back begins anew
+  let C=F.cord;if(!C||t<C.t-.05||t-C.t>.5){const V=S.V||[0,0,0];C=F.cord={t,tied,l:Object.values(BONE).map((n,i)=>{const p=out(xf(Q[fig.bone(n)],ENDS[i]));return{p,o:p.map((x,k)=>x-V[k]*H),x:p,s:F.s}})}}
+  const n=max(0,min(60,Math.round((t-C.t)/H)));for(let k=1;k<=n;k++){const K=mid(C.tied,tied,k/n);for(const q of C.l)for(let i=0;i<3;i++){const x=q.p[i];q.p[i]+=(x-q.o[i])*.994-(i===2?9.81*H*H:0);q.o[i]=x}for(const q of C.l){q.x=q.p;q.g=S.ground(q)}
     for(let r=0;r<5;r++){for(const[i,j,L]of PAIRS){const a=C.l[i].p,b=C.l[j].p,l=far(a,b);if(l>L){const e=(l-L)/l/2;for(let c=0;c<3;c++){const x=(b[c]-a[c])*e;a[c]+=x;b[c]-=x}}}const a=C.l[2].p,l=far(a,K);if(l>.33)for(let c=0;c<3;c++)a[c]=K[c]+(a[c]-K[c])*.33/l;
-      if(g&&w)for(const q of C.l){const z=g.z-(g.n[0]*(q.p[0]-w[0])+g.n[1]*(q.p[1]-w[1]))/max(.2,g.n[2])+THICK;if(q.p[2]<z){q.p[2]=z;for(let c=0;c<2;c++)q.o[c]+=(q.p[c]-q.o[c])*.25;q.o[2]=z}}}}
+      // the seat with what is under it is a box to it: it slides off that on the nearest side. and it lies on the same ground as he does (ground in body.js)
+      for(const q of C.l){const s=into(q.p),e=rotv(back,sub(s,D5)),d=[BOX[0]-abs(e[0]),min(e[1]-BOX[1],BOX[2]-e[1]),min(e[2]-BOX[3],BOX[4]-e[2])];if(min(...d)>0){const k=d.indexOf(min(...d));if(k===0)e[0]+=e[0]<0?-d[0]:d[0];else if(k===1)e[1]+=e[1]-BOX[1]<BOX[2]-e[1]?-d[1]:d[1];else e[2]+=e[2]-BOX[3]<BOX[4]-e[2]?-d[2]:d[2];const z=out(xf(D,e));for(let c=0;c<3;c++){q.o[c]=mix(q.o[c]+z[c]-q.p[c],z[c],.15);q.p[c]=z[c]}}
+        const g=q.g,z=g.z+THICK;if(q.p[2]<z){q.p[2]=z;for(let c=0;c<2;c++)q.o[c]+=(q.p[c]-q.o[c])*.25;q.o[2]=z}}}}
   C.t+=n*H;C.tied=tied;put(fig,Q,D,C.l.map(q=>into(q.p)))};
