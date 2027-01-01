@@ -1,5 +1,5 @@
 # both pages of the start screen, every mountain and road, in summer and, where a mountain has that, in winter, on a desktop and a phone: st.py q=roads=all
-# sizes=desk,phone,side (a phone on its side),tablet or any 1100x700. touch=1: with fingers. only=1,2: just these mountains. season=winter: only what lies in snow. a picture goes to st_<size>_<mountain>[w][_<ride>].png, w in winter
+# sizes=desk,phone,side (a phone on its side),tablet or any 1100x700. touch=1: with fingers. only=1,2: just these mountains. season=winter: only what lies in snow. a picture goes to (out=folder) st_<size>_<mountain>[w][_<ride>].png, w in winter
 from man import *
 NAMED={'desk':(1440,810),'phone':(390,844),'side':(844,390),'tablet':(820,1180)};only=[int(x) for x in args.get('only','').split(',') if x]
 with sync_playwright() as p:
@@ -9,8 +9,8 @@ with sync_playwright() as p:
         # both pages of the start screen: every mountain, and every road on its model. q=roads=all also shows the roads that are still being built
         g.goto(f"http://127.0.0.1:{srv.server_port}/index.html?{args.get('q','')}");g.wait_for_selector('#s_next',state='visible',timeout=60000);g.wait_for_timeout(1500);M=g.query_selector_all('#s_side button')
         def see(t,wait):
-            print(n,g.inner_text('#s_name'),t[-1]=='w' and 'in winter' or '',g.inner_text('#s_sums').split('\n'));g.wait_for_timeout(wait);g.screenshot(path=f'st_{n}_{t}.png');g.click('#s_next');g.wait_for_timeout(2500)
-            for k in range(g.locator('#p_list button').count()):g.locator('#p_list button').nth(k).click();g.wait_for_timeout(1500);print('  ',g.inner_text('#p_list [aria-checked=true]').split('\n'),g.inner_text('#p_note'));g.screenshot(path=f'st_{n}_{t}_{k}.png')
+            print(n,g.inner_text('#s_name'),t[-1]=='w' and 'in winter' or '',g.inner_text('#s_sums').split('\n'));g.wait_for_timeout(wait);g.screenshot(path=f'{args.get("out",".")}/st_{n}_{t}.png');g.click('#s_next');g.wait_for_timeout(2500)
+            for k in range(g.locator('#p_list button').count()):g.locator('#p_list button').nth(k).click();g.wait_for_timeout(1500);print('  ',g.inner_text('#p_list [aria-checked=true]').split('\n'),g.inner_text('#p_note'));g.screenshot(path=f'{args.get("out",".")}/st_{n}_{t}_{k}.png')
             g.click('#p_back');g.wait_for_timeout(600)
         for i in range(len(M)):
             if only and i not in only:continue
