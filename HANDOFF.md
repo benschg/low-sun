@@ -1084,7 +1084,13 @@ Good to try: for the first time the needles right behind the start of `?run=heus
 - **Preda is closed on phones** (`heavy`), like the summer road whose world it has. It can be looked at. Measured with a simulated phone (`k2/phonemem.py road=preda heavy=1`): it asks for 894 MB on the graphics card and 582 MB for the scripts, the Heuberge in snow for 661 and 359, Küblis for 637 and 359
 - **The pictures have to be taken anew** once his clothes, the sledge and the bus are done: `k2/startpic.py run=heusnow at=4975:-4:1.75:.7:60:-.08:-.16 size=2560x1440 q=.97 web=site/assets/start_heusnow.webp`, `k2/startpic.py run=preda at=9889:-4.2:-2.2:.8:66:-.06:-.24 size=2560x1440 q=.97 web=site/assets/start_preda.webp`, `k2/ridepics.py only=heusnow,snowalp,snowfid,preda,snowvia`
 
-@@SEEN@@
+**Seen on the card** (M1 Pro, Chromium without a window): both pages in both seasons and the change between them, on a computer, a tablet and a phone upright and sideways; the wardrobe at seven sizes with one and with four people; loading page and first seconds of a ride with one, two and four; the whole way through menu, pause, controls, end and back by mouse, touch and keys; a race online between two windows of this computer, from the waiting room to the finish. **Only simulated**: phone and fingers, gamepads, how much memory a phone needs. **Seen by nobody yet**: a real phone, a real gamepad, rooms as they stand online.
+
+**After a change of `winter.js` look at snow in the shade on "Viaducts in snow" as well**, not only on the long roads: a short ride has the picture of the surroundings only near him (`split.mjs`), and whatever asks `env()` without `near_()` before it gets the one of the very start, which is not there. So the tracks of every drift in the shade glared white there, alone as well as with others, until now (`scraped` in `winter.js`)
+
+**Not good yet:**
+- On the pictures he wears a T-shirt and the bus is a box, see above
+- In a window of 1100x700 Bots stands in a line of its own in winter, for the lights are missing there. From summer, and the same in winter: on a phone upright Options lies over the end of "Fideriser Heuberge", and at 320 px Reset falls off the lower edge of the wardrobe
 
 ### In numbers, for the owner
 

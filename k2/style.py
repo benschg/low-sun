@@ -24,7 +24,7 @@ with sync_playwright() as p:
         except Exception:late=J("document.querySelectorAll('.w_tile canvas:not(.on)').length")
         took.append(round(J('performance.now()')-t0[0]));ok(f'{what}: every small picture is there',not late,f'{late} missing')
     took=[];t0=[0]
-    KB=[dict(left='a',right='d',up='w',down='s',a='e'),dict(left='ArrowLeft',right='ArrowRight',up='ArrowUp',down='ArrowDown',a='Enter')]
+    KB=[dict(left='a',right='d',up='w',down='s',a='e'),dict(left='ArrowLeft',right='ArrowRight',up='ArrowUp',down='ArrowDown',a='Enter'),dict(left='j',right='l',up='i',down='k',a='o'),dict(left='4',right='6',up='8',down='5',a='9')]
     def keys(k):
         for q in KB[:n]:g.keyboard.down(q[k])
         g.wait_for_timeout(40)
