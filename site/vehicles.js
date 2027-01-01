@@ -1,5 +1,5 @@
 // What one can ride down on, and all that riding makes of it. It is made like builds.js: every number stands here and nowhere else, and the ride multiplies it with those of the rider's build (riding). The longboard is the ride as it always was: each of its numbers is the one that changes nothing, so it stays the same to the last digit (k2/builds.mjs, k2/vehicles.mjs).
-import * as SEASON from './season.js';
+import * as SEASON from './season.js';import {LITE} from './lite.js';
 // key    its name in the address, in what is kept and in what the others in a race are told. six letters at most, a to z: it is sent behind the word of the build, and the room takes no word of more than twelve (room/room.js)
 // kg     what it weighs more than the longboard. two who touch share the push by it
 // air, kick, turn, quick, grip, brake, wake, firm, punch, wide, slip, care   as in builds.js, times what the build has. wheels, late, lead: on top of what the build has
@@ -60,7 +60,7 @@ const had={},asked={},missed={},AGAIN=4;
 const any=x=>VEHICLES.find(v=>v.key===x||v===x)||mount(x);
 export const need=x=>{const v=any(x),k=v.key,n=missed[k];if(!v.load)return Promise.resolve(null);return asked[k]??=(n?import(`./v-${k}.js?again=${n}`):v.load()).then(m=>had[k]={...m,key:k,size:v.size}).catch(e=>{missed[k]=(n||0)+1;console.warn(k,e.message);setTimeout(()=>delete asked[k],AGAIN*1e3);throw e})};
 export const here=x=>had[any(x).key]||null;
-// it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes. i: which rider it is for, 0 the first: where there are several of a kind (tints) each gets another one, and the number of it stands behind its name
+// it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes. i: which rider it is for, 0 the first: where there are several of a kind (tints) each gets another one, and the number of it stands behind its name. on a phone all but the first share one, for each costs memory on the card
 const GONE=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],pieces={};
-export const piece=(x,i=0)=>{const v=any(x),n=v.tints?i%v.tints:0,k=v.key+(n?'.'+n:'');return v.load?pieces[k]??={file:'on/'+k,gone:v.gone?GONE.concat(v.gone):GONE,make:()=>need(v)}:null};
+export const piece=(x,i=0)=>{const v=any(x),n=v.tints?LITE?Math.min(i,1):i%v.tints:0,k=v.key+(n?'.'+n:'');return v.load?pieces[k]??={file:'on/'+k,gone:v.gone?GONE.concat(v.gone):GONE,make:()=>need(v)}:null};
 export const made=file=>{if(!file.startsWith('on/'))return null;const[k,n]=file.slice(3).split('.'),m=need(k);return n?m.then(m=>({...m,shape:()=>m.shape(+n)})):m};
