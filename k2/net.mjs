@@ -1,6 +1,6 @@
 // Races over a network that is only thought up: the room (room/room.js), the line (site/net.js) and the race (site/netrace.js) are the real ones, the clock and the way the messages take are not. node k2/net.mjs [road] [computers] [riders at each] [delay there and back, ms] [what: lost, boss, stall, away, end, next, across] [seconds]
 // end: a line breaks right before the finish and comes back. next: three races in a row, the first two of them short, and in the second somebody is away
-// Says how far somebody is seen from where he is, whether all have the same end, whether anybody fell who was not told so, and how far apart the cars are
+// Says how far somebody is seen from where he is, whether all have the same end, whether anybody fell who was not told so, and how far apart the cars are, and whether they are there at all: the room once threw every one of them away
 const ROOT=new URL('../site/',import.meta.url),ROOM=new URL('../room/room.js',import.meta.url);
 // BOTS=2: so many riders at the first computer ride by themselves. WATCH=1: nobody else rides there
 const BOTS=+(process.env.BOTS||0),WATCH=!!process.env.WATCH;
@@ -44,7 +44,7 @@ if(WHAT==='next'){for(let k=0;k<2;k++){const L=P.at(-1);to(room.race?.start+1200
   const L=P.at(-1);L.party.away(0);L.gone=false;to(now+500+ +DELAY*2);check(L.missed>0&&!L.party.riding,'nobody told him that he missed the start');check(!Object.keys(room.race.ends).length,'ends of the race before');L.gone=true}
 to(now+400+ +DELAY*2);const t0=room.race.start;check(P.every(p=>p.gone||p.party.riding),'not everybody was called to the start');
 // ---------- the ride. ten times a second: where each is drawn at the others', against where he is by his own computer at the same moment of the race
-const D=[],U=[],X=[],Y=[],near=[],C=[];let beats=0,hung=0;const where=(p,T,no)=>{const l=p.path;for(let i=l.length-1;i>0;i--)if(l[i-1][0]<=T&&l[i][0]>=T){const a=l[i-1].find(x=>x[0]===no),b=l[i].find(x=>x[0]===no);if(!a||!b||a[1]===null||b[1]===null)return null;const f=(T-l[i-1][0])/(l[i][0]-l[i-1][0]||1);return[a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f,a[1]||b[1],f<.5?a[4]:b[4]]}return null};
+const D=[],U=[],X=[],Y=[],near=[],C=[];let beats=0,hung=0,had=0,seen=0;const where=(p,T,no)=>{const l=p.path;for(let i=l.length-1;i>0;i--)if(l[i-1][0]<=T&&l[i][0]>=T){const a=l[i-1].find(x=>x[0]===no),b=l[i].find(x=>x[0]===no);if(!a||!b||a[1]===null||b[1]===null)return null;const f=(T-l[i-1][0])/(l[i][0]-l[i-1][0]||1);return[a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f,a[1]||b[1],f<.5?a[4]:b[4]]}return null};
 const owner=no=>P.find(p=>p.party.race.here.some(q=>q.nr===no));let second=false;
 const T=()=>(now-t0)/1000;while(T()<+LAST){to(now+100);const t=T();beats++;
   if(WHAT==='lost'){const p=P.at(-1);if(t>30&&!p.did){p.did=1;p.cut=true;p.ws.break()}if(t>36&&p.did===1){p.did=2;p.cut=false}}
@@ -53,7 +53,9 @@ const T=()=>(now-t0)/1000;while(T()<+LAST){to(now+100);const t=T();beats++;
   if(WHAT==='end'){const p=P.at(-1),q=p.party.race.here[0];if(t>15&&!p.near){p.near=1;near_()}if(p.near&&!p.did&&q.s>W.FINISH-12&&!q.end){p.did=1;p.back=t+9;p.cut=true;p.ws.break()}if(p.did===1&&t>p.back){p.did=2;p.cut=false}}
   if(t<1)continue;const S=t-.25;
   for(const p of P)for(const q of p.party.race?.all||[]){if(p.gone||!q.far||q.absent)continue;const o=owner(q.nr);if(!o||o.gone||o.cut)continue;const a=where(p,S,q.nr),b=where(o,S,q.nr);if(!a||!b||a[2]||b[2])continue;const d=Math.abs(a[0]-b[0]),u=Math.abs(a[1]-b[1]);D.push(d);U.push(u);if(a[3]||b[3]){const t=Math.abs(a[3]-b[3])*57.3;X.push(Math.min(t,360-t));Y.push(Math.abs(b[3])*57.3)}const me=p.party.race.here[0];if(me&&Math.abs(me.way-q.way)<12)near.push(Math.hypot(d,u))}
-  {const c=P.find(p=>p.party.race.driving&&!p.cut);if(c)for(const p of P)if(p!==c&&!p.gone&&!p.cut)for(const q of p.party.race.traffic.list){const o=c.party.race.traffic.list.find(x=>x.id===q.id);if(o&&q.v>1&&o.v>1)C.push(Math.abs(q.s+(c.party.race.T-p.party.race.T)*q.v*q.dir-o.s))}}
+  // every car that drives at the computer that has them: is it there at the others?
+  {const c=P.find(p=>p.party.race.driving&&!p.cut);if(c)for(const p of P)if(p!==c&&!p.gone&&!p.cut&&!p.party.race.over)for(const o of c.party.race.traffic.list)if(o.v>1&&!o.parked){had++;const q=p.party.race.traffic.list.find(q=>q.id===o.id);if(q&&q.kind===(o.kind||0))seen++}
+  if(c)for(const p of P)if(p!==c&&!p.gone&&!p.cut)for(const q of p.party.race.traffic.list){const o=c.party.race.traffic.list.find(x=>x.id===q.id);if(o&&q.v>1&&o.v>1)C.push(Math.abs(q.s+(c.party.race.T-p.party.race.T)*q.v*q.dir-o.s))}}
   for(const p of P)for(const q of p.party.race.all){if(!Number.isFinite(q.s+q.u+q.v+q.vu))bad.push(`numbers ${p.i} ${q.nr} ${t}`)}if(bad.length>5)break;
   if((WHAT!=='end'||P.at(-1).did===2&&t>P.at(-1).back+3)&&P.every(p=>p.gone||p.party.race.over)){hung=t;break}}
 to(now+1500);
@@ -65,4 +67,4 @@ const told=L.map(p=>p.party.race.all.map(q=>[q.nr,q.falls||0]).sort((a,b)=>a[0]-
 if(WHAT==='boss'){check(room.boss!==0,'nobody took over');check(L.some(p=>p.party.race.driving),'nobody drives the cars')}
 say(`after ${T().toFixed(0)} s`,'end',orders[0]||'none','falls',falls.own,'touches',P.reduce((a,p)=>a+(p.ev||0),0),'knocked down',P.reduce((a,p)=>a+p.log.filter(x=>x==='jabdown').length,0));
 say('off along the road, m:',three(D),'| across:',three(U),'| both, within 12 m:',three(near),'| cars:',three(C));if(X.length)say('sledges, how far they stand across, degrees off:',three(X),'| they stand:',three(Y));
-say(`messages in ${(came/T()).toFixed(0)}/s, letters out ${(letters/T()/n/1000).toFixed(1)} k/s each`,bad.length?'NOT GOOD: '+bad.slice(0,6).join('; '):'good');process.exit(bad.length?1:0);
+if(n>1&&had>20)check(seen>had*(WHAT==='away'?.6:.85),`of ${had} looks at a car only ${seen} found it at the other computers too`);say(`cars at the others too: ${seen} of ${had} looks`);say(`messages in ${(came/T()).toFixed(0)}/s, letters out ${(letters/T()/n/1000).toFixed(1)} k/s each`,bad.length?'NOT GOOD: '+bad.slice(0,6).join('; '):'good');process.exit(bad.length?1:0);

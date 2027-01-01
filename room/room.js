@@ -13,7 +13,8 @@ const rider=o=>{if(!o||typeof o!=='object')throw new Bad('rider');return{name:na
   crew=l=>list(l,0,EACH).map(rider).sort((a,b)=>(a.bot||0)-(b.bot||0)),as=(a,b)=>a.length===b.length&&people(a)===people(b),numbered=(room,was,l)=>{const old=[was.filter(r=>!r.bot),was.filter(r=>r.bot)];return l.map(r=>({no:old[r.bot?1:0].shift()?.no??room.nos++,...r}))};
 // a rider's state (pack in site/net.js says what each number is): from where to where each may go, and how many places behind the point are passed on
 const ROW=[[-50,30000,3],[-400,400,3],[0,90,3],[-60,60,3],[0,1,2],[0,1,2],[0,1023,0],[-1,1,2],[0,2,2],[-1,1,0],[0,999,0]],row=r=>list(r,ROW.length,ROW.length).map((x,i)=>num(x,...ROW[i]));
-const CAR=[[0,99999,0],[-50,30000,2],[0,60,2],[0,15,0],[-1,31,0]],car=r=>list(r,CAR.length,CAR.length).map((x,i)=>num(x,...CAR[i]));
+// a car (packCar there): its number, its place, how fast, bits, the upper ones of them what kind of car, its colour, and how far it is off its own line. the last one came later and may be missing. one number out of its bounds and the others see no car at all
+const CAR=[[0,99999,0],[-50,30000,2],[0,60,2],[0,127,0],[-1,31,0],[-20,20,2]],car=r=>list(r,CAR.length-1,CAR.length).map((x,i)=>num(x,...CAR[i]));
 const T=x=>num(x,-10000,7200000,0);
 export class Room{
   // out: {now() in milliseconds, after(ms,fn), wake(at): calls tick() at that time even if the room has slept meanwhile, keep(state): writes it down}. was: what was written down
