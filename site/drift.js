@@ -70,9 +70,10 @@ const tells=(g,dt)=>{const x=abs(g.drift),o=sign(g.drift)||1;let q=g.out;
     if(x<IN&&abs(g.spin)<2.5){g.events.push(['caught',q.o,min(1,q.spin/2.5)]);if(!q.round&&q.t>.5&&q.most>16*DEG)g.glide=1;g.out=null}}
   if(g.tilt>=OVER){const c=g.slip+g.drift,s=-g.leads;g.events.push(['tipped',g.leads]);g.tumble(null,{o:s,push:[s*cos(c)*2,-s*sin(c)*2],tips:g.kept>.1?2:1});if(!g.crash){g.tilt=OVER*.6;g.tips=0}}};
 // somebody's shoulder, o which way he is thrown, or the bank, turns it. whoever comes into the bank standing far across sticks in it with one end, and the rest goes on: KNOCKS: how hard that throws it up on one runner, by how fast he comes at the bank and by how fast he goes. up to 40 degrees across it falls back, at 60 and 30 km/h it goes over
-const KNOCKS=[1.6,.36];
+// SOFTLY: who only touches it, slower than the first, m/s, is not thrown up at all, and from the second on with all of it: else whoever steered against a drift half a second after the word went over at the inner bank of a wide bend
+const KNOCKS=[1.6,.36],SOFTLY=[1.2,2.6];
 export const knocked=(g,k,o)=>{g.spin+=o*k*1.3};
-export const banked=(g,out,o)=>{const s=abs(sin(g.drift));if(s>.4)g.tips+=s*s*(out*KNOCKS[0]+g.v*KNOCKS[1]);g.spin*=.6};
+export const banked=(g,out,o)=>{const s=abs(sin(g.drift));if(s>.4)g.tips+=s*s*(out*KNOCKS[0]+g.v*KNOCKS[1])*sst(...SOFTLY,out);g.spin*=.6};
 // how much room it takes to the side as it stands, from its middle, a: how far it is turned against the road, metres
 export const takes=(g,a)=>{const Z=g.vehicle.size;return Z.half*abs(sin(a))+Z.wide*abs(cos(a))};
 // ---------- over the network there is a number from 0 to 1 for how deep somebody is in a slide, and of a sledge it says how far it stands across, all the way round (net.js, netrace.js). off: how far what was heard is from x, the shorter way round
