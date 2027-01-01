@@ -16,7 +16,7 @@ const K=k=>WARDROBE.findIndex(w=>w.key===k),KINDS=[
   // where there is snow a sledge stands in the place of the vehicle, a row of its own: what one rides in summer stays as it is meanwhile. and there is no foot in front
   COLD={0:['Sledge',['sledge','Sledge','all']],1:KINDS[1].filter(r=>r[0]!=='stance'),
     // and the clothes are those of the winter, which are kept beside the others (cold.js)
-    2:['Jacket',['coat','Colour','top']],3:['Trousers',['snowpants','Colour','legs']],4:['Shoes',['boots','Boots','feet']],5:['Safety',['lid','Helmet','head'],['goggles','Goggles','head'],['gloves','Gloves','hands']]};
+    2:['Jacket',['coatcut','Cut','top'],['coat','Colour','top']],3:['Trousers',['snowpants','Colour','legs']],4:['Shoes',['boots','Boots','feet']],5:['Safety',['lid','Helmet','head'],['goggles','Goggles','head'],['gloves','Gloves','hands']]};
 // the shoes stand in one list, the low ones first, then the high-top, once in its own colours and once in each of theirs. here they are two cuts with the colours of each
 const SHOES=K('shoes'),LOW=WARDROBE[SHOES].list.findIndex(q=>q.high),NO='Regular is with the left foot in front, goofy with the right one';
 // what is said about a build and about a vehicle under their names: what the bars are of, whose they are, and what holds for Nico
@@ -28,7 +28,7 @@ const row=(key,l)=>{if(key==='high')return{list:[{n:'Low'},{n:'High-top'}],at:()
 
 // host: the page. done: called when it is closed. rider: fetches him and says how much of him has come (main.js). players: how many choose
 // what is shown as a small picture of the thing itself, drawn in the mirror (tile in fitting.js): how many dots wide and high. until it is there, or if there is no mirror, one sees its colours, or the sign of its kind. a kind of thing that is not here has only its colours or its word
-const TILE={vehicle:[256,176],sledge:[256,176],build:[176,232],stance:[176,232],gear:[176,232],top:[192,176],legs:[176,216],high:[192,160],shirt:[144,136],pants:[136,176],shoes:[152,128],helmet:[144,144],coat:[144,136],snowpants:[136,176],boots:[152,128],lid:[144,144],goggles:[144,144],gloves:[136,128]},SIGN={Vehicle:'vehicle',Sledge:'sledge',Body:'body',Shirt:'shirt',Jacket:'shirt',Trousers:'legs',Shoes:'shoes',Safety:'safety'};
+const TILE={vehicle:[256,176],sledge:[256,176],build:[176,232],stance:[176,232],gear:[176,232],top:[192,176],legs:[176,216],high:[192,160],shirt:[144,136],pants:[136,176],shoes:[152,128],helmet:[144,144],coatcut:[192,176],coat:[144,136],snowpants:[136,176],boots:[152,128],lid:[144,144],goggles:[144,144],gloves:[136,128]},SIGN={Vehicle:'vehicle',Sledge:'sledge',Body:'body',Shirt:'shirt',Jacket:'shirt',Trousers:'legs',Shoes:'shoes',Safety:'safety'};
 
 export function wardrobe(host,done,rider,players=1){
   const KIND=KINDS.map((k,i)=>snow&&COLD[i]||k),many=players>1,E=el('div','wear'+(many?' many':'')+(players===2?' two':''),host);E.style.setProperty('--n',players);E.setAttribute('role','dialog');E.setAttribute('aria-label','Style');let closed=false,glass=null;

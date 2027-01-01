@@ -1,10 +1,10 @@
 // What the riders wear in winter: a padded jacket, snow trousers, and what belongs to them: ski helmet, goggles, a tube of cloth up to the nose, gloves and high boots (KIT, one piece). The nets and the pictures are made by figure/winter.py and lie below assets/own/winter. They come only for a ride in the snow.
 // Here stands what there is to choose from, as rows for the wardrobe (looks.js puts them behind those of the summer, so that each time of the year keeps its own), and how the shaders colour it (pictures.js puts COLD into the rider's).
 // Colours as in looks.js: measured in light, 0 to 1. Each thing has three: what most of it is of, a second, and a third for small things. Of the picture the red says how light the cloth is (128 plain), the green how much of it has the second colour, the blue how much the third, and the alpha how much of it is dyed at all: the rest is black, whatever is chosen
-const IN='winter/';
+const IN='winter/',COAT=['shirt','arms','belt','loops'];
 // never more than 16 colours of jackets, 32 of trousers and boots, six helmets, five goggles and five pairs of gloves: what the others in a race are told of him has no room for more (sent in looks.js)
 export const ROWS=[
-  {key:'coatcut',name:'Jacket',list:[{n:'Down',file:IN+'coat',gone:['shirt','arms','belt','loops']}]},
+  {key:'coatcut',name:'Jacket',list:[{n:'Down',file:IN+'coat',gone:COAT},{n:'Ski jacket',file:IN+'shell',gone:COAT}]},
   {key:'coat',name:'Colour of the jacket',list:[
     {n:'Mustard and navy',c:[[.47,.215,.022],[.022,.034,.075],[.50,.47,.40]]},{n:'Red and charcoal',c:[[.38,.022,.018],[.034,.035,.040],[.48,.46,.42]]},{n:'Petrol and cream',c:[[.018,.110,.135],[.46,.42,.34],[.55,.20,.03]]},{n:'Black and orange',c:[[.026,.027,.031],[.026,.027,.031],[.62,.17,.012]]},
     {n:'Pine and sand',c:[[.030,.085,.048],[.30,.215,.120],[.50,.44,.32]]},{n:'Sky and navy',c:[[.13,.29,.48],[.022,.034,.085],[.55,.53,.49]]},{n:'Cream and brown',c:[[.50,.46,.37],[.085,.046,.026],[.085,.046,.026]]},{n:'Violet and turquoise',c:[[.115,.040,.235],[.030,.33,.34],[.62,.44,.030]]},{n:'Orange and grey',c:[[.58,.135,.014],[.115,.120,.130],[.030,.030,.034]]},{n:'Berry and rose',c:[[.22,.018,.070],[.47,.215,.215],[.50,.46,.42]]}]},

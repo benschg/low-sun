@@ -4,7 +4,7 @@
 // A spring is reckoned as what it is, a swing that dies away, and not in small steps: so 30 and 120 pictures a second look the same.
 // The files come in the background. Until they are there, and if they do not come, the wind moves his clothes alone, and nobody waits for them.
 import {read,file,sewn} from './own.js';import {rotv,xf} from './motion.js';
-const K=8,ROW=5,GIVE=6,NS=5,U=48,G=9.81,BUILDS=['slim','strong','heavy'],NAMES={'tops/long':'long','tops/tank':'tank','tops/button':'button','tops/buttonlong':'buttonlong','tops/hoodie':'hoodie','legs/chino':'legs','legs/shorts':'shorts','winter/coat':'coat','winter/pants':'snow'},{hypot,min,max,exp,ceil,abs,round}=Math;
+const K=8,ROW=5,GIVE=6,NS=5,U=48,G=9.81,BUILDS=['slim','strong','heavy'],NAMES={'tops/long':'long','tops/tank':'tank','tops/button':'button','tops/buttonlong':'buttonlong','tops/hoodie':'hoodie','legs/chino':'legs','legs/shorts':'shorts','winter/coat':'coat','winter/shell':'shell','winter/pants':'snow'},{hypot,min,max,exp,ceil,abs,round}=Math;
 // the top of the shoe at rest, metres, with the bone it hangs on and how thick
 const FOOT=[['foot',[.203,-.03,.062],.058],['ball',[.200,-.17,.005],.058]];
 const CODE=/*wgsl*/`
