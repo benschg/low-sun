@@ -41,10 +41,11 @@ export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.
 // how far he turns his head after the way he really goes, against where it points, radians
 export const looks=g=>.42+.6*depth(g);
 // how far across it will stand in a moment (SOON, seconds) if he goes on like this, radians: whoever sees only where it stands now is warned when it is too late, for it turns fast then and he answers late
-const SOON=.3,TELLS=38*DEG,SURE=46*DEG,LONG=.3;
-const nears=g=>abs(g.drift)+max(0,g.spin*sign(g.drift))*SOON;
+// UNHURRIED: below the third speed, m/s, it goes round so slowly that there is time to see whether he lets go of the brake by himself: there what is said looks only so many seconds ahead as the first says, and the heel has to stay in for as long as the second. from the fourth speed on it is SOON and LONG. before this the word came in 300 of 960 drifts of somebody who let go in time, and none of them was ever lost: it read as a fault. now in 57
+const SOON=.3,TELLS=38*DEG,SURE=46*DEG,LONG=.3,UNHURRIED=[.2,.38,9,11];
+const nears=(g,soon=SOON)=>abs(g.drift)+max(0,g.spin*sign(g.drift))*soon;
 // how near to losing it, 0 to 1: for the camera, the pad and whoever listens. tells_: whether it will soon stand too far across. says: whether that has to be said (play.js, duo.js): not to somebody who steers against it already, and to somebody who has just set the rear out only if the heel stays in for LONG, seconds, or if it is SURE to go
-export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2,says=g=>tells_(g)&&g.over!==-sign(g.drift)&&(g.braked>0&&g.kept>LONG||nears(g)>SURE);
+export const warns=g=>max(sst(38*DEG,60*DEG,nears(g))*(1-sst(100*DEG,140*DEG,abs(g.drift))),sst(.04,.35,g.tilt)),tells_=g=>nears(g)>TELLS&&abs(g.drift)<PI/2,says=g=>{const[soon,long,a,b]=UNHURRIED,f=sst(a,b,g.v);return tells_(g)&&g.over!==-sign(g.drift)&&(g.braked>0&&g.kept>mix(long,LONG,f)||nears(g,mix(soon,SOON,f))>SURE)};
 // how far the runners have let go because the heel stayed in, 0 to 1 (KEPT)
 const loose=g=>sst(KEPT[0],KEPT[1],g.kept);
 // what comes of standing across, for this step of the ride: w: how much of it counts, hold: what the runners hold, pull: to which side it draws him, steer: what is left of the steering, drag: what it costs
