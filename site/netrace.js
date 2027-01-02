@@ -92,7 +92,7 @@ export class Online extends Race{
     else if(what==='u'){const r=m[0];if(q.crash)Ride.prototype.getUp.call(q);F.at=at;this.put(q,r,late);q.falls=r[10];Object.assign(F,{x:0,b:0,steer:0})}}
   end(no,t,falls){const q=this.by(no);if(!q||q.end)return;this.settle(q,t,falls);q.falls=falls}
   fell(q,at,r,h){const F=q.far;if(q.end)return;if(q.done){q.done=null;q.rest=null}F.at=at;if(q.crash)return;const[from,car,jab,o,x,y]=h||[-1,-1,0,0,0,0],by=car>=0?this.traffic.list.find(c=>c.id===car)||null:null,e=clamp(r[0]-q.s+r[2]*(this.T-at),-2,2);
-    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(least(q),r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y],tips:q.vehicle.drift&&from<0&&!jab?1:0}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
+    this.side(q,!!(r[6]&ASIDE));q.s+=e;q.u=r[1];q.v=max(least(q),r[2]);q.vu=r[3];tumble.call(q,by,o?{o,push:[x,y],tips:from<0&&!jab?q.vehicle.dives?3:q.vehicle.drift?1:0:0}:null);const f=q.fall,who=from>=0?this.by(from):null;if(who)f.from=who;if(jab)f.jab=1;this.clean(q);
     const c=F.claim;if(jab&&who&&!who.far&&c?.by===who&&this.T-c.t<1.5)who.events.push(['jab','down',c.o,q]);F.claim=null}
   state(no,at,r){const q=this.by(no);if(!q?.far||this.T-at>LOST)return;   // so old: his computer has slept, and its clock is not right yet
     const F=q.far,late=max(0,this.T-at),b=r[6];

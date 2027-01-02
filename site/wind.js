@@ -15,15 +15,15 @@ export const strength=v=>{const x=max(0,v-4.2)/18,y=x**.65;return 1.35*y/(1+.15*
 // flaps of the hem in a second
 export const beat=v=>1+7*(1-exp(-v/17));
 const had=[];let ids=null,of=null;
-// writes them into o from at on. nr: which rider, he has a chance of his own. v: how fast, metres a second, t: his clock, way: where he moves to in the world, any length, m: his frame in the world. lee: 0 to 1, how deep he rides in somebody's slipstream. Q: his bones, w x y z first, names: theirs. o has his shares of the shapes already, from 0 on. air: instead of all that, [x,y,z in his own frame, strength], for the mirror
-export const blow=(o,at,nr,{v=0,t=0,way,m,lee=0,fallen=0,upright=1,air},Q,names)=>{
+// writes them into o from at on. nr: which rider, he has a chance of his own. v: how fast, metres a second, t: his clock, way: where he moves to in the world, any length, m: his frame in the world. lee: 0 to 1, how deep he rides in somebody's slipstream. Q: his bones, w x y z first, names: theirs. o has his shares of the shapes already, from 0 on. flaps: so many times as strong as on somebody who stands, for clothes the wind blows along and not against. air: instead of all that, [x,y,z in his own frame, strength], for the mirror
+export const blow=(o,at,nr,{v=0,t=0,way,m,lee=0,fallen=0,upright=1,flaps=1,air},Q,names)=>{
   if(of!==names){of=names;ids=LIMBS.map(([b])=>SIDES.map(([s])=>names.indexOf(b+s)))}
-  const s=had[nr]??={t:NaN,n:hash(nr+3)*400,v:0,a:[0,-1,0]},dt=t-s.t,cut=!(dt>=0&&dt<.4);s.t=t;
+  const s=had[nr]??={t:NaN,n:hash(nr+3)*400,v:0,f:1,a:[0,-1,0]},dt=t-s.t,cut=!(dt>=0&&dt<.4);s.t=t;
   let a=air;if(!a){const l=hypot(...way)||1;a=[0,1,2].map(i=>-(way[0]*m[i*4]+way[1]*m[i*4+1]+way[2]*m[i*4+2])/l)}
   // cloth takes a moment to find out: a quarter of a second for the speed, less for the direction
-  const k=cut?1:1-exp(-dt/.25),j=cut?1:1-exp(-dt/.09);s.v+=(v-s.v)*k;for(let i=0;i<3;i++)s.a[i]+=(a[i]-s.a[i])*j;const l=hypot(...s.a)||1;s.n=(s.n+(cut?0:dt)*beat(s.v))%3e4;
+  const k=cut?1:1-exp(-dt/.25),j=cut?1:1-exp(-dt/.09);s.v+=(v-s.v)*k;s.f+=(flaps-s.f)*k;for(let i=0;i<3;i++)s.a[i]+=(a[i]-s.a[i])*j;const l=hypot(...s.a)||1;s.n=(s.n+(cut?0:dt)*beat(s.v))%3e4;
   // gusts: a slow one, and a quick one on it
-  const c=nr*17.3,gust=.66+.56*chance(t*.6+c)+.24*chance(t*2.1+c+50),w=(air?air[3]:strength(s.v)*(1-.55*lee)*(1-.25*fallen))*gust*ON;
+  const c=nr*17.3,gust=.66+.56*chance(t*.6+c)+.24*chance(t*2.1+c+50),w=(air?air[3]:strength(s.v)*s.f*(1-.55*lee)*(1-.25*fallen))*gust*ON;
   o.set([s.a[0]/l,s.a[1]/l,s.a[2]/l,w, s.n,upright,c,fallen],at);let p=at+8;
   SIDES.forEach(([,x],e)=>LIMBS.forEach(([,[a,b,c],r],i)=>{const[W,X,Y,Z,A,B,C]=Q[ids[i][e]],v=[a*x,b,c],t=[2*(Y*v[2]-Z*v[1]),2*(Z*v[0]-X*v[2]),2*(X*v[1]-Y*v[0])];o[p++]=v[0]+W*t[0]+Y*t[2]-Z*t[1]+A;o[p++]=v[1]+W*t[1]+Z*t[0]-X*t[2]+B;o[p++]=v[2]+W*t[2]+X*t[1]-Y*t[0]+C;o[p++]=r}))};
 // for the shaders. get(n): how a shader reads the n-th four of these numbers, of whoever air_at says. blown(): how far a point is moved, in his frame. r: the point at rest, id: what it belongs to (0 shirt, 1 trousers), edge: where that ends, 0 for T-shirt and long trousers, otherwise how far out the sleeves go or how high up the legs begin, give: 1, or less for thicker cloth, and then the ribs at its hem hold still, but not at trousers, nor at a jacket of the winter, which has none (below .4). 2 more: light stiff cloth with nothing in it, the ski jacket: folds run over it. q: how it is turned, p: where it is

@@ -108,3 +108,5 @@ let once=null,wet=null;
 const painted=s=>{if(wet?.s!==s){wet={s,l:once.m.paint(s)};const mine=wet;setTimeout(()=>{if(wet===mine)wet=null},3e4).unref?.()}return wet.l};
 // tint: the wood of which rider: 0 the first one (TONES)
 export const shape=(tint=0)=>{once??=built();const T=TONES[tint%TONES.length];return{...once,m:{...once.m,paint:T?s=>toned(painted(s),T):painted}}};
+// what other sledges of wood are made with as well (rodel.js, gemel.js)
+export {stick,strap,screw,heap,wood,ash,shares,mats as OF};
