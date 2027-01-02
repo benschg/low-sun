@@ -91,7 +91,7 @@ export async function duo({people,bots=0,party,quiet,refresh,lamp,frame,stats,D,
   const names=(p,v,V)=>{if(!p.tags.length)return;const{c,R,U,F,fov}=v.c,w=p.e.clientWidth,h=p.e.clientHeight,k=w/2/(Math.tan(fov*Math.PI/360)*(N>1?.85:1));for(const{q:o,t}of p.tags){const r=V[o.no];if(!r){t.style.opacity=0;continue}const B=r.fall?.P,H=B?[B[0],B[1],B[2]+.75]:r.head?[r.head[0],r.head[1],r.head[2]+.42]:r.r.P.map((x,i)=>x+r.r.up[i]*2.12),d=H.map((x,i)=>x-c[i]),z=dot(d,F),on=z>1.2&&z<120;t.style.opacity=on&&!race.over?clamp((120-z)/45,0,1):0;if(on)t.style.transform=`translate(${(w/2+dot(d,R)/z*k).toFixed(1)}px,${(h/2-dot(d,U)/z*k).toFixed(1)}px)`}};
   // ---------- the ride
   // on a very slow line the ride waits for what is seen next. a race over the network cannot
-  let there=true;const far=()=>{const ok=reach(...P.map(p=>p.q.way))||!!party;if(ok!==there){there=ok;P.forEach(p=>p.snd.rest(!ok))}return!ok};
+  let there=true;const far=()=>{const ok=reach(P.map(p=>p.q.way),race.all.map(q=>q.way))||!!party;if(ok!==there){there=ok;P.forEach(p=>p.snd.rest(!ok))}return!ok};
   let last=performance.now(),lastDraw=0,ema=0,slow=0,less=0,line=0;const loop=now=>{requestAnimationFrame(loop);last=now;poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=(many?2:3))return;const real=(now-lastDraw)/1000;lastDraw=now;if(document.hidden||!party&&(paused||real>.5&&!Q.has('slow'))||party&&!party.riding||far())return;
     const dt=Math.min(.1,Math.max(1,Math.round(real/period))*period),n=Math.max(1,Math.ceil(dt*120-.01));ema+=(real-ema)*.05;
     // too much for this graphics card after all: a little smaller, three times at most
