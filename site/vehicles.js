@@ -75,10 +75,11 @@ export const slowing=v=>v.slows,tucking=v=>v.tucks;
 // build and vehicle in one word, for the others in a race, and out of it again. a game that knows no vehicles takes such a word for no build of its own, and shows somebody strong on a longboard
 export const worded=(build,v)=>v&&v!=='board'?build+v:build,unworded=w=>{const v=VEHICLES.find(v=>v!==BOARD&&typeof w==='string'&&w.endsWith(v.key));return v?[w.slice(0,-v.key.length),v.key]:[w,'board']};
 // what has been fetched of them. need: fetches it. if it did not come it says so once, and whoever asks AGAIN seconds later or more sets off another try. that one goes to another address: a browser remembers a script that failed, and does not ask the network for it a second time. here: what is there now, or nothing: until then he is seen on the longboard
-const had={},asked={},missed={},AGAIN=4;
+const had={},asked={},missed={},AGAIN=4,DEAF=2e4;   // DEAF: after so many ms without an answer it counts as not come
+const soon=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('no answer')),DEAF))]);
 // the time of the year does not matter here: a sledge can be looked at in summer
 const any=x=>VEHICLES.find(v=>v.key===x||v===x)||mount(x);
-export const need=x=>{const v=any(x),k=v.key,n=missed[k];if(!v.load)return Promise.resolve(null);return asked[k]??=(n?import(`./v-${k}.js?again=${n}`):v.load()).then(m=>had[k]={...m,key:k,size:v.size}).catch(e=>{missed[k]=(n||0)+1;console.warn(k,e.message);setTimeout(()=>delete asked[k],AGAIN*1e3);throw e})};
+export const need=x=>{const v=any(x),k=v.key,n=missed[k];if(!v.load)return Promise.resolve(null);return asked[k]??=soon(n?import(`./v-${k}.js?again=${n}`):v.load()).then(m=>had[k]={...m,key:k,size:v.size}).catch(e=>{missed[k]=(n||0)+1;console.warn(k,e.message);setTimeout(()=>delete asked[k],AGAIN*1e3);throw e})};
 export const here=x=>had[any(x).key]||null;
 // it is drawn as a piece, like the clothes (garments.js): an entry like those of looks.js, or nothing for the longboard. gone: the longboard, in whose place it comes. i: which rider it is for, 0 the first: where there are several of a kind (tints) each gets another one, and the number of it stands behind its name. on a phone all but the first share one, for each costs memory on the card
 const GONE=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],pieces={};

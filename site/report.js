@@ -33,7 +33,7 @@ const show=async raw=>{const r=clean(raw);if(!r||open||!able()||!asks())return;o
   yes.onclick=async()=>{yes.disabled=true;more.textContent='Sending';const a=await send(r);if(a===201){more.textContent='Thank you. It has arrived';yes.remove();never.remove();no.textContent='Close';no.focus()}
     else{more.textContent=a===429?'There are many reports just now. Please try again later':'It could not be sent';yes.disabled=false}};s.go()};
 // what cannot be helped by anybody here: a browser without WebGPU, a line that is down
-const NOT=/needs a browser with WebGPU|No graphics adapter|Load failed|Failed to fetch|NetworkError|AbortError/i;
+const NOT=/needs a browser with WebGPU|did not arrive|No graphics adapter|Load failed|Failed to fetch|NetworkError|AbortError/i;
 // something stands on the screen that says what went wrong. several messages in a row are usually about one fault, so it waits a moment and takes them all
 let wait=0;export const failed=message=>{const m=String(message);if(NOT.test(m)){told=1;return}if(m===last)return;last=m;clearTimeout(wait);if(told)return;wait=setTimeout(()=>{told=1;show({...state(),kind:'error',message:last})},1200)};
 // what nobody caught. index.html loads this file by itself and before main.js, so it also hears when that one does not get going. while somebody rides a single slip is no reason to stand in the way: only one that comes again and again
