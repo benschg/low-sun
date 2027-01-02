@@ -323,17 +323,17 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `wgsl.py`, `wgsl4.py` | do the shaders of all courses compile, for 1 to 2 and for 3 to 4 players. `wgsl.py` also those of the rider: big screen, phone, four players, beside the plainer levels |
 | `snd.py` | do all sounds play |
 | `ground.mjs heusnow\|preda [write] [say]` | winter (section 31): lays ice, snow and trodden snow by a rule and finds the fast line; `write` puts them into `site/run-<name>-snow.js`, `say` tells what lies where |
-| `drifts.mjs [heusnow] [preda] [hands] [needles] [both] [plays] [people] [nico]` | winter: can the drift be ridden with keys, does it pay, how often does it go wrong, for whom, and Nico |
-| `picks.mjs [heusnow] [preda] [rides=6] [new]` | winter: does it pay to pick one's line, does ice cost whoever takes all of it |
+| `drifts.mjs [vehicle=davos] [heusnow] [preda] [hands] [needles] [both] [plays] [people] [nico]` | winter: can the drift be ridden with keys, does it pay, how often does it go wrong, for whom, and Nico |
+| `picks.mjs [vehicle=davos] [heusnow] [preda] [rides=6] [new]` | winter: does it pay to pick one's line, does ice cost whoever takes all of it |
 | `buses.mjs up\|down\|ride [rides]`, `closed.mjs` | winter: the buses in numbers, how often one is hit by them; two riders far apart, and nothing else on the road |
-| `sway.mjs [davos] [build=slim,strong,heavy] [ground=firm,ice,loose]` | winter: does he sway on the sledge, how far does he lean, does he sit there frozen |
-| `cord.mjs [build=slim,strong,heavy] [s=900] [for=46]` | winter: the cord of the sledge over a ride with every key: leaps, in a fist, through him |
+| `sway.mjs [vehicle=davos] [build=slim,strong,heavy] [ground=firm,ice,loose]` | winter: does he sway on the sledge, how far does he lean, does he sit there frozen |
+| `cord.mjs [vehicle=davos] [build=slim,strong,heavy] [s=900] [for=46]` | winter: the cord of the sledge over a ride with every key: leaps, in a fist, through him |
 | `tumble.mjs [vehicle=davos] [n=30]` | winter: falls by the dozen: does the sledge sink into the ground or hover, how does it lie in the end, where is its cord |
 | `soft.mjs [build=] [goofy=] [what=] [all=1] [trace=1]` | winter: what `sits.mjs` is for the Davoser, for the air cushion |
-| `kerbs.mjs [run=preda] [n=4] [off=1]` | winter: falls along every kerb and wall: how deep does the sledge go into the stone, does the wall throw it; `off=1` without the step of low walls, as it was before |
+| `kerbs.mjs [vehicle=davos] [run=preda] [n=4] [off=1]` | winter: falls along every kerb and wall: how deep does the sledge go into the stone, does the wall throw it; `off=1` without the step of low walls, as it was before |
 | `snow.py`, `stones.py` | winter: ground and clods in WGSL against JavaScript at 1000 places each; the walls that reach into the ploughed lane, and whether `STONE` in the run files still fits |
-| `sits.mjs [build=] [what=small,held,far,late,round,over] [lie=] [goofy=]` | winter: how he works in a drift: joints, limbs, hands, jumps, to and fro |
-| `seen.mjs [size=844x390,390x844,1440x810] [steer=slider,buttons,tilt] [v=] [what=]` | winter: is all of him in the picture on a phone and clear of the buttons, does the picture jump, and do vehicles without a drift keep their camera |
+| `sits.mjs [vehicle=davos] [build=] [what=small,held,far,late,round,over] [lie=] [goofy=]` | winter: how he works in a drift: joints, limbs, hands, jumps, to and fro |
+| `seen.mjs [vehicle=davos] [size=844x390,390x844,1440x810] [steer=slider,buttons,tilt] [v=] [what=]` | winter: is all of him in the picture on a phone and clear of the buttons, does the picture jump, and do vehicles without a drift keep their camera |
 | `snowpic.py`, `driftpic.py`, `buspic.py` | winter on the graphics card, frames in a row: ground, bank and rider; the drift; the buses |
 | `ear.py [grounds] [drift] [events] [horn] [ride] [vehicle=davos] out=FOLDER` | what the sledge sounds like, in numbers and as wav files (section 31) |
 | `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
@@ -354,7 +354,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `movepic.py at=tuck,toe,heel out=/tmp/x.jpg` | every movement on the graphics card from the game's camera, side and front. `same=1`: without chance, to compare two versions. `look=2,0,0,7,0`: what he wears, `fall@3.6`: .6 s after he was thrown off |
 | `restpic.py run=kueblis n=1 goofy=1 vehicle=trotti v=10 at=6-10-.2 view=side,front,cam out=/tmp/x.jpg` | film strips of the end with the real rider, more in its first lines |
 | `holds.mjs [vehicle=trotti] [all=1]` | jumps of elbows, hips and feet and bent wrists where he takes hold of a pickup, lets go, punches (straight on, in two hairpins, in the middle of a push) or breaks off a push; each with its limit |
-| `calm.mjs [trotti] [film=1] [all=1]` | does he sway from side to side, beside the longboard: on a straight, on one that wanders as the real ones do, after a tap on a key and taps left and right in turn, in both bends, upright and folded up, at 20, 40 and 60 km/h; whoever holds a bar must keep within limits, and must not stand there like a doll either. 20 s |
+| `calm.mjs [vehicle=trotti] [film=1] [all=1]` | does he sway from side to side, beside the longboard: on a straight, on one that wanders as the real ones do, after a tap on a key and taps left and right in turn, in both bends, upright and folded up, at 20, 40 and 60 km/h; whoever holds a bar must keep within limits, and must not stand there like a doll either. 20 s |
 | `vehicles.mjs [say] [key] [rides=12] [build=heavy] [dice=90000]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road and short ride alone and against Nico with cars, once or as often as `rides` says, and where the rider falls there; all at once in a minute, twelve rides each in four; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
 | `skates.mjs [build=heavy] [seed=7] [road=schiers goofy=1]` | the freeskates in random rides or on a whole road: wheels on the road, soles on the plates, joints, hands, jumps, getting going, falls, whether each leg goes its own way while he rolls, and how he brakes: which plate goes across when, how low he is, whether a hand lies on the road |
 | `vehicles.py vehicle=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
@@ -1413,7 +1413,7 @@ In `rest.js` a class may say `trails` (how much farther behind him his legs lie)
 
 **Shared with every sledge:** what one sees of the heading comes round softly at a walk (`jog` in `game.js`), and Nico uses the nerve of the road on all of them (`dares`; with the nerve of the summer all five of his plans came down in the same time).
 
-**Tests** take any of them as `vehicle=davos`, `rodel`, `gemel` or `air`, the Python ones too. What is expected of each stands in `k2/sledges.mjs`. `calm.mjs gemel` for its bar, `digs.mjs` for its front runner, `soft.mjs` for the cushion in the place of `sits.mjs`. Not for the Velogemel: `drifts`, `sits`, `cord`, `tumble`; not for the cushion: `sits`, `cord`.
+**Tests** take any of them as `vehicle=davos`, `rodel`, `gemel` or `air`, the Python ones too. What is expected of each stands in `k2/sledges.mjs`. `calm.mjs` for its bar, `digs.mjs` for its front runner, `soft.mjs` for the cushion in the place of `sits.mjs`. Not for the Velogemel: `drifts`, `sits`, `cord`, `tumble`; not for the cushion: `sits`, `cord`.
 
 **In numbers.** Ice below Preda costs .2 falls and hard knocks a ride on the Rodel, .5 on the Velogemel, .7 on the Davoser. Beside the tracks on the Heuberge they pay for it: 13:31 and 13:08, the Davoser 12:17. On the cushion a needle with a drift is 1.3 s quicker on the Heuberge and .9 below Preda, with 1 fall in 60; who picks his line gains 2.6 and 4.8 %; on ice downhill its brakes do not hold it, from 60 km/h to 69 in 2.5 s, where the Davoser comes down to 58.
 

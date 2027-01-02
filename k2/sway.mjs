@@ -2,7 +2,7 @@
 // node k2/sway.mjs [davos] [board] [build=slim,heavy] [v=20,40,60] [ground=firm,ice,loose] [all=1]        ten seconds each. all=1 writes every row down, not only the wrong ones
 // For one who sits (sits in his file) it says WRONG: straight ahead more than STILL (cm, degrees) from side to side, in a bend more than one swing, that is going back by more than BACK of the way he went over before the bend ends. And straight ahead on snow the ground has to be seen in him: his head goes up and down by FROZEN cm at least
 const S=process.env.SITE?`file://${process.env.SITE}/`:new URL('../site/',import.meta.url).href,W=await import(S+'world.js'),G=await import(S+'game.js'),mo=await import(S+'motion.js'),V=await import(S+'vehicles.js'),{rig}=await import(S+'moves.js'),{M,spots}=await import('./limits.mjs');
-const A=process.argv.slice(2),word=(k,d)=>(A.find(x=>x.startsWith(k+'='))?.slice(k.length+1)||d).split(','),keys=A.filter(x=>!x.includes('=')),all=A.includes('all=1'),{xf,rotv}=mo,{abs,max,min,atan2,asin,PI}=Math,DEG=PI/180,STILL=1,BACK=.18,FROZEN=.4;let bad=0,n_=0;
+const A=process.argv.slice(2).flatMap(x=>x.startsWith('vehicle=')?x.slice(8).split(','):x),word=(k,d)=>(A.find(x=>x.startsWith(k+'='))?.slice(k.length+1)||d).split(','),keys=A.filter(x=>!x.includes('=')),all=A.includes('all=1'),{xf,rotv}=mo,{abs,max,min,atan2,asin,PI}=Math,DEG=PI/180,STILL=1,BACK=.18,FROZEN=.4;let bad=0,n_=0;
 const RUNS={},road=async k=>RUNS[k]??=(await import(S+`run-${k}.js`)).default,GROUND={firm:{ice:0,snow:0},ice:{ice:1,snow:0},loose:{ice:0,snow:1}};
 // radius r to the side o, after 60 m straight ahead, for a quarter of a circle
 const bend=(r,o)=>[[60,0,.10],[8,o/r,.10],[r*1.45,o/r,.10],[8,0,.10],[900,0,.10]],LEVEL=[[4000,0,.10]];
