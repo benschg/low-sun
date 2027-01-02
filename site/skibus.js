@@ -197,7 +197,9 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
   let gy=busGrey(r,tc,wd,yw,.95);k.alb=mix(k.alb,SALT*.9,sat(gy*.30+.02));let cr=smoothstep(.50,.62,n*.6+.4*fb2(tc*31.)+.42*smoothstep(.35,.9,rn.z)+.09*smoothstep(.42,.24,r.z));k.alb=mix(k.alb,SNB*.92,cr*.9);k.rg=mix(k.rg,.92,cr);return k;}
  // ---------- painted metal: the box on the tail, and the shell
  // snow all round throws so much light on it that the red of the table would turn pink in the sun
- let red_=paint*vec3f(.80,.55,.60);var k=plain_(red_,.30,1.);var c=k.alb;var gap=0.;var g=9.;let boxy=kd==62;let top_=rn.z>.55;let fr=r.y>2.3&&!top_&&r.z<1.02;
+ let red_=paint*vec3f(.80,.55,.60);var k=plain_(red_,.30,1.);
+ // the clear coat over it is what shines. the paint under it shines hardly at all, or the low sun would spread over the whole tail and turn it pale
+ k.f0=vec3f(.009);var c=k.alb;var gap=0.;var g=9.;let boxy=kd==62;let top_=rn.z>.55;let fr=r.y>2.3&&!top_&&r.z<1.02;
  if(!boxy){let wing=.690+.125*smoothstep(3.22,2.50,r.y);let crest=.985+busRidge(r.y,s*50.+4.)+.10*smoothstep(1.9,2.9,r.y)-.05*smoothstep(-1.2,-2.3,r.y);let d=crest-r.z;let in_=smoothstep(-e,e,d)*smoothstep(wing-e,wing+e,ax+step(r.y,2.1))*step(r.z,1.43);if(in_>0.){c=mix(c,busHills(r.y,r.z,d,s*50.+4.,e),in_);}
   let h=ln(r.z-.462,.016,e)*side;c=mix(c,red_*.9,h);}
  // what is cut into the sheet: how far each gap is
@@ -207,6 +209,8 @@ fn skibusC(ci:i32,kd:i32,r:vec3f,rn:vec3f,e:f32,paint:vec3f,stp:f32,D0:vec3f,wd:
   // the sheet swells a little between two creases that run along it, and is never quite flat
   k.n=vec3f(0.,.006*sin(r.y*5.3+r.z*3.+id),.007*sin(r.z*8.-r.y*3.1)+(r.z-.95)*.10*step(r.z,1.38));let c1=(r.z-1.120)/.010;let c2=(r.z-1.392)/.011;let c3=(r.z-.700)/.010;k.n.z+=-.30*exp(-c1*c1)+.24*exp(-sq(c1-1.9))-.26*exp(-c2*c2)*step(r.y,1.9)+.22*exp(-c3*c3)*step(.52,wd);}
  else if(boxy){k.n=vec3f(.010*sin(r.x*7.+r.z*4.)*f32(end_),.011*sin(r.y*7.+r.z*2.)*side,.011*sin(r.z*5.+r.y*3.+r.x*4.));
+  // its back is bowed a little, as a large sheet is, so that it mirrors the sun in one place and not all over
+  if(rn.y<-.6){k.n.x+=r.x*.13;k.n.z+=(r.z-1.5)*.13;}
   if(rn.y<-.6&&r.z>.6){let b=bx(r.xz,vec2f(0.,1.655),vec2f(.755,.985),.05);g=abs(b);gap=ln(g,.0048,e);k.n.x+=.5*exp(-sq((b+.022)/.008))*sign(r.x)*step(.70,ax);k.n.z+=.5*exp(-sq((b+.022)/.008))*sign(r.z-1.65)*step(ax,.72);let hd=bx(r.xz,vec2f(.11,1.155),vec2f(.14,.042),.02);let dp=1.-smoothstep(-.008,.004+e,hd);c*=1.-.45*dp;k.occ*=1.-.4*dp;}
   if(side>.5){let lk=bx(r.yz,vec2f(-2.895,1.235),vec2f(.335,.410),.045);g=min(abs(r.z-.700),abs(r.y+2.455));gap=max(.55*ln(g,.0028,e),ln(lk,.0042,e));g=min(g,abs(lk));k.n.z+=.45*exp(-sq((lk+.018)/.007))*sign(r.z-1.235)*step(abs(r.y+2.895),.32);k.n.y+=.45*exp(-sq((lk+.018)/.007))*sign(r.y+2.895)*step(.33,abs(r.y+2.895)+.02);{let hd=bx(r.yz,vec2f(-2.895,.905),vec2f(.060,.024),.02);let dp=1.-smoothstep(-.008,.004+e,hd);c*=1.-.8*dp;k.occ*=1.-.5*dp;k.coat*=1.-.7*dp;}for(var i=0;i<2;i++){let h=bx(r.yz,vec2f(-2.895+select(-.2,.2,i==0),1.655),vec2f(.040,.014),.006);let on_=1.-smoothstep(-e,e,h);c=mix(c,vec3f(.03),on_);k.coat*=1.-.8*on_;}let ri=length(vec2f(fract(r.z/.118)-.5,(r.y+2.425)/.118))*.118;k.n+=vec3f(0.,0.,.5*(r.z-(floor(r.z/.118)+.5)*.118)/.006)*exp(-sq(ri/.006))*sat(.004/e);}}
  else if(top_&&r.y>2.4&&r.z<1.31){ // the bonnet: its edges, two creases, and the grille of black plastic at the foot of the screen
