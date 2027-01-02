@@ -91,7 +91,7 @@ export class Fall{
       // swings forward and sideways share one oval
       if(!j.hinge){const w=j.wide,o=j.own,p=j.x[0]/(j.x[0]>0?o[1]+w[1]:-o[0]-w[0]),q=j.x[1]/(j.x[1]>0?o[3]+w[3]:-o[2]-w[2]),f=Math.hypot(p,q)*1.01-1;if(f>0)for(let i=0;i<4;i++)w[i]+=f*(o[i]+w[i])}
       j.home=p.slice();j.first=Array.from(j.x);joins.push(j);return j};
-    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(6),tk:F64(6).fill(-9),in:null,face:0,was_:0,...more};C.push(c);return c};
+    const ball=(n,b,p,r,more)=>{const c={n,b:B[b],l:local(B[b],p),r,x:p.slice(),v:[0,0,0],s:at.s,u:at.u,T:null,on:0,free:9,soil:0,m:0,imp:0,off:F64(6),tk:F64(6).fill(-9),in:null,face:0,was_:F64(2),...more};C.push(c);return c};
     // trunk and head. the model stands with its left side at +x and looks toward -y
     const up=[0,0,1],right=[-1,0,0],tr=(n,b,c,mass)=>part(n,n,on(b,c),axes(along(b,up),along(b,right)),mass),pel=tr('pelvis','pelvis',[0,-.005,.976]),bel=tr('belly','spine_02',[0,0,1.165]),che=tr('chest','spine_03',[0,-.005,1.37]),hea=tr('head','head',[0,-.035,1.675]);
     join('waist','waist',pel,bel,on('spine_01',J.spine_01));join('back','back',bel,che,on('spine_03',add(J.spine_03,[0,0,.09])));join('neck','neck',che,hea,on('neck_01',J.neck_01));
@@ -159,8 +159,8 @@ export class Fall{
     let mx=b.x[0]-b.ox[0]+e*(ty*z-tz*y)-sx,my=b.x[1]-b.ox[1]+e*(tz*x-tx*z)-sy,mz=b.x[2]-b.ox[2]+e*(tx*y-ty*x)-sz;const vn=mx*nx+my*ny+mz*nz,w=ease(b,x,y,z,nx,ny,nz),k=c.board?6e4:FLESH,g=1/(k*h2),q1=DULL/(k*h);
     // what was inside from the start comes out at one metre a second, and nothing pushes it
     if(c.tk[kind]!==this.tick-1)c.off[kind]=Math.max(0,d-Math.max(0,-vn)-.004);else if(c.off[kind]>0)c.off[kind]=Math.max(0,Math.min(d,c.off[kind])-h);c.tk[kind]=this.tick;
-    // the bank a plough has left is so steep and short that from one step to the next another side of it can lie under him, and he is far down in it without having gone there: that comes out just as slowly, or it would throw a sledge up over the trees. was_: how deep he was in it before
-    if(kind===0&&this.banks){const m=Math.max(0,-vn)+.004;if(d-c.was_>m)c.off[0]=Math.max(c.off[0],d-m);c.was_=d}
+    // the bank a plough has left is so steep and short that from one step to the next another side of it can lie under him, and he is far down in it without having gone there: that comes out just as slowly, or it would throw a sledge up over the trees. was_: how deep he was in it before. and the same where a wall begins (kind 1), which from one step to the next stands a good piece nearer
+    if(kind<2&&this.banks){const m=Math.max(0,-vn)+.004;if(d-c.was_[kind]>m)c.off[kind]=Math.max(c.off[kind],d-m);c.was_[kind]=d}
     // the sheet metal of a car stays dented and throws nobody back
     if((kind===3||kind===4)&&nz<.5&&vn>.5*h&&d>c.off[kind])c.off[kind]=d;d-=c.off[kind];if(d<=0)return 0;
     let f=(d-q1*vn)/((1+q1)*w+g);if(f<0)f=0;const left=d-f*w-BONE;if(left>0)f+=left/w;if(f<=0)return 0;push(b,x,y,z,nx*f,ny*f,nz*f);
