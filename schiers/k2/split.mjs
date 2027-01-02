@@ -18,7 +18,7 @@ const first=(b,o,q)=>{for(let i=0;i<q.way.length;i++){const k=q.way[i];if(b[o+(k
 // the same in steps, for things that are needed at nearly the same time go together
 const STEP=d=>d===0?0:d>=1e9?99:d<400?1:d<700?2:d<1000?3:3+Math.floor(d/500);
 // ---------- what is in the world, and from where each part of it is seen
-const {lists}=await import(at('site/pieces.js')),LIT=Object.keys(LIGHTS[NAME]).filter(k=>k!=='first'),whole=world(dir,LIT[0]),{J,W:C,raw,L:LB,cols}=whole,part=k=>seen.parts.find(p=>p.k===k),or=(o,a,b,i)=>{for(let w=0;w<N;w++)o[a+w]|=b[i+w]};
+const {lists}=await import(at('site/pieces.js')),LIT=Object.keys(LIGHTS[NAME]).filter(k=>k!=='first'&&(!LIGHTS[NAME][k].snow||fs.existsSync(`${dir}${k}/light.json`))),whole=world(dir,LIT[0]),{J,W:C,raw,L:LB,cols}=whole,part=k=>seen.parts.find(p=>p.k===k),or=(o,a,b,i)=>{for(let w=0;w<N;w++)o[a+w]|=b[i+w]};
 const REACH=k=>{for(const[r,d]of[...(run.REACH||[]),[/^g[A-E]$/,150],[/^(stone|chip)/,38]])if(r.test(k))return d;return 420};
 for(const[k,q]of Object.entries(C.inst))if(!q.all&&q.n){if(part(k))delete q.small;else q.small=1}   // what outlook.mjs has left out is drawn close by only
 const L=lists(C),U=C.units;

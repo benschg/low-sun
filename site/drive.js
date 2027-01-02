@@ -1,14 +1,14 @@
 // How cars drive: which line they take, how fast they go through a bend, how they keep their distance, and how somebody in a hurry gets past another car. Knows the road and the cars, nothing of graphics.
 // q is a car in Traffic.list (game.js): s, u, v, dir -1 comes up the road and 1 goes down it, wild: in a hurry, kind: which car (kinds.js)
 import {RUN,FINISH,along,back_,halfAt,clamp,mix,sst} from './world.js';
-import {KINDS,PAINTS} from './kinds.js';import {beside} from './tow.js';
+import {KINDS,PAINTS} from './kinds.js';import {beside} from './tow.js';import {rush,rushAt,dash} from './rush.js';
 const {abs,min,max,sqrt,atan2,round,floor,sign}=Math;
 export const kindOf=q=>KINDS[q.wild?1:q.kind||0];
 // how hard they go round bends, brake and pick up speed, m/s2, and how fast at most, m/s: everybody, and somebody in a hurry
 const EASY={side:4.6,brake:3.6,go:2.2,top:17},HURRY={side:9.5,brake:7,go:4.6,top:26},
   TOWS={side:4.6,brake:2.6,go:2.2,top:26.5},FLEES={side:7.5,brake:5,go:3,top:26.5};   // the pickup that draws riders along (tow.js): faster where it is straight, and gentler on the brake, for somebody stands behind it. flees: when they have let go it has to get away from them
 // how much of that large ones do
-const CALM=[1,1,.95,.80,1,.72];
+const CALM=[1,1,.95,.80,1,.72,1];
 const LANE=1.88;
 // a cut is at least so long, m, begins so far before the bend and ends so far behind it, and goes on over a gap shorter than the last
 const CUT=[44,9,34];
@@ -34,19 +34,19 @@ const get=(a,s)=>{const f=clamp(s,0,a.length-1.001),i=f|0;return a[i]+(a[i+1]-a[
 // shy: 1 while another car comes toward him, then he stays on his side
 export const cutAt=(path,s,shy=0)=>{const R=road(path),c=get(R.cut,s);return shy?mix(c,min(c,-get(R.lane,s)),shy):c},bendAt=(path,s)=>get(road(path).k,s);
 // where car q drives at s if nobody is in its way. a wide one keeps off the middle line, as far as the road lets it
-export const lineAt=(path,q,s=q.s)=>{const R=road(path);if(q.wild&&q.dir<0)return cutAt(path,s,q.shy);const h=kindOf(q).half,l=get(R.lane,s);const u=q.dir*(h<.9||!RUN.HALF?l:max(l,min(h+.22,get(R.half,s)-h-.10)));return q.tow?beside(q,u,s):u};
+export const lineAt=(path,q,s=q.s)=>{const R=road(path);if(q.wild&&q.dir<0)return cutAt(path,s,q.shy);const h=kindOf(q).half,l=get(R.lane,s);if(kindOf(q).rush)return rushAt(path,s);const u=q.dir*(h<.9||!RUN.HALF?l:max(l,min(h+.22,get(R.half,s)-h-.10)));return q.tow?beside(q,u,s):u};
 // how fast car q goes at s at most
-const most=(R,q,s)=>(q.wild?get(R.hurry,s):get(q.dir<0?R.easy:q.tow?q.flees?R.flees:R.tows:R.down,s)*CALM[q.kind||0]);
+const most=(R,q,s,path)=>kindOf(q).rush?dash(path,q,s):(q.wild?get(R.hurry,s):get(q.dir<0?R.easy:q.tow?q.flees?R.flees:R.tows:R.down,s)*CALM[q.kind||0]);
 // how many seconds car q needs from where it is to the place at, if it drives v where the road lets it. behind it: 0
-export const until=(path,q,at,v)=>{const R=road(path),d=(at-q.s)*q.dir;if(d<=0)return 0;let t=0;for(let x=0;x<d;x+=4)t+=min(4,d-x)/max(1,min(v,most(R,q,q.s+q.dir*(x+2))));return t};
+export const until=(path,q,at,v)=>{const R=road(path),d=(at-q.s)*q.dir;if(d<=0)return 0;let t=0;for(let x=0;x<d;x+=4)t+=min(4,d-x)/max(1,min(v,most(R,q,q.s+q.dir*(x+2),path)));return t};
 // and from where it has to start to be there in t seconds
-export const whence=(path,q,at,v,t)=>{const R=road(path);let x=0;while(t>0&&x<900){const w=max(1,min(v,most(R,q,at-q.dir*(x+1.5))));t-=3/w;x+=3}return clamp(at-q.dir*x,7,path.len-7)};
+export const whence=(path,q,at,v,t)=>{const R=road(path);let x=0;while(t>0&&x<900){const w=max(1,min(v,most(R,q,at-q.dir*(x+1.5),path)));t-=3/w;x+=3}return clamp(at-q.dir*x,7,path.len-7)};
 // ---------- one step. want: how fast it would like to go. list: all cars. folk: everybody who rides
 const GAP=[4,.95,3.5,.55];   // how far behind the car ahead it stays: metres, and seconds of its own speed. the same in a hurry
 const STICK=3;
 const SWING=1.7;             // seconds from one side of the road to the other
 // beasts: cows and sheep that stand on the road (life.js): nobody drives into them, nor overtakes where they are
-export const go=(path,q,want,dt,list,folk,beasts)=>{const R=road(path),me=kindOf(q),A=q.wild?HURRY:EASY,past=q.past&&list.includes(q.past)?q.past:null;if(!past)q.past=null;
+export const go=(path,q,want,dt,list,folk,beasts)=>{if(kindOf(q).rush)return rush(path,q,want,dt,list,folk,beasts);const R=road(path),me=kindOf(q),A=q.wild?HURRY:EASY,past=q.past&&list.includes(q.past)?q.past:null;if(!past)q.past=null;
   if(!(want>=0))want=q.set=q.v;   // a car that was put on the road without a speed of its own keeps the one it has
   want=min(want,most(R,q,q.s)*(q.past?1.12:1));
   // who drives ahead of it on the same side. cars that stand behind cones or past the line are no part of this
@@ -93,7 +93,9 @@ export const move=(path,q,out,dt)=>{q.s+=q.v*q.dir*dt;
 export const place_=(path,q,n,dt)=>{const ds=q.v*q.dir*dt,du=n-(q.u??n);q.u=n;const to=abs(ds)>.02&&abs(du)<.5?clamp(du/ds,-.35,.35)-(q.wild?.05*clamp(bendAt(path,q.s)*60,-1,1)*min(1,q.v/14):0):q.yaw||0;q.yaw=(q.yaw||0)+(to-(q.yaw||0))*(1-Math.exp(-dt*10))};
 // ---------- who touches a car. how far g is from its middle, across it: a long one stands straight in a bend, not along it
 export const across=(path,q,g)=>{const d=g.s-q.s,K=kindOf(q);return abs(q.u-g.u-(K.long>3?bendAt(path,q.s)*d*d*.5:0))};
-export const hits=(path,q,g)=>{const K=kindOf(q),d=q.s-g.s,l=g.vehicle?.size.long;return abs(d)<K.long+(l&&d>0?l[1]:.25)/* a wheel far ahead of him gets there first */&&across(path,q,g)<K.half+.27};
+export const hits=(path,q,g)=>{const K=kindOf(q),d=q.s-g.s,l=g.vehicle?.size.long;return abs(d)<K.long+(l&&d>0?l[1]:.25)/* a wheel far ahead of him gets there first */&&across(path,q,g)<K.half+.27+(g.drift?.28*abs(Math.sin(g.drift)):0)};   // a sledge that stands across needs more room
+// whether the two have just gone past each other: d0, d1: how far the car was ahead of the rider, and is now. one that rushes past from behind counts as well
+export const passes=(q,d0,d1)=>d0>0&&d1<=0||kindOf(q).rush&&d0<0&&d1>=0;
 // ---------- what kind of car comes. out of a bag that holds each of them, so that all of them are met on every ride
 const BAG=[2,3,4,5,0,4,2,3,0],SLOW=[3,2,5];
 const room=(R,a,b)=>{let m=9;for(let s=max(0,a);s<=b&&s<R.n;s+=4)m=min(m,R.half[s|0]);return m};

@@ -1,7 +1,7 @@
 // The line to a room of a race over the network (room/ is the other end): keeps it open, compares the clocks, and packs what is sent. Knows nothing of the page and has no timers of its own, tick() is called from outside: so the tests run it with a clock of their own (k2/net.mjs)
 // The messages travel over a WebSocket. That is one part, open(url): anything with send(text), close() and the four on… does it as well
 export const HOME='wss://low-sun-rooms.praetigau-ride.workers.dev';   // where the rooms are online. empty: nowhere, and the page offers no race. nor does it on a page that is not the game's own: the rooms would not let it in (room/worker.js)
-const LOCAL=/^(localhost|127\.0\.0\.1)$/,OURS=/^low-sun[a-z0-9-]*\.vercel\.app$/;
+const LOCAL=/^(localhost|127\.0\.0\.1)$/,OURS=/^(low-sun[a-z0-9-]*\.vercel\.app|low-sun\.arthurfaehndrich\.ch)$/;
 // on one's own computer the rooms are there too (npx wrangler dev, in room/). ?rooms=home asks those online
 export const rooms=(at=location,Q=new URLSearchParams(at.search))=>LOCAL.test(at.hostname)&&Q.get('rooms')!=='home'?`ws://${at.hostname}:${/^\d+$/.test(Q.get('rooms')||'')?Q.get('rooms'):8787}`:LOCAL.test(at.hostname)||OURS.test(at.hostname)?HOME:'';
 // the name of a room: six letters and numbers, without those that are taken for one another
@@ -38,6 +38,6 @@ export class Net{
 // ---------- a rider in eleven numbers: place along the road and across it, speed ahead and across, how far he is folded up, how deep in a slide, KEYS and the like as bits, where he steers, how he sways and to which side, his falls
 export const SLIDE=1,TUCK=2,DOWN=4,HOME_=8,SELF=16,ASIDE=32;
 const lim=(x,a,b)=>Number.isFinite(x)?Math.min(b,Math.max(a,x)):Math.max(a,Math.min(b,0)),cut=(x,n)=>+x.toFixed(n);
-export const pack=(q,x,b)=>[cut(lim(q.s,-50,3e4),3),cut(lim(q.u,-400,400),3),cut(lim(q.v,0,90),3),cut(lim(q.vu,-60,60),3),cut(lim(q.tuck,0,1),2),cut(lim(q.slideW,0,1),2),(b&3)|(q.crash?DOWN:0)|(q.done?HOME_:0)|(q.mine?SELF:0)|(q.aside_?ASIDE:0),cut(lim(x,-1,1),2),cut(lim(q.swayed,0,2),2),Math.sign(q.sway?.o||0),Math.min(999,q.falls||0)];
+export const pack=(q,x,b)=>[cut(lim(q.s,-50,3e4),3),cut(lim(q.u,-400,400),3),cut(lim(q.v,0,90),3),cut(lim(q.vu,-60,60),3),cut(lim(q.tuck,0,1),2),cut(lim(q.across??q.slideW,0,1),2),(b&3)|(q.crash?DOWN:0)|(q.done?HOME_:0)|(q.mine?SELF:0)|(q.aside_?ASIDE:0),cut(lim(x,-1,1),2),cut(lim(q.swayed,0,2),2),Math.sign(q.sway?.o||0),Math.min(999,q.falls||0)];
 // w: how far a car is off its own line just now, getting past another one
-export const packCar=(q,w=0)=>[q.id,cut(q.s,2),cut(q.v,2),(q.stop?1:0)|(q.dir<0?2:0)|(q.wild?4:0)|(q.parked?8:0)|(q.kind||0)<<4,q.tint??-1,cut(w,2)];
+export const packCar=(q,w=0)=>[q.id,cut(q.s,2),cut(q.v,2),(q.stop?1:0)|(q.dir<0?2:0)|(q.wild?4:0)|(q.parked?8:0)|(q.kind||0)<<4,q.tint??-1,cut(lim(w,-20,20),2)];

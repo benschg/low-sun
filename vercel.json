@@ -5,6 +5,8 @@
   "buildCommand": "sh vercel.sh",
   "outputDirectory": "site",
   "git": { "deploymentEnabled": { "main": true, "*": false } },
+  "regions": ["fra1"],
+  "crons": [{ "path": "/api/report", "schedule": "17 3 * * *" }],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },

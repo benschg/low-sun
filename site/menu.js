@@ -61,4 +61,4 @@ if(globalThis.document){
   addEventListener('focusin',e=>{const m=top();const h=m?.hands?.find(h=>h.roots.some(r=>r.contains(e.target)))||m;if(h&&e.target.matches?.(WHAT)&&h.roots.some(r=>r.contains(e.target))&&!e.target.closest('[aria-hidden=true]')){h.at=e.target;h.group=groupOf(e.target);h.lit?.(e.target)}});
   // a name has been written: on from there is what the menu begins with, not the same field once more
   addEventListener('focusout',e=>{const m=top();if(m&&e.target.tagName==='INPUT'&&m.at===e.target)m.at=m.group=null});
-  document.head.append(Object.assign(document.createElement('style'),{textContent:'.rings .lit{outline:3px solid var(--c,#ffc46b)!important;outline-offset:3px}.rings :is(#p_list,#p_light,#s_crew) .lit{outline-offset:-3px!important}'}))}
+  document.head.append(Object.assign(document.createElement('style'),{textContent:'.rings .lit{outline:3px solid var(--c,#ffc46b)!important;outline-offset:3px}.rings :is(#p_list,#p_light,#s_crew,#s_when) .lit{outline-offset:-3px!important}'}))}

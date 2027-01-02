@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image;import numpy as np
 S=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'site');L=S+'/lite';A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);LIST=L+'/made.json'
 old=json.load(open(LIST)) if os.path.exists(LIST) else {}
-F=sorted(os.path.relpath(p,S) for p in glob.glob(S+'/assets*/**/*',recursive=True) if (p.endswith(('.jpg','.webp')) or os.path.basename(p) in('waves.png','shore.png','print.png')) and not (os.path.basename(p).startswith(('model_','start_','far_')) and not p.endswith('_photo.webp')))
+F=sorted(os.path.relpath(p,S) for p in glob.glob(S+'/assets*/**/*',recursive=True) if (p.endswith(('.jpg','.webp')) or os.path.basename(p) in('waves.png','shore.png','print.png')) and not (os.path.basename(p).startswith(('model_','start_','ride_','far_')) and not p.endswith('_photo.webp')))
 sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()[:16];now={f:sha(S+'/'+f) for f in F};need=[f for f in F if A.get('all') or old.get(f)!=now[f] or not os.path.exists(L+'/'+f)]
 if A.get('check'):
     print('missing or old:',need or 'nothing');sys.exit(bool(need))

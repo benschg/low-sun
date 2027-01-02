@@ -3,7 +3,7 @@
 // top(road) answers with the lines of a road, the best first, add(line) puts one in. Behind them are three places, asked in this order: 1. the database of the page online (a claude.ai artifact), 2. the server of k2/serve.py, 3. what this browser keeps.
 // Nobody ever waits for them. A new line goes into this browser at once, stays there until one of the first two places has it, and goes along next time if none could take it. known(road) is what can be shown right now. A place that fails changes nothing but that the lines of others are missing
 // Names are text from strangers: they go into the page as textContent, never as markup
-import {RUN} from './world.js';import {ROADS,tagged,untagged} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS} from './builds.js';import {build as built,vehicle} from './looks.js';import {BOARD as PLAIN} from './vehicles.js';import {exact} from './times.js';
+import {RUN} from './world.js';import {ROADS,tagged,untagged,snowy} from './roads.js';import {MOUNTAINS} from './mountains.js';import {read as pad,one,label,quiet} from './pad.js';import {BUILDS} from './builds.js';import {build as built,vehicle} from './looks.js';import {plainOf} from './vehicles.js';import {exact} from './times.js';
 const LONG=12,TEN=10,FIVE=5,KEEP=100,MINE='low-sun-board',NOW='low-sun-board-now',NAMES='low-sun-names';   // MINE: the lines that no other place has yet. NOW: those of the ride that has just ended, while their names can still change. NAMES: what each player was called last
 // where the browser keeps nothing it lasts until the page is closed
 const mem={},read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem[k]},list=k=>{const v=read(k);return Array.isArray(v)?v:[]},write=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -42,7 +42,7 @@ export const add=async(...lines)=>{const l=fits(lines);if(!l.length)return;write
 {const l=list(NOW);if(l.length){write(NOW,[]);write(MINE,tidy([...mine(),...fits(l)]))}}
 
 // ---------- words
-const title=way=>{const[road,v]=untagged(way),t=ROADS.find(r=>r.name===road)?.title||road;return v===PLAIN?t:`${t} by ${v.name.toLowerCase()}`},nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const title=way=>{const[road,v]=untagged(way),t=ROADS.find(r=>r.name===road)?.title||road;return v===plainOf(snowy(road))?t:`${t} by ${v.name.toLowerCase()}`},nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')},day=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...d.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'}});
 
 // ---------- the end of a ride. everybody who came down has a box: the place, the best five, and the name, which can be changed as long as the box is there. only then does the line go to its place

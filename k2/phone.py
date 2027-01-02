@@ -1,7 +1,8 @@
-# the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|tilt|none] [start=1]
+# the game on a phone, with real (simulated) fingers and a simulated tilt sensor: phone.py [size=844x390] [road=kueblis] [out=/tmp/phone] [steer=buttons|slider|tilt|none] [start=1]
 # presses every button, two at once, rolls a thumb from one to the other, pauses, starts over, tilts to both sides, falls, gets up, comes to the end, and says what does not do what it should. steer=none: a phone without the sensor
 # start=1: from the start screen by taps, with the whole warm-up
 # q="build=heavy": what else stands in the address
+# who falls from a sledge lies there longer before he may get up (FALLEN.least in falls), so it waits longer there
 import sys,os,threading,tempfile,time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import serve
@@ -25,15 +26,26 @@ with sync_playwright() as p:
     t=time.time();g.wait_for_function('window.RIDE||window.GPUERR',timeout=50000);g.wait_for_selector('.g_first',state='visible',timeout=30000)
     if first:g.wait_for_function("!document.getElementById('start')",timeout=20000)
     g.wait_for_timeout(500);print(f'{W}x{H} {steer}: riding after {time.time()-t:.0f} s');pic('first')
-    ok('rides by itself until somebody taps',not G()['mine'])
+    ok('the slider is what comes first',J("[...document.querySelectorAll('.g_first [data-m]')].map(b=>b.dataset.m+b.getAttribute('aria-checked')).join()")=='slidertrue,buttonsfalse,tiltfalse');ok('rides by itself until somebody taps',not G()['mine'])
     if steer!='none':turn(0,-60)
-    g.tap(f'.g_first [data-m={"buttons" if steer=="buttons" else "tilt"}]');g.wait_for_timeout(1500 if steer=='none' else 400);q=G();ok('the tap begins the ride',q['mine']);ok('steering',q['mode']==('tilt' if steer=='tilt' else 'buttons'),q['mode'])
+    g.tap(f'.g_first [data-m={"tilt" if steer=="none" else steer}]');g.wait_for_timeout(1500 if steer=='none' else 400);q=G();ok('the tap begins the ride',q['mine']);ok('steering',q['mode']==('slider' if steer=='none' else steer),q['mode'])
     if steer=='none':ok('says why',bool(J("document.querySelector('.g_no').textContent")))
     J('RIDE.go(560)');g.wait_for_timeout(150);q=G();ok('tucks by himself',q['own']['tuck'] and not q['own']['slide'],q['own'])
     # nothing lies over anything else, and everything is on the screen
-    for l in J('''()=>{const q=['.g_l','.g_r','.g_stand','.g_slide','.g_jab','.g_pause','#speed','#points','#clock','#map','#by'].map(s=>[s,document.querySelector(s)]).filter(([,e])=>e.offsetParent!==null||getComputedStyle(e).display!=='none').map(([s,e])=>[s,e.getBoundingClientRect()]).filter(([,r])=>r.width),o=[];q.forEach(([a,r],i)=>{if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(a+' off the screen');q.slice(i+1).forEach(([b,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)o.push(a+' over '+b)})});return o}'''):ok('room',False,l)
-    pic('ride')
-    if steer!='tilt':
+    for l in J('''()=>{const q=['.g_l','.g_r','.g_track','.g_stand','.g_slide','.g_jab','.g_pause','#speed','#points','#clock','#map','#by'].map(s=>[s,document.querySelector(s)]).filter(([,e])=>e.offsetParent!==null||getComputedStyle(e).display!=='none').map(([s,e])=>[s,e.getBoundingClientRect()]).filter(([,r])=>r.width),o=[];q.forEach(([a,r],i)=>{if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)o.push(a+' off the screen');q.slice(i+1).forEach(([b,s])=>{if(r.left<s.right&&s.left<r.right&&r.top<s.bottom&&s.top<r.bottom)o.push(a+' over '+b)})});return o}'''):ok('room',False,l)
+    ok('the arrow is on the map',J("()=>{const r=document.querySelector('#map').getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(document.querySelector('#map .me')).transform);return Math.abs(m.e-r.width/2)<1&&m.f>0&&m.f<r.height-8}"));pic('ride')
+    if steer in('slider','none'):
+        # t: how far the knob is from the middle of the slider at its ends. to(p): there
+        x0,y0,t=J("()=>{const r=document.querySelector('.g_track').getBoundingClientRect(),k=document.querySelector('.g_knob').offsetWidth;return[r.left+r.width/2,r.top+r.height/2,(r.width-k)/2]}");to=lambda p,dx=0,dy=0:(1,x0+dx+p*t,y0+dy)
+        g.wait_for_timeout(1500);J('RIDE.go(560)')   # without the warm-up the first pictures hold the ride up for most of a second, however one steers
+        touch('touchStart',[to(0)]);g.wait_for_timeout(200);q=G();ok('the thumb in the middle: straight on',q['x']==0,q['x'])
+        for p in(-.25,-.5,-1,.5,1,-1.6,.75):
+            touch('touchMove',[to(p)]);g.wait_for_timeout(450);q=G();w=max(-1,min(1,p));w=(abs(w)-.06)/.94*(1 if w>0 else -1);ok(f'slider at {p}',abs(q['x']-w)<.02 and abs(q['own']['steer']-w)<.04,(q['x'],q['own']));pic(f'slider{p}')
+            J('RIDE.go(560)')
+        S=mid('.g_slide');touch('touchStart',[to(.75),(2,*S)]);g.wait_for_timeout(120);q=G();ok('slider and slide at once',q['x']>.7 and q['own']['slide'],q);pic('both');touch('touchEnd',[(1,*to(.75)[1:])]);touch('touchEnd',[]);g.wait_for_timeout(350);q=G();ok('let go: straight on',q['x']==0,q);J('RIDE.go(560)')
+        # beside it: the slider comes to the thumb
+        up=(20,-90);touch('touchStart',[to(0,*up)]);g.wait_for_timeout(150);q=G();ok('beside the slider: straight on',q['x']==0,q['x']);touch('touchMove',[to(.5,*up)]);g.wait_for_timeout(250);q=G();ok('and from there to the side',abs(q['x']-.468)<.02,q['x']);pic('beside');touch('touchCancel',[]);g.wait_for_timeout(300);ok('and back home',G()['x']==0 and abs(mid('.g_track')[1]-y0)<1,mid('.g_track'));J('RIDE.go(560)')
+    elif steer!='tilt':
         L,R=mid('.g_l'),mid('.g_r');touch('touchStart',[(1,*L)]);g.wait_for_timeout(120);q=G();ok('left',q['x']==-1 and q['own']['steer']<-.3,q);touch('touchMove',[(1,*R)]);g.wait_for_timeout(200);q=G();ok('the thumb rolls to the right',q['x']==1 and q['own']['steer']>.3,q);S=mid('.g_slide')
         touch('touchStart',[(1,*R),(2,*S)]);g.wait_for_timeout(120);q=G();ok('right and slide at once',q['x']==1 and q['own']['slide'],q);pic('both');T=mid('.g_stand');touch('touchMove',[(1,*R),(2,*T)]);g.wait_for_timeout(120);q=G();ok('from slide to stand',q['stand'] and not q['slide'] and not q['own']['tuck'],q);touch('touchEnd',[]);g.wait_for_timeout(120);q=G();ok('all let go',q['x']==0 and not q['stand'] and q['own']['tuck'],q)
     else:
@@ -51,7 +63,7 @@ with sync_playwright() as p:
     ok('the pause fits',J("[...document.querySelectorAll('#hold button:not([hidden])')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})"))
     g.tap('#h_go');g.wait_for_timeout(250);ok('goes on',G()['s']>s0);g.tap('.g_pause');g.wait_for_timeout(100);g.tap('#h_again');g.wait_for_timeout(1500);ok('starts over',G()['s']<J("import('./game.js').then(m=>m.START[0])")+175,G()['s'])
     # a fall, and a tap that gets him up
-    J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(1200);ok('he is up again',not G()['crash'],G()['crash'])
+    J('RIDE.go(560);RIDE.g.tumble()');g.wait_for_timeout(1000);ok('he fell',G()['crash']>0);g.touchscreen.tap(W/2,H/2);g.wait_for_timeout(2600 if J('document.body.classList.contains("lying")') else 1200);ok('he is up again',not G()['crash'],G()['crash'])
     # the end: a late thumb does not wipe it away, a later tap begins the next ride
     J("async()=>{const W=await import('./world.js');RIDE.g.reset(W.FINISH-12,14,-.4);RIDE.g.mine=true;RIDE.g.time=700}");g.wait_for_function("document.body.classList.contains('over')",timeout=9000);g.touchscreen.tap(W/2,H/3);g.wait_for_timeout(3200);ok('the end stays',J("document.body.classList.contains('over')"));pic('end');g.touchscreen.tap(W/2,H/4);g.wait_for_timeout(1300);ok('a tap: the next ride',not J("document.body.classList.contains('over')"))
     # a phone that is too slow: every picture is held up, and it has to draw less by itself

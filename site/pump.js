@@ -14,8 +14,8 @@ const WIDTH=.38,IDLE=[.15,.016],STEEP=.60,BENDS=[.15,.40,.80],EDGE=[.05,.62],SOF
 const to=(o,k,goal,w,dt)=>{const v=k+'v';o[v]+=(w*w*(goal-o[k])-2*w*o[v])*dt;o[k]=Math.min(1,Math.max(0,o[k]+o[v]*dt))};
 export class Pump{
   constructor(){this.mode='';this.down=false;this.o=this.x=this.k=this.kv=this.w=this.wv=this.nv=this.ev=this.zv=0;this.n=this.e=1;this.z=this.p=.5;this.v=this.a=this.av=this.done=0;this.dice=7919}
-  // the same as step() of Push, for the same who asks. down stays false: no shoe ever meets the road. lean: how far over he is, radians
-  step(dt,v,wants,calm,ready,rush,lean=0){this.v=this.v?this.v+(v-this.v)*Math.min(1,3*dt):v;const any=()=>(this.dice=this.dice*16807%2147483647)/2147483647;
+  // the same as step() of Push, for the same who asks. down stays false: no shoe ever meets the road, so it does not ask for sweep either. lean: how far over he is, radians
+  step(dt,v,wants,calm,ready,rush,sweep,lean=0){this.v=this.v?this.v+(v-this.v)*Math.min(1,3*dt):v;const any=()=>(this.dice=this.dice*16807%2147483647)/2147483647;
     if(wants){if(!this.mode)this.done=0;this.mode=ready||this.mode&&this.mode!=='up'?'go':'up';this.o=0}else if(this.mode==='up')this.mode='';else if(this.mode){this.mode='out';this.o+=dt/OUT;if(this.o>=1||!calm)this.mode=''}
     const room=this.room??9,x=this.x,d=dt*this.rate;this.x=(x+d)%1;this.done+=d*this.n;if((2*x|0)!==(2*this.x|0)){this.wide=any();this.p=any()}
     to(this,'k',this.mode==='go'?1:0,6.5,dt);to(this,'w',calm?1:0,calm?5:9,dt);to(this,'n',1-BENDS[2]*sst(BENDS[0],BENDS[1],Math.abs(lean)),SOFT,dt);to(this,'e',mix(1,mix(.05,1,sst(...EDGE,room)),sst(-.6,-.25,room)),SOFT,dt);to(this,'z',this.wide??.5,SOFT,dt);

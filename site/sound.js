@@ -1,10 +1,12 @@
 // The sound of the ride, played from recordings in assets/ (see sources.txt). Silent until the first key or click.
 // If any recording marked "need" does not load, the whole sound is made from filtered noise instead (class Synth, at the end).
 import {RUN} from './world.js';import {BOARD} from './vehicles.js';
+// a run can have sounds of its own (RUN.SOUND): given the class Sound it gives back one made from it, with other files and another mix. the winter does (sledge.js). whoever wants to hear a ride asks listen() for it
+export const listen=part=>new(RUN.SOUND?.(Sound)||Sound)(part);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // loop: played round and round, the seam faded over `x` seconds. shot: played once. rms/peak: the level every file is brought to, so a new take needs no new mix.
-// from/to cut a piece out of a file, in seconds
-const FILES={
+// from/to cut a piece out of a file, in seconds. mono: one channel, which takes half the memory; whoever plays it says from which side
+export const FILES={
   roll_a:{f:'roll_a.mp3',loop:1,x:.6,rms:.12,need:1},roll_b:{f:'roll_b.mp3',loop:1,x:.6,rms:.12,need:1},   // urethane wheels on coarse asphalt
   wind_a:{f:'wind_a.mp3',loop:1,x:1.5,rms:.12,need:1},wind_b:{f:'wind_b.mp3',loop:1,x:1.5,rms:.12,need:1}, // wind over a microphone
   slide_a:{f:'slide_a.mp3',loop:1,x:.15,rms:.14,need:1},slide_b:{f:'slide_b.mp3',loop:1,x:.15,rms:.14,need:1}, // wheels sliding sideways
@@ -13,7 +15,7 @@ const FILES={
   horn_a:{f:'horn_a.mp3',peak:.7},horn_b:{f:'horn_b.mp3',peak:.7},horn_c:{f:'horn_c.mp3',peak:.7},horn_d:{f:'horn_d.mp3',peak:.7},horn_e:{f:'horn_e.mp3',peak:.7},gull_a:{f:'gull_a.mp3',peak:.6},gull_b:{f:'gull_b.mp3',peak:.6},
   drag_a:{f:'drag_a.mp3',loop:1,x:.3,rms:.12},drag_b:{f:'drag_b.mp3',loop:1,x:.3,rms:.12},brake:{f:'brake.mp3',loop:1,x:.3,rms:.12}};   // cloth and gloves dragging over asphalt, and over grass and gravel. brake: the tyres of a car that brakes hard
 // a crash: every file is one blow that begins at once (build/sound/falls.py). what strikes, on what: the recordings that take turns
-const BLOWS={trunk:{road:['fall_a','fall_b','fall_c'],earth:['dirt_a','dirt_b','dirt_c'],car:['car_b'],wood:['wood'],post:['post'],rock:['fall_b','fall_a']},head:{road:['helm_a','helm_b'],earth:['dirt_a','dirt_b'],car:['helm_b','car_b'],wood:['helm_a','helm_b'],post:['helm_a','helm_b'],rock:['helm_a','helm_b']},
+export const BLOWS={trunk:{road:['fall_a','fall_b','fall_c'],earth:['dirt_a','dirt_b','dirt_c'],car:['car_b'],wood:['wood'],post:['post'],rock:['fall_b','fall_a']},head:{road:['helm_a','helm_b'],earth:['dirt_a','dirt_b'],car:['helm_b','car_b'],wood:['helm_a','helm_b'],post:['helm_a','helm_b'],rock:['helm_a','helm_b']},
   limb:{road:['limb_a','limb_b','limb_c','limb_d'],earth:['dirt_a','dirt_b'],car:['limb_a','limb_c'],wood:['wood'],post:['post'],rock:['limb_a','limb_d']},board:{road:['board_a','board_b','board_c','board_d'],earth:['board_b','board_d'],car:['board_a','board_c'],wood:['board_a','board_d'],post:['board_c','board_a'],rock:['rock','board_c']},first:{car:['car_a'],side:['car_a'],rock:['rock'],mate:['fall_b','fall_c'],edge:['dig']}};
 // bones: three that go all at once, four single cracks. where the horns and the bones come from: assets/sounds.txt
 const BREAK=['bone_a','bone_b','bone_c'],CRACK=['snap_a','snap_b','snap_c','snap_d'];for(const f of[...BREAK,...CRACK])FILES[f]={f:f+'.mp3',peak:.9,hit:1};
@@ -53,7 +55,7 @@ export class Ear{
 // how he began to fall: into a car's front or its flank, over a stone, against the other rider, or off the edge. fast: 0 to 1
 const began=(f)=>{if(f.mate)return{on:'mate',fast:clamp(Math.hypot(...f.push)/4,.5,1)};const c=f.car||[0,0,0],v=Math.hypot(...f.v.map((x,i)=>x-c[i]));return{on:f.by?(Math.abs(f.by.s-f.s)>1.5?'car':'side'):f.rock?'rock':'edge',fast:clamp(v/(f.by?34:24),.35,1)}};
 // what the wheels pass over, where roadAt (shaders.js) draws it: [place, from u, to u, how clearly it can be seen, 0 to 1]. JOINTS: across the road near every 13.7 m, 0 to 9, on the left and on the right (build/sound/joints.py). h21: the dice of the shaders, for the repairs, whose two ends count and which cover the joint that lies under them
-const JOINTS='9910770033341188009900990099008800444430880087009900990024221286008800980099006601215620990087009900990024111386228700860098333301107800990098009900990034112487',AXLES=.35,RUBS=.42;   // AXLES: how far the wheels are from the middle of the board, the longboard. RUBS: how loud brakes are
+const JOINTS='9910770033341188009900990099008800444430880087009900990024221286008800980099006601215620990087009900990024111386228700860098333301107800990098009900990034112487',AXLES=.35,RUBS=.42,SQUEAL=.16;   // AXLES: how far the wheels are from the middle of the board, the longboard. RUBS: how loud brakes are, SQUEAL: and tyres that slip under them
 const h21=(x,y)=>{const f=Math.fround,p=v=>f(v-Math.floor(v)),a=p(f(f(x)*f(123.34))),b=p(f(f(y)*f(456.21))),d=f(f(a*f(a+f(45.32)))+f(b*f(b+f(45.32))));return p(f(f(a+d)*f(b+d)))};
 const MARKS=[...JOINTS].map((q,i)=>[((i>>1)+.5)*13.7,i&1?0:-4,i&1?4:0,q/9]);for(let i=0;i<58;i++)if(h21(i,3.1)<.55){const m=(i+.32+.36*h21(i,7.7))*19,l=1.6+4.2*h21(i,9.1),u=h21(i,5.3)>.5?1.95:-1.95,w=1.05+.75*h21(i,1.9);for(const q of MARKS.slice(0,JOINTS.length))if(Math.abs(q[0]-m)<l&&q[1]<u&&q[2]>u)q[3]=0;MARKS.push([m-l,u-w,u+w,.8],[m+l,u-w,u+w,.8])}
 // how clearly the front wheels meet a joint on the way from s0 to s, u to the right and v fast: 0 if there is none, else up to 1. the sound and the gamepad (rumble.js) go by it
@@ -67,11 +69,11 @@ async function load(k,o){
   const r=await fetch('assets/'+o.f);if(!r.ok)throw Error(o.f+' '+r.status);const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   const c=new O(2,1,RATE),d=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const p=c.decodeAudioData(d,ok,no);p?.catch?.(no)}),sr=b.sampleRate;
   let a=Math.floor((o.from||0)*sr);if(o.hit){const s=b.getChannelData(0);let m=0;for(const v of s)m=Math.max(m,Math.abs(v));while(a<s.length&&Math.abs(s[a])<m*.02)a++;a=Math.max(0,a-Math.round(.001*sr))}   // decoders leave a little silence before the first sound, each its own
-  const e=Math.min(b.length,o.to?Math.floor(o.to*sr):b.length),x=o.loop?Math.min(Math.floor(o.x*sr),(e-a)>>2):0,n=e-a-x,out=c.createBuffer(2,n,sr);
-  let sum=0,top=0;for(let ch=0;ch<2;ch++){const s=b.getChannelData(Math.min(ch,b.numberOfChannels-1)),q=out.getChannelData(ch);for(let i=0;i<n;i++){let v=s[a+i];if(i<x){const t=i/x*Math.PI/2;v=v*Math.sin(t)+s[a+n+i]*Math.cos(t)}q[i]=v;sum+=v*v;top=Math.max(top,Math.abs(v))}}
-  const g=o.loop?o.rms/Math.sqrt(sum/(2*n)||1):o.peak/(top||1);const r0=o.hit?Math.round(.001*sr):0,r1=o.hit?Math.round(.008*sr):0;for(let ch=0;ch<2;ch++){const q=out.getChannelData(ch);for(let i=0;i<n;i++)q[i]*=g*(i<r0?i/r0:1)*(n-1-i<r1?(n-1-i)/r1:1)}
+  const e=Math.min(b.length,o.to?Math.floor(o.to*sr):b.length),x=o.loop?Math.min(Math.floor(o.x*sr),(e-a)>>2):0,n=e-a-x,C=o.mono?1:2,out=c.createBuffer(C,n,sr);
+  let sum=0,top=0;for(let ch=0;ch<C;ch++){const s=b.getChannelData(Math.min(ch,b.numberOfChannels-1)),q=out.getChannelData(ch);for(let i=0;i<n;i++){let v=s[a+i];if(i<x){const t=i/x*Math.PI/2;v=v*Math.sin(t)+s[a+n+i]*Math.cos(t)}q[i]=v;sum+=v*v;top=Math.max(top,Math.abs(v))}}
+  const g=o.loop?o.rms/Math.sqrt(sum/(C*n)||1):o.peak/(top||1);const r0=o.hit?Math.round(.001*sr):0,r1=o.hit?Math.round(.008*sr):0;for(let ch=0;ch<C;ch++){const q=out.getChannelData(ch);for(let i=0;i<n;i++)q[i]*=g*(i<r0?i/r0:1)*(n-1-i<r1?(n-1-i)/r1:1)}
   // where a passing car is loudest: the middle of the loudest 80 ms
-  let at=0,best=0;if(!o.loop){const w=Math.floor(.08*sr),l=out.getChannelData(0),m=out.getChannelData(1);let p=0;for(let i=0;i<n;i++){p+=l[i]*l[i]+m[i]*m[i];if(i>=w)p-=l[i-w]**2+m[i-w]**2;if(p>best){best=p;at=(i-w/2)/sr}}}
+  let at=0,best=0;if(!o.loop){const w=Math.floor(.08*sr),l=out.getChannelData(0),m=out.getChannelData(C-1);let p=0;for(let i=0;i<n;i++){p+=l[i]*l[i]+m[i]*m[i];if(i>=w)p-=l[i-w]**2+m[i-w]**2;if(p>best){best=p;at=(i-w/2)/sr}}}
   return[k,{b:out,at:Math.max(0,at),len:n/sr}]}
 
 // how loud everything is, 0 to 1, chosen in the options (panels.js) or with M, and kept in the browser
@@ -79,12 +81,17 @@ const KEPT='low-sun-sound',ears=new Set();let loud=1,last=1;try{const v=localSto
 export const volume=v=>{if(v!==undefined){loud=clamp(v,0,1);if(loud)last=loud;try{localStorage.setItem(KEPT,loud)}catch(e){}for(const s of ears)if(s.a)s.level(.08)}return loud};
 // off, or as loud as before
 export const mute=()=>volume(loud?0:last);
-let recorded=null;   // the recordings, decoded once for everybody who listens
+const recorded=new Map();   // the recordings, decoded once for everybody who listens, for each list of them
 export class Sound{
   // part: how loud, when several people ride and each has the sound of his own rider
   constructor(part=1){this.part=part;this.a=null;ears.add(this);this.syn=null;this.rec=null;this.on=false;this.wait=null;
     // files are fetched and decoded before the first key, so that nothing arrives late in a clip. makes no sound
-    this.ready=(recorded||(recorded=Promise.all(Object.entries(FILES).map(([k,o])=>load(k,o).catch(e=>{if(o.need)throw e;return null}))))).then(l=>{this.rec=Object.fromEntries(l.filter(Boolean));if(this.a)this.swap()},()=>{this.rec=null})}
+    const F=this.files;if(!recorded.has(F))recorded.set(F,Promise.all(Object.entries(F).map(([k,o])=>load(k,o).catch(e=>{if(o.need)throw e;return null}))));this.ready=recorded.get(F).then(l=>{this.rec=Object.fromEntries(l.filter(Boolean));if(this.a)this.swap()},()=>{this.rec=null})}
+  // which files it needs, and which of them are heard when something strikes something
+  get files(){return FILES}
+  get table(){return BLOWS}
+  // what happens on the ride and is no business of anybody else's (events in game.js, drift.js, snow.js)
+  hear(){}
   get mode(){return this.on?'recordings':this.syn?'synthetic':'silent'}
   wake(){if(this.a){if(this.a.state==='suspended'&&!this.still)this.a.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=this.a=new C();
     this.master=a.createGain();if(this.part===1)this.master.connect(a.destination);else{const g=a.createGain();g.gain.value=this.part;this.master.connect(g);g.connect(a.destination)}
@@ -110,6 +117,8 @@ export class Sound{
     // the other side of the valley gives a horn back, late and dull
     this.echo=G(1);for(const[d,v,f]of[[.38,.075,1700],[.91,.045,1100]]){const w=a.createDelay(1.5);w.delayTime.value=d;line(this.echo,w,F('lowpass',f,.5),G(v),this.sum)}
     this.passes=new Map();this.nextPass=0;this.gullIn=2;this.w0=0;this.horns=0;this.on=true}
+  // wheels and wind as at v, m/s, and nothing else: the voices are listened to over that (voice.js)
+  steady(v){const k=v/29,t=this.a.currentTime;for(const[q,g,r]of[['rollA',.8*k**1.5,.62+.5*k],['rollB',.62*k*k,.55+.55*k],['windA',.88*k*k,.92+.14*k],['windB',.62*k**3,.9+.2*k]]){this[q]?.g.setTargetAtTime(g,t,.05);this[q]?.r.setTargetAtTime(r,t,.05)}this.rollF.frequency.value=1200+5200*k;this.windF.frequency.value=900+3200*k}
   // the same sound as a stream, for filming
   stream(){if(!this.a)return null;const d=this.a.createMediaStreamDestination();this.master.connect(d);return d.stream}
   // held: the game is paused. away: nobody looks at the page. the sound dies away before it stops, and comes back the same way
@@ -123,6 +132,8 @@ export class Sound{
   honk(q,warn=0){const a=this.a;if(!a)return;if(!this.on)return this.syn?.horn(q.u<0?-1:1,warn?1.4:.8);const t=a.currentTime;if(!warn&&this.horns&&t-this.horns<(q.wild?1.1:3))return;this.horns=t;
     const l=(q.wild?HASTY:HORNS).filter(k=>this.rec[k]);if(!l.length)return this.spare().horn(q.u<0?-1:1,.8);q.tone??=Math.random()*l.length|0;const k=q.wild?l[warn?0:l.length-1]:l[q.tone%l.length];
     this.honks=(this.honks||[]).filter(h=>{if(h.q!==q)return t<h.end;h.g.setTargetAtTime(0,t,.02);h.s.stop(t+.15);return false});const h=this.shot(k,this.sum,0,1,0);h.g.value=0;h.s.connect(this.echo);this.honks.push(Object.assign(h,{q,end:t+this.rec[k].len/.86,k:q.wild?1.25:.95}))}
+  // a bus in a hurry (rush.js) toots once if it comes alone or first, twice if it is the second, three times the third: so one knows how many come
+  toots(q){for(let i=0;i<(q.nr||1);i++)setTimeout(()=>this.honk(q,1),i*430)}
   // somebody on foot shouts, a cow lows, a sheep bleats: from where they stand, louder and higher as one comes, lower behind. shouts come back from the other side of the valley
   cry(what,q){const a=this.a;if(!a||!this.on)return;const t=a.currentTime,l=(what==='shout'?(CRY.shout[q.k]||[]).slice(...q.twice?[2]:[0,2]):CRY[what]).filter(k=>this.rec[k]);if(!l.length)return;this.honks=(this.honks||[]).filter(h=>t<h.end);if(this.honks.filter(h=>h.cry===what).length>(what==='shout'?2:1))return;
     const n='cry_'+what+(what==='shout'?q.k:'');this.turn[n]=(this.turn[n]??(q.voice*l.length|0))+1;const k=l[this.turn[n]%l.length],tone=(what==='shout'?.95:.90)+(what==='shout'?.10:.20)*q.voice,h=this.shot(k,this.sum,0,tone,0);h.g.value=0;if(what==='shout')h.s.connect(this.echo);this.honks.push(Object.assign(h,{q,cry:what,tone,far:what==='shout'?16:20,end:t+this.rec[k].len/.8,k:what==='shout'?1.9:1.6}))}
@@ -133,12 +144,14 @@ export class Sound{
         if(t>c.end)continue;const cl=v*(q.s-g.s)/D;S(c.g,(c.small?1.1:.95)*(MOVES[q.do]||.42)/(1+Math.pow(D/10,1.5)),.08);S(c.r,c.tone*Math.min(1.2,Math.max(.84,343/(343-cl)))*(q.do==='trot'||q.do==='run'?1.12:1)*low,.05);S(c.p,Math.max(-.8,Math.min(.8,(q.u-g.u)/(2+Math.abs(q.s-g.s)*.3))),.05)}}
     for(const[q,c]of this.rung)if(t<c.end&&Math.abs(q.s-g.s)>80){c.g.setTargetAtTime(0,t,.1);c.s.stop(t+.6);c.end=t;c.next=t}
     S(this.herd.g,.75*all,.25);S(this.herd.p,Math.max(-.7,Math.min(.7,pan)),.2);S(this.herd.r,low,.2)}
+  // horns and shouts: near or far, coming or going
+  tones(g,t,v,low,S){if(this.honks?.length)this.honks=this.honks.filter(h=>{const q=h.q,ds=q.s-g.s,du=q.u-g.u,D=Math.hypot(ds,du,1.2),c=(v-q.v*(q.dir||0))*ds/D;S(h.g,h.k/(1+Math.pow(D/(h.far||42),1.5)),.03);S(h.r,clamp(343/(343-c),.84,1.2)*low*(h.tone||1),.03);S(h.p,clamp(du/(2+Math.abs(ds)*.3),-.8,.8),.05);return t<h.end});}
   // the recordings of one kind take turns
   next(kind){const l=(KNOCKS[kind]||[]).filter(q=>this.rec[q]);this.turn[kind]=(this.turn[kind]??(Math.random()*l.length|0))+1;return l[this.turn[kind]%l.length]}
   // a pebble under a wheel: v is how hard
   pebble(v=1){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(v);const n=this.next('pebble');n?this.shot(n,this.sum,1.1*v,.92+.2*Math.random(),.3*(Math.random()-.5)):this.spare().thud(v)}
   // a push with the foot: the shoe comes down, and the harder it pushes back the harder it scrapes, until the toes leave the road and the wheels run. c: how long it is on the road, s. side: which side of the board, 1 right
-  kick(c=.16,side=1){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(.35);const R=this.rec,t=a.currentTime,p=.22*side,l=BLOWS.limb.road.filter(q=>R[q]);
+  kick(c=.16,side=1){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(.35);const R=this.rec,t=a.currentTime,p=.22*side,l=this.table.limb.road.filter(q=>R[q]);
     if(l.length){const f=this.F('lowpass',950,.5);f.connect(this.sum);this.shot(l[this.turn.shoe=((this.turn.shoe??-1)+1)%l.length],f,.75,.80+.10*Math.random(),p)}
     const n=R.drag_a?'drag_a':R.puck?'puck':'';if(!n)return;const f=this.F('bandpass',1300,.55);f.connect(this.sum);const q=this.shot(n,f,0,1.25+.25*Math.random(),p,Math.random()*R[n].len*.6);q.g.setTargetAtTime(1.1,t+.01,.02);q.g.setTargetAtTime(3.2,t+c*.35,c*.22);q.g.setTargetAtTime(0,t+c*1.02,.028);f.frequency.setTargetAtTime(3000,t+c*.3,c*.4);q.s.stop(t+c+.35)}
   // the moment the ride ends: what he ran into
@@ -148,7 +161,7 @@ export class Sound{
   bump(kind,k,side){const a=this.a;if(!a)return;const hard=kind==='bump';if(!this.on)return this.syn?.thud(hard?.3+.4*k:.12);const t=a.currentTime;if(t-(this.bumped||-9)<.15)return;this.bumped=t;const p=.3*side,R=this.rec;
     if(R.cloth){const c=this.shot('cloth',this.sum,0,1.05+.2*Math.random(),p,Math.random()*R.cloth.len*.7),v=hard?1.5+1.1*k:.8+.9*k;c.g.setTargetAtTime(v,t,.012);c.g.setTargetAtTime(0,t+.07+.05*k,.06);c.s.stop(t+.6)}
     if(!hard)return;const one=(l,vol,rate,low,wait)=>{l=l.filter(q=>R[q]);if(!l.length)return;const T=this.turn.bump=(this.turn.bump??(Math.random()*4|0))+1,f=this.F('lowpass',low,.5);f.connect(this.sum);this.shot(l[T%l.length],f,vol,rate+.08*(Math.random()-.5),p,0,wait)};
-    one(BLOWS.limb.road,.55+.65*k,.82,mix(1100,3600,k),0);one(BLOWS.board.road,.22+.38*k,1.12,mix(2200,6000,k),.05+.05*Math.random())}
+    one(this.table.limb.road,.55+.65*k,.82,mix(1100,3600,k),0);one(this.table.board.road,.22+.38*k,1.12,mix(2200,6000,k),.05+.05*Math.random())}
   // bones: big, everything goes at once, or one more crack
   snap(big,vol,pan=0){const a=this.a;if(!a||vol<.02)return;const l=(big?BREAK:CRACK).filter(k=>this.rec[k]);if(!l.length)return;const n=big?'breaks':'cracks',i=this.turn[n]=((this.turn[n]??(Math.random()*l.length|0))+1)%l.length,s=a.createBufferSource(),g=this.G(vol),p=a.createStereoPanner();s.buffer=this.rec[l[i]].b;s.playbackRate.value=(big?.92:.88)+.16*Math.random();p.pan.value=clamp(pan,-1,1);this.line(s,g,p,this.sum);s.start();if(big)this.dip=1;this.heard?.push({t:a.currentTime,name:big?'break':'crack',vol})}
   // whose bones, k: 0 his own, 1 the other rider's. they break on the first hard blow of the fall, at the latest after .7 s, and a hard blow later on cracks one more. f: the fall and where it is heard from
@@ -157,9 +170,9 @@ export class Sound{
   // a punch: sleeve through the air, then knuckles on a body, deeper when it takes him off his feet
   jab(what,side){const a=this.a;if(!a)return;if(!this.on)return what==='swing'?0:this.syn?.thud(what==='down'?1:.6);const R=this.rec,p=.3*side,t=a.currentTime;
     if(what==='swing'){if(R.cloth){const c=this.shot('cloth',this.sum,0,1.5,p,Math.random()*R.cloth.len*.7);c.g.setTargetAtTime(1.5,t+.05,.03);c.g.setTargetAtTime(0,t+.15,.04);c.s.stop(t+.5)}return}
-    const v=what==='down'?1.25:.9,one=(l,vol,rate,low)=>{l=l.filter(q=>R[q]);if(!l.length)return;const f=this.F('lowpass',low,.5);f.connect(this.sum);this.shot(l[Math.random()*l.length|0],f,vol,rate,p)};one(BLOWS.limb.road,v,.78,3200);one(BLOWS.trunk.earth,.8*v,1.15,1800);one(BLOWS.first.mate,.55*v,.9,2600)}
+    const v=what==='down'?1.25:.9,one=(l,vol,rate,low)=>{l=l.filter(q=>R[q]);if(!l.length)return;const f=this.F('lowpass',low,.5);f.connect(this.sum);this.shot(l[Math.random()*l.length|0],f,vol,rate,p)};one(this.table.limb.road,v,.78,3200);one(this.table.trunk.earth,.8*v,1.15,1800);one(this.table.first.mate,.55*v,.9,2600)}
   // one blow of a crash. the harder, the deeper, the louder and the brighter. never the same recording twice running at the same pitch
-  blow(b){const a=this.a,t=a.currentTime,l=(BLOWS[b.what][b.on]||[]).filter(q=>this.rec[q]);if(!l.length)return this.spare().hit(b);const T=this.turn[b.what+b.on]??={i:Math.random()*l.length|0,r:0};T.i++;const name=l[T.i%l.length],soft=b.on==='earth',small=b.what==='limb'&&(soft||b.on==='car');
+  blow(b){const a=this.a,t=a.currentTime,l=(this.table[b.what][b.on]||[]).filter(q=>this.rec[q]);if(!l.length)return this.spare().hit(b);const T=this.turn[b.what+b.on]??={i:Math.random()*l.length|0,r:0};T.i++;const name=l[T.i%l.length],soft=b.on==='earth',small=b.what==='limb'&&(soft||b.on==='car');
     let r=(small?1.28:1.07)-.15*b.k+.12*(Math.random()-.5);if(Math.abs(r-(T[name]||0))<.035)r+=r<T[name]?-.05:.05;T[name]=r;
     const s=a.createBufferSource(),f=this.F('lowpass',(soft?b.what==='board'?1100:2600:b.what==='trunk'?5200:9000)*mix(.35,1,b.k),.5),g=this.G(LOUD*b.vol*(soft?b.what==='board'?.6:1.1:1)),p=a.createStereoPanner();s.buffer=this.rec[name].b;s.playbackRate.value=r;p.pan.value=clamp(b.pan||0,-1,1);this.line(s,f,g,p,this.falls);
     const cut=q=>{q.g.setTargetAtTime(0,t,.008);q.s.stop(t+.06);q.off=1};this.vox=this.vox.filter(q=>!q.off&&t<q.end);if(b.over)for(const q of this.vox)if(q.t>t-ONE&&(q.what==='board')===(b.what==='board')&&q.t<t)cut(q);while(this.vox.length>5)cut(this.vox.shift());
@@ -173,15 +186,24 @@ export class Sound{
   cone(){const a=this.a;if(!a)return;if(!this.on)return this.syn?.thud(.4);const n=this.next('cone');n?this.shot(n,this.sum,.9,.94+.12*Math.random(),.1):this.spare().thud(.4)}
   // the made horn or thud, for when only that recording is missing
   spare(){if(!this.sp){const s=this.sp=new Synth(),n=this.a.sampleRate;s.a=this.a;s.out=this.G(.8);s.out.connect(this.sum);s.noise=this.a.createBuffer(1,n*2,n);const d=s.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return this.sp}
+  // off the board: a sound for every blow that can be seen (fall.js, blows), and between them what drags over the ground, as long as it touches it and as fast as it slides. the small knocks are in that
+  // the other rider's fall is heard the same way, from where he lies. gives back the blows of both
+  falling(g,t,dt,S){const on=g.crash?0:1,his=g.mate?.r.fall?.sim?{cam:{at:g.cam?.at||g.root().P},fall:g.mate.r.fall}:null,hits=[[],[]];
+    if(!on||his){this.blown=1;const q={road:0,earth:0,v:0,pan:0,wheels:0,wpan:0},c={road:0,earth:0};for(const[ear,f,k]of[[this.ear,on?null:g,1],[this.his,his,.8]]){if(!f)continue;for(const b of ear.blows(f,t)){this.blow({...b,vol:b.vol*k});hits[k<1?1:0].push(b)}const e=ear.drag(f),u=ear.scuffs(dt);if((e.road+e.earth)*e.v*k>(q.road+q.earth)*q.v)q.pan=e.pan;if(e.wheels*k>q.wheels){q.wheels=e.wheels*k;q.wpan=e.wpan}q.v=Math.max(q.v,e.v);for(const n of['road','earth']){q[n]=Math.min(1,q[n]+e[n]*k);c[n]=Math.max(c[n],u[n]*k)}}this.drags(q,c,S)}
+    else if(this.blown){this.blown=0;this.met=null;this.ear=new Ear();this.his=new Ear();for(const q of this.vox){q.g.setTargetAtTime(0,t,.03);q.s.stop(t+.25)}this.vox=[];for(const q of[this.dragA,this.dragB,this.runs])S(q?.g,0,.03)}
+    return hits}
+  // q: how much of them lies on asphalt and on earth, how fast it slides there and from which side it is heard, and the board on its wheels. c: the small knocks
+  drags(q,c,S){const h=clamp(q.v/15,0,1.2),l=q.v>.5?Math.pow(h,.9):0;S(this.dragA?.g,.95*(q.road*l+SCUFF*c.road),c.road>.08?.012:.03);S(this.dragB?.g,1.05*(q.earth*l+SCUFF*c.earth),c.earth>.08?.012:.03);S(this.dragA?.r,.74+.34*h,.08);S(this.dragB?.r,.76+.30*h,.08);S(this.dragF.frequency,900+5200*h,.05);S(this.runs?.g,.55*q.wheels,.05);S(this.runs?.r,.62+.3*q.wheels,.1);S(this.runP.pan,q.wpan,.08)}
   // slow: how fast the world runs, 1 is real time. at the end of a ride it drops, and every sound sinks with it
   set(g,dt,slow=1){const a=this.a;if(!a){for(const q of[g,g.mate?.r])q?.fall?.sim?.blows?.splice(0);return}if(!this.on)return this.syn?.set(g,dt);
-    const t=a.currentTime,v=this.vs=g.crash?mix(this.vs??g.v,g.v,1-Math.exp(-dt/.16)):g.v,low=.55+.45*slow,k=clamp(v/29*Math.sqrt(slow),0,1.2),d=g.crash?0:clamp(g.slideW,0,1),on=g.crash?0:1,S=(p,x,s=.06)=>p?.setTargetAtTime(x,t,s),wave=(...f)=>f.reduce((s,q,i)=>s+Math.sin(t*q+i*2.1),0)/f.length,ride=g.vehicle||BOARD,{soft,note}=ride,axle=AXLES*(ride.size.axle/BOARD.size.axle),rub=on*(g.brakes||0);
+    const t=a.currentTime,v=this.vs=g.crash?mix(this.vs??g.v,g.v,1-Math.exp(-dt/.16)):g.v,low=.55+.45*slow,k=clamp(v/29*Math.sqrt(slow),0,1.2),d=g.crash?0:clamp(g.slideW,0,1),on=g.crash?0:1,S=(p,x,s=.06)=>p?.setTargetAtTime(x,t,s),wave=(...f)=>f.reduce((s,q,i)=>s+Math.sin(t*q+i*2.1),0)/f.length,ride=g.vehicle||BOARD,{soft,note}=ride,axle=soft?ride.size.axle:AXLES*(ride.size.axle/BOARD.size.axle),rub=on*(g.brakes||0);
     // gusts: slow swells that never line up, and the two winds swell at different times
     const lee=g.crash?0:g.draft||0,g1=1+.45*wave(.61,1.13,2.7),g2=1+(.45+.5*lee)*wave(.47,1.71,3.3),air=k*k*(1-.62*lee);   // lee: in somebody's slipstream it grows quiet, and what is left of the wind flutters
     S(this.windA.g,.88*air*g1,.12);S(this.windB.g,.62*air*k*g2+(on?0:.085*g2*sst(.5,3,g.crash)*(1-clamp(k*3,0,1))),.12);S(this.windF.frequency,900+3200*k,.2);S(this.windA.r,low*(.92+.14*k),.3);S(this.windB.r,low*(.9+.2*k),.3);S(this.cloth?.g,.55*air*k*clamp(g1*g2-.35,0,1.6),.05);S(this.cloth?.r,low*(.8+.35*k),.2);
     // wheels: pitch and level follow the speed; lifted off a little while they slide. tyres with air in them run more quietly and lower, without the hiss of hard wheels (soft)
     // press: whoever pulls his feet in on two plates presses the wheels aside into the road, and they roll louder and brighter while he does (tug in pump.js)
     const press=1+1.4*(g.kick?.tug||0);S(this.rollA.g,on*.80*Math.pow(k,1.5)*(1-.45*d)*(1-.45*soft)*press,on?.06:.025);S(this.rollB.g,on*.62*Math.pow(k,2)*(1-.45*d)*(1-.60*soft)*press,on?.06:.025);S(this.rollA.r,low*(.62+.5*k)*note,.1);S(this.rollB.r,low*(.55+.55*k)*note,.1);S(this.rollF.frequency,(1200+5200*k)*(1-.60*soft)*Math.sqrt(press),.1);
+    const slips=on*(g.round||0);   // slips: small tyres that slip sideways squeal, higher than those of a car
     // joints and repairs in the road, each at its place: first the front wheels, then the back ones, together when the board stands across
     {const seen=on&&joint(this.s0,g.s,g.u,v);this.s0=g.s;const c=seen&&this.next('joint');if(c)for(const i of[0,1])this.shot(c,this.bed,(i?.26:.32)*(.3+.7*seen)*k*(1-.6*d)*(1-.5*soft),((i?.9:1)+.1*Math.random())*(1-.3*soft),0,0,i*2*axle*(1-d)/v)}
     // the slide: bites as the board comes round, then follows how far sideways it is and how fast it still goes
@@ -190,12 +212,7 @@ export class Sound{
     // folded up in a bend that asks for too much: the wheels skip over the road, a few hard short bites a second that come closer together, before anything is lost
     {const q=on?(g.strain||0)*(1-d):0;S(this.skipG?.gain,q*hard,.04);S(this.skipR?.g,1.5*Math.pow(clamp(.5+.5*Math.sin(t*35.2)+.35*wave(51,83),0,1.4),2),.010);S(this.skipR?.r,.95+.35*q,.05);if(q>.15&&(this.skipIn=(this.skipIn||0)-dt)<0){this.skipIn=mix(.24,.09,q)*(.75+.5*Math.random());const c=this.next('joint');if(c)this.shot(c,this.bed,.42*q*hard,1.25+.35*Math.random(),0)}}
     {const m=g.mate,e=m?m.gap:99,h=m&&Math.abs(e)<45?1/(1+(e/7)**2):0,r=m?.r,q=clamp((r?.v||0)/29,0,1.2),sl=r?clamp(r.slideW,0,1):0;S(this.hisR?.g,.55*h*Math.pow(q,1.4)*(1-.5*sl),.08);S(this.hisR?.r,low*(.68+.5*q),.1);S(this.hisS?.g,1.15*h*Math.pow(sl,1.3)*Math.pow(q,1.5)*(1+.2*wave(4.1,7.7)),.05);S(this.hisS?.r,.78+.3*q,.05);if(r)S(this.hisP.pan,clamp((r.u-g.u)/(2.5+Math.abs(e)*.35),-.8,.8),.06)}
-    // off the board: a sound for every blow that can be seen (fall.js, blows), and between them what drags over the ground, as long as it touches it and as fast as it slides. the small knocks are in that
-    // the other rider's fall is heard the same way, from where he lies
-    const his=g.mate?.r.fall?.sim?{cam:{at:g.cam?.at||g.root().P},fall:g.mate.r.fall}:null;
-    const hits=[[],[]];
-    if(!on||his){this.blown=1;const q={road:0,earth:0,v:0,pan:0,wheels:0,wpan:0},c={road:0,earth:0};for(const[ear,f,k]of[[this.ear,on?null:g,1],[this.his,his,.8]]){if(!f)continue;for(const b of ear.blows(f,t)){this.blow({...b,vol:b.vol*k});hits[k<1?1:0].push(b)}const e=ear.drag(f),u=ear.scuffs(dt);if((e.road+e.earth)*e.v*k>(q.road+q.earth)*q.v)q.pan=e.pan;if(e.wheels*k>q.wheels){q.wheels=e.wheels*k;q.wpan=e.wpan}q.v=Math.max(q.v,e.v);for(const n of['road','earth']){q[n]=Math.min(1,q[n]+e[n]*k);c[n]=Math.max(c[n],u[n]*k)}}const h=clamp(q.v/15,0,1.2),l=q.v>.5?Math.pow(h,.9):0;S(this.dragA?.g,.95*(q.road*l+SCUFF*c.road),c.road>.08?.012:.03);S(this.dragB?.g,1.05*(q.earth*l+SCUFF*c.earth),c.earth>.08?.012:.03);S(this.dragA?.r,.74+.34*h,.08);S(this.dragB?.r,.76+.30*h,.08);S(this.dragF.frequency,900+5200*h,.05);S(this.runs?.g,.55*q.wheels,.05);S(this.runs?.r,.62+.3*q.wheels,.1);S(this.runP.pan,q.wpan,.08)}
-    else if(this.blown){this.blown=0;this.met=null;this.ear=new Ear();this.his=new Ear();for(const q of this.vox){q.g.setTargetAtTime(0,t,.03);q.s.stop(t+.25)}this.vox=[];for(const q of[this.dragA,this.dragB,this.runs])S(q?.g,0,.03)}
+    const hits=this.falling(g,t,dt,S);
     this.breaks(0,on?null:g,hits[0],t);this.breaks(1,g.mate?.r.fall?{cam:{at:g.cam?.at||g.root().P},fall:g.mate.r.fall,off:g.mate.gap}:null,hits[1],t);
     // cars: each gets one recording of a car going by, started so that its loudest moment meets the car beside the rider, and held to it on the way
     let near=0;const list=(g.traffic?.list||[]).filter(q=>!q.parked&&!(g.crash&&q===this.met)),names=['pass_a','pass_b','pass_c'].filter(q=>this.rec[q]);
@@ -205,9 +222,8 @@ export class Sound{
       if(!on)S(c.g,c.vol*(q.stop?sst(0,12,q.v):1),.08);S(c.p,clamp((q.u-g.u)/(2+Math.abs(ds)*.3),-.85,.85),.04)}
     for(const[q,c]of this.passes)if(!list.includes(q)){S(c.g,0,q===this.met?.02:.25);c.s.stop(t+1.5);this.passes.delete(q)}
     // a car that brakes because somebody lies in the road: its tyres, as long as it moves
-    {let m=0,c=null;if(!on)for(const q of g.traffic?.list||[])if(q.stop&&!q.parked&&q.v>.1){const l=sst(0,5,q.v)*Math.pow(clamp(q.v/18,0,1.2),.6)/(1+((q.s-g.s)/12)**2);if(l>m){m=l;c=q}}S(this.skid?.g,.5*m*(1-.6*(this.dip||0)),g.crash<.4?.12:.04);if(c){S(this.skid?.r,.72+.36*clamp(c.v/20,0,1.2),.06);S(this.skidP.pan,clamp((c.u-g.u)/(2+Math.abs(c.s-g.s)*.3),-.8,.8),.05)}}
-    // horns: near or far, coming or going
-    if(this.honks?.length)this.honks=this.honks.filter(h=>{const q=h.q,ds=q.s-g.s,du=q.u-g.u,D=Math.hypot(ds,du,1.2),c=(v-q.v*(q.dir||0))*ds/D;S(h.g,h.k/(1+Math.pow(D/(h.far||42),1.5)),.03);S(h.r,clamp(343/(343-c),.84,1.2)*low*(h.tone||1),.03);S(h.p,clamp(du/(2+Math.abs(ds)*.3),-.8,.8),.05);return t<h.end});
+    {let m=0,c=null;if(!on)for(const q of g.traffic?.list||[])if(q.stop&&!q.parked&&q.v>.1){const l=sst(0,5,q.v)*Math.pow(clamp(q.v/18,0,1.2),.6)/(1+((q.s-g.s)/12)**2);if(l>m){m=l;c=q}}S(this.skid?.g,.5*m*(1-.6*(this.dip||0))+SQUEAL*sst(.35,.9,slips)*sst(3,8,v)*(1+.2*wave(3.1,7.3)),g.crash<.4?.12:.04);if(slips){S(this.skid?.r,1.28+.14*slips+.05*wave(2.3,5.9),.06);S(this.skidP.pan,0,.05)}if(c){S(this.skid?.r,.72+.36*clamp(c.v/20,0,1.2),.06);S(this.skidP.pan,clamp((c.u-g.u)/(2+Math.abs(c.s-g.s)*.3),-.8,.8),.05)}}
+    this.tones(g,t,v,low,S);
     this.bells(g,t,v,low,S);
     // the sea and gulls are always there but only heard when little else is going on
     const calm=1-Math.max(d,near);S(this.sea?.g,.20+.25*calm*(1-.5*k),.4);if((this.gullIn-=dt)<0&&calm>.8){this.gullIn=5+7*Math.random();const l=['gull_a','gull_b'].filter(q=>this.rec[q]);if(l.length)this.shot(l[Math.random()*l.length|0],this.sum,.05+.05*Math.random(),.92+.14*Math.random(),1.4*Math.random()-.7)}
