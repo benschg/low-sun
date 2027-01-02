@@ -9,7 +9,7 @@ def ok(what,yes,more=''):
     if not yes:bad.append(what)
 COLD='heusnow|preda|snowalp|snowfid|snowvia'.split('|')
 NOW='''async()=>{const q=document,S=await import('./season.js'),L=await import('./looks.js'),{start}=await import('./start.js'),{ROADS}=await import('./roads.js'),w=q.querySelector('#s_when');return{both:!w.hidden,lit:[...w.children].findIndex(b=>b.getAttribute('aria-checked')==='true'),pic:q.querySelector('#s_view .on')?.src.split('/').pop(),snow:S.snow,rides:[0,1,2,3].map(i=>L.vehicle(i).key),road:start.road,cold:!!ROADS.find(r=>r.name===start.road)?.snow}}'''
-RIDERS='''async()=>{const{RUN}=await import('./world.js'),g=window.RIDE,l=(g.race?g.race.all:[g.g,g.g.mate?.r]).filter(Boolean);return{road:RUN.name,snow:!!RUN.SNOW,on:l.map(q=>q.vehicle.key),sledges:l.map(q=>!!q.vehicle.snow)}}'''
+RIDERS='''async()=>{const{RUN}=await import('./world.js'),g=window.RIDE;if(!g)return{road:'no ride, the page says: '+window.GPUERR,snow:null,on:[],sledges:[]};const l=(g.race?g.race.all:[g.g,g.g.mate?.r]).filter(Boolean);return{road:RUN.name,snow:!!RUN.SNOW,on:l.map(q=>q.vehicle.key),sledges:l.map(q=>!!q.vehicle.snow)}}'''
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     def page(kept={},touch=False):
