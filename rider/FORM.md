@@ -90,7 +90,7 @@ In `site/assets/own/`, for a piece `<x>` = `tops/<name>` or `legs/<name>`:
 **The clothes of the winter** (`winter/`, since 1 January 2027, made by `figure/winter.py`): `winter/coat` and `winter/shell` are tops, `winter/pants` trousers, `winter/kit` all the rest in one piece: ski helmet, goggles, a tube of cloth up to the nose, gloves, boots. The same files as above, and besides:
 - `meta.cold` (1 jacket, 2 trousers, 3 kit) turns on `cold_()` of `site/cold.js` in place of the materials of the summer. There every garment has three colours. In `_c` red says how light the cloth is (128 plain), green how much of it has the second colour, blue how much the third; alpha 0 is what stays black or grey whatever is chosen. `_n` as above
 - The kit has no build files and no shapes, pid 15, and stands in the place of the pads. Which quarter of its picture belongs to which thing says `BOX` in `figure/winter.py`, and with the same numbers `cold_()`
-- `give` below .4: the hem is free to move in the wind (`wind.js`); above, as at the hoodie, it is held by ribs
+- `give` below .4: the hem is free to move in the wind (`wind.js`); above, as at the hoodie, it is held by ribs. `rattles` (the ski jacket): light stiff cloth, its hem is free whatever `give` says, and folds run down its back. On the card that is 2048 more in `still`
 - After a fall snow hangs on them and no dust (`pictured()` in `site/pictures.js`)
 - The plainer levels do not know them
 
