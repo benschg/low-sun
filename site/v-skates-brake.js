@@ -37,10 +37,10 @@ const KEYS_={
   T2:{...AIR,...DOWN,feet:[[.049,.17,23.9,16.5],[-.501,-.145,54,27.1]],hips:[-.245,.174,.759],pelvis:[116.71,-3.33,-16.73],chest:[80.03,39.34,27.71],head:[14.16,10.59,31.16],kneeF:[1.246,-.471,.406],kneeR:[.302,-.842,.142],
     palmL:[.05,.1,-1],wristL:[-8,0,.3],upL:[.86,.1,.1],foreL:[.74,.5,.16],upR:[-.28,-.148,-1.078],foreR:[.156,.641,-1.458],roadR:[0,-.05,-.15,84.69]},
   // held: one long leg and one folded. the front one carries, folded up until his heel is under his seat, the rear one is out to his left as far as it goes and nearly straight, and he lies over the front knee with a level back, on the rear hand. so his head stays over the front plate and looks down the road. with both legs half bent and the seat between them his chest hangs down across the road, and his head with it. found by a search: where he looks, how far over his head lies, the flat hand and the long leg each leave only a little room. upR, foreR and roadR belong together: a few degrees elsewhere and the hand tips onto its edge
-  T7:{...AIR,...DOWN,feet:[[-.011,.04,49.7,27.5],[-.623,.298,57.7,28.5]],hips:[-.179,-.263,.725],pelvis:[92.38,72.24,30.08],chest:[-5.81,57.59,97.66],head:[4.47,6.74,39.76],kneeF:[.863,-.845,.267],kneeR:[.297,-.543,-1.031],
+  T7:{...AIR,...DOWN,feet:[[-.011,.04,49.7,27.5],[-.623,.298,54.7,28.5]],hips:[-.179,-.263,.725],pelvis:[92.38,72.24,30.08],chest:[-5.81,57.59,97.66],head:[4.47,6.74,39.76],kneeF:[.863,-.845,.267],kneeR:[.297,-.543,-1.031],
     palmL:[.05,.1,-1],wristL:[-10,0,.3],upL:[1,-.05,.25],foreL:[.8,.5,-.05],upR:[-.33,.45,-1],foreR:[-.266,2.93,-3.086],roadR:[1,.19,-.44,-145]},
   // and the other end of what he does there: all of him 13 cm farther to the right over the plates, the rear foot drawn in by half of that, and the front arm, which is out at his side before, high up in front of him
-  T8:{...AIR,...DOWN,feet:[[.116,-.013,49.5,27.1],[-.466,.273,62.1,29.8]],hips:[-.043,-.305,.732],pelvis:[86.6,76.31,39.3],chest:[-6.87,55.78,101.13],head:[2.67,7.12,33.27],kneeF:[.645,-.734,.235],kneeR:[.315,-.577,-.709],
+  T8:{...AIR,...DOWN,feet:[[.116,-.013,49.5,27.1],[-.466,.273,59.1,29.8]],hips:[-.043,-.305,.732],pelvis:[86.6,76.31,39.3],chest:[-6.87,55.78,101.13],head:[2.67,7.12,33.27],kneeF:[.645,-.734,.235],kneeR:[.315,-.577,-.709],
     palmL:[.05,.1,-1],wristL:[-10,0,.3],upL:[.1,.5,.85],foreL:[.3,.75,.5],upR:[-.33,.45,-1],foreR:[.374,2.292,-2.148],roadR:[1,.35,-.4,-150]},
   TP:{feet:[[.03,.16,0,8],[-.4,-.08,6,6]]},
   TO:{...AIR,...DOWN,feet:[[.058,.174,6,11.8],[-.251,-.157,20.1,18.7]],hips:[-.455,.108,.748],pelvis:[98.48,-.19,-32.93],chest:[63.01,55.42,35.08],head:[7.33,9.24,20.03],kneeF:[1.193,.1,.542],kneeR:[.79,-.44,.13],palmL:[.05,.1,-1],wristL:[-8,0,.3],
@@ -64,7 +64,7 @@ const at=(l,t)=>{let q=l[0];for(const x of l)if(x[0]<=t)q=x;return q};
 const WORK=[[13,.66,5,.35],[.045,.46,7,.4],[.034,.40,7,.4],[9,.36,9,.3],[4,.30,10,.5],[.045,.42,7,.8],[.036,.36,7,.8],[10,.33,9,.9],[4.5,.28,10,1],[.026,.55,5,.8],[.022,.46,6,.8],[6,.62,5,.8],[.035,.55,6,0]];
 // TOES: the same while he holds it on his toes, [how far, how often, how quickly]. there it is the rear leg that works, slowly out from him and in again, and he turns with all he has about his hips. the rest of him is calmer: the arm he leans on is nearly straight
 // OUTS: at the end of a ride, as long as he is fast: how much farther to the left his feet are than where he comes to stand, the front and the rear one, and how much farther to the right his hips. the rear leg reaches, the front one carries, and both are back where he comes to stand before he has stopped: 13 cm beside that, and the hands that take the plates off the road bend farther than a wrist does. metres. STOPS: how much of WORK there is in that
-const OUTS=[.06,.19,.12],STOPS=[.35,.8,.6,.9,.8,1.1,.8,.9,.8,1.5,1.2,1.2,0],TOES=[[11,.72,4.2],[.03,.55,6],[.03,.5,6],[6,.4,8],[4,.30,10],[.10,.95,3.4],[.05,.7,4],[9,.5,7],[4,.35,9],[.014,.6,4.5],[.006,.5,6],[2.5,.62,5],[.012,.55,6]];
+const OUTS=[.06,.19,.12],STOPS=[.35,.8,.6,.9,.8,1.1,.8,.9,.8,1.5,1.2,1.2,0],TOES=[[11,.72,4.2],[.03,.55,6],[.03,.5,6],[6,.4,8],[4,.30,10],[.10,.95,3.4],[.05,.7,4],[9,.5,7],[2,.35,9],[.014,.6,4.5],[.006,.5,6],[2.5,.62,5],[.012,.55,6]];
 // SWAY: and all the while he goes to and fro between the two held poses, T7 and T8: [how often he turns back, seconds, how quickly he goes over, radians a second]. first all of him but the front arm, then that arm: it leans on nothing and rests on nothing, so it swings, farther than the rest of him moves and in a time of its own
 const SWAY=[[1.0,4.5],[.72,5.5]];
 export class Brake{
@@ -76,6 +76,7 @@ export class Brake{
   // what rubs on the road just now, 0 to 1: the front and the rear plate, one wheel after the other, the left and the right hand. for dust, marks and sound
   get rub(){const[f,r]=this.turn.map(q=>this.W*sst(.25,.75,abs(sin(q.x)))),[l,h]=['L','R'].map(k=>{let n=0;for(const p in this.w['arm'+k])n+=this.w['arm'+k][p].x*(KEYS_[p]?.['road'+k]?.[0]||0);n*=1-this.fist[+(k==='R')];return sst(.75,.97,n*this.W)});return[f,r,f,r,l,h]}
   // how much of him is down on the road. fist: how far the left and the right hand have left it, because he strikes to that side or lets go. hit: how far that forearm is up for a punch: a hand close to the road would be held down there
+  get toes(){return this.of('TC','TL','T2','T7','T8','TO')}
   get low_(){return min(1,this.of(...LOWS))}
   // stop: the ride is over, and he brakes until he stands. room: how far a foot may go to his left (-1) and to his right (1)
   step(dt,g,L,stop,room){const m=g.moves,now=m.state==='in'||m.state==='hold'?m.clip?-1:1:0;if(!this.was){this.was=1;if(now&&m.show>.9)this.begins(now,m,L)}this.T+=dt*(stop&&now?mix(2.2,1,sst(3,9,g.v)):1);
