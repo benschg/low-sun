@@ -17,18 +17,19 @@ export class Fx{
   // pts: world positions of the four wheels, then the left and right puck. vel: the board's velocity. d: how far into the slide, 0 to 1. side: which hand is down
   // room: how many puffs a fall may still raise off the asphalt. without a limit they piled up in one place into a solid patch
   // who: 0 the rider, 1 and up the others, when several people ride
-  slide(dt,pts,vel,d,side,up,who=0){const last=this.last[who];const v=hypot(...vel),k=min(1.4,v/18),emit=(i,rate)=>{i+=who*8;this.due[i]+=rate*dt;const n=this.due[i]|0;this.due[i]-=n;return n},jit=(p,r)=>[p[0]+rnd(-r,r),p[1]+rnd(-r,r),p[2]+rnd(0,r)];
-    if(d>.25)for(let i=0;i<4;i++){const q=pts[i],c=[q[0]-up[0]*.033,q[1]-up[1]*.033,q[2]-up[2]*.033+.004];
+  // rub: where not all of them do the same, how hard each of these six rubs on the road, 0 to 1 (v-skates-brake.js). what does not rub leaves nothing
+  slide(dt,pts,vel,D,side,up,who=0,rub=null){const last=this.last[who];const v=hypot(...vel),k=min(1.4,v/18),emit=(i,rate)=>{i+=who*8;this.due[i]+=rate*dt;const n=this.due[i]|0;this.due[i]-=n;return n},jit=(p,r)=>[p[0]+rnd(-r,r),p[1]+rnd(-r,r),p[2]+rnd(0,r)];
+    if(D>.25||rub)for(let i=0;i<4;i++){const d=rub?rub[i]:D;if(rub&&d<.08){last[i]=null;continue}const q=pts[i],c=[q[0]-up[0]*.033,q[1]-up[1]*.033,q[2]-up[2]*.033+.004];
       for(let n=emit(i,64*d*k);n>0;n--){const f=rnd(.10,.55),t=random()*dt;this.puff(jit([c[0]-vel[0]*t,c[1]-vel[1]*t,c[2]-vel[2]*t],.03),[vel[0]*f+rnd(-.9,.9),vel[1]*f+rnd(-.9,.9),vel[2]*f+rnd(.05,.75)],rnd(.025,.075),rnd(.40,1.0),rnd(.006,.026)*d,0,rnd(.35,1.0))}
       // behind the wheels a low veil of dust stays over the road, and grit skips along in it
       for(let n=emit(i,i>1?46*d*k:16*d*k);n>0;n--){const f=rnd(.02,.22),t=random()*dt;this.puff(jit([c[0]-vel[0]*t,c[1]-vel[1]*t,c[2]-vel[2]*t+.02],.07),[vel[0]*f+rnd(-.55,.55),vel[1]*f+rnd(-.55,.55),vel[2]*f+rnd(.02,.28)],rnd(.05,.12),rnd(.8,1.7),rnd(.014,.040)*d,0,rnd(.45,1.05),.3)}
       if(random()<14*dt*d*k)this.puff(jit(c,.03),[vel[0]*rnd(.35,.95)+rnd(-1.1,1.1),vel[1]*rnd(.35,.95)+rnd(-1.1,1.1),vel[2]*.6+rnd(.5,2.1)],rnd(.0022,.0052),rnd(.35,.8),1,0,0,2);
       const l=last[i];if(l&&hypot(c[0]-l[0],c[1]-l[1])>.10){const o=this.mi*MS;this.marks.set([l[0],l[1],l[2],l[3],c[0],c[1],c[2],min(1,d*k)],o);this.mi=(this.mi+1)%NM;this.mn=min(NM,this.mn+1);this.dirty=true;last[i]=[...c,min(1,d*k)]}else if(!l)last[i]=[...c,0]}
     else last.length=0;
-    if(d>.62&&side){const q=pts[side>0?5:4];if(q[2]<pts[0][2]+.10){for(let n=emit(4,55*k);n>0;n--){const f=rnd(.15,.7);this.puff(jit([q[0],q[1],pts[0][2]-.03],.03),[vel[0]*f+rnd(-.4,.4),vel[1]*f+rnd(-.4,.4),vel[2]*f+rnd(.15,.7)],rnd(.022,.045),rnd(.30,.70),rnd(.010,.028),0,rnd(.3,.7))}
+    for(const h of rub?[4,5].filter(h=>rub[h]>.5):D>.62&&side?[side>0?5:4]:[]){const q=pts[h];if(q[2]<pts[0][2]+(rub?.03:.10)){for(let n=emit(4,55*k);n>0;n--){const f=rnd(.15,.7);this.puff(jit([q[0],q[1],pts[0][2]-.03],.03),[vel[0]*f+rnd(-.4,.4),vel[1]*f+rnd(-.4,.4),vel[2]*f+rnd(.15,.7)],rnd(.022,.045),rnd(.30,.70),rnd(.010,.028),0,rnd(.3,.7))}
       for(let n=emit(5,80*k);n>0;n--){const f=rnd(.35,.95);this.puff(jit([q[0],q[1],pts[0][2]-.028],.03),[vel[0]*f+rnd(-.9,.9),vel[1]*f+rnd(-.9,.9),vel[2]*f+rnd(.4,2.2)],rnd(.0016,.0034),rnd(.2,.5),1,1,0)}}}
     }
-  step(dt,pts,vel,d,side,up){this.room=min(14,(this.room??14)+26*dt);this.ring=min(3,(this.ring??3)+2.5*dt);this.slide(dt,pts,vel,d,side,up);let j=0;for(const p of this.P){p.t+=dt;if(p.t>=p.l)continue;const heavy=p.k||p.m>1,dr=exp(-(p.m===3?3.5:heavy?1.2:p.m?3.2:5)*dt);p.vx*=dr;p.vy*=dr;p.vz=p.vz*dr-(heavy?p.m===3?6:9.8:-.12)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.s+=p.g*dt;this.P[j++]=p}this.P.length=j}
+  step(dt,pts,vel,d,side,up,rub){this.room=min(14,(this.room??14)+26*dt);this.ring=min(3,(this.ring??3)+2.5*dt);this.slide(dt,pts,vel,d,side,up,0,rub);let j=0;for(const p of this.P){p.t+=dt;if(p.t>=p.l)continue;const heavy=p.k||p.m>1,dr=exp(-(p.m===3?3.5:heavy?1.2:p.m?3.2:5)*dt);p.vx*=dr;p.vy*=dr;p.vz=p.vz*dr-(heavy?p.m===3?6:9.8:-.12)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.s+=p.g*dt;this.P[j++]=p}this.P.length=j}
   // the list for the graphics card. cam velocity sets how far each speck streaks while the shutter is open
   // a puff that has grown to half the picture costs as much as everything else in it, and at the end of a fall forty of them lay over one another. so the whole of the dust may cover the picture five times and no more: past that the largest go first, faded out as they grow
   // the wide ones come first in the list, nb of them: they are soft all over and are drawn at a third of the size. a puff is wide once its radius has reached WIDE of half the picture's height, and stays so
