@@ -5,6 +5,8 @@ import {Shape,frame,mix,sst,n2,noise,bent,rounded,pictures} from './shapes.js';
 import {add,sub,mul,dot,nrm,cross} from './world.js';
 const {sin,cos,max,min,abs,hypot,sqrt,sign,PI}=Math,DEG=PI/180;
 export const UP=.20,HALF=[.35,.60];
+// GRIP: how far ahead of the middle the bars are. so far that whoever lies on it with his shoulders behind them reaches forward for them: with his hands beside his waist he looked from behind like a man who stands there with his hands on his hips
+const GRIP=.28;
 // ---------- its outline from above, by an angle a round it, 0 to the right and a quarter on to the front: round in front, squarer behind, and a little narrower there. IN: how far its rings draw together lengthwise on their way to the middle
 const IN=.45,edge=a=>{const c=cos(a),s=sin(a),n=2/(s>0?2.5:3.7),y=HALF[1]*sign(s)*abs(s)**n;return[HALF[0]*sign(c)*abs(c)**n*mix(.90,1,sst(-.60,-.05,y)),y]};
 // where something lies t of the way from the edge (0) to the middle line (1)
@@ -13,9 +15,9 @@ const ring=([x,y],t)=>[x*(1-t),y*(1-IN*t)];
 const N=104,RIM=(()=>{const p=[],M=4000,s=[0];for(let i=0;i<=M;i++)p.push(edge(-PI/2+i/M*2*PI));for(let i=1;i<=M;i++)s.push(s[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const o=[];let k=0;for(let i=0;i<N;i++){const d=i/N*s[M];while(s[k+1]<d)k++;const t=(d-s[k])/(s[k+1]-s[k]);o.push(p[k].map((x,j)=>mix(x,p[k+1][j],t)))}return Object.assign(o,{long:s[M]})})();
 // ---------- how high it is. the tube: how thick to the side and up, where its middle is. the front is bent up, below more than above. to the rear it gets lower: there his legs leave it, and they have to come down to the snow without bending, for a knee does not bend that way
 const R=[.10,.108],MID=-.092,bow=y=>max(0,y-.08)/.52,over=y=>.088*bow(y)**1.7-.086*sst(-.02,-.56,y),under_=y=>.128*bow(y)**1.7+.022*sst(-.44,-.60,y);
-// the chambers inside the tube: how far from the edge each begins and ends, as if it were 35 cm to the middle everywhere. a hollow where chest and belly press
+// the chambers inside the tube: how far from the edge each begins and ends, as if it were 35 cm to the middle everywhere. a hollow where chest and belly press, and one for each leg over its rear end, where his thighs go down
 const SEAMS=[.168,.258,.442],bulge=(d,a,b)=>sqrt(max(0,1-((d-(a+b)/2)/((b-a)/2))**2));
-const lies=(x,y)=>.013*sst(1,.35,hypot(x/.24,(y-.02)/.46))+.016*sst(1,.2,abs(abs(x)-.125)/.085)*sst(-.22,-.42,y);
+const lies=(x,y)=>.013*sst(1,.35,hypot(x/.24,(y-.02)/.46))+.048*sst(1,.30,abs(abs(x)-.130)/.15)*sst(-.20,-.50,y);
 const top=(d,x,y)=>over(y)-lies(x,y)+(d<SEAMS[0]?MID+R[1]*sqrt(max(0,1-((d-R[0])/R[0])**2)):d<SEAMS[1]?-.024+.022*bulge(d,SEAMS[0],SEAMS[1]):-.024+.024*bulge(d,SEAMS[1],SEAMS[2]));
 // below: four ribs, which run out before the edge
 const RIB=.12,low=(d,x,y)=>under_(y)+MID-R[1]-.007*sst(.08,.14,d)*max(0,cos(((x-RIB/2)/RIB)*2*PI))*sst(-.52,-.44,y)*sst(.50,.30,y)+.0068*sst(.06,.16,d);
@@ -43,7 +45,7 @@ const colours=T=>{const m={};
     const X=abs(x),Y=y-.02,mat=max(hypot(max(0,X-.095),max(0,abs(Y)-.345))-.050,-1),in_=sst(.0015,-.0015,mat);if(in_>0){const a=((x+y*.62)*62%1+1)%1,b=((x-y*.62)*62%1+1)%1,e=max(abs(a-.5),abs(b-.5)),up=sst(.46,.34,e),rim=sst(-.010,-.008,mat),g=.036+.016*up*(1-rim)+.010*q;c=c.map((x,i)=>mix(x,g*[1,1.02,1.10][i],in_));r=mix(r,.86,in_);h=h*(1-.7*in_)+in_*(.0012+.0011*up*(1-rim))}
     // stitches along each seam, and the strap that is sewn on under the bars, with a cross at each of its ends
     const st=sst(.0016,.0008,abs(seam-.0075))*sst(.28,.40,abs(((along*95)%1+1)%1-.5));c=c.map(x=>mix(x,.42,.55*st*(1-in_)));h+=.0005*st;
-    const l=abs(y-.17),w=abs(abs(x)-.238-.10*(y-.17));if(w<.019&&l<.165){const e=sst(.019,.0175,w)*sst(.165,.1635,l),rib=abs(((abs(x)*420)%1+1)%1-.5),p=l-.140,sew=p>-.0175?max(sst(.0016,.0007,abs(w-.0145)),sst(.0016,.0007,abs(abs(p)-.0165)),sst(.0016,.0007,abs(abs(p)*.85-w))):sst(.0016,.0007,abs(w-.0150));c=c.map(x=>mix(x,(.030+.018*rib)+.34*sew,e));r=mix(r,.78,e);h=mix(h,.0016+.0003*rib-.0005*sew,e)}
+    const l=abs(y-GRIP),w=abs(abs(x)-.238-.10*(y-GRIP));if(w<.019&&l<.165){const e=sst(.019,.0175,w)*sst(.165,.1635,l),rib=abs(((abs(x)*420)%1+1)%1-.5),p=l-.140,sew=p>-.0175?max(sst(.0016,.0007,abs(w-.0145)),sst(.0016,.0007,abs(abs(p)-.0165)),sst(.0016,.0007,abs(abs(p)*.85-w))):sst(.0016,.0007,abs(w-.0150));c=c.map(x=>mix(x,(.030+.018*rib)+.34*sew,e));r=mix(r,.78,e);h=mix(h,.0016+.0003*rib-.0005*sew,e)}
     // what he brought along of the slope
     const snow=max(sst(.60,.78,n2(x*26+9,y*26)+.34*sst(.020,.002,seam)-.10)*.75*(onTube?sst(-.25,-.52,y)+.25:.8)*(1-in_),in_*.55*sst(.72,.86,n2(x*40,y*40+5))*sst(.30,.36,abs(Y)));
     const g=k*(onTube?mix(.72,1,sst(SEAMS[0],SEAMS[0]-.05,d)):1);return{c:c.map((x,i)=>mix(x*g,WHITE[i],snow)),r:mix(r,.93,snow),h:h+.0010*snow*n2(x*90,y*90)}}};
@@ -60,7 +62,7 @@ const colours=T=>{const m={};
   m.cap={at:at(760,578,60,60),of:[.05,.05],dot:(u,v)=>({c:[.30,.31,.32].map(x=>x*(.9+.15*noise(u*20,v*20))),r:.38,h:0})};
   return m};
 // ---------- the bars: where the middle of each is, which way it runs to its front end, how long and how thick what the hand lies round is. they stand over the tube and rise with it a little to the front
-export const BARS=[-1,1].map(s=>{const d=nrm([s*.10,1,.20]);return{c:[s*.238,.170,high(s*.238,.170)+.056],d,half:.060,r:.0150}});
+export const BARS=[-1,1].map(s=>{const d=nrm([s*.10,1,.20]);return{c:[s*.238,GRIP,high(s*.238,GRIP)+.056],d,half:.060,r:.0150}});
 // the soles of the winter boots are open along their middle, a slit of two centimetres. nobody sees it on one who sits or stands, but of one who lies on his belly the soles are what the camera has before it. so what he lies on brings a strip of rubber for each that closes it, on the bones of his feet. S: the shape it belongs to (shapes.js), mat: its material there
 export const soles=(S,mat)=>{for(const[k,o]of[['l',1],['r',-1]]){S.on(p=>{const w=Math.min(1,Math.max(0,(-.115-p[1])/.026));return[['ball_'+k,w],['foot_'+k,1-w]]});S.body(()=>{const n=10,M=5;S.sheet(mat,n,M,(i,j)=>{const y=-.194+i/(n-1)*.228,e=i===0||i===n-1?.6:1,x=[-1,1,1,-1,-1][j],z=[-.0128,-.0128,-.006,-.006,-.0128][j];return[[o*(.1988+x*.0112*e),y,z],j/(M-1),i/(n-1)]});for(const i of[0,n-1]){const y=-.194+i/(n-1)*.228;S.face(mat,[[-1,-.0128],[1,-.0128],[1,-.006],[-1,-.006]].map(([x,z])=>[o*(.1988+x*.0112*.6),y,z]),q=>[q/3,.5],[0,(i?1:-1)*o,0])}})}S.on('deck')};
 const built=mats=>{const S=new Shape(mats,PX);
