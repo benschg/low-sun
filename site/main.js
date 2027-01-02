@@ -99,7 +99,7 @@ watch(()=>start.on);   // what may have gone wrong the last time (report.js)
 // BOTS: how many ride along by themselves (bots.js). they come behind the people, have no picture, and are drawn as people elsewhere are
 // PARTY: the room, in a race over the network. then PEOPLE are those at this screen, and there are others besides
 const PARTY=start.party,PEOPLE=PARTY?Math.max(1,PARTY.folk):clamp(Math.round(+(Q.get('players')||(Q.has('two')?2:start.players)||1)),1,MOST),BOTS=PARTY?0:clamp(Math.round(+(Q.get('bots')??start.bots)||0),0,MOST-PEOPLE),MANY=PEOPLE+BOTS>2||!!PARTY,SLOTS=MANY?4:2;
-if(BOTS){const worn=looks.slice(0,PEOPLE).map(l=>l[1]);for(let i=0;i<BOTS;i++){const l=[...bot(i).look];while(worn.includes(l[1]))l[1]=(l[1]+1)%10;worn.push(l[1]);dress(PEOPLE+i,l)}}   // each in a shirt that nobody else here wears
+if(BOTS){const worn=looks.slice(0,PEOPLE).map(l=>l[RUN.SNOW?13/* his jacket: to a bot the same number says both (dress in looks.js) */:1]);for(let i=0;i<BOTS;i++){const l=[...bot(i).look];while(worn.includes(l[1]))l[1]=(l[1]+1)%10;worn.push(l[1]);dress(PEOPLE+i,l)}}   // each in a shirt, or a jacket, that nobody else here wears
 if(PARTY)PARTY.fixed=true;   // from here on another number of players means loading the page again (online.js)
 const leave=()=>{PARTY?.leave();document.getElementById('meet')?.remove()};   // what went wrong is not to stand behind the lobby, and the others are not to wait
 tells(()=>({road:RUN?.name,light:LIGHT,players:PEOPLE,bots:BOTS||undefined}));
