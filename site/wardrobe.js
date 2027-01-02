@@ -1,6 +1,6 @@
 // The wardrobe on the start screen: how each rider is built, what he wears and which foot is in front. Everybody who is to ride at this screen has a part of it for himself, with his own rider in front of the mirror (fitting.js), and all of them choose at the same time, each with the gamepad or the share of the keyboard he rides with, or by touch and mouse. What there is to choose from stands in looks.js.
 // Of all there is one sees only one of six kinds at a time (KINDS), and he is seen from close by there
-import {WARDROBE,looks,keep,plain,build,called,fits} from './looks.js';import {BUILDS,GAINS} from './builds.js';import {VEHICLES,SLEDGES,GOOD} from './vehicles.js';
+import {WARDROBE,looks,keep,plain,build,called,fits} from './looks.js';import {BUILDS,GAINS} from './builds.js';import {ROLLS,SLEDGES,GOOD} from './vehicles.js';
 import {mirror} from './fitting.js';import {snow} from './season.js';import {how} from './howto.js';import {open} from './menu.js';import {hand,icon,TINT} from './who.js';import {one,read} from './pad.js';import {icon as sign,say} from './icons.js';
 const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';p?.append(e);return e};
 const css=(c,k=1.45)=>`rgb(${c.map(v=>Math.round(255*Math.min(1,v*k)**(1/2.2))).join()})`,SKIN=[.330,.200,.132],skin=i=>css(WARDROBE[0].list[i].c[0].map((m,j)=>Math.min(m*SKIN[j],[.72,.60,.52][j])),1.6);
@@ -20,7 +20,7 @@ const K=k=>WARDROBE.findIndex(w=>w.key===k),KINDS=[
 // the shoes stand in one list, the low ones first, then the high-top, once in its own colours and once in each of theirs. here they are two cuts with the colours of each
 const SHOES=K('shoes'),LOW=WARDROBE[SHOES].list.findIndex(q=>q.high),NO='Regular is with the left foot in front, goofy with the right one';
 // what is said about a build and about a vehicle under their names: what the bars are of, whose they are, and what holds for Nico
-const SAYS={build:[GAINS,BUILDS,'against you he stays Strong'],vehicle:[GOOD,VEHICLES,'against you he rides what you ride'],sledge:[GOOD,SLEDGES,'against you he rides what you ride']};
+const SAYS={build:[GAINS,BUILDS,'against you he stays Strong'],vehicle:[GOOD,ROLLS,'against you he rides what you ride'],sledge:[GOOD,SLEDGES,'against you he rides what you ride']};
 // one kind of choice: what there is, which one it is now, and what happens when another is chosen. l: the looks of the one who chooses
 const row=(key,l)=>{if(key==='high')return{list:[{n:'Low'},{n:'High-top'}],at:()=>l[SHOES]<LOW?0:1,to:i=>{const s=l[SHOES];l[SHOES]=i===(s<LOW?0:1)?s:i?LOW+1+s:Math.max(0,s-LOW-1)}};
   const k=K(key),w=WARDROBE[k];if(key==='shoes'){const from=l[SHOES]<LOW?0:LOW,list=w.list.slice(from,from?undefined:LOW);return{list,at:()=>l[SHOES]-from,to:i=>l[SHOES]=i+from,name:i=>from&&!i?'Yellow, black, white':list[i].n.replace(/^High-top, (.)/,(_,c)=>c.toUpperCase())}}
