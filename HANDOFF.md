@@ -329,12 +329,13 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `sway.mjs [davos] [build=slim,strong,heavy] [ground=firm,ice,loose]` | winter: does he sway on the sledge, how far does he lean, does he sit there frozen |
 | `cord.mjs [build=slim,strong,heavy] [s=900] [for=46]` | winter: the cord of the sledge over a ride with every key: leaps, in a fist, through him |
 | `tumble.mjs [vehicle=davos] [n=30]` | winter: falls by the dozen: does the sledge sink into the ground or hover, how does it lie in the end, where is its cord |
+| `soft.mjs [build=] [goofy=] [what=] [all=1] [trace=1]` | winter: what `sits.mjs` is for the Davoser, for the air cushion |
 | `kerbs.mjs [run=preda] [n=4] [off=1]` | winter: falls along every kerb and wall: how deep does the sledge go into the stone, does the wall throw it; `off=1` without the step of low walls, as it was before |
 | `snow.py`, `stones.py` | winter: ground and clods in WGSL against JavaScript at 1000 places each; the walls that reach into the ploughed lane, and whether `STONE` in the run files still fits |
 | `sits.mjs [build=] [what=small,held,far,late,round,over] [lie=] [goofy=]` | winter: how he works in a drift: joints, limbs, hands, jumps, to and fro |
 | `seen.mjs [size=844x390,390x844,1440x810] [steer=slider,buttons,tilt] [v=] [what=]` | winter: is all of him in the picture on a phone and clear of the buttons, does the picture jump, and do vehicles without a drift keep their camera |
 | `snowpic.py`, `driftpic.py`, `buspic.py` | winter on the graphics card, frames in a row: ground, bank and rider; the drift; the buses |
-| `ear.py [grounds] [drift] [events] [horn] [ride] out=FOLDER` | what the sledge sounds like, in numbers and as wav files (section 31) |
+| `ear.py [grounds] [drift] [events] [horn] [ride] [vehicle=davos] out=FOLDER` | what the sledge sounds like, in numbers and as wav files (section 31) |
 | `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
 | `../voice/serve.py`, `../voice/test.py` | the voice recorder, a tool of its own (`python3 voice/serve.py`, http://localhost:8010): records lines for rider, Nico and car drivers, edits and plays them, also over wind and wheels. Recordings and edits: `voice-takes/` of the main folder, not in Git. What is ticked "in the game": `site/assets/voice/<who>-<line>-<number>.wav` and `voices.json`. `test.py` tries it with a made sound (20 s) |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
@@ -356,7 +357,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `calm.mjs [trotti] [film=1] [all=1]` | does he sway from side to side, beside the longboard: on a straight, on one that wanders as the real ones do, after a tap on a key and taps left and right in turn, in both bends, upright and folded up, at 20, 40 and 60 km/h; whoever holds a bar must keep within limits, and must not stand there like a doll either. 20 s |
 | `vehicles.mjs [say] [key] [rides=12] [build=heavy] [dice=90000]`, `lasts.mjs [check] [key]` | the vehicles in numbers: shapes, words, every road and short ride alone and against Nico with cars, once or as often as `rides` says, and where the rider falls there; all at once in a minute, twelve rides each in four; and how much longer Nico needs on each, written to `site/lasts.js` (section 29) |
 | `skates.mjs [build=heavy] [seed=7] [road=schiers goofy=1]` | the freeskates in random rides or on a whole road: wheels on the road, soles on the plates, joints, hands, jumps, getting going, falls, whether each leg goes its own way while he rolls, and how he brakes: which plate goes across when, how low he is, whether a hand lies on the road |
-| `vehicles.py on=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
+| `vehicles.py vehicle=cruise at=stand,toe,push,fall v=20,50,80 view=ride,feet,low out=/tmp/on.png` | the same on the graphics card: frames in a row for each posture and speed, ten seconds a sheet |
 | `steady.mjs` | does the picture turn or jump in one step: both ends of the shortcut, above the fork |
 | `streets/k2/j/hidden.mjs [schiers] [on=19,28] [people=4] [hand=2]` | for how long a house hides the rider, street by street |
 | `streets/k2/j/`: `samesides.mjs [schiers]`, `ridesides.mjs on=1-10,12-107`, `inway.mjs`, `widths.py`, `shots.py js=out.js` | the side streets: drawn against ridden, rides out and back, what stands in the way, widths, pictures (`streets/HANDOFF.md`) |
@@ -1228,8 +1229,9 @@ Since 1 January 2027 everybody wears winter clothes in the snow, from the first 
 | `settles.js` | what snow that flies up does where it comes to the bank: grains strike it and stay, crumbs roll down it, fine dust turns upward. Comes after the step of `fx.js`, which knows no ground (`LANDS` in `snowed()`, called in `smoke` of `main.js`). Nothing in summer |
 | `v-davos.js` | how one sits and lies on the Davoser, works in a drift and comes to the end (below). Its numbers in `vehicles.js` |
 | `davoser.js` | the Davoser itself: every piece of it to the centimetre, its wood, steel and snow, and the four tones of wood (`TONES`) |
+| `v-air.js`, `cushion.js` | the air cushion: how he lies on it and works, and the thing itself with its four colours |
 | `cord.js` | its cord: how it is laid and knotted, how it hangs, swings and blows about, how his fingers close round it or round the edge of the seat (`grasp`), and how it flies after the sledge in a fall (`loose`) |
-| `v-rodel.js`, `rodel.js`, `reins.js` | the Rodel: how one rides it, what it looks like, its two reins ("The Rodel and the Velogemel" below) |
+| `v-rodel.js`, `rodel.js`, `reins.js` | the Rodel: how one rides it, what it looks like, its two reins ("The other three sledges" below) |
 | `v-gemel.js`, `gemel.js`, `digs.js` | the Velogemel: how one rides it, what it looks like, and how its front runner digs in |
 | `k2/cord.mjs`, `k2/tumble.mjs` | does the cord leap, is it in his fist, does it go through him; and in a fall: does the true shape sink into the ground or hover, where is the cord |
 | `cold.js` | what the riders wear in the snow, above |
@@ -1241,6 +1243,7 @@ Since 1 January 2027 everybody wears winter clothes in the snow, from the first 
 | `k2/digs.mjs` | the Velogemel in loose snow: how long from the word to the fall, and who still saves himself |
 | `k2/drifts.mjs` | can the drift be held with keys by somebody a quarter second late, does it pay in the needles, what does whoever overdoes it get (`both`: both keys two seconds in every bend, `plays`: ten minutes of playing with it), how often it comes to people who never asked for it and how often they fall by it, and Nico |
 | `k2/sits.mjs` | how he works in a drift, in numbers: joints, what goes through what, the hand in the snow and the one at the cord, jumps, to and fro. `all=1` every drift, `trace=1` every tenth of a second. Each build and way round some ten seconds |
+| `k2/soft.mjs` | the same for the air cushion: does he go through it or himself, are his hands at the bars, does he jump or swing his head |
 | `k2/seen.mjs` | a phone held upright and sideways and a computer, simulated: head, hands, feet, all of the sledge and the road 12 and 30 m ahead in the picture and under no button, no jump of the picture, and the camera of all others the same to the last digit whatever the shape of the picture. `old=1`: the camera as it was |
 | `k2/driftpic.py` | the drift on the graphics card, frames in a row: begun, held, caught, round, over; on snow, ice, loose snow; camera of the game, side, above, front, back, or from anywhere (`a<degrees from ahead>/<degrees up>/<metres>`, several with `+` between them). `lie=1` he comes to it lying down, `far`, `late` and `small` drifts, `look=` build, clothes and way round, `from=` so many thirtieths of a second later. `bank=.45` keeps him that far from the edge of the lane, `auto sit=1` films somebody who rides by himself and sits all the way. `res=1920x1080 crop=l,t,r,b` for a closer look, `time=1` what it costs the card, `no=DUST\|MARKS` without them, `q=&lite=1` as on a phone. The page is not cleared between two rows: tracks of a row before at the same place lie there still |
 | `rush.js`, `skibus.js` | how the buses drive, when they hoot and how others make room; the bus itself: shape, look, how it moves, the snow behind it (below) |
@@ -1367,28 +1370,51 @@ Built after the one of 110 cm as it stands in the shops up there: five slats of 
 - **Seen on the graphics card** (Apple M1 Pro, headless Chromium on Metal), frames in a row: the sledge alone and close by, all four tones, in sun and in shade; from the riding camera at 20, 50, 60 and 80 km/h, every picture drawn once as in the game, its edges hold and do not shimmer; sitting, lying down and getting up, a blow sitting and lying, a drift to both sides, three falls (40, 65 and 80 km/h); slim, strong and heavy, goofy too; Nico beside him, and the real page with three others. **Only simulated:** the cord over whole rides (`k2/cord.mjs`), falls by the dozen (`k2/tumble.mjs`), the end of a ride with the new cord, all drifts (`sits.mjs`). Not seen: a phone, a race over the network, the small picture in the wardrobe.
 - **Not good yet.** When he strikes lying down, the loose cord goes up to 5 cm into thigh or belly for a fifth of a second. In deep shade the slats look grey from the riding camera, for their lacquer mirrors the sky. Each more tone costs some 13 MB on the card, 5 on a phone, where therefore all but the first rider share one; that is reckoned, not measured.
 
-### The Rodel and the Velogemel
+### The other three sledges
 
-Two more sledges beside the Davoser, `rodel` and `gemel` at the end of `VEHICLES`. Both are shape and painted in code, nothing downloaded, no maker's name. `tints:4` as on the Davoser: each rider has other belts or other rings of colour.
+After the Davoser in `VEHICLES`: `rodel`, `gemel`, `air` (stored choices count places, so nothing may be put in between). All three are shaped and painted in code: nothing downloaded, no maker's name, no logo. **Never write the name under which air cushions of this kind are usually sold: that is a trademark.** `tints:4` as on the Davoser: each rider has other belts, other rings of colour, another cloth.
 
-| | Rodel | Velogemel |
-|---|---|---|
-| Files | `rodel.js` (shape), `reins.js` (its two straps), `v-rodel.js` (riding) | `gemel.js` (shape), `v-gemel.js` (riding), `digs.js` (what too much gives) |
-| After | the one of 107 cm hired at Preda: two yokes, horns not joined, woven seat, runners splayed by 10 degrees | photographs, for there are no measures of it to be had: 1.46 m long, saddle at .67 m, bar at .93 m |
-| Points, triangles | 18,003 and 29,676 | 17,513 and 27,442 |
-| How it rides | holds in the bend, hardly comes round and is hardly lost, minds ice less. Sinks deeper into loose snow, brakes more weakly | nimble, leans with all of him, minds ice less. Weakest brakes: two boots |
-| Too much gives | the drift of the Davoser, later and for shorter | no spin. Braking in a bend the tail steps out a little. Ducked in loose snow above some 50 km/h the front runner digs in, "Sit up" comes up, and a good second later he goes over the bar |
-| By himself against the Davoser | -2.3 to +.4 % | -.5 to +1.6 % |
+| | Davoser | Rodel | Velogemel | Air cushion |
+|---|---|---|---|---|
+| Files: riding, shape | `v-davos.js`, `davos.js` | `v-rodel.js`, `rodel.js`, `reins.js` (two straps) | `v-gemel.js`, `gemel.js`, `digs.js` (the front runner digs in) | `v-air.js`, `cushion.js` |
+| After | the one of 110 cm | the one of 107 cm hired at Preda: two yokes, horns not joined, woven seat, runners splayed by 10 degrees | photographs, there are no measures of it: 1.46 m long, saddle at .67 m, bar at .93 m | nothing: 120 x 70 cm, some 20 high, front bent up, two bars, four ribs below |
+| Points, triangles | above | 18,003 and 29,676 | 17,513 and 27,442 | 9814 and 16,800, one picture of 1024 |
+| He | sits, or lies on his back | sits, or lies on his back, a rein in each hand | sits, or ducks | lies on his belly, head first: chest up, or flat |
+| How it rides | "How it rides" above | holds in the bend, minds ice less. Sinks deeper into loose snow, brakes more weakly | nimble, leans with all of him, minds ice less. Weakest brakes: two boots | quick to turn. Floats on loose snow (`sink` .5), slips on ice (`slick` 1.3), toes brake less than heels |
+| Too much gives | a drift, then over the runner | the same later and for shorter | no drift. The tail steps out a little under the brakes. Ducked in loose snow above some 50 km/h the front runner digs in, "Sit up" comes up, a good second later he goes over the bar | its rear comes out sooner, goes farther and hardly catches: round rather than over |
+| By himself against the Davoser | | -2.3 to +.4 % | -.5 to +1.6 % | within 3 % |
+| Expectations of the tests | its own | softer: quick hands keep the rear out in 60 of 100 tries, not 80 | bends in the place of drifts | picking one's line pays less, as loose snow costs it little |
 
-- **New fields** in `vehicles.js`, explained there: `sure` (how much firmer the runners hold their way in a drift), `dives`, `heels`, `foot`, `tall`. All of them change nothing for who has none
-- **The Rodel** goes up on its inner edge in a bend (`TIPS` in `v-rodel.js`) and lies flat again when he brakes or stands across. He presses the outer horn in with his leg and draws that rein. The reins use the wheel bones, as the cord does, but each hand has its own
-- **The Velogemel** has a saddle: `rides` in `v-gemel.js` may say how he takes what the ride does to him before it reaches him, and there his feet follow with `pace`: when the bank stopped him they jumped down 10 cm in one step. `digs.js` has no chance in it: the same keys in the same snow do the same. Nico knows it and sits up first (`wary`)
-- **Shared with every sledge now:** what one sees of the heading comes round softly at a walk (`jog` in `game.js`, it twitched at the foot of the bank), Nico uses the nerve of the road on all of them (`dares`; with the nerve of the summer all five of his plans came down in the same time), and the camera knows the shape of the window and the buttons for all that have `snow`, not only those with a drift: on a phone held sideways the rear runner of the Velogemel was at the very edge of the picture. The Davoser and all summer vehicles are the same as before bone by bone
-- **Tests** take `vehicle=rodel` or `vehicle=gemel` (the Python ones `on=` or `vehicle=`). What they expect of each stands in `k2/sledges.mjs`. **These expectations are mine and softer than those of the Davoser:** quick hands keep the rear of a Rodel out in 60 of 100 tries and not 80, and ice costs both less. New: `k2/digs.mjs`. `k2/calm.mjs gemel` for its bar. Not for the Velogemel: `cord`, `sits`, `tumble`
-- **Ice costs little on both below Preda**: with all of it .2 falls and hard knocks a ride on the Rodel, .5 on the Velogemel, .7 on the Davoser. In loose snow they pay for it: beside the tracks on the Heuberge 13:31 and 13:08, the Davoser 12:17
-- **Seen on the graphics card**, frames in a row: both alone and close by, at 20, 50 and 80 km/h from the riding camera and from the side, sitting, lying or ducked, in bends, braking, a punch, falls, the end of the ride with Nico; three builds, goofy, both jackets; the wardrobe, two and four players, the page on a phone-sized window. **Only simulated:** whole rides, times and falls, memory on a phone (`phonemem.py` on the Heuberge: 661 MB Davoser, 672 both others), all but that one page in phone size, races over the network
-- **Joining them with the air cushion and the bob** (branch `sledges-soft`): `sure:1.5` there is `slews:{firm:1.5,back:1.5}`, the same sum twice, so one of the two can go. `heels` here and `digs` there say the same of the snow that is thrown up: to the side, ahead, and where the runners are. `digs` of theirs is an object every vehicle has; what makes the Velogemel dig in is `dives` and has nothing to do with it. The tests know their sledge by `asked()` in `k2/sledges.mjs`
-- **Not good yet.** Nobody has ridden them by hand and nobody has listened to them: they use the sounds of the Davoser, the Velogemel without the heel in bends. On a phone held sideways, while the Rodel stands across, his left hand can be under the slider and the road 12 m ahead up to 40 px outside the picture (`seen.mjs`: 7 of 89). With the Velogemel the camera goes aside for a bus at 2.7 m/s in one of 1008 passes, 2.5 is the limit (`passing.mjs`). In one of 92 falls at kerbs (`kerbs.mjs`) the Velogemel goes 10 cm into the ground for a moment
+**Fields** (explained in `vehicles.js`; what `PLAIN` says is the Davoser or no change at all):
+
+| Field | What |
+|---|---|
+| `snow`, `drift` | `snow`: throws snow, fits into the picture of a phone, gets its frame at the end of the ride. `drift` only: can be set across. Ask for the right one of the two: the Velogemel has no drift |
+| `slews` | the drift against the Davoser's: `firm`, `back`, `heel`, `hold`, `drag`, `bites` (`drift.js`, also for how Nico steers) |
+| `heels` | where his feet plough, to the side and ahead, and how far to the side it touches the snow: there snow flies up and lines are drawn. Under the front runner that digs in it is `NOSE` in `drift.js` |
+| `dives` | 1: its front runner digs in in loose snow when he ducks over it (`digs.js`) |
+| `foot`, `rings` | what one hears (`sledge.js`): how much of the heel in a bend. `rings:0`: no steel and no wood, so knocks are thuds and ice is 1 to 5 dB softer |
+| `shows` | an outline of his own for the camera (`fit` in `game.js`), for who is longer than he who sits. `back`: how much farther behind it stays in a drift |
+| `near` | how close the wardrobe looks at him, one row for each word of `SITS` in `fitting.js` |
+
+In `rest.js` a class may say `trails` (how much farther behind him his legs lie) and `broad` (how much wider he is to each side): all who come to rest beside him keep that away. `rides` in a class may say how he takes what the ride does to him before it reaches him, and `pace` lets his feet follow that.
+
+**Traps.**
+
+- *In a drift the picture jumped* when now one foot, now the front sticks out farthest. The points of `shows` give way to each other softly (`less` in `fit`)
+- *The Rodel* goes up on its inner edge in a bend (`TIPS`) and lies flat again when he brakes or stands across. He presses the outer horn in with his leg and draws that rein. Reins, cord and the two ends of the cushion all move by the wheel bones: a sledge has no wheels
+- *The Velogemel's feet* jumped down 10 cm in one step when the bank stopped him: that is what `pace` is for. `digs.js` has no chance in it, Nico knows it and sits up first (`wary`)
+- *Legs on the cushion* (`feet` in `v-air.js`) lie on it and leave it over its rear edge, and there a knee bends into the cushion: a leg is straight or all but straight, and the tail is lower than the front. So he cannot draw his knees in to push off and sweeps both legs like a frog
+- *From behind one sees soles.* Those of the winter boots are open along their middle, 2 cm wide. `soles` in `cushion.js` closes them
+- *His elbows* stay low and out when he lies flat (`pole` in `move`). Pointing up they were higher than his head, and all one saw of him
+- *The edge of the cushion* would go 5 to 9 cm into the snow when it is over on one side: `move` lifts him by half of that, the cushion has the rest
+- `wrist`, `palm` and the rest in the poses of the cushion only start the hands off; `round` lays them round the bars, last of all
+
+**Shared with every sledge:** what one sees of the heading comes round softly at a walk (`jog` in `game.js`), and Nico uses the nerve of the road on all of them (`dares`; with the nerve of the summer all five of his plans came down in the same time).
+
+**Tests** take any of them as `vehicle=davos`, `rodel`, `gemel` or `air`, the Python ones too. What is expected of each stands in `k2/sledges.mjs`. `calm.mjs gemel` for its bar, `digs.mjs` for its front runner, `soft.mjs` for the cushion in the place of `sits.mjs`. Not for the Velogemel: `drifts`, `sits`, `cord`, `tumble`; not for the cushion: `sits`, `cord`.
+
+**In numbers.** Ice below Preda costs .2 falls and hard knocks a ride on the Rodel, .5 on the Velogemel, .7 on the Davoser. Beside the tracks on the Heuberge they pay for it: 13:31 and 13:08, the Davoser 12:17. On the cushion a needle with a drift is 1.3 s quicker on the Heuberge and .9 below Preda, with 1 fall in 60; who picks his line gains 2.6 and 4.8 %; on ice downhill its brakes do not hold it, from 60 km/h to 69 in 2.5 s, where the Davoser comes down to 58.
 
 ### Tests, what was seen, what is open
 

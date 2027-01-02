@@ -1,4 +1,4 @@
-# does every ride open, and does one ride on it? without a script error, a refused shader or a missing file: opens.py [url=https://...] [only=schiers,rueti] [part=0/2] [lite=1] [on=rodel: on which sledge in the snow]
+# does every ride open, and does one ride on it? without a script error, a refused shader or a missing file: opens.py [url=https://...] [only=schiers,rueti] [part=0/2] [lite=1] [vehicle=rodel: on which sledge in the snow]
 # every road and short ride of roads.js, hidden ones too. url: a page online instead of this copy. part=0/2: the first of two halves, to run both side by side. run it before and after every merge: on 1 January 2027 two roads could not be opened for six hours, for only three had been tried
 import sys,os,re,threading,tempfile,time
 from playwright.sync_api import sync_playwright
@@ -13,7 +13,7 @@ with sync_playwright() as p:
     if 'part' in A:i,n=map(int,A['part'].split('/'));all_=all_[i::n]
     for name,snow,hidden in all_:
         c=b.new_context(viewport={'width':640,'height':360});g=c.new_page();bad=[];g.on('pageerror',lambda e:bad.append(str(e)[:200]));g.on('response',lambda r:bad.append(f'{r.status} {r.url[-60:]}') if r.status>=400 and '/api/' not in r.url else None)
-        t=time.time();g.goto(L+'?slow&run='+name+('&vehicle='+A.get('on','davos') if snow else '')+('&lite='+A['lite'] if 'lite' in A else ''));at=None
+        t=time.time();g.goto(L+'?slow&run='+name+('&vehicle='+A.get('vehicle','davos') if snow else '')+('&lite='+A['lite'] if 'lite' in A else ''));at=None
         try:
             g.wait_for_function('window.RIDE||window.GPUERR',timeout=60000);w=time.time()-t;a=g.evaluate('window.RIDE?.g?.s');g.keyboard.down('ArrowUp');g.wait_for_function("a=>window.RIDE?.g?.s>a+5",arg=a or 0,timeout=25000);at=[a,g.evaluate('RIDE.g.s')]
         except Exception as e:bad.append('no ride: '+str(e).split('\n')[0][:120]);w=time.time()-t

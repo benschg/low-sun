@@ -9,7 +9,7 @@
 import sys,http.server,threading,functools,base64,os,io
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);ON=A.get('on','davos');W,H=map(int,A.get('cell','512x288').split('x'));n=int(A.get('n','8'));cols=int(A.get('cols',n));RW,RH=map(int,A.get('res',A.get('cell','512x288')).split('x'));CUT=[float(x) for x in A.get('crop','0,0,1,1').split(',')]
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);ON=A.get('vehicle','davos');W,H=map(int,A.get('cell','512x288').split('x'));n=int(A.get('n','8'));cols=int(A.get('cols',n));RW,RH=map(int,A.get('res',A.get('cell','512x288')).split('x'));CUT=[float(x) for x in A.get('crop','0,0,1,1').split(',')]
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()

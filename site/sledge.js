@@ -9,7 +9,9 @@ const GRAINS=list('grain','abcde'),TICKS=list('tick','abc'),ASH=list('ash','abc'
 const FILES={...Object.fromEntries(['wind_a','wind_b','cloth','car_a','car_b','wood','post','rock','helm_a','helm_b','fall_b','fall_c',...list('limb','abcd'),...list('dirt','abc'),...list('bone','abc'),...list('snap','abcd')].map(k=>[k,{...SUMMER[k],mono:!/wind|cloth/.test(k)}])),
   ...Object.fromEntries([loop('snow',.5,{need:1}),loop('ice',.5),loop('deep',.6),loop('scrape',.5),loop('tear',.5),loop('crunch',.3),loop('van',.5),...[...GRAINS,...TICKS,...ASH,...CREAKS,...SNOW,...HARD,...STEPS,...RAVEN,'brush','van_a','van_b'].map(shot)])};
 // what strikes what: in the snow a body falls soft, and what clacks is the wood of the sledge
-const TABLE={trunk:{...BLOWS.trunk,road:SNOW,earth:SNOW},head:{...BLOWS.head,road:HARD,earth:HARD},limb:{...BLOWS.limb,earth:HARD},board:{...BLOWS.board,road:ASH,earth:ASH,wood:ASH,car:ASH,post:ASH},first:{...BLOWS.first,edge:SNOW,rock:['rock']}};
+const TABLE={trunk:{...BLOWS.trunk,road:SNOW,earth:SNOW},head:{...BLOWS.head,road:HARD,earth:HARD},limb:{...BLOWS.limb,earth:HARD},board:{...BLOWS.board,road:ASH,earth:ASH,wood:ASH,car:ASH,post:ASH},first:{...BLOWS.first,edge:SNOW,rock:['rock']}},
+// what is no wood and has no steel under it (rings in vehicles.js) neither clacks nor creaks nor clicks on ice: a cushion thuds
+  SOFT={...TABLE,board:{...TABLE.board,road:SNOW,earth:SNOW,wood:SNOW,car:SNOW,post:SNOW,rock:SNOW}},DULLER=new Map([[ASH,[HARD,.8,700]],[TICKS,[GRAINS,.6,1800]]]);
 // ---------- how rough the ground is, along METRES of it, read as fast as he rides. bumps: the snow, swells of a metre or two, smaller ones in them, and now and then a hard clod. chatter: a runner on ice, which sticks and slips every hand's breadth or two, for a while and then not. both have 1 as their mean. made with dice of their own, so that every ride has the same. long enough that nobody hears it come round: 140 m were heard, at an even speed. made once, for everybody who listens
 const METRES=510,STEPS_=200,HZ=24000,KNOWN=v=>max(.0005,v*STEPS_/HZ);
 const ground=(ice,dice)=>{const n=METRES*STEPS_,o=new Float32Array(n),wave=(m,a)=>{const c=max(4,METRES/m|0),l=Float32Array.from({length:c},()=>dice()*2-1);for(let i=0;i<n;i++){const f=i/n*c,j=f|0,t=f-j,s=t*t*(3-2*t);o[i]+=a*(l[j]+(l[(j+1)%c]-l[j])*s)}};
@@ -23,7 +25,7 @@ const TORN=[6*DEG,40*DEG],LOSES=[36*DEG,56*DEG],across_=x=>pow(clamp((x-TORN[0])
 const dev=()=>{let u=0;for(let i=0;i<4;i++)u+=random();return(u-2)*1.73};   // about as the bell curve
 export const sledge=Sound=>class extends Sound{
   get files(){return FILES}
-  get table(){return TABLE}
+  get table(){return this.dull?SOFT:TABLE}
   build(){super.build();const a=this.a,R=this.rec,{G,F,line}=this,pan=(p,to)=>{const q=a.createStereoPanner();q.pan.value=p;q.connect(to);return q};
     // one reader of a loop: its place, how loud, how fast. the same loop can be read twice, at two places of it, and does not come round at the same time then
     const read=(k,to,...via)=>{const r=R[k];if(!r)return null;const s=a.createBufferSource(),g=G(0);s.buffer=r.b;s.loop=true;s.start(0,random()*r.len);line(s,...via,g,to);return{s,g:g.gain,r:s.playbackRate}};this.read=read;
@@ -47,7 +49,7 @@ export const sledge=Sound=>class extends Sound{
   // one of several recordings, never the same twice running
   one(l){l=l.filter(k=>this.rec[k]);if(!l.length)return'';const k='one'+l[0];this.turn[k]=((this.turn[k]??(random()*l.length|0))+1+(random()*(l.length-1)|0))%l.length;return l[this.turn[k]]}
   // a single sound of the sledge. low: as dull as that, Hz
-  put(l,vol,{rate=1,p=0,wait=0,low=0,to=this.single}={}){const k=this.one(l);if(!k||vol<.004)return;if(low){const f=this.F('lowpass',low,.5);f.connect(to);to=f}this.shot(k,to,vol,rate*=.94+.12*random(),p,0,wait);(this.lives??=[]).push(this.a.currentTime+wait+this.rec[k].len/rate)}
+  put(l,vol,{rate=1,p=0,wait=0,low=0,to=this.single}={}){if(this.dull){if(l===CREAKS)return;const d=DULLER.get(l);if(d){l=d[0];vol*=d[1];low=min(low||d[2],d[2])}}const k=this.one(l);if(!k||vol<.004)return;if(low){const f=this.F('lowpass',low,.5);f.connect(to);to=f}this.shot(k,to,vol,rate*=.94+.12*random(),p,0,wait);(this.lives??=[]).push(this.a.currentTime+wait+this.rec[k].len/rate)}
   // how many of them may be heard at once. a grain more or less nobody misses, and a phone does
   free(t){return(this.lives=(this.lives||[]).filter(e=>e>t)).length<8}
   // a bump under the runners: their front, then their rear, softer. v: how fast he is, so how soon
@@ -88,18 +90,18 @@ export const sledge=Sound=>class extends Sound{
   // wood on trodden snow at a steady pace, for the voices in the options
   steady(v){const t=this.a.currentTime,k=v/ROAR;this.runs_({ice:0,snow:0,grit:0},v,k,1,1,0,(p,x,s=.05)=>p?.setTargetAtTime(x,t,s));this.windA?.g.setTargetAtTime(.5*k*k,t,.05)}
   // ---------- the runners. i, d: ice and loose snow, already as they are to be heard. A: how loud a sledge is at that speed. it is there at walking pace and does not get out of hand at eighty
-  runs_({ice:i,snow:d,grit},v,k,low,on,torn,S){const A=on*pow(k,.72)*sst(.25,1.6,v)*(1-.55*torn*torn)*TOP(k),fade=.045,s=sqrt(1-i),R=KNOWN(v*low);S(this.lumps.r,R,.05);S(this.chat.r,R,.05);
+  runs_({ice:i,snow:d,grit},v,k,low,on,torn,S){const n=this.dull||0,A=on*pow(k,.72)*sst(.25,1.6,v)*(1-.55*torn*torn)*TOP(k),fade=.045,s=sqrt(1-i),R=KNOWN(v*low);S(this.lumps.r,R,.05);S(this.chat.r,R,.05);
     // on snow: the faster the brighter, but the dark part stays on top. deep snow takes the hardness out of it
-    const fast=sst(.35,.95,k),w=.72*A*s*(1-mix(.42,.88,fast)*d);for(const[l,r]of[[this.snowL,.985],[this.snowR,1.02]]){S(l?.g,w,fade);S(l?.r,low*r*(.72+.42*k),.1)}S(this.snowF.frequency,mix(900+3900*k,700+1500*k,d),.06);{const e=clamp(.08+.18*k+.45*d,0,.8);for(const q of this.even)S(q,e,.1);S(this.lumps.g,.9-e,.1)}   // e: how much of it does not go by the bumps: more the faster, and in loose snow, which is even
-    // on ice: the dark part is gone at once. it sings, a little higher the faster he is and never quite on one tone
-    const t=this.a.currentTime,q=.42*A*sqrt(i);for(const[l,r]of[[this.iceL,.98],[this.iceR,1.025]]){S(l?.g,q,fade);S(l?.r,low*r*(.78+.34*k),.1)}S(this.iceF.frequency,700+900*k,.1);S(this.sing.frequency,(1700+900*k)*(1+.07*sin(t*1.9)+.05*sin(t*5.3+1)),.08);
+    const fast=sst(.35,.95,k),w=.72*A*s*(1-mix(.42,.88,fast)*d);for(const[l,r]of[[this.snowL,.985],[this.snowR,1.02]]){S(l?.g,w,fade);S(l?.r,low*r*(.72+.42*k),.1)}S(this.snowF.frequency,mix(900+3900*k,700+1500*k,d)*(1-.30*n),.06);{const e=clamp(.08+.18*k+.45*d+.18*n,0,.8);for(const q of this.even)S(q,e,.1);S(this.lumps.g,.9-e,.1)}   // e: how much of it does not go by the bumps: more the faster, and in loose snow, which is even
+    // on ice: the dark part is gone at once. it sings, a little higher the faster he is and never quite on one tone. without steel it does not sing and hardly chatters: cloth brushes over it, softly, with the hum of the air inside
+    const t=this.a.currentTime,q=.42*A*sqrt(i)*(1+.40*n);for(const[l,r]of[[this.iceL,.98],[this.iceR,1.025]]){S(l?.g,q,fade);S(l?.r,low*r*(.78+.34*k),.1)}S(this.iceF.frequency,(700+900*k)*(1+.3*n),.1);S(this.sing.gain,7*(1-n),.2);S(this.iceT.gain,-5-3*n,.2);S(this.chat.g,.75*(1-.75*n),.2);S(this.sing.frequency,(1700+900*k)*(1+.07*sin(t*1.9)+.05*sin(t*5.3+1)),.08);
     // loose snow: soft and deep, in slow swells that grow with speed, and over it the hiss of what flies up, with nothing hard between the two
-    const heave=1+mix(.14,.30,fast)*(sin(t*3.7)+.7*sin(t*6.1+2)+.5*sin(t*1.3))/1.5;S(this.deep?.g,mix(.80,.84,fast)*A*d*s*heave,fade);S(this.deep?.r,low*(.70+.22*k),.1);S(this.deepF.frequency,mix(720,460,fast),.1);S(this.spray?.g,.62*A*d*s*fast*(2-heave),.06);S(this.spray?.r,low*(.95+.2*k),.1);return A}
+    const heave=1+mix(.14,.30,fast)*(sin(t*3.7)+.7*sin(t*6.1+2)+.5*sin(t*1.3))/1.5;S(this.deep?.g,mix(.80,.84,fast)*A*d*s*heave+.12*n*A*i*heave,fade);S(this.deep?.r,low*(.70+.22*k),.1);S(this.deepF.frequency,mix(720,460,fast),.1);S(this.spray?.g,.62*A*d*s*fast*(2-heave),.06);S(this.spray?.r,low*(.95+.2*k),.1);return A}
   // what is close beside the road and gives the sound back: 1 under a viaduct (ECHO in the run file), less between houses
   walls(g){const e=RUN.ECHO,s=g.s;let m=0;if(e)for(const[a,b,k=1]of e)m=max(m,k*sst(a-5,a+1,s)*(1-sst(b-1,b+5,s)));const P=g.path;if(RUN.WALLS?.near&&P){const p=P.at(s);if(RUN.WALLS.near(p.x,p.y))m=max(m,.3)}return m}
   // ---------- once for every picture
   set(g,dt,slow=1){const a=this.a;if(!a||!this.on)return super.set(g,dt,slow);
-    const t=a.currentTime,v=this.vs=g.crash?mix(this.vs??g.v,g.v,1-exp(-dt/.16)):g.v,on=g.crash?0:1,low=.55+.45*slow,k=clamp(v/ROAR*sqrt(slow),0,1.25),S=(p,x,s=.06)=>p?.setTargetAtTime(x,t,s),wave=(...f)=>f.reduce((s,q,i)=>s+sin(t*q+i*2.1),0)/f.length;if(g.path)this.path=g.path;
+    const t=a.currentTime,v=this.vs=g.crash?mix(this.vs??g.v,g.v,1-exp(-dt/.16)):g.v,on=g.crash?0:1,low=.55+.45*slow,k=clamp(v/ROAR*sqrt(slow),0,1.25),S=(p,x,s=.06)=>p?.setTargetAtTime(x,t,s),wave=(...f)=>f.reduce((s,q,i)=>s+sin(t*q+i*2.1),0)/f.length;if(g.path)this.path=g.path;this.dull=1-(g.vehicle?.rings??1);
     // what he is on. he rides out of one thing into another within an arm's length, and wx.on comes a little late: so the middle of the way is gone through quickly, and it is heard as a change. where patches follow each other so fast that it would only flutter, some of it stays back and they become one rough thing
     const W=g.wx?.on||this.q;this.q=W;const i0=sst(.14,.86,W.ice),d0=sst(.06,.75,W.snow);this.churn=this.churn*exp(-dt/.9)+abs(i0-this.i);this.slowly+=(i0-this.slowly)*(1-exp(-dt/.45));const steady=.5*sst(2.2,5.5,this.churn),was=this.i;this.i=i0;this.d+=(d0-this.d)*(1-exp(-dt/.05));const i=mix(i0,this.slowly,steady),d=this.d*(1-i);
     if(on&&v>3&&was>=.5&&i0<.5&&t-this.burst>.4){this.burst=t;this.put(STEPS,.42*pow(k,.6)*(1-.6*steady),{rate:1.25,low:1500+2500*k})}   // out of the ice into the snow: it takes hold
@@ -111,7 +113,7 @@ export const sledge=Sound=>class extends Sound{
     // one heel steers: it goes into the snow as far as he leans (v-davos.js), on that side. both: he brakes. on the others he steers with less of it in the snow or with none (foot in vehicles.js). and a front runner that digs in (digs.js) is heard as his heels are
     const lean=g.feel?.bank?.x??g.lean??0,one=on*.55*(g.vehicle?.foot??1)*sst(.05,.30,abs(lean))*(1-brake)*(1-across),H=max(brake,one,on*1.2*sst(.03,.45,g.dig||0))*pow(clamp(v/14,0,1.3),.6)*sst(.2,1.5,v),hp=(1-brake)*sign(lean)*.55;
     S(this.torn?.g,1.65*T*mix(1.05,.12+.88*TOP(k),across)*(1-.5*i)*(1+.15*wave(4.3,7.9)),.04);S(this.torn?.r,low*(.74+.30*across+.12*k),.06);S(this.tornF.frequency,1300+7600*pow(across,1.5)*(.6+.4*k)-1500*lost,.06);S(this.tornP.pan,T>.02?side:hp,.08);
-    S(this.scr?.g,i*(1.65*T*mix(1,.75,across)+.85*H*(1-across))+.18*W.grit*A,.04);S(this.scr?.r,low*(mix(1.18,.82,across)+.2*k),.06);S(this.scrF.frequency,mix(3100,1700,across)+900*k,.08);
+    S(this.scr?.g,i*(1.65*T*mix(1,.75,across)*(1-.55*this.dull)+.85*H*(1-across)*(1-.4*this.dull))+.18*W.grit*A,.04);S(this.scr?.r,low*(mix(1.18,.82,across)+.2*k),.06);S(this.scrF.frequency,mix(3100,1700,across)+900*k,.08);
     S(this.biteG.gain,.85*lost,.06);S(this.bite,1.0+1.25*lost,.1);if(lost>.12&&(this.rattle=(this.rattle||0)-dt)<0){this.rattle=mix(.22,.075,lost)*(.6+.8*random());this.put(ASH,(.12+.42*lost)*(.6+.7*random()),{low:900+1100*lost,rate:1.12,p:side*.5})}
     S(this.heel?.g,1.15*H*(1-i),.045);S(this.heel?.r,low*(.82+.34*clamp(v/18,0,1.2)),.08);S(this.heelP.pan,hp,.06);
     // along the bank: soft, on that side, with what is heard of his body in a fall
