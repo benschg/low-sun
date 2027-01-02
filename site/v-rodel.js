@@ -1,5 +1,5 @@
 // The Rodel: what the families hire at Preda. Two yokes, runners that are splayed and bent up in one long curve, a seat woven of belts, and two reins. What it is like to ride stands in vehicles.js, how it is built in rodel.js, its reins in reins.js.
-// He sits on it leaning back, a rein in each hand, and lies down flat when it is to go fast. Into a bend he presses the outer horn inward with his leg and draws that rein, opens the other leg and lays his shoulders over, and the Rodel goes up a little on its inner edge: that is what makes it hold. He brakes with both soles
+// He sits on it leaning back, a rein in each hand, and lies down flat when it is to go fast. Into a bend he presses the outer horn inward with his leg and draws that rein, opens the other leg and lays his shoulders over, and the Rodel stands on the sharp edge of its outer runner while the inner one comes a little off the snow: that is what makes it turn and hold. He brakes with both soles
 import {mix,sst} from './shapes.js';
 import {UP,TINTS,shape} from './rodel.js';
 import {ENDS,GRIP,WAY,hang,loose} from './reins.js';
@@ -16,7 +16,7 @@ export const wheels=ENDS,fell=loose,deck={c:[0,-.05,-.02],h:[.160,.44,.02]};
 export const spots=[[-TRACK,.26],[TRACK,.26],[-TRACK,-.46],[TRACK,-.46]].map(([x,y])=>({on:'deck',c:[x,y,-UP+.035],r:.035})),shade=[[-.178,-.52,.34,.022,-UP+.024],[.178,-.52,.34,.022,-UP+.024],[-.150,-.50,.42,.020,-.018],[.150,-.50,.42,.020,-.018],[-.055,-.34,.13,.055,-.050],[.055,-.34,.13,.055,-.050]].map(([x,a,b,r,z])=>({on:'deck',a:[x,a,z],e:[x,b,z],r}));
 // as on the Davoser (v-davos.js): he sits, no hand goes down to the road by itself, and goofy does not change the sides of the reins. lunge: when he strikes his hips stay in the hollow of the belts, or his thigh would come over a rein
 export const sits=true,free=true,single=true,lunge=.55;
-// the lean grows from his hips to his head. what the Rodel itself tips by comes on top, for all of him and for it (TIPS)
+// the lean grows from his hips to his head. what the Rodel itself tips by is not in it (TIPS)
 export const leans=n=>/^wheel|^deck/.test(n)?0:/foot|ball/.test(n)?.12:/calf/.test(n)?.2:/thigh/.test(n)?.3:/Root|pelvis/.test(n)?.42:/spine_01/.test(n)?.6:/spine_02/.test(n)?.82:1;
 // ---------- how he sits on it. F: a foot: its ball to the right and ahead of the middle, where the toes point, how far they are up, and how high over the snow the ball is
 const F=(x,y,a,up,z)=>[x,y,a,-up,z-UP-.017],base={backL:[0,.10,.142,1.045],backR:[0,-.11,.155,1],roadL:[0,-.45,0,-80],roadR:[0,.45,0,80],bladeL:[0,0],bladeR:[0,0],board:[0,0,0,0],
@@ -42,12 +42,16 @@ export const POSES={SIT,LIE,BRAKE,RIGHT,LEFT,LRIGHT,LLEFT,WORK,DEEP,STEM,STEMS,C
 // the movements in the order and with the times of the Davoser's, whose mixes chooses among them
 const over=P=>[[0,LIE],[1.15,LIE],[2.05,P],[2.34,P],[3.26,P]],still=P=>[[0,P],[5.2,P]],works=f=>[[0,WORK],[.6,WORK],[1.1,DEEP],[1.6,DEEP],[2.1,STEM],[2.7,STEMS],[3.1,CATCH],[3.7,CATCH],[4.3,ROUND],[5.2,ROUND]].map(([t,p])=>[t,f(p)]);
 export const tracks=[over(BRAKE),over(BRAKE),[[0,LIE],[.2,LIE],[.65,HALF],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(LEFT),still(LRIGHT),still(LLEFT),works(p=>p),works(mirrored)];
-// ---------- TIPS: so far it goes up on the edge of its inner runner in a bend, and between which leans, radians. it goes flat again when it stands across, and when he brakes, for then both his feet are on the snow
+// ---------- TIPS: so far it comes up in a bend, and between which leans, radians. the outer runner bites, for his leg presses on it and his weight is thrown there, and the inner one is drawn off the snow: it tips away from the bend while he leans into it. it goes flat again when it stands across, and when he brakes, for then both his feet are on the snow
 const TIPS=[3.6*DEG,.04,.30];
 // where his fists are, seen from the one on the right: sitting, GRIP (reins.js). LAID: lying, on his belly. DRAWN: how far the outer one goes back with its rein in a bend, LENT: and where the inner one goes that lets its own go slack. HAULS: the outer one while it stands across, over his thigh and clear of his belly. HIPS: lying he draws less, his arms are nearly long already. ELBOW: lying down they point outward, radians
 const LAID=[.060,-.030,.324],DRAWN=[.016,-.085,-.020],LENT=[.030,.045,-.035],HAULS=[.030,.030,.065],HIPS=.55,ELBOW=-.75;
+// what hangs on each of the three parts of his back above the pelvis, from the lowest on: the part itself, and all that is over it
+const upward=fig=>fig.upward??=[1,2,3].map(k=>{const no=new Set([...fig.board,fig.root,...fig.back.slice(0,k).map(b=>b[0]),...fig.legs.flatMap(g=>[g.th,g.ca,...g.sole])]);return fig.Q.map((_,b)=>b).filter(b=>!no.has(b))});
 export function move(fig,Q,v){const H=Q[fig.deck],K=v?.fall?null:v?.life?.work,over=K?min(1,abs(K.x)):0,o=K?.x>0?1:-1,lost=K?.round||0,l=v?.fall?0:v?.lean||0,bend=sst(TIPS[1],TIPS[2],abs(l))*(1-over)*(1-lost)*(1-(v?.halt||0));
-  if(bend>0){const s=sign(l),c=[s*TRACK,0,0],R=spin([0,1,0],s*bend*TIPS[0]);for(const q of Q)about(q,R,c,c)}
+  if(bend>0){const s=sign(l),c=[-s*TRACK,0,0],a=s*bend*TIPS[0];for(const q of Q)about(q,spin([0,1,0],-a),c,c);
+    // seat and legs go with it. from the waist up he does not: he leans into the bend as far as he did, a little of it at each place where his back bends
+    const R=spin([0,1,0],a*2/3);upward(fig).forEach((l,k)=>{const[b,j]=fig.back[k+1],w=xf(Q[b],j);for(const i of l)about(Q[i],R,w,w)})}
   const up=rotv(Q[fig.back[3][0]],[0,0,1]),lie=sst(.35,.85,-up[1])*(1-min(1,over*1.5+lost*2)),j=v?.life?.jab,on=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1,fat=max(0,fig.more?.belly||0),legs=!v?.fall&&v?.life?.kick?shares(v.life.kick).back:0;if(K)closer(fig,Q,K);
   // held: how firmly each hand has its rein, tight: how hard it draws. legs: how much he pushes: then his knees come up between his hands and him, and the hands make room
   const held=[1,1],tight=[0,0];if(on>0)fig.arms.forEach((a,i)=>{const s=i?1:-1,inner=bend>0&&s===sign(l),snow=K&&s===o?over*K.hand:0,far=mix(1,HIPS,lie),go=inner?LENT:DRAWN,pull=over*(s===o?.2:1);
