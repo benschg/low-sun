@@ -86,7 +86,7 @@ const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.
 // ---------- the small pictures of what there is to choose: each thing alone and without anything behind it, in the colours it has on whoever chooses. a: from which side, see: as in NEAR and how far to the side, up: how far one looks down on it, own: the parts of his own it is, piece: what it is if he wears something else in the place of those. without own he stands there as a whole
 const BOARD=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],SHIRT=['shirt'],LEGS=['pants','belt','loops'],F_=Math.PI+.42,
   // what he rides on fills its picture. a vehicle for which that does not fit brings its own `see` (vehicles.js). AFT: as he stands there it lies so much farther back than its measures say, metres. without that every board was cut off at its rear end
-  AFT=.12,whole=v=>v.see||(v.snow?[.16,.50,v.size.half*2.25,v.size.shift]:v.size.long?[.49,1.32,(v.size.long[1]-v.size.long[0])*.86,(v.size.long[0]+v.size.long[1])/2-AFT]:[v.size.up-.02,.40,v.size.half*1.72,v.size.shift-AFT]);
+  AFT=.12,whole=v=>v.see||(v.snow?[.075,.50,v.size.half*2.38,v.size.shift]:v.size.long?[.49,1.32,(v.size.long[1]-v.size.long[0])*.86,(v.size.long[0]+v.size.long[1])/2-AFT]:[v.size.up-.02,.40,v.size.half*1.72,v.size.shift-AFT]);
 const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece:()=>piece(vehicle(DUMMY))},sledge:'vehicle',
   build:{a:F_,see:()=>snow?[.64,1.30,.70,.05]:[.95,1.96,.5]},stance:{a:1.571,see:[.93,2.08,.5]},gear:{a:F_,see:()=>snow?[.60,1.12,.70,.05]:[.88,1.50,.5]},
   top:{a:F_+.08,see:[1.17,.94,.94],own:SHIRT,piece:()=>suit(DUMMY)[0]},shirt:{a:.38,see:[1.17,.90,.90],own:SHIRT,piece:()=>suit(DUMMY)[0]},
