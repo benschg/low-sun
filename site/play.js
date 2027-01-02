@@ -163,7 +163,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
   let live=Q.has('slow'),born=0,demos=1;const open=()=>{LOAD.push(['done',performance.now()/1e3]);live=true;fork?.load();begin();g.events.length=0;cut();fresh();lastNear=-9;slow=0;seen.length=0;fade=1;fadeTo=0;say('');if(!mine)$('tip').classList.remove('off');if(start.picked)snd.wake()};g.reset(...START);cut();if(live)open();
   // at most three pictures are under way at once, which only acts when the graphics card is really jammed. two cost a frame a second on the M1 Pro and cured no long picture. RIDE.line=0 takes the limit away
   // on a very slow line the ride waits for what is seen next
-  let there=true;const far=()=>{const ok=reach(g.way);if(ok!==there){there=ok;snd.rest(!ok)}return!ok};
+  let there=true;const far=()=>{const ok=reach([g.way],g.mate?[g.mate.r.way]:[]);if(ok!==there){there=ok;snd.rest(!ok)}return!ok};
   let line=0;let LINE=+(Q.get('line')??3)||99;
   const loop=now=>{requestAnimationFrame(loop);pace(now);poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=LINE)return;   // by the clock, not by counting refreshes: the browser leaves some out while the graphics card is busy
     const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>.3)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden||far()){return}
