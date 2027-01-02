@@ -71,7 +71,7 @@ export class Rest{
   // how he is heard: his own speed, his own slide
   get heard(){const g=this.g,o={traffic:Object.create(g.traffic,{list:{value:g.traffic.list.filter(q=>!g.traffic.off?.has(q))}}),v:this.v,s:this.s,u:this.u,slideW:this.moves.depth,drift:this.far,spin:this.across?.v||0,draft:0,strain:0,rest:null};if(g.mate?.r&&!g.mates){const m=g.mate.r,x=m.rest;o.mate=x?{r:Object.create(m,{v:{value:x.v},u:{value:x.u},slideW:{value:x.moves.depth}}),gap:x.s-this.s}:{r:m,gap:m.way-this.s}}return Object.create(g,Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}])))}
   // two who come over the line side by side keep an arm's length between them: how hard he pulls away, m/s2, but not off the road
-  apart(){let a=0;const[n0,n1]=this.beside;for(const o of this.crew)if(o.rolls||this.stays){const d=this.u-o.u,w=d||this.no-o.no,k=sst(n0,n1,abs(o.s-this.s))*max(0,1-abs(d))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
+  apart(){let a=0;const[n0,n1]=this.beside;for(const o of this.crew)if(o.rolls||this.stays){const d=this.u-o.u,w=d||this.no-o.no,t=o.s>this.s?o.trails:this.trails,k=sst(n0+t,n1+t,abs(o.s-this.s))*max(0,1-max(0,abs(d)-o.broad-this.broad))*sign(w);a+=30*k*(k*this.u>0?sst(-.15,-.5,abs(this.u)-halfAt(this.s)):1)}return clamp(a,-9,9)}
   // what takes the speed off on the last metres: how hard he brakes in this step, m/s2, and how hard he would have to for the way that is left (D). another vehicle may do it in its own way (ending in vehicles.js)
   slows(dt,D,peg){const v=this.v,D1=peg?D:max(.02,D-ON),v1=peg?0:VON;let a=0,full=max(0,v*v-v1*v1)/(2*D1);
     // a hand down and the board across takes the speed off first, if there is a lot of it
@@ -88,6 +88,10 @@ export class Rest{
   get behind(){return[2.6,.95,3.4,0]}
   // stays: who stands does not walk off, so there is no way through him: how far behind him he stops, metres, 0: they all walk to the edge
   get stays(){return 0}
+  // trails: how much farther behind the middle something of him lies than on other sledges, metres: the legs of one who lies on his belly. whoever is behind him keeps that much more away
+  get trails(){return 0}
+  // broad: how much wider than other sledges it is, to each side, metres
+  get broad(){return 0}
   get tail(){return halfAt(this.S)<LANE?.8:1.2}
   get ready(){return true}
   play(dt){this.moves.step(dt,this.sl,1,false)}
@@ -99,7 +103,7 @@ export class Rest{
     U=max(U,-halfAt(this.S)+(halfAt(this.S)<LANE?.6:1));this.U=U;
     const peg=this.peg;let[a,full]=this.slows(dt,D,peg);
     // nobody rolls into the back of another. and on a lane nobody through one who steps off in the middle of it, nor onto the place behind him to which that one will walk
-    const lane=halfAt(this.S)<LANE;const[b0,b1,b2,b3]=this.behind,stays=this.stays;let stuck=0;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&!stays&&to>this.s?min(o_,to):o_;if(stays&&!r){const d=os-this.s-stays,n=v*v/(2*max(.05,d));if(os>this.s&&abs(ou-this.u)<.8&&(n>2.5||d<.3)){a=max(a,n,1.5);stuck=1}}else if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+b0&&abs(ou-this.u)<(r?b1:.75))a=max(a,(v-(r?o.v:0)+.6)*(b2-os+this.s)*2.5+(r?b3*o.dec:0))}
+    const lane=halfAt(this.S)<LANE;const[b0,b1,b2,b3]=this.behind,stays=this.stays;let stuck=0;for(const o of this.crew){const r=o.rolls,[o_,ou]=r?[o.s,o.u]:o.at_,to=o.stand[0]-.3,os=lane&&!stays&&to>this.s?min(o_,to):o_;if(stays&&!r){const d=os-this.s-stays-o.trails,n=v*v/(2*max(.05,d));if(os>this.s&&abs(ou-this.u)<.8+o.broad+this.broad&&(n>2.5||d<.3)){a=max(a,n,1.5);stuck=1}}else if((r||lane&&o.phase==='off')&&os>this.s&&os<this.s+b0+o.trails&&abs(ou-this.u)<(r?b1:.75)+o.broad+this.broad)a=max(a,(v-(r?o.v:0)+.6)*(b2+o.trails-os+this.s)*2.5+(r?b3*o.dec:0))}
     // too fast for the way that is left: he brakes harder than looks easy rather than roll on into somebody
     if(full>9||peg)a=max(a,full);this.dec+=(a-this.dec)*(1-exp(-dt*14));this.v=max(0,v-a*dt);
     // across: so that he gets there just before he stands
@@ -249,7 +253,7 @@ export class Rest{
     const n=f.on?this.n:f.n||UPW,p=f.p*DEG,low=under(p);return{x:f.x+n[0]*low,y:f.y+n[1]*low,z:this.z_(f)+n[2]*low,p:f.p,n}}
   // how far a sledge still stands across, and what it throws up
   get far(){return turn_(this.across?.x||0)}
-  snow(){const g=this.g,a=this.far;return{drift:g.goofy?-a:a,depth:depth({drift:a}),flung:throws({drift:a,brakes:this.halt||0,v:this.v,slip:this.psi-(this.across?.x||0),wx:g.wx,flung:this.flung,path:this.path,s:this.s,u:this.u})}}
+  snow(){const g=this.g,a=this.far;return{drift:g.goofy?-a:a,depth:depth({drift:a}),flung:throws({vehicle:g.vehicle,drift:a,brakes:this.halt||0,v:this.v,slip:this.psi-(this.across?.x||0),wx:g.wx,flung:this.flung,path:this.path,s:this.s,u:this.u})}}
   // the whole picture of him, as Ride.view() gives it
   view(){const g=this.g,m=this.moves,o=g.alone&&!g.mates;return{t:o?g.time+60:g.time,r:this.root(),c:o?null:this.lens(),cur:m.cursors(g.goofy),life:this.me.life(),lean:this.feel.bank.x,goofy:g.goofy,build:g.build.key,vehicle:g.vehicle.key,fall:null,rest:this,depth:m.depth,grit:0,side:m.clip?-1:1,v:this.v,s:this.s,...(g.vehicle.drift?this.snow():{}),...(o?{}:{rush:.8*sst(12,27,this.v),cars:g.traffic.view([this,...this.crew]),mate:g.mate?.seen?g.mate.view():null,loose:g.alone?null:[...g.rocks.view(),...g.cones.view()],knocks:g.alone?null:g.rocks.hits,birds:g.birds,wx:g.wx?.view()})}}
   // ---------- the camera. it is kept as he is seen from it: from which side, how far, how high, where in the picture he stands and how wide the lens is. so it begins as the ride had it, and glides over

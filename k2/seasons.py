@@ -17,7 +17,7 @@ with sync_playwright() as p:
         if kept:g.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);%s}"%''.join(f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});" for k,v in kept.items()))
         return g
     def start(g,at=''):g.goto(U+at);g.wait_for_selector('#s_next,#s_ride',state='visible',timeout=60000);g.wait_for_timeout(1500);return g.evaluate(NOW)
-    one=lambda q:q['snow']==q['cold'] and all((k in('davos',))==q['snow'] for k in q['rides']) and (not q['both'] or q['lit']==int(q['snow']))
+    one=lambda q:q['snow']==q['cold'] and all((k in('davos','air','bob'))==q['snow'] for k in q['rides']) and (not q['both'] or q['lit']==int(q['snow']))
     frost=lambda g:[u.split('/')[-1] for u in g.got if any(w in u for w in(*[f'start_{r}' for r in COLD],*[f'ride_{r}' for r in COLD],'winter/','snow.js?'))]
     if only!='rides':
         g=page();q=start(g);ok('at first: Pany, without the switch',not q['both'] and one(q),q)

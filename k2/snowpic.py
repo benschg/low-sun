@@ -6,14 +6,14 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
-START="""async o=>{const W=await import('./world.js'),G=await import('./game.js'),V=await import('./vehicles.js');await V.need('davos');const r=new G.Ride();r.vehicle='davos';r.traffic.step=()=>{};r.reset(o.s-o.v*(o.mode==='hold'?1.2:.8),o.v,o.u);r.traffic.clear();r.mine=true;let v,t=0;
+START="""async o=>{const W=await import('./world.js'),G=await import('./game.js'),V=await import('./vehicles.js');await V.need(o.on);const r=new G.Ride();r.vehicle=o.on;r.traffic.step=()=>{};r.reset(o.s-o.v*(o.mode==='hold'?1.2:.8),o.v,o.u);r.traffic.clear();r.mine=true;let v,t=0;
  window.STEP=k=>{for(let i=0;i<k*4;i++){const a=G.autopilot(r);if(o.mode==='right'||o.mode==='left'){a.steer=r.s<o.s-2?0:o.mode==='right'?1:-1;a.slide=false;a.tuck=false}if(o.mode==='hold'){a.slide=false;a.tuck=o.v>9}r.step(1/120,a);r.events.length=0;if(o.mode==='hold'){r.v=o.v;r.u=o.u;r.vu=0}}t+=k/30;v=r.view();v.mate=null;const q=r.wx.on;return[r.s,r.v*3.6,r.u,q.ice,q.snow,r.crash,W.halfAt(r.s)]};window.SHOW=async dt=>{GAME.frame(v,dt,100+t);await GAME.D.queue.onSubmittedWorkDone()}}"""
 rows=[r.split(':') for r in A['rows'].split(',')];sheet=Image.new('RGB',(W*n,H*len(rows)))
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","heusnow")}&w={W}&h={H}&vehicle=davos'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=120000);e=g.evaluate('window.GPUERR');print(e[:900]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(900)
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","heusnow")}&w={W}&h={H}&vehicle={A.get("on","davos")}'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=120000);e=g.evaluate('window.GPUERR');print(e[:900]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(900)
     for j,q in enumerate(rows):
-        s,v,m=float(q[0]),float(q[1])/3.6,q[2];g.evaluate(START,dict(s=s,v=v,mode=m,u=float(q[3]) if len(q)>3 else 0));x=[0]*7
+        s,v,m=float(q[0]),float(q[1])/3.6,q[2];g.evaluate(START,dict(on=A.get('on','davos'),s=s,v=v,mode=m,u=float(q[3]) if len(q)>3 else 0));x=[0]*7
         while x[0]<s and x[5]<1:x=g.evaluate('STEP(1)')
         g.evaluate('SHOW(1/30)');g.evaluate('SHOW(1/30)')
         for i in range(n):
