@@ -8,5 +8,7 @@ const ploughs=(g,snow=g.wx?.on.snow||0)=>sst(...DEEP,snow)*sst(...FAST,g.v)*g.ve
 export const digs=(g,dt)=>{const w=g.done||g.along?0:ploughs(g)*sst(.5,.9,g.tuck),was=g.dig||0,d=g.dig=max(0,was+(w>.05?w/TAKES:-GIVES/TAKES)*dt);if(!d)return false;
   g.v=max(g.build.floor??3,g.v-BITES*sst(.1,1,d)*dt);g.hit=max(g.hit||0,.34*sst(.15,1,d));if(d>=SAYS&&was<SAYS)g.events.push(['digs']);
   if(d<1)return false;g.dig=0;const o=sign(g.vu)||1;g.tumble(null,{o,push:[o*.4,2.6],tips:3});return!!g.crash};
+// what is said to whoever went over, and what to do about it. f: his fall. tips: 3 over the bar, 2 in a drift with the heel in, 1 in a drift without (drift.js)
+export const felled=(f,v)=>f.tips===3?'over the bar: sit up in loose snow':`tipped over: ${f.tips>1?'let go of the '+v.slows.toLowerCase():'steer against it'} sooner`;
 // somebody who rides by himself (game.js) knows it: he sits up before such snow. a: what he was about to do
 export const wary=(g,a)=>a.tuck&&ploughs(g)>.15?{...a,tuck:false}:a;
