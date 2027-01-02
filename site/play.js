@@ -189,7 +189,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     if(mine&&told_<2&&!g.crash&&!ended&&g.time>2&&g.v<7.5&&!g.guided&&!own.tuck&&!own.slide&&!g.out&&now-toldAt>9e3&&hint('slow',glass.on?'Let go of '+g.vehicle.stands:tucking(g.vehicle),g.vehicle.tips[2],1700,1)){told_++;toldAt=now}
     // both hairpins, for whoever has not come down yet, until they are round them, and is too fast for them
     if(mine&&!downs)for(const b of bends){if(g.crash){if(g.s>b.at&&g.s<b.end)b.new=true}else if(g.s>b.end){if(seenAt<=b.end&&!fadeTo)b.new=false}else if(b.new&&owed('bend'+b.at,b.at,1200)&&g.v>b.v)hint('bend'+b.at,'Sharp bend',slowing(g.vehicle).toLowerCase()+' early to slow down',1700,1)}
-    seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle),g.vehicle);if(g.vehicle.drift&&glass.lies!==lies){lies=glass.lies;Object.assign(SHAPE,shaped(innerWidth,innerHeight,glass.boxes))}
+    seenAt=g.s;if(glass.on)glass.names(punchWord(g),slowing(g.vehicle),g.vehicle);if(g.vehicle.snow&&glass.lies!==lies){lies=glass.lies;Object.assign(SHAPE,shaped(innerWidth,innerHeight,glass.boxes))}
     if(ended){if(!panel.shown&&ended>.35){panel.shown=true;panel.e.classList.remove('off');document.body.classList.add('over');$('e_go').classList.add('early');setTimeout(()=>$('e_go').classList.remove('early'),900);   // a finger still at the steering must not press what comes up under it, as little as a key (wait)
       if(mine)endMenu=menu(panel.e,{first:()=>$('e_do'),wait:900,pad:{leave,again:restart}})}
       if(filming?.grab||filming?.stop&&!prep){if(ended>11)filming.stop()}else if(!mine&&ended>12)fadeTo=1}

@@ -182,7 +182,7 @@ const swings=v=>v.skid||v.drift;
 // dares: on snow he is as careful and as bold on everything as its road says (NERVE there), for there nobody slides round a bend he comes into too fast
 const dares=v=>swings(v)||v.snow;
 // whoever rides by himself knows about the drift of a sledge (drift.js)
-export const tamed=(r,a)=>r.vehicle.drift?DRIFT.tames(r,a):r.vehicle.digs?wary(r,a):a;
+export const tamed=(r,a)=>r.vehicle.drift?DRIFT.tames(r,a):r.vehicle.dives?wary(r,a):a;
 export const nico=(r,z,dt)=>{const q=r.pose||(r.pose={go:2,tuck:false,t:0,slide:true,st:0});r.wide=WIDE_;r.room=.4;r.small=SMALL;const{fear:FE,brake:BR,up:UP}=RUN.NICO.NERVE||NERVE;r.brake=[99,99,...(dares(r.vehicle)?BR:BR.map(x=>x*BRAKED.need))];const a=autopilot(r),top=mix(TOPS[0],TOPS[1],z),v=r.v;q.t+=dt;q.st+=dt;
   // about to touch a car: he throws the board away from it, which pulls him over and brakes
   const risk=r.traffic.list.find(c=>{const d=c.s-r.s-kindOf(c).long-.2,w=v-c.v*c.dir;return !c.parked&&d>-1&&w>1&&d/w<1.3&&abs(r.u+r.vu*min(d/w,.8)*.8-c.u)<kindOf(c).half+.49&&abs(a.line-c.u)>kindOf(c).half+.44});if(risk){const o=sign(a.line-risk.u);if(!q.slide){q.slide=true;q.st=0;q.tuck=false;q.t=0;q.side=o}q.go=2;return{steer:max(o*a.to,-.2)*o,slide:true,tuck:false,side:q.side,line:a.line,risk}}
@@ -450,7 +450,7 @@ export class Ride{
     const pull=G*p.g*steep(p.g),drag=mix(DRAG[0],DRAG[1]*(this.small||1)*lies[0],this.tuck)*v*v*(1-WAKE[1]*this.draft*Y.wake)*Y.air+Y.wheels+(W?.roll??0),scrub=(D?D.drag-D.glide:0)+(D?b*stops(v,0)*D.heels:d*stops(v,1)+b*stops(v,0)*(1-ROUND.rub*rd))*(W?.brake??1)*Y.brake*narrow(this,k,-ACROSS*skid)+(L&&L*(1+SWAY[2]*v));this.v=this.done?ease(v,15,.9,dt):max(Y.floor??3,v+(pull-drag-scrub-(abs(a)>5?.5:0)+(this.push||0))*dt+foot);if(g)this.v=min(this.v,max(3.4,v-13*dt));
     const from=this.s;if(!this.done)this.top=max(this.top,this.v);if(M){this.vu*=this.v/v;this.s+=this.v*cos(head)*dt/max(.3,1-k*this.u)}else this.s+=this.v*cos(atan2(this.vu,this.v))*dt/max(.6,1-k*this.u);if(this.skew)this.slid+=(this.s-from)*this.stuck;
     // at a walk the least push from the side turns the way he goes by many degrees from one step to the next. a sledge that lies on its runners does not twitch like that: it is seen to come round softly (jog: for the eye alone)
-    this.lean=ease(this.lean,clamp(atan2(this.acc,G)*(D?1:1-sst(0,.85,d)),-.52,.52),mix(7,14,d),dt);const was=this.slip;this.slip=M?head:atan2(this.vu,this.v);if(this.vehicle.snow)this.jog=(this.jog||0)+(was-this.slip)*(1-sst(2.5,6,this.v));if(D){DRIFT.slews(this,dt,turns/Y.turn,b,a,grip,steer,sl,need);if(this.crash)return}else if(this.vehicle.digs&&digs(this,dt))return;
+    this.lean=ease(this.lean,clamp(atan2(this.acc,G)*(D?1:1-sst(0,.85,d)),-.52,.52),mix(7,14,d),dt);const was=this.slip;this.slip=M?head:atan2(this.vu,this.v);if(this.vehicle.snow)this.jog=(this.jog||0)+(was-this.slip)*(1-sst(2.5,6,this.v));if(D){DRIFT.slews(this,dt,turns/Y.turn,b,a,grip,steer,sl,need);if(this.crash)return}else if(this.vehicle.dives&&digs(this,dt))return;
     {const w=this.vehicle.drift?DRIFT.looks(this):.42;this.gaze=ease(this.gaze,clamp((P.at(this.s+24).h-p.h)*.55-this.slip-this.skew-(this.drift||0),-w,w),w>.43?7:3.2,dt)}this.feel.step(dt,this.mirrored);
     if(this.chain&&this.time-this.chainT>CHAIN)this.chain=0;
     // brakes are paid like a slide, but by how late he is with them: how hard he has to brake for the bend that comes. they need fewer metres, so each of those is worth more. a drift on runners is paid by how sharply the road bends, to the left as to the right
@@ -631,7 +631,7 @@ export class Ride{
   // what the others are told of it in the place of slideW (net.js), by a sledge
   get across(){return this.vehicle.drift?DRIFT.sent(this):undefined}
   get sideways(){const c=this.cam;return this.vehicle.drift?0: this.slideW+(c.lag?c.lag*(1-sst(0,LAG,c.lagged)):0)}
-  fit(r,at,R,U,F,T){const S=this.vehicle.drift?SHAPE:null,d=this.sideways,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;const seen=l=>{for(const[x,y,z]of l){const q=sub(add(add(add(r.P,mul(r.r,x*g)),mul(r.f,y)),mul(r.up,z)),at),n=dot(q,F),a=dot(q,R)/n;lo=min(lo,a);hi=max(hi,a);low=min(low,dot(q,U)/n)}};
+  fit(r,at,R,U,F,T){const S=this.vehicle.snow?SHAPE:null,d=this.sideways,g=this.moves.clip?-1:1,m=sst(0,.3,d),w=.05,soft=o=>o>w?o:o<-w?0:(o+w)**2/(4*w);let lo=9,hi=-9,low=9;const seen=l=>{for(const[x,y,z]of l){const q=sub(add(add(add(r.P,mul(r.r,x*g)),mul(r.f,y)),mul(r.up,z)),at),n=dot(q,F),a=dot(q,R)/n;lo=min(lo,a);hi=max(hi,a);low=min(low,dot(q,U)/n)}};
     seen([[-mix(.18,.61,d),mix(-.35,.05,d),0],[-mix(.10,.45,d),mix(min(-.47,this.vehicle.size.long?.[0]||0),-.11,d),(this.vehicle.size.long?-.06:.11)*(1-d)],[mix(.10,.86,m),-.05,0],[mix(.20,.95,m),.42,.75],[-.45*m,.2,1]]);
     // across on a sledge: its end sticks out to the outer side, and on the inner side foot and hand are out in the snow. they count more and more, or the picture would jump as they come in
     const w_=S?sst(.05,.4,abs(this.drift||0)):0,o=(this.drift||0)*g>0?1:-1;if(w_){const a=[lo,hi,low];seen([[.45*o,.5,0],[.66*o,-.2,0],[.16,-.56,0],[-.16,-.56,0]]);[lo,hi,low]=[lo,hi,low].map((x,i)=>mix(a[i],x,w_))}
@@ -647,7 +647,7 @@ export class Ride{
     let q=turn;if(e&&!fall){const b=sub(r.P,at),g=sub(l,at),to=a=>a-2*PI*round(a/2/PI),y=atan2(g[0],g[1]),z=atan2(b[0],b[1]),k=Math.atan(.62*Math.tan(zoom*PI/360));let a=to(y+q+h.road*to(h.far-y-q)-z);a/=(1+(abs(a)/k)**4)**.25;h.more=to(z+a-atan2(f[0],f[1])-q)}if(e)q+=(h.more||0)*e;   // never so far that he leaves the picture
     if(q){const x=f[0],y=f[1];f=[x*cos(q)+y*sin(q),y*cos(q)-x*sin(q),f[2]]}
     // the board never leaves the picture at the bottom: on a steep hairpin the aim gives way, and the horizon moves up instead. in the hand, fit() sees to that and to the sides as well
-    if(!fall&&!e){const q=sub(sub(r.P,mul(r.f,max(.5,-(this.vehicle.size.long?.[0]||0)))),at),R=nrm(cross(f,[0,0,1])),U=cross(R,f),a=-Math.atan2(dot(q,U),dot(q,f)),b=Math.atan(Math.tan(zoom*PI/360)*(this.vehicle.drift?SHAPE.low/FOOT:.5625))*FRAME,o=a-b,w=.05,x=o>w?o:o<-w?0:(o+w)**2/(4*w);if(x)f=nrm(sub(mul(f,cos(x)),mul(U,sin(x))))}
+    if(!fall&&!e){const q=sub(sub(r.P,mul(r.f,max(.5,-(this.vehicle.size.long?.[0]||0)))),at),R=nrm(cross(f,[0,0,1])),U=cross(R,f),a=-Math.atan2(dot(q,U),dot(q,f)),b=Math.atan(Math.tan(zoom*PI/360)*(this.vehicle.snow?SHAPE.low/FOOT:.5625))*FRAME,o=a-b,w=.05,x=o>w?o:o<-w?0:(o+w)**2/(4*w);if(x)f=nrm(sub(mul(f,cos(x)),mul(U,sin(x))))}
     const roll=c.roll+.009*wob(t,12,1.3)*(1-e)+.003*sh*wob(t,13,8)+(e?h.a[2]*e:0),R0=nrm(cross(f,[0,0,1])),U0=cross(R0,f),cr=cos(roll),sr=sin(roll);let R=add(mul(R0,cr),mul(U0,sr)),U=sub(mul(U0,cr),mul(R0,sr));
     if(e){if(!fall)h.fit=this.fit(near(r),at,R,U,f,Math.tan(zoom*PI/360));const[x,y]=h.fit||[0,0],turn=(a,b,q)=>[add(mul(a,cos(q)),mul(b,sin(q))),sub(mul(b,cos(q)),mul(a,sin(q)))];[f,R]=turn(f,R,x*e);[U,f]=turn(U,f,y*e)}
     if(w0){const t=spun([0,0,1],-w0.a),o=t(sub(at,mid));for(let i=0;i<3;i++)at[i]=mid[i]+o[i];[R,U,f]=[R,U,f].map(t);if(fall?.sim)for(const k of['f','R','U'])c.seen[k]=t(c.seen[k])}
