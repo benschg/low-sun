@@ -3,14 +3,19 @@
 import {mix,sst} from './shapes.js';
 import {UP,HALF,BARS,high,shape} from './cushion.js';
 import {holds} from './bar.js';
-import {mixes,ending as halts} from './v-davos.js';
+import {mixes as ridden,ending as halts} from './v-davos.js';
 import {xf,rotv,qm,arc,spin,about,between,hinged,part} from './motion.js';
 import {add,sub,mul,dot,nrm,cross,clamp} from './world.js';
 import {shares} from './push.js';
 const {sin,cos,max,min,abs,PI}=Math,DEG=PI/180;
-export {shape,mixes};
+export {shape};
 // at the end he brakes until he stands and stays where he is, as on the Davoser (v-davos.js). only his legs lie farther behind him than anything of that one
-export const ending=Rest=>class extends halts(Rest){get trails(){return .95}get broad(){return .25}};
+// once it stands he lies down on it, out of breath, and lets his head sink. then he lifts it and looks round, now and then, and puts it down again. rests: how long he has lain there, seconds. looks: how far his head has sunk, 0 to 1, and how far round he looks, degrees to the right
+export const ending=Rest=>class extends halts(Rest){get trails(){return .95}get broad(){return .25}
+  view(){const q=this.phase==='wait'?this.q:0;return{...super.view(),rests:q,looks:q?glances(q,this.own):null}}};
+const EVERY=5.2,glances=(q,own)=>{const x=(q-5.6)/EVERY,k=Math.floor(x),f=(x-k)*EVERY,to=n=>{if(n<0)return[0,0];const a=own(60+n*3);return a>.45?[.8,a*12]:[0,(a<-.27?-1:1)*(20+32*abs(own(61+n*3)))]},a=to(k-1),b=to(k),w=sst(0,1.3,f),first=sst(1.3,2.7,q)*(1-sst(4.4,5.6,q));return x<0?[first,0]:[0,1].map(i=>mix(a[i],b[i],w))};
+// which of the movements below are seen: those of the Davoser. and when he rests he lies flat, and his chest rises and falls with his breath, deep and quick at first
+export const mixes=v=>{const l=ridden(v),q=v.fall?0:v.rests||0,e=sst(.4,2.2,q);if(!e)return l;const calm=sst(3,16,q);return[...l.map(c=>({...c,w:c.w*(1-e)})),{clip:2,t:.2+mix(.20,.12,calm)*(.5+.5*sin(2*PI*(.48*q-.13*q*calm))),w:e}]};
 // its wheel bones carry its front and its tail, which give by themselves (move). spots: where it touches the snow, shade: what shades it: the tube on both sides, and his toes
 const ON=[[-.22,.20],[.22,.20],[-.22,-.42],[.22,-.42]];
 export const wheels=ON.map(([x,y])=>[x,y,-UP+.035]),deck={c:[0,0,-.10],h:[HALF[0]-.04,HALF[1]-.05,.07]},spots=ON.map(([x,y])=>({on:'deck',c:[x,y,-UP+.035],r:.035})),shade=[...[-.25,.25].map(x=>({on:'deck',a:[x,-.44,-.105],e:[x,.34,-.095],r:.095})),...[['ball_l',1],['ball_r',-1]].map(([on,o])=>({on,a:[o*.165,-.205,.012],e:[o*.235,-.205,.012],r:.040}))];
@@ -62,8 +67,8 @@ const round=(fig,Q,i,G,D,w=1,{bend=.18,pole=null,times=4}={})=>{if(w<=.001)retur
     fig.reach(Q,a,to,between(free,q,w),f)}};
 // a part of it on a bone of its own: as the rest of it stands, and turned by R about the place c, seen from it at rest
 const hinge=(fig,Q,name,R,c)=>{const D=Q[fig.deck],B=Q[fig.bone(name)];for(let i=0;i<7;i++)B[i]=D[i];if(R){const P=xf(D,c),q=[D[0],D[1],D[2],D[3]];about(B,qm(qm(q,R),[q[0],-q[1],-q[2],-q[3]]),P,P)}};
-// he looks ahead, and lying on his belly that takes all his neck gives and then some: his back bends along, as a swimmer's does. so much farther, in degrees, his head comes up than the rule for everybody (settle in moves.js) lets it, until he looks GAZE degrees below the way he goes
-const GAZE=-5,MORE=24,raise=(fig,Q)=>{const D=Q[fig.deck],h=rotv(Q[fig.head],[0,-1,0]),z=rotv(D,[0,0,1]),x=clamp(GAZE-Math.asin(clamp(dot(h,z),-1,1))/DEG,0,MORE);if(x<.01)return;const R=spin(nrm(cross(h,z)),x*DEG),N=xf(Q[fig.neck],fig.J.neck_01),H=xf(Q[fig.head],fig.J.head);about(Q[fig.neck],between([1,0,0,0],R,.5),N,N);about(Q[fig.head],R,H,xf(Q[fig.neck],fig.J.head))};
+// he looks ahead, and lying on his belly that takes all his neck gives and then some: his back bends along, as a swimmer's does. so much farther, in degrees, his head comes up than the rule for everybody (settle in moves.js) lets it, until he looks GAZE degrees below the way he goes. down, round_: when he rests his head sinks, SINKS degrees farther than it hangs by itself, or he looks round
+const GAZE=-5,MORE=24,SINKS=14,raise=(fig,Q,[down,round_]=[0,0])=>{const D=Q[fig.deck],h=rotv(Q[fig.head],[0,-1,0]),z=rotv(D,[0,0,1]),x=mix(clamp(GAZE-Math.asin(clamp(dot(h,z),-1,1))/DEG,0,MORE),-SINKS,down);if(abs(x)+abs(round_)<.01)return;const R=qm(spin(z,-round_*DEG),spin(nrm(cross(h,z)),x*DEG)),N=xf(Q[fig.neck],fig.J.neck_01),H=xf(Q[fig.head],fig.J.head);about(Q[fig.neck],between([1,0,0,0],R,.5),N,N);about(Q[fig.head],R,H,xf(Q[fig.neck],fig.J.head))};
 // what is on top of that: the cushion gives, and his hands lie at its bars. when he strikes at somebody that one lets go
 const NOSE=[0,.10,-.12],TAIL=[0,-.14,-.12];
 export function move(fig,Q,v){const L=v?.life,j=L?.jab,lean=v?.fall?0:(v?.lean||0)*TILT,up=.17*abs(sin(lean));
@@ -71,7 +76,7 @@ export function move(fig,Q,v){const L=v?.life,j=L?.jab,lean=v?.fall?0:(v?.lean||
   if(up>1e-4)for(const q of Q)q[6]+=up;
   const z=v?.fall?0:L?.d?.[2]||0,f=max(-.06,min(.09,-3.6*z+.02*abs(v?.lean||0)));hinge(fig,Q,'wheel_fl',spin([1,0,0],f),NOSE);hinge(fig,Q,'wheel_bl',spin([1,0,0],-.6*f),TAIL);for(const n of['wheel_fr','wheel_br'])hinge(fig,Q,n);
   /* how far his chest is up. flat he keeps his elbows low and out to the sides: pointing up they stood higher than his head, and that was all one saw of him from behind */const rise=sst(.20,.62,rotv(Q[fig.back[3][0]],[0,0,1])[2]),N=Q[fig.bone('wheel_fl')],w=v?.fall?0:j?1-sst(0,.14,j.t)*(1-sst(.7,1,j.t)):1,own=!j||v?.fall?[w,w]:[0,1].map(i=>j.q?.arm===1-i?1:w);
-  if(!v?.fall)raise(fig,Q);
+  if(!v?.fall)raise(fig,Q,v?.looks||undefined);
   if(!v?.fall)fig.arms.forEach((a,i)=>{const{c,d}=BARS[i],D=Q[fig.deck],P=xf(D,c),R=xf(N,c),k=.35;round(fig,Q,i,P.map((x,n)=>mix(x,R[n],k)),mul(rotv(D,d),-1),own[i],{pole:[(i?1:-1)*.8,-.1,-.6],bend:mix(.42,.18,rise)});shut(fig,Q,i)})}
 // in a fall nobody turns its front and its tail any more
 export const fell=(fig,Q)=>{for(const n of['wheel_fl','wheel_fr','wheel_bl','wheel_br'])hinge(fig,Q,n)};
