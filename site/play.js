@@ -133,12 +133,13 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
     const m=new MediaRecorder(st,opt);let t0=0;m.onstart=()=>{t0=performance.now()};m.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};m.onstop=()=>{filmed();for(const t of st.getVideoTracks())t.stop();offer(new Blob(parts,{type:type.split(';')[0]}),type.includes('mp4')?'mp4':'webm',(performance.now()-t0)/1000)};return{start:()=>m.start(1000),stop:()=>m.stop()}};
   $('shut').onclick=()=>{card.hidden=true};
   // ---------- speed test: times the same seven places at several picture sizes, as fast as the graphics card can go
+  const there_=async()=>{while(!reach([g.way]))await new Promise(f=>setTimeout(f,50))};   // until the road is there, for he leaps from place to place, and a phone holds only what is round him (arrivals.js)
   let testing=false;const test=async()=>{if(testing)return;testing=true;const box=$('fps');box.hidden=false;const places=RUN.TEST||RUN.PLACES,sizes=[.6,.75,.85,1],rows=[];const show=t=>box.textContent=['Speed test, 1920 x 1080 window, ms a frame',`drawn at  ${places.map(p=>(p+' m').padStart(6)).join('')}   worst  even rate`,...rows,t||''].join('\n');show('running');
-    for(const k of sizes){setSize(1920,1080,k);cut();const ms=[];for(const s of places){g.reset(s,21);const go=async n=>{for(let i=0;i<n;i++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(5);const t0=performance.now();await go(24);ms.push((performance.now()-t0)/24);show(`running ${Math.round(1920*k)} x ${Math.round(1080*k)}`)}
+    for(const k of sizes){setSize(1920,1080,k);cut();const ms=[];for(const s of places){g.reset(s,21);await there_();const go=async n=>{for(let i=0;i<n;i++){g.step(1/60,autopilot(g));frame(g.view(),1/60,g.time)}await D.queue.onSubmittedWorkDone()};await go(5);const t0=performance.now();await go(24);ms.push((performance.now()-t0)/24);show(`running ${Math.round(1920*k)} x ${Math.round(1080*k)}`)}
       const w=Math.max(...ms);rows.push(`${(Math.round(1920*k)+'x'+Math.round(1080*k)).padEnd(10)}${ms.map(x=>x.toFixed(1).padStart(6)).join('')}  ${w.toFixed(1).padStart(5)}   ${w<15.8?60:w<32?30:'under 30'}   ${stats.parts.map(x=>x.toFixed(1)).join(' ')}`)}
     show('done. columns at the end: rider, rider shadow, scene, steadying, blur, final');window.SPEED=rows;fit();g.reset(...START);cut();last=lastDraw=performance.now();testing=false;tested=true};
   // what each part costs, only when the page was opened with #cost
-  const costs=async()=>{if(testing)return;testing=true;const box=$('fps');box.hidden=false;await lab.run({g,frame,stats,D,setSize,cut,autopilot,show:t=>box.textContent=t});fit();g.reset(...START);cut();last=lastDraw=performance.now();testing=false;tested=true};
+  const costs=async()=>{if(testing)return;testing=true;const box=$('fps');box.hidden=false;await lab.run({g,there:there_,frame,stats,D,setSize,cut,autopilot,show:t=>box.textContent=t});fit();g.reset(...START);cut();last=lastDraw=performance.now();testing=false;tested=true};
   let tested=false,wakes=0,lifts=0;
   // ---------- pacing: every picture is shown for the same number of screen refreshes. 60 a second when the slowest place allows it, else 40 on a 120 Hz screen, else 30
   let slideAt=-1e9,last=0,times=[],rate=force||60,best=0,slow=0,tries=0,shown=0,ema=0,lastDraw=0;const seen=[];let log=[],work=0,parts='';const RIDES=window.RIDES=[];   // log: place on the road, time since the last picture, how much of it was this script
@@ -163,7 +164,7 @@ export async function play(kit){if(kit.people>1||kit.bots||kit.party)return(awai
   let live=Q.has('slow'),born=0,demos=1;const open=()=>{LOAD.push(['done',performance.now()/1e3]);live=true;fork?.load();begin();g.events.length=0;cut();fresh();lastNear=-9;slow=0;seen.length=0;fade=1;fadeTo=0;say('');if(!mine)$('tip').classList.remove('off');if(start.picked)snd.wake()};g.reset(...START);cut();if(live)open();
   // at most three pictures are under way at once, which only acts when the graphics card is really jammed. two cost a frame a second on the M1 Pro and cured no long picture. RIDE.line=0 takes the limit away
   // on a very slow line the ride waits for what is seen next
-  let there=true;const far=()=>{const ok=reach(g.way);if(ok!==there){there=ok;snd.rest(!ok)}return!ok};
+  let there=true;const far=()=>{const ok=reach([g.way],g.mate?[g.mate.r.way]:[]);if(ok!==there){there=ok;snd.rest(!ok)}return!ok};
   let line=0;let LINE=+(Q.get('line')??3)||99;
   const loop=now=>{requestAnimationFrame(loop);pace(now);poll();if(now-lastDraw<(1/rate-period*.5)*1000||line>=LINE)return;   // by the clock, not by counting refreshes: the browser leaves some out while the graphics card is busy
     const real=(now-lastDraw)/1000;lastDraw=now;show(now);glass.first(live&&!mine);if(!live&&(born+=Math.min(real,.5))>.3)open();if(real>.25&&!Q.has('slow')||paused||testing||prep||document.hidden||far()){return}

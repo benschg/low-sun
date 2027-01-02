@@ -15,10 +15,11 @@ export const cut=(road,{name,from,to,speed,free=90,PAR,NICO,...more})=>{
     NICO:{...road.NICO,OWN:[part(.5),part(.7)],RISE:[from,part(.12)],TIRE:[part(.54),part(.91)],...NICO},
     make(kit){const q=road.make(kit);return{...q,FINISH:to,PARK:[to+22,-(road.HALF(to+22)+1.62)]}},...more}};
 // The six flags at the finish of a short ride: those in the world stand at that of its road. They stand like them, three on either side and seven metres apart, turned towards whoever comes, but not where a yard or a side road opens. The light on each is that of the grass next to it
-// path: the line, W, B: the world, where the grass round the finish has to be there. answers a list as scene.js keeps those of the world, [n, data, bins], or nothing where the flags of the road stand already
+// path: the line, W: the world, grass: what is held of its grass (along.js), which has to be there round the finish. answers a list as those of the world, [n, data, bins], or nothing where the flags of the road stand already
 const near=(q,FINISH,a,b)=>[a,b].map(d=>q.bins[Math.min(q.bins.length-1,Math.max(0,Math.floor((FINISH+d)/4)))]);
 export const unflagged=(run,FINISH,W)=>{const q=W.inst.flag;if(!run.of||!q)return false;const[i,j]=near(q,FINISH,-16,28);return i===j};
-export const flags=(run,path,FINISH,profile,W,B)=>{const q=W.inst.flag,g=W.inst.gA||W.inst.gC,G=new Float32Array(B,g.off,g.n*7),L=new Uint32Array(B,g.off,g.n*7),[from,to]=near(g,FINISH,-16,32);
+export const green=W=>W.inst.gA?'gA':'gC';   // the grass their light is taken from
+export const flags=(run,path,FINISH,profile,W,grass)=>{const q=W.inst.flag,L=grass.raw,G=new Float32Array(L.buffer,L.byteOffset,L.length),[from,to]=near(grass,FINISH,-16,32);
   const o=[];for(let i=0;i<3;i++)for(const d of[1,-1]){const s=FINISH-1+i*7,p=path.at(s),u=d*(run.HALF(s)+1.1),x=p.x+Math.cos(p.h)*u,y=p.y-Math.sin(p.h)*u;if(run.SIDES?.find(x,y).room>-.6)continue;
     let k=0,e=1e9;for(let j=from*7;j<to*7;j+=7){const a=(G[j]-x)**2+(G[j+1]-y)**2;if(a<e){e=a;k=j}}
     const turn=((-p.h+(d<0?Math.PI:0))/(2*Math.PI)%1+1)%1;o.push([s,x,y,p.z+profile(s,u)-.05,turn,L[k+5],L[k+6]])}

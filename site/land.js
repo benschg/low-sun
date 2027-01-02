@@ -3,15 +3,17 @@ const TILE=24,BIN=6,CELL=.75,K=TILE/BIN;   // metres. the triangles that reach i
 export class Land{
   // path: the road. out: how far from it anybody can get
   constructor(path,out=140){this.S=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<path.n;i+=20){x0=Math.min(x0,path.X[i]);x1=Math.max(x1,path.X[i]);y0=Math.min(y0,path.Y[i]);y1=Math.max(y1,path.Y[i])}this.x=x0-out;this.y=y0-out;this.w=Math.ceil((x1-x0+2*out)/CELL);this.h=Math.ceil((y1-y0+2*out)/CELL);this.cells=new Map();this.tiles=new Map()}
-  // V: the points, twelve numbers each, the first three their place. cut: how their triangles are kept (Sheet, Heap in see.js). road: asphalt, not earth. only: which triangles count, by the first point of each, if not all do
-  add(V,cut,road=false,only=null){this.S.push({V,cut,road,only});return this}
+  // of: ground that knows which of its triangles may reach over a square of the map: near(x0,y0,x1,y1,f) tells f each of them, V: the points, twelve numbers each, the first three their place, and which three of them (strips.js, nets.js). road: asphalt, not earth. only: which triangles count, by V and where in it the first point of each stands, if not all do
+  add(of,road=false,only=null){this.S.push({of,road,only});return this}
   // more of the world has come in (scene.js): what was found so far may lack something
   news(){this.cells.clear();this.tiles.clear()}
-  // the bins of a tile, each a list: which ground, and three points
+  // some of it is held no longer. what was found stays right, only the points are let go of
+  less(){this.tiles.clear()}
+  // the bins of a tile, each a list: which ground, its points, and which three of them
   tile(i,j){const k=j*65536+i;let l=this.tiles.get(k);if(l)return l;l=Array.from({length:K*K},()=>[]);this.tiles.set(k,l);const x0=this.x+i*TILE,y0=this.y+j*TILE,x1=x0+TILE,y1=y0+TILE;
-    this.S.forEach(({V,cut,only},s)=>cut.near(x0,y0,x1,y1,(a,b,c)=>{const ax=V[a*12],bx=V[b*12],cx=V[c*12],ay=V[a*12+1],by=V[b*12+1],cy=V[c*12+1],i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-x0)/BIN)),i1=Math.min(K-1,Math.floor((Math.max(ax,bx,cx)-x0)/BIN)),j0=Math.max(0,Math.floor((Math.min(ay,by,cy)-y0)/BIN)),j1=Math.min(K-1,Math.floor((Math.max(ay,by,cy)-y0)/BIN));if(i0>i1||j0>j1||only&&!only(a*12))return;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)l[j*K+i].push(s,a,b,c)}));return l}
+    this.S.forEach(({of,only},s)=>of.near(x0,y0,x1,y1,(V,a,b,c)=>{const ax=V[a*12],bx=V[b*12],cx=V[c*12],ay=V[a*12+1],by=V[b*12+1],cy=V[c*12+1],i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-x0)/BIN)),i1=Math.min(K-1,Math.floor((Math.max(ax,bx,cx)-x0)/BIN)),j0=Math.max(0,Math.floor((Math.min(ay,by,cy)-y0)/BIN)),j1=Math.min(K-1,Math.floor((Math.max(ay,by,cy)-y0)/BIN));if(i0>i1||j0>j1||only&&!only(V,a*12))return;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)l[j*K+i].push(s,V,a,b,c)}));return l}
   cell(i,j){const k=j*65536+i;let l=this.cells.get(k);if(l)return l;l=[];this.cells.set(k,l);const x0=this.x+i*CELL,y0=this.y+j*CELL,x1=x0+CELL,y1=y0+CELL,bx=Math.floor((x0+CELL/2-this.x)/BIN),by=Math.floor((y0+CELL/2-this.y)/BIN),q=this.tile(Math.floor(bx/K),Math.floor(by/K))[by%K*K+bx%K];
-    for(let t=0;t<q.length;t+=4){const s=q[t],{V,road}=this.S[s],a=q[t+1]*12,e=q[t+2]*12,f=q[t+3]*12,ax=V[a],ay=V[a+1],az=V[a+2],bx=V[e]-ax,by=V[e+1]-ay,bz=V[e+2]-az,cx=V[f]-ax,cy=V[f+1]-ay,cz=V[f+2]-az;
+    for(let t=0;t<q.length;t+=5){const s=q[t],V=q[t+1],{road}=this.S[s],a=q[t+2]*12,e=q[t+3]*12,f=q[t+4]*12,ax=V[a],ay=V[a+1],az=V[a+2],bx=V[e]-ax,by=V[e+1]-ay,bz=V[e+2]-az,cx=V[f]-ax,cy=V[f+1]-ay,cz=V[f+2]-az;
       if(ax+Math.min(0,bx,cx)>x1||ax+Math.max(0,bx,cx)<x0||ay+Math.min(0,by,cy)>y1||ay+Math.max(0,by,cy)<y0)continue;const D=bx*cy-cx*by;if(Math.abs(D)<1e-7)continue;const gx=(bz*cy-cz*by)/D,gy=(cz*bx-bz*cx)/D,m=1/Math.sqrt(1+gx*gx+gy*gy);
       l.push({s,road,ax,ay,ux:cy/D,uy:-cx/D,vx:-by/D,vy:bx/D,gx,gy,z:az-gx*ax-gy*ay,n:[-gx*m,-gy*m,m]})}
     l.plain=l.every(t=>t.s===l[0].s);return l}
@@ -31,7 +33,7 @@ const OUT=[0,0];export const bark=(o,h,way)=>{let j=0;while(j<UP.length-2&&h>UP[
 // what a falling body can run into beside the road, as upright round posts: [x, y, radius, height of the top, room the camera keeps from it, kind]. a trunk of the forest has its outline too: [..., outline, foot, size, turn]
 const STAND={tree1:[.34,6],tree2:[.34,5],tree3:[.4,2],tree4:[.22,7],tree5:[.4,9],fir1:[.24,14],fir2:[.27,17],pole:[.15,8],signL:[.07,2.6,.55],signR:[.07,2.6,.55],chevL:[.07,1.5,.42],chevR:[.07,1.5,.42],boulA:[.72,.8],boulB:[.95,1.35],blockA:[.62,.75],blockB:[.8,1.1],blockC:[.62,.75],blockD:[.8,1.1],shardA:[.16,.21],shardB:[.16,.21],shardC:[.16,.21],shardD:[.16,.21],shardE:[.16,.21]};
 // TRUNKS, LYING: the trees of one road (run-<name>.js), and its blocks: a fourth number says from which radius on they count, for there are tens of thousands of small ones. a trunk that lies on the ground is a row of posts
-// J, B: the world. answers a function: the posts of one kind, of those from i up to j in its list. the shapes of the trunks have to be there
-export const posts=(RUN,J,B)=>{const kinds={},add=(k,f)=>(kinds[k]??=[]).push(f);for(const[k,[r,h,w,least=.12]]of Object.entries({...STAND,...RUN.TRUNKS})){if(!J.inst[k])continue;const m=RUN.TRUNKS?.[k]&&/^fir/.test(k)&&J.mesh[k],o=m?outline(new Float32Array(B,m.off,m.n*10),new Uint32Array(B,m.ioff,m.ni)):null;add(k,(out,x,y,z,c,t)=>{if(r*c>least||r===.07)out.push([x,y,r*c,z+h*c,(w||r)*c,k,o,z,c,t])})}
+// J: the world. shape: (m) hands out a shape of it, its points and its triangles. answers a function: the posts of one kind, of those from i up to j in a list of it (raw: seven numbers for each)
+export const posts=(RUN,J,shape)=>{const kinds={},add=(k,f)=>(kinds[k]??=[]).push(f);for(const[k,[r,h,w,least=.12]]of Object.entries({...STAND,...RUN.TRUNKS})){if(!J.inst[k])continue;const m=RUN.TRUNKS?.[k]&&/^fir/.test(k)&&J.mesh[k],o=m?outline(...shape(m)):null;add(k,(out,x,y,z,c,t)=>{if(r*c>least||r===.07)out.push([x,y,r*c,z+h*c,(w||r)*c,k,o,z,c,t])})}
   for(const[k,[a,b,r,h]]of Object.entries(RUN.LYING||{}))add(k,(out,x,y,z,c,t)=>{for(let d=a+r;d<=b-r*.5;d+=r*1.2)out.push([x+Math.cos(t)*d*c,y+Math.sin(t)*d*c,r*c,z+h*c,r*c,k,null,z,c,t])});
-  return(k,i,j)=>{const out=[],q=J.inst[k];for(const f of kinds[k]||[]){const F=new Float32Array(B,q.off,q.n*7),U=new Uint8Array(B,q.off,q.n*28);for(let n=i;n<j;n++)f(out,F[n*7],F[n*7+1],F[n*7+2],F[n*7+3],U[n*28+16]/255*2*Math.PI)}return out}};
+  return(k,raw,i,j)=>{const out=[];for(const f of kinds[k]||[]){const F=new Float32Array(raw.buffer,raw.byteOffset,raw.length),U=new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength);for(let n=i;n<j;n++)f(out,F[n*7],F[n*7+1],F[n*7+2],F[n*7+3],U[n*28+16]/255*2*Math.PI)}return out}};

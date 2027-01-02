@@ -9,7 +9,7 @@ def ok(what,yes,more=''):
     if not yes:bad.append(what)
 COLD='heusnow|preda|snowalp|snowfid|snowvia'.split('|')
 NOW='''async()=>{const q=document,S=await import('./season.js'),L=await import('./looks.js'),{start}=await import('./start.js'),{ROADS}=await import('./roads.js'),w=q.querySelector('#s_when');return{both:!w.hidden,lit:[...w.children].findIndex(b=>b.getAttribute('aria-checked')==='true'),pic:q.querySelector('#s_view .on')?.src.split('/').pop(),snow:S.snow,rides:[0,1,2,3].map(i=>L.vehicle(i).key),road:start.road,cold:!!ROADS.find(r=>r.name===start.road)?.snow}}'''
-RIDERS='''async()=>{const{RUN}=await import('./world.js'),g=window.RIDE,l=(g.race?g.race.all:[g.g,g.g.mate?.r]).filter(Boolean);return{road:RUN.name,snow:!!RUN.SNOW,on:l.map(q=>q.vehicle.key),sledges:l.map(q=>!!q.vehicle.snow)}}'''
+RIDERS='''async()=>{const{RUN}=await import('./world.js'),g=window.RIDE;if(!g)return{road:'no ride, the page says: '+window.GPUERR,snow:null,on:[],sledges:[]};const l=(g.race?g.race.all:[g.g,g.g.mate?.r]).filter(Boolean);return{road:RUN.name,snow:!!RUN.SNOW,on:l.map(q=>q.vehicle.key),sledges:l.map(q=>!!q.vehicle.snow)}}'''
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal'])
     def page(kept={},touch=False):
@@ -34,7 +34,7 @@ with sync_playwright() as p:
             ('kept: nonsense',{'low-sun-season':'spring','low-sun-road':'"nowhere"','low-sun-looks':'[[1,2,3],"x",[9,9,9,9,9,9,9,9,9,99,9,99]]'},'',None),('address: a winter road, kept: summer',{'low-sun-season':'summer'},'#pick=heusnow','heusnow'),('address: a summer road, kept: winter',{'low-sun-season':'winter'},'#pick=heuberg','heuberg'),('address: a short ride in snow',{},'#pick=snowvia','snowvia'),
             ('kept: winter, last a mountain without',{'low-sun-season':'winter','low-sun-road':'"kueblis"'},'','kueblis'),('a board in the address',{'low-sun-season':'winter','low-sun-road':'"heusnow"'},'?vehicle=cruise,skates,trike,davos','heusnow'),('a sledge in the address',{'low-sun-road':'"heuberg"'},'?vehicle=davos,davos','heuberg')]:
             g=page(kept);q=start(g,at);ok(what,one(q) and road in(None,q['road']),q);g.context.close()
-        g=page({'low-sun-season':'winter'},touch=True);start(g);g.evaluate("document.querySelectorAll('#s_side button')[2].click()");g.wait_for_timeout(900);q=g.evaluate(NOW);g.tap('#s_next');g.wait_for_timeout(900);ok('a phone: Preda can be looked at and not ridden',q['road']=='preda' and g.evaluate("document.getElementById('s_ride').disabled") and one(q),q);g.context.close()
+        g=page({'low-sun-season':'winter'},touch=True);start(g);g.evaluate("document.querySelectorAll('#s_side button')[2].click()");g.wait_for_timeout(900);q=g.evaluate(NOW);g.tap('#s_next');g.wait_for_timeout(900);ok('a phone: Preda can be ridden',q['road']=='preda' and not g.evaluate("document.getElementById('s_ride').disabled") and one(q),q);g.context.close()
     if only!='pages':
         ALL='[[0,0,0,0,0,0,0,0,0,0,5,0],[0,0,0,0,0,0,0,0,0,0,4,0],[0,0,0,0,0,0,0,0,0,0,3,0],[0,0,0,0,0,0,0,0,0,0,2,0]]'   # the eleventh number is the vehicle (looks.js), 5 the Freeskates
         for what,kept,at,cold in[('a link to a winter road',{'low-sun-looks':ALL},'?run=heusnow',True),('with a board in it',{},'?run=heusnow&vehicle=cruise',True),('two at one screen, both with a board',{'low-sun-looks':ALL},'?run=snowalp&players=2&vehicle=trike,cruise',True),('four, and bots',{'low-sun-looks':ALL},'?run=snowfid&players=4&bots=4',True),
