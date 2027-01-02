@@ -210,14 +210,16 @@ const timed={},NICO_=v=>{const k=longer(v)?.[2];return k?timed[RUN.name+' '+v.ke
 const BAR=[.235,.28],BOUNCE=.18,RUB=.35,BRUSH=.9,HARD=4.7,AGAIN=1.5,HANDS=.55,SEES=.28;   // HANDS: how much of it is left when one comes from straight behind, with his hands before him. SEES: how late Nico notices what the player does, seconds
 // overhang: how much farther a longer vehicle reaches than a board does, on each side of its middle, and amid: how far that middle lies ahead of him (size.long in vehicles.js)
 // SWUNG: how far ahead of him the point is that a tail turns about when it comes round: so far he goes outward with it
-const SWUNG=.40,overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-BAR[0]-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
+const SWUNG=.40,overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-q.vehicle.girth-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
   barOf=q=>{if(q.vehicle.drift){const a=q.slip+q.drift;return{x:q.u,y:.06,X:sin(a)*BAR[1],Y:cos(a)*BAR[1]}}const d=q.slideW,o=q.moves.clip?-1:1,a=q.slip+o*d*1.4+q.skew,L=BAR[1]+overhang(q);return{x:q.u+.12*o*d-SWUNG*sin(q.skew),y:mix(amid(q),.22,d),X:sin(a)*L,Y:cos(a)*L}},
   toBar=(x,y,q)=>{const t=clamp(((x-q.x)*q.X+(y-q.y)*q.Y)/(q.X*q.X+q.Y*q.Y),-1,1);return[q.x+q.X*t-x,q.y+q.Y*t-y]},
   // the shortest way from one bar to the other: how long, to the right, ahead
   gapOf=(a,b)=>{let m=[9,1,0];for(const[p,q,o]of[[a,b,1],[b,a,-1]])for(const e of[-1,0,1]){const[x,y]=toBar(p.x+p.X*e,p.y+p.Y*e,q),d=Math.hypot(x,y);if(d<m[0])m=[d,x*o,y*o]}return m},
   frail=q=>1+.25*q.tuck+.3*q.slideW+.5*q.wheels;
+// how wide each of them is, as a share of BAR: one who lies on a cushion has his elbows far out (girth in vehicles.js)
+const girth=q=>q.build.wide*(q.vehicle.girth/BAR[0]);
 // where the two are to each other. deep: how far their bars overlap, below 0 how far apart. n: from the first to the second. shut: how fast they close, slide: how fast the second goes along the first, m/s
-export const meets=(g,r)=>{const k=g.path.at((g.s+r.s)/2).k,w=1-k*(g.u+r.u)/2,e=(r.s-g.s)*w;if(abs(e)>2.2||abs(r.u-g.u)>2.2)return null;const a=barOf(g),b=barOf(r);b.y+=e;const[d,x,y]=gapOf(a,b),n=d>.02?[x/d,y/d]:[r.u<g.u?-1:1,0],on=q=>q.v*cos(q.slip)/(1-k*q.u)*w,X=r.vu-g.vu,Y=on(r)-on(g);return{deep:BAR[0]*(g.build.wide+r.build.wide)-d,n,shut:-(X*n[0]+Y*n[1]),along:Y*n[0]-X*n[1]}};
+export const meets=(g,r)=>{const k=g.path.at((g.s+r.s)/2).k,w=1-k*(g.u+r.u)/2,e=(r.s-g.s)*w;if(abs(e)>2.2||abs(r.u-g.u)>2.2)return null;const a=barOf(g),b=barOf(r);b.y+=e;const[d,x,y]=gapOf(a,b),n=d>.02?[x/d,y/d]:[r.u<g.u?-1:1,0],on=q=>q.v*cos(q.slip)/(1-k*q.u)*w,X=r.vu-g.vu,Y=on(r)-on(g);return{deep:BAR[0]*(girth(g)+girth(r))-d,n,shut:-(X*n[0]+Y*n[1]),along:Y*n[0]-X*n[1]}};
 const TURNS=1.2,spun=(w,a)=>v=>add(add(mul(v,cos(a)),mul(cross(w,v),sin(a))),mul(w,dot(w,v)*(1-cos(a))));   // spun: turned by the angle a about the axis w
 const enter=r=>{r.pose=null;r.moves.idle=1.3;if(RUN.ENTRY!=='tuck'){r.held=1;Object.assign(r.moves,{state:'in',t:1.3,w:1,show:1})}},stay=r=>()=>{r.saved=(r.saved||0)+1;const h=halfAt(r.s)+r.spare-.05;r.u=clamp(r.u,-h,h);r.vu*=.3};   // tied: he keeps to the road itself, as if nothing were paved beside it. so Nico rides, unless somebody has just thrown him out there
 export class Mate{
@@ -535,9 +537,11 @@ export class Ride{
       let up=(this.fall.by?1.25:1.02)+.25*clamp(L-2.6,0,2.4);for(const k of[.2,.35,.5,.65,.8]){const g=land(A[0]+lx*k,A[1]+ly*k)[2];up=max(up,(g+.34-(B[2]+.1)*k)/(1-k)-z)}c.up=ease(c.up,min(up,3.6),up>c.up?5:2.4,dt);c.z=ease(c.z??z,z,9,dt);
       const D=Math.hypot(A[0]+c.av[0]-B[0],A[1]+c.av[1]-B[1],c.z+c.up-B[2]);c.fov=ease(c.fov,clamp(114.6*Math.atan(1.5/D),24,54),2.4,dt);
       c.hit=ease(c.hit||0,0,5,dt);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.free(dt);return}
-    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),low=this.tuck*(1-d),[H_,B_,,,H0=0,B0=0]=this.vehicle.seen,high=(1-this.tuck)*(1-d),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck)+.45*(c.tow||0)+B_*low+B0*high,3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);c.tow=ease(c.tow||0,this.tow?1:0,this.tow?1.6:1.1,dt);if(c.tow<1e-4)c.tow=0;
+    const c=this.cam,d=this.slideW,[,up,back]=fly(this.s),low=this.lain*(1-d),[H_,B_,,,H0=0,B0=0]=this.vehicle.seen,high=(1-this.tuck)*(1-d),o=this.intro?1:0,was=c.slid??d;if(abs(d-was)>.03+9*dt){c.lag=was+this.sideways-2*d;c.lagged=0}else if(c.lag&&(c.lagged+=dt)>LAG)c.lag=0;c.slid=d;c.lv=ease(c.lv,o?0:1,1.6,dt);c.back=ease(c.back,mix(mix(back+OPENING.room+.022*(this.v-18)+.55*(1-this.tuck)+.45*(c.tow||0)+B_*low+B0*high,3.55+OPENING.room*.6,d),OPENING.back,o),2.6,dt);c.tow=ease(c.tow||0,this.tow?1:0,this.tow?1.6:1.1,dt);if(c.tow<1e-4)c.tow=0;
     c.up=ease(c.up,mix(mix(up+.12*(1-this.tuck)+.62*c.tow+H_*low+H0*high,.94,d),OPENING.up,o),mix(1.7,2.4,o),dt);c.fov=ease(c.fov,mix(62,72,sst(14,34,this.felt))+2*d,1.5,dt);if(this.vehicle.feels!==1)c.open=ease(c.open||0,10*(sst(14,34,this.felt)-sst(14,34,this.v)),1.5,dt);this.aim(dt,o);if(c.turned&&(c.turned.t+=dt)>TURNS)c.turned=null;
     c.hit=max(ease(c.hit||0,0,5,dt),.36*this.strain);if(this.hit){c.hit=max(c.hit,this.hit);this.hit=0}this.climb(dt);this.hold(dt);this.free(dt)}
+  // how much of its own place the camera has (seen in vehicles.js): as far as he is folded up or lies back, and all of it where he lies all the time
+  get lain(){return this.vehicle.seen[3]?1:this.tuck}
   // how far over he is seen to lean, for the camera, which leans along a little. whoever holds a bar leans more calmly than what draws him to the side (holds in motion.js)
   get leans(){return this.vehicle.bar?this.feel.bank.x*(this.goofy?-1:1):this.lean}
   // what of the camera goes by the line of the road: where it stands along and beside it, how it leans and where it looks
@@ -547,7 +551,7 @@ export class Ride{
     c.s=this.s-c.back;c.side=ease(c.side,mix(side*(1-d)*(1-.62*c.bend),-.75,c.tow||0),2.6,dt);
     if(RUN.SIDES){const x=this.yard(c.s+this.v*.35,this.u,this.yard(c.s,this.u,this.berth-RHW-.3));if(dt>1){c.room=x;c.room_=0}else{const w=3.5;c.room??=0;c.room_=(c.room_||0)+(w*w*(x-c.room)-2*w*(c.room_||0))*dt;c.room+=c.room_*dt}}
     // past: how far it stands to the side of one who lies back, so that it sees his legs past his helmet. slowly, or it would swing each time he sits up, and not out over the edge of the road
-    const X=this.vehicle.seen[2];c.past=X?ease(c.past||0,X*this.tuck*(1-d)*(1-o)*clamp((halfAt(this.s)-this.u*sign(X))/1.2,0,1),1.6,dt):0;
+    const X=this.vehicle.seen[2];c.past=X?ease(c.past||0,X*this.lain*(1-d)*(1-o)*clamp((halfAt(this.s)-this.u*sign(X))/1.2,0,1),1.6,dt):0;
     // it keeps up with the rider: aimed a little ahead of the sideways move, so that nothing trails behind
     c.u=ease(c.u,(this.u+this.vu*.13)*mix(.94,.80,o)-k*16*.35-.30*d*sign(k||1)+c.side+c.past,mix(8,3.4,o),dt);c.roll=ease(c.roll,(-.055*k*44-.05*this.leans)*mix(.4,1,this.vehicle.hand),3,dt);c.look=ease(c.look,clamp(k*30,-1,1),2.5,dt);this.look(dt,o)}
   // how far from the middle of the road the camera may be: over the road, and out beside it only as far as he himself is out there. in the mouth of the fork it goes with him. less: so much closer
