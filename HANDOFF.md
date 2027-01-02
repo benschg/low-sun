@@ -1391,7 +1391,7 @@ After the Davoser in `VEHICLES`: `rodel`, `gemel`, `air` (stored choices count p
 
 | Field | What |
 |---|---|
-| `seen` | the camera of the ride, higher, farther back and aside while he is folded up. A fourth and a fifth number: higher and farther back while he sits up, for the Velogemel, on which he sits as high as others stand |
+| `seen` | the camera of the ride, higher, farther back and aside while he is folded up. A fifth and a sixth number: higher and farther back while he sits up, for the Velogemel, on which he sits as high as others stand; the fourth is the air cushion's, 0 for everybody else |
 | `snow`, `drift` | `snow`: throws snow, fits into the picture of a phone, gets its frame at the end of the ride, and on a phone speed and buttons make room for it (`lying` in `touch.js`). `drift` only: can be set across. Ask for the right one of the two: the Velogemel has no drift |
 | `slews` | the drift against the Davoser's: `firm`, `back`, `heel`, `hold`, `drag`, `bites` (`drift.js`, also for how Nico steers) |
 | `heels` | where his feet plough, to the side and ahead, and how far to the side it touches the snow: there snow flies up and lines are drawn. Under the front runner that digs in it is `NOSE` in `drift.js` |
