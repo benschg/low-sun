@@ -1401,7 +1401,8 @@ In `rest.js` a class may say `trails` (how much farther behind him his legs lie)
 
 **Traps.**
 
-- *In a drift the picture jumped* when now one foot, now the front sticks out farthest. The points of `shows` give way to each other softly (`less` in `fit`)
+- *Once round.* Past half a turn the outer side becomes the inner one. The camera changed it at once and the picture jumped by 8 degrees in one step on a phone held sideways, 2 on a computer. Now one side goes over into the other from 120 degrees on, for every sledge (`back` in `fit`); `seen.mjs what=round` measures it. What the rider himself does goes by the same side: whoever builds the next sledge should look at a whole turn
+- *In a drift the picture jumps* when now one foot, now the front sticks out farthest. The points of `shows` give way to each other softly (`less` in `fit`)
 - *The Rodel* goes up on its inner edge in a bend (`TIPS`) and lies flat again when he brakes or stands across. He presses the outer horn in with his leg and draws that rein. Reins, cord and the two ends of the cushion all move by the wheel bones: a sledge has no wheels
 - *The Velogemel's feet* jumped down 10 cm in one step when the bank stopped him: that is what `pace` is for. `digs.js` has no chance in it, Nico knows it and sits up first (`wary`)
 - *Legs on the cushion* (`feet` in `v-air.js`) lie on it and leave it over its rear edge, and there a knee bends into the cushion: a leg is straight or all but straight, and the tail is lower than the front. So he cannot draw his knees in to push off and sweeps both legs like a frog
