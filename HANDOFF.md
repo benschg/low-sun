@@ -1376,7 +1376,7 @@ After the Davoser in `VEHICLES`: `rodel`, `gemel`, `air` (stored choices count p
 
 | | Davoser | Rodel | Velogemel | Air cushion |
 |---|---|---|---|---|
-| Files: riding, shape | `v-davos.js`, `davos.js` | `v-rodel.js`, `rodel.js`, `reins.js` (two straps) | `v-gemel.js`, `gemel.js`, `digs.js` (the front runner digs in) | `v-air.js`, `cushion.js` |
+| Files: riding, shape | `v-davos.js`, `davoser.js`, `cord.js` | `v-rodel.js`, `rodel.js`, `reins.js` (two straps) | `v-gemel.js`, `gemel.js`, `digs.js` (the front runner digs in) | `v-air.js`, `cushion.js` |
 | After | the one of 110 cm | the one of 107 cm hired at Preda: two yokes, horns not joined, woven seat, runners splayed by 10 degrees | photographs, there are no measures of it: 1.46 m long, saddle at .67 m, bar at .93 m | nothing: 120 x 70 cm, some 20 high, front bent up, two bars, four ribs below |
 | Points, triangles | above | 18,003 and 29,676 | 17,513 and 27,442 | 9814 and 16,800, one picture of 1024 |
 | He | sits, or lies on his back | sits, or lies on his back, a rein in each hand | sits, or ducks | lies on his belly, head first: chest up, or flat |
@@ -1389,7 +1389,7 @@ After the Davoser in `VEHICLES`: `rodel`, `gemel`, `air` (stored choices count p
 
 | Field | What |
 |---|---|
-| `snow`, `drift` | `snow`: throws snow, fits into the picture of a phone, gets its frame at the end of the ride. `drift` only: can be set across. Ask for the right one of the two: the Velogemel has no drift |
+| `snow`, `drift` | `snow`: throws snow, fits into the picture of a phone, gets its frame at the end of the ride, and on a phone speed and buttons make room for it (`lying` in `touch.js`). `drift` only: can be set across. Ask for the right one of the two: the Velogemel has no drift |
 | `slews` | the drift against the Davoser's: `firm`, `back`, `heel`, `hold`, `drag`, `bites` (`drift.js`, also for how Nico steers) |
 | `heels` | where his feet plough, to the side and ahead, and how far to the side it touches the snow: there snow flies up and lines are drawn. Under the front runner that digs in it is `NOSE` in `drift.js` |
 | `dives` | 1: its front runner digs in in loose snow when he ducks over it (`digs.js`) |
@@ -1401,7 +1401,7 @@ In `rest.js` a class may say `trails` (how much farther behind him his legs lie)
 
 **Traps.**
 
-- *Once round.* Past half a turn the outer side becomes the inner one. The camera changed it at once and the picture jumped by 8 degrees in one step on a phone held sideways, 2 on a computer. Now one side goes over into the other from 120 degrees on, for every sledge (`back` in `fit`); `seen.mjs what=round` measures it. What the rider himself does goes by the same side: whoever builds the next sledge should look at a whole turn
+- *Once round.* Past half a turn the outer side becomes the inner one. The camera changed it at once and the picture jumped by 5.7 degrees in one step on a phone held sideways, 3.2 on a computer. Now one side goes over into the other from 120 degrees on, for every sledge (`back` in `fit`); `seen.mjs what=round` measures it. What the rider himself does goes by the same side: whoever builds the next sledge should look at a whole turn
 - *In a drift the picture jumps* when now one foot, now the front sticks out farthest. The points of `shows` give way to each other softly (`less` in `fit`)
 - *The Rodel* goes up on its inner edge in a bend (`TIPS`) and lies flat again when he brakes or stands across. He presses the outer horn in with his leg and draws that rein. Reins, cord and the two ends of the cushion all move by the wheel bones: a sledge has no wheels
 - *The Velogemel's feet* jumped down 10 cm in one step when the bank stopped him: that is what `pace` is for. `digs.js` has no chance in it, Nico knows it and sits up first (`wary`)
@@ -1416,6 +1416,17 @@ In `rest.js` a class may say `trails` (how much farther behind him his legs lie)
 **Tests** take any of them as `vehicle=davos`, `rodel`, `gemel` or `air`, the Python ones too. What is expected of each stands in `k2/sledges.mjs`. `calm.mjs` for its bar, `digs.mjs` for its front runner, `soft.mjs` for the cushion in the place of `sits.mjs`. Not for the Velogemel: `drifts`, `sits`, `cord`, `tumble`, and `sway`, which asks for somebody who sits still and finds fault with one who looks round and leans with all of him; not for the cushion: `sits`, `cord`.
 
 **In numbers.** Ice below Preda costs .2 falls and hard knocks a ride on the Rodel, .5 on the Velogemel, .7 on the Davoser. Beside the tracks on the Heuberge they pay for it: 13:31 and 13:08, the Davoser 12:17. On the cushion a needle with a drift is 1.3 s quicker on the Heuberge and .9 below Preda, with 1 fall in 60; who picks his line gains 2.6 and 4.8 %; on ice downhill its brakes do not hold it, from 60 km/h to 69 in 2.5 s, where the Davoser comes down to 58.
+
+**Seen on the graphics card** (Apple M1 Pro, headless Chromium on Metal), before the join, frames in a row: each alone and close by, from the riding camera at 20 to 88 km/h and from the side; sitting, lying, ducked, flat and with his chest up; braking, bends, drifts to both sides, falls, getting going, the end of the ride with Nico; three builds, goofy, both jackets. After the join (2 January 2027, the last state): four at one screen, one on each, on both roads, riding and at rest behind the finish; every road opens, those in the snow with each of the four; the wardrobe with four in the row in ten sizes, for two and for four; every menu in winter; a ride on a simulated phone with each, held both ways.
+
+**Only simulated:** whole rides, Nico, falls by the dozen, 1008 meetings with a bus each, whole turns, all numbers above. Compared step by step with the states before the join, 215 rides: the Davoser, the summer vehicles and the Freeskates are those of `main` 1632bb5 to the last digit, Velogemel and cushion those of their branches, but for the camera past 120 degrees. The slim rider on the Rodel holds arm and foot up to half a millimetre differently, which came with the Freeskates.
+
+**Not good yet.** Nobody has had any of the three in his hands or listened to them, and not tried are a real phone and a race over the network. Besides:
+
+- *Rodel.* On a phone held sideways, while it stands across, his left hand can be under the slider and the road 12 m ahead up to 40 px outside the picture (`seen.mjs`: 7 of 104)
+- *Velogemel.* The camera goes aside for a bus at 2.7 m/s in one of 1008 passes, 2.5 is the limit (`passing.mjs`). In one of 92 falls at kerbs (`kerbs.mjs`) it goes more than 10 cm into the stone for a moment. It sounds like the Davoser, without the heel in bends. On a phone held sideways his helmet can be over the upper edge for half a second after he is put on the road, at the start or after a fall
+- *Air cushion.* Flat and with his chest up differ less from behind than lying and sitting do on the Davoser. From straight behind he covers most of it; one sees it in bends and drifts. In a fall it goes up to 10 cm into the loose snow beside the road, 1 on the road
+- *The wardrobe for four players* is too narrow for a row of four: two by two, and the lines about the brake have to be scrolled to
 
 ### Tests, what was seen, what is open
 
