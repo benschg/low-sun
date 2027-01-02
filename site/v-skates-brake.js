@@ -76,7 +76,8 @@ export class Brake{
   // what rubs on the road just now, 0 to 1: the front and the rear plate, one wheel after the other, the left and the right hand. for dust, marks and sound
   get rub(){const[f,r]=this.turn.map(q=>this.W*sst(.25,.75,abs(sin(q.x)))),[l,h]=['L','R'].map(k=>{let n=0;for(const p in this.w['arm'+k])n+=this.w['arm'+k][p].x*(KEYS_[p]?.['road'+k]?.[0]||0);n*=1-this.fist[+(k==='R')];return sst(.75,.97,n*this.W)});return[f,r,f,r,l,h]}
   // how much of him is down on the road. fist: how far the left and the right hand have left it, because he strikes to that side or lets go. hit: how far that forearm is up for a punch: a hand close to the road would be held down there
-  get toes(){return this.of('TC','TL','T2','T7','T8','TO')}
+  // and of those on his toes, but for the touch of the brake while he is up on them
+  get toes(){return this.of('TL','T2','T7','T8','TO')}
   get low_(){return min(1,this.of(...LOWS))}
   // stop: the ride is over, and he brakes until he stands. room: how far a foot may go to his left (-1) and to his right (1)
   step(dt,g,L,stop,room){const m=g.moves,now=m.state==='in'||m.state==='hold'?m.clip?-1:1:0;if(!this.was){this.was=1;if(now&&m.show>.9)this.begins(now,m,L)}this.T+=dt*(stop&&now?mix(2.2,1,sst(3,9,g.v)):1);
