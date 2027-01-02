@@ -210,14 +210,16 @@ const timed={},NICO_=v=>{const k=longer(v)?.[2];return k?timed[RUN.name+' '+v.ke
 const BAR=[.235,.28],BOUNCE=.18,RUB=.35,BRUSH=.9,HARD=4.7,AGAIN=1.5,HANDS=.55,SEES=.28;   // HANDS: how much of it is left when one comes from straight behind, with his hands before him. SEES: how late Nico notices what the player does, seconds
 // overhang: how much farther a longer vehicle reaches than a board does, on each side of its middle, and amid: how far that middle lies ahead of him (size.long in vehicles.js)
 // SWUNG: how far ahead of him the point is that a tail turns about when it comes round: so far he goes outward with it
-const SWUNG=.40,overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-BAR[0]-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
+const SWUNG=.40,overhang=q=>{const l=q.vehicle.size.long;return l?max(0,(l[1]-l[0])/2-q.vehicle.girth-BAR[1]):0},amid=q=>{const l=q.vehicle.size.long;return l?(l[0]+l[1])/2:.06},
   barOf=q=>{if(q.vehicle.drift){const a=q.slip+q.drift;return{x:q.u,y:.06,X:sin(a)*BAR[1],Y:cos(a)*BAR[1]}}const d=q.slideW,o=q.moves.clip?-1:1,a=q.slip+o*d*1.4+q.skew,L=BAR[1]+overhang(q);return{x:q.u+.12*o*d-SWUNG*sin(q.skew),y:mix(amid(q),.22,d),X:sin(a)*L,Y:cos(a)*L}},
   toBar=(x,y,q)=>{const t=clamp(((x-q.x)*q.X+(y-q.y)*q.Y)/(q.X*q.X+q.Y*q.Y),-1,1);return[q.x+q.X*t-x,q.y+q.Y*t-y]},
   // the shortest way from one bar to the other: how long, to the right, ahead
   gapOf=(a,b)=>{let m=[9,1,0];for(const[p,q,o]of[[a,b,1],[b,a,-1]])for(const e of[-1,0,1]){const[x,y]=toBar(p.x+p.X*e,p.y+p.Y*e,q),d=Math.hypot(x,y);if(d<m[0])m=[d,x*o,y*o]}return m},
   frail=q=>1+.25*q.tuck+.3*q.slideW+.5*q.wheels;
+// how wide each of them is, as a share of BAR: one who lies on a cushion has his elbows far out (girth in vehicles.js)
+const girth=q=>q.build.wide*(q.vehicle.girth/BAR[0]);
 // where the two are to each other. deep: how far their bars overlap, below 0 how far apart. n: from the first to the second. shut: how fast they close, slide: how fast the second goes along the first, m/s
-export const meets=(g,r)=>{const k=g.path.at((g.s+r.s)/2).k,w=1-k*(g.u+r.u)/2,e=(r.s-g.s)*w;if(abs(e)>2.2||abs(r.u-g.u)>2.2)return null;const a=barOf(g),b=barOf(r);b.y+=e;const[d,x,y]=gapOf(a,b),n=d>.02?[x/d,y/d]:[r.u<g.u?-1:1,0],on=q=>q.v*cos(q.slip)/(1-k*q.u)*w,X=r.vu-g.vu,Y=on(r)-on(g);return{deep:BAR[0]*(g.build.wide+r.build.wide)-d,n,shut:-(X*n[0]+Y*n[1]),along:Y*n[0]-X*n[1]}};
+export const meets=(g,r)=>{const k=g.path.at((g.s+r.s)/2).k,w=1-k*(g.u+r.u)/2,e=(r.s-g.s)*w;if(abs(e)>2.2||abs(r.u-g.u)>2.2)return null;const a=barOf(g),b=barOf(r);b.y+=e;const[d,x,y]=gapOf(a,b),n=d>.02?[x/d,y/d]:[r.u<g.u?-1:1,0],on=q=>q.v*cos(q.slip)/(1-k*q.u)*w,X=r.vu-g.vu,Y=on(r)-on(g);return{deep:BAR[0]*(girth(g)+girth(r))-d,n,shut:-(X*n[0]+Y*n[1]),along:Y*n[0]-X*n[1]}};
 const TURNS=1.2,spun=(w,a)=>v=>add(add(mul(v,cos(a)),mul(cross(w,v),sin(a))),mul(w,dot(w,v)*(1-cos(a))));   // spun: turned by the angle a about the axis w
 const enter=r=>{r.pose=null;r.moves.idle=1.3;if(RUN.ENTRY!=='tuck'){r.held=1;Object.assign(r.moves,{state:'in',t:1.3,w:1,show:1})}},stay=r=>()=>{r.saved=(r.saved||0)+1;const h=halfAt(r.s)+r.spare-.05;r.u=clamp(r.u,-h,h);r.vu*=.3};   // tied: he keeps to the road itself, as if nothing were paved beside it. so Nico rides, unless somebody has just thrown him out there
 export class Mate{
