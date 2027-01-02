@@ -228,8 +228,8 @@ export function seat(fig,Q,R,at,to,hips,W,u,reach=.99){const down=fig.arms.filte
       // and its upper arm beside the thigh
       const M=add(S,mul(d,.55));for(const[T,K]of bars){const z=a.k*over((.118+.5*(X_.thigh+X_.arm)-near(S,M,T,K)[2])*100);r.push(z);low+=z*a.on}}
     const wa=far(bent(hq,qm(B,b)),LIM.waist);for(let i=0;i<14;i++)low+=r[i];r.push(wa[0],wa[1]);for(let i=0;i<7;i++)r.push((SEAT[i]+(i===1?.16*stout:0))*v[i]);return{r,D,P1,B,S1,low}};
-  if(at_([0,0,0,0,0,0,0]).low<.02)return[0,0];// a stout one with his right hand on the road is so cramped that there are two ways out, and the search from where he is would take now the one and now the other. it starts on the way to the better one: hips turned in and up, the front knee ahead
-  const right=stout&&down.find(a=>a.right),t=right?stout/2.2*sst(.1,.9,right.k/.8):0;const o=least(at_,7,30,14,t?[-5,0,14,2,-20,0,-5].map(x=>x*t):null);const old=to.map(x=>x.slice());
+  const fits=at_([0,0,0,0,0,0,0]).low<.02;if(fits&&!fig.calm)return[0,0];// a stout one with his right hand on the road is so cramped that there are two ways out, and the search from where he is would take now the one and now the other. it starts on the way to the better one: hips turned in and up, the front knee ahead
+  const right=stout&&down.find(a=>a.right),t=right?stout/2.2*sst(.1,.9,right.k/.8):0;let o=fits?{v:[0,0,0,0,0,0,0]}:least(at_,7,30,14,t?[-5,0,14,2,-20,0,-5].map(x=>x*t):null);/* a vehicle may have the answer come and go on a spring (calm in v-skates.js) */if(fig.calm){const v=fig.calm(o.v);o=at_(v);o.v=v}const old=to.map(x=>x.slice());
   R[0]=qm(o.D,R[0]);to[0]=add(o.P1,rotv(o.D,sub(old[0],P)));to[1]=o.P1;for(let i=2;i<4;i++){to[i]=add(o.P1,rotv(o.B,sub(old[i],P)));R[i]=qm(o.B,R[i])}R[1]=between(R[0],R[2],.49);hips.forEach((_,i)=>hips[i]=o.S1[i]);return[o.v[4]*DEG,o.v[5]*DEG]}
 // forearm and hand against thighs and shins: where they are too close the wrist gives way, square to both, and then the elbow
 const ROUND=[['th',.072],['ca',.056]];
@@ -241,4 +241,4 @@ const part_=(e,n)=>sub(e,mul(n,dot(e,n)));
 // nearest points of two straight pieces, how far apart, and where on the first
 function near(p,q,r,s){const u=sub(q,p),v=sub(s,r),w=sub(p,r),a=dot(u,u),e=dot(v,v),f=dot(v,w),c=dot(u,w),b=dot(u,v),D=a*e-b*b;let x=D>1e-9?clamp((b*f-c*e)/D,0,1):0,y=(b*x+f)/(e||1);if(y<0){y=0;x=clamp(-c/(a||1),0,1)}else if(y>1){y=1;x=clamp((b-c)/(a||1),0,1)}const A=add(p,mul(u,x)),B=add(r,mul(v,y));return[A,B,len(sub(A,B)),x]}
 // for a vehicle that says itself how his feet stand on it (feet in v-skates.js): the same limits, and the same way of finding what gives way least
-export{LIM,frames,qaxes,bent,within,far,over,least,tailored};
+export{LIM,frames,qaxes,bent,within,far,over,least,tailored,stoutly};

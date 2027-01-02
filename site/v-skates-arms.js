@@ -11,6 +11,8 @@ const log=q=>{const s=q[0]<0?-1:1,l=hypot(q[1],q[2],q[3]),a=2*atan2(l,s*q[0])*s;
 // dt later: how far it still is from where it is wanted (d), and how fast it goes (v). worked out exactly, so that no step is too long for it
 const later=(d,v,w,dt)=>{const e=exp(-w*dt);return d.map((x,i)=>{const n=(v[i]+w*x)*dt;v[i]=(v[i]-w*n)*e;return(x+n)*e})};
 export const arms=(fig,Q,v)=>{const L=v.life?.kick?.own?.legs;if(!L)return;const B=L.brake,A=L.arms??=[{},{}],dt=L.t-(L.armed??-9),held=v.fall?0:sst(0,.12,B.W)*(B.on?sst(...COMES,B.T):1-sst(B.plan.out.stay-GOES[0],B.plan.out.stay+GOES[1],B.T)),fresh=!(dt>=0&&dt<.2);L.armed=L.t;
+  // the arm that strikes reaches past his head when he lies low, beyond where BACK ends, and there the way back to it leads round one side or the other: a hand went 80 cm from one picture to the next. so that waits until the fist is back
+  const j=v.life.jab,fist=i=>j&&j.q?.arm===i?sst(0,.14,j.t)*(1-sst(.75,1,j.t)):0;
   fig.arms.forEach((a,i)=>{const o=A[i],k=o.k=max(held,min(sst(0,.12,B.W),(o.k||0)-dt*10)),h=Q[a.hand],S=xf(Q[a.up],a.S),W=xf(h,a.W),r=[h[0],h[1],h[2],h[3]],n=nrm(sub(W,S)),e=nrm(part(sub(xf(Q[a.up],a.E),S),n));
     if(fresh||!o.p){Object.assign(o,{p:W,S,r,e,v:[0,0,0],w:[0,0,0],u:[0]});return}
     // a hand in the air goes along with its shoulder, one on the road stays where it is
@@ -26,5 +28,5 @@ export const arms=(fig,Q,v)=>{const L=v.life?.kick?.own?.legs;if(!L)return;const
     o.S=S;if(k>0){/* the whole arm turns round that line, so the upper arm goes along with its elbow */if(o.s){const R=spin(n,o.s);for(const b of[a.up,a.ut,a.lo,...a.lt.map(x=>x[0])])about(Q[b],R,S,S)}fig.reach(Q,a,o.p,o.r);
       // the hand comes after the forearm no later than a wrist bends
       const f=frames(fig).arms[i],H=qm(Q[a.hand],f.ha),E=xf(Q[a.up],a.E),F=sub(E,o.p),c=cross(nrm(sub(S,E)),nrm(F)),b=rotv(qm(Q[a.lo],f.fa),[1,0,0]),w=within(len(c)>.12?qaxes(F,mul(c,dot(c,b)<0?-1:1)):qm(Q[a.lo],f.fa),H,LIM.wrist);if(w!==H)fig.reach(Q,a,o.p,qm(w,back(f.ha)))
-      {const C=qm(Q[frames(fig).che],frames(fig).t),H=qaxes(sub(S,xf(Q[a.up],a.E)),rotv(C,[1,0,0])),w=within(C,H,BACK[i]);if(w!==H){const on=k*(1-a.down)*(1-B.hit[i]),R=between([1,0,0,0],qm(w,back(H)),on);for(const b of[a.up,a.ut,a.lo,...a.lt.map(x=>x[0]),a.hand,...(a.fingers||[])])about(Q[b],R,S,S)}}}
+      {const C=qm(Q[frames(fig).che],frames(fig).t),H=qaxes(sub(S,xf(Q[a.up],a.E)),rotv(C,[1,0,0])),w=within(C,H,BACK[i]);if(w!==H){const on=k*(1-a.down)*(1-B.hit[i])*(1-fist(i)),R=between([1,0,0,0],qm(w,back(H)),on);for(const b of[a.up,a.ut,a.lo,...a.lt.map(x=>x[0]),a.hand,...(a.fingers||[])])about(Q[b],R,S,S)}}}
     {const S1=xf(Q[a.up],a.S),n1=nrm(sub(xf(Q[a.hand],a.W),S1));o.e=nrm(part(sub(xf(Q[a.up],a.E),S1),n1))}})};
