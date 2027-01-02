@@ -35,7 +35,7 @@ const ONE=.92,ACROSS=.4;
 // FAR: both are for a drift that is well held. farther across than this they go out, and not for whoever has let it go too far either: a lost drift costs and turns as it did, or it would be over a runner more often than round
 // before both of these a drift begun at 30 km/h was a brake: whoever did what the word on the screen says came out of the first needles at a walk
 const EASY=[.3,1.35,.55,.95,9.5,12.5,.6],SLIPS=[7,12.5,.4],FAR=[30*DEG,44*DEG];
-export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,whirl:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0,easy:0});
+export const zero=()=>({drift:0,spin:0,tilt:0,tips:0,load:0,out:null,glide:0,jolt:0,held_:1,behind:0,whirl:0,leads:0,dug:0,heel:0,kept:0,over:0,leant:0,braked:0,easy:0,dig:0});
 // how deep in a slide that is for everything that knows slides: 0 straight, 1 from 26 degrees on
 export const depth=g=>{const x=abs(g.drift);return sst(9*DEG,26*DEG,min(x,PI-x*.85))};
 // how far he turns his head after the way he really goes, against where it points, radians
@@ -85,7 +85,9 @@ export const takes=(g,a)=>{const Z=g.vehicle.size;return Z.half*abs(sin(a))+Z.wi
 // ---------- over the network there is a number from 0 to 1 for how deep somebody is in a slide, and of a sledge it says how far it stands across, all the way round (net.js, netrace.js). off: how far what was heard is from x, the shorter way round
 export const sent=g=>.5+turn(g.drift)/2/PI,heard=n=>(n-.5)*2*PI,off=(n,x)=>turn(heard(n)-x),onto=(g,d)=>{g.drift=turn(g.drift+d)};
 // ---------- what flies up. throws: how much, for the picture (view in game.js): by the runners that stand across, by his heels, and what lies there. null while there is nothing. there: how much ice lies so far from him, metres in the world. flies: the snow itself (dust, fx.js), m: where he is, h: which way the road goes there and g how steep, both of them as main.js has them
-export const throws=g=>{const s=abs(sin(g.drift)),k=s*sst(8*DEG,24*DEG,abs(g.drift))*min(1.5,g.v/12),b=(g.brakes||0)*min(1.3,g.v/11),W=g.wx?.on;return g.crash||g.v<1.5||k+b<.03?null:{k,b,s,way:g.slip,ice:W?.ice||0,snow:W?.snow||0,due:g.flung??=[0,0,0,0,0,0],there(x,y){const h=g.path.at(g.s).h;return RUN.ICE?RUN.ICE(g.s+x*sin(h)+y*cos(h),g.u+x*cos(h)-y*sin(h)):0}}};
+// NOSE: and where a front runner that digs in (digs.js) throws it up, as HEELS below
+const NOSE=[.02,.60,0];
+export const throws=g=>{const x=g.drift||g.skew||0,s=abs(sin(x)),k=s*sst(8*DEG,24*DEG,abs(x))*min(1.5,g.v/12),f=g.dig>0?1.3*sst(.03,.45,g.dig):0,b=max((g.brakes||0)*min(1.3,g.v/11),f),W=g.wx?.on;return g.crash||g.v<1.5||k+b<.03?null:{k,b,s,way:g.slip,ice:W?.ice||0,snow:W?.snow||0,due:g.flung??=[0,0,0,0,0,0],heels:f&&!(g.brakes>.1)?NOSE:g.vehicle?.heels,there(x,y){const h=g.path.at(g.s).h;return RUN.ICE?RUN.ICE(g.s+x*sin(h)+y*cos(h),g.u+x*cos(h)-y*sin(h)):0}}};
 // three things fly, each with a number of its own for what it is made of (winter.js draws them by it). SPRAY: what the edge throws up, a sheet of grains that opens as it flies and falls back at once. it is what one sees of a drift. MIST: the fine dust of it, flat over the road, left behind, thin and slow to settle. 2: crumbs, small and many, most of them hardly to be seen by themselves, and a few larger ones that fall apart as they fly
 // so many of each in a second, off the runners and off his heels, ROOM: so many at most at one time
 export const SPRAY=1.25,MIST=.9;const MANY=[[900,250,1150],[420,120,520]],ROOM=1060;
@@ -94,17 +96,19 @@ export const flies=(dust,q,m,v,h,g,dt)=>{dust.most=ROOM;const R=(a,b)=>a+(b-a)*M
   off=(x,y,z,f,s,u,size,life,a,grow,k)=>{const t=R(0,dt),w=[V[0]*f+out[0]*s+R(-.35,.35),V[1]*f+out[1]*s+R(-.35,.35),V[2]*f+u];dust.puff([0,1,2].map(i=>m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]+(w[i]-V[i])*t),w,size,life,a,0,grow,k)},
   crumb=(x,y,f,s,u)=>{if(full())return;const e=R(0,1),big=e>.97,c=(big?R(.007,.014):.0016+.0060*e**4)*(1-.35*q.ice);off(x,y,.02,f,s,u,c,big?R(.45,.9):R(.22,.7),1,big?-c*.6:0,2)};
   // how much there is to throw: on ice only what the steel scrapes off it, in deep snow a wave. it goes ahead of the runner that leads and up, the sledge comes after it, and it falls beside him
-  const much=mix(mix(.72,.50,q.ice),1.2,q.snow),fine=1-.45*q.ice,high=(.85+.4*q.snow)*min(1,.5+q.k*.8),lead=()=>o*(R(0,1)<.72?.155:-.135),heel=()=>(R(0,1)<.5?-1:1)*R(.22,.30);
+  const much=mix(mix(.72,.50,q.ice),1.2,q.snow),fine=1-.45*q.ice,high=(.85+.4*q.snow)*min(1,.5+q.k*.8),[hx,hy,hr]=q.heels||HEELS,lead=()=>o*(R(0,1)<.72?hr+.010:.010-hr),heel=()=>(R(0,1)<.5?-1:1)*(hx+R(-.035,.045));
   for(let i=n(0,MANY[0][0]*q.k*much);i>0;i--)off(lead(),R(-.46,.34),.012,R(.62,1.02),R(.3,2.7)*high,R(.9,3.5)*high,R(.035,.095)*fine,R(.24,.58),R(.34,.75)*fine*fine,R(.25,.75),SPRAY);
   for(let i=n(1,MANY[0][1]*q.k*much);i>0;i--)off(lead(),R(-.52,.30),.05,R(.18,.62),R(.1,1.5)*high,R(.10,.60)*high,R(.08,.18),R(.5,1.5),R(.26,.55)*fine,R(.40,1.0),MIST);
   for(let i=n(2,MANY[0][2]*q.k*(much+.15));i>0;i--)crumb(lead(),R(-.50,.40),R(.6,1.05),R(.2,3.2)*high,R(.7,4)*high);
-  for(let i=n(3,MANY[1][0]*q.b*much);i>0;i--)off(heel(),R(.44,.60),.012,R(.62,1),R(-.7,.7),R(.5,2),R(.025,.065)*fine,R(.16,.38),R(.24,.52)*fine*fine,R(.2,.5),SPRAY);
-  for(let i=n(4,MANY[1][1]*q.b*much);i>0;i--)off(heel(),R(.40,.58),.04,R(.15,.6),R(-.5,.5),R(.05,.42),R(.06,.13),R(.4,1.1),R(.16,.34)*fine,R(.3,.7),MIST);
-  for(let i=n(5,MANY[1][2]*q.b*(much+.12));i>0;i--)crumb(heel(),R(.46,.62),R(.6,1.05),R(-.9,.9),R(.5,2.5))};
+  for(let i=n(3,MANY[1][0]*q.b*much);i>0;i--)off(heel(),hy+R(-.06,.10),.012,R(.62,1),R(-.7,.7),R(.5,2),R(.025,.065)*fine,R(.16,.38),R(.24,.52)*fine*fine,R(.2,.5),SPRAY);
+  for(let i=n(4,MANY[1][1]*q.b*much);i>0;i--)off(heel(),hy+R(-.10,.08),.04,R(.15,.6),R(-.5,.5),R(.05,.42),R(.06,.13),R(.4,1.1),R(.16,.34)*fine,R(.3,.7),MIST);
+  for(let i=n(5,MANY[1][2]*q.b*(much+.12));i>0;i--)crumb(heel(),hy+R(-.04,.12),R(.6,1.05),R(-.9,.9),R(.5,2.5))};
 // what is scraped into the snow: by each of the two runners that stand across a band, as wide as the part of it that lies on the road is long across the way (BAND: from the middle to the edge when it runs straight, and what comes to that straight across, metres), and by each heel that brakes a furrow (HEEL_). what was in it lies as a small ridge along the side it was pushed to
 // last: where each of the four was. the picture knows such a piece by its number (winter.js): 4 and how wide in centimetres from the middle, below 0 if the ridge lies to the left, and behind the point three parts of four bits: how deep, and how much ice lies at its left and at its right edge
 const BAND=[.016,.27],HEEL_=.03;
-export const tracks=(dust,last,q,m)=>{const Y=[m[4],m[5]];for(let i=0;i<4;i++){const run=i<2,deep=!q?0:run?q.k>.02?min(1,.15+q.k*1.4):0:min(1,q.b*.9)*.8;if(!deep){last[i]=null;continue}const x=(i&1?1:-1)*(run?.145:.255),y=run?-.08:.50,p=[0,1,2].map(k=>m[k]*x+m[4+k]*y+m[8+k]*(run?.004:0)+m[12+k]),l=last[i];
+// HEELS: where he brakes with them, to the side and ahead of the middle, and how far to the side the runners are, if the vehicle does not say otherwise (heels in vehicles.js)
+const HEELS=[.255,.50,.145];
+export const tracks=(dust,last,q,m)=>{const Y=[m[4],m[5]];for(let i=0;i<4;i++){const run=i<2,deep=!q||i===1&&q.heels?.[2]===0?0:run?q.k>.02?min(1,.15+q.k*1.4):0:min(1,q.b*.9)*.8;if(!deep){last[i]=null;continue}const[hx,hy,hr]=q?.heels||HEELS,x=(i&1?1:-1)*(run?hr:hx),y=run?-.08:hy,p=[0,1,2].map(k=>m[k]*x+m[4+k]*y+m[8+k]*(run?.004:0)+m[12+k]),l=last[i];
   if(!l){last[i]=[...p,0];continue}const dx=p[0]-l[0],dy=p[1]-l[1],d=Math.hypot(dx,dy);if(d<.13)continue;const r=[dy/d,-dx/d],a=Y[0]*r[0]+Y[1]*r[1],f=(Y[0]*dx+Y[1]*dy)/d,side=run?(a*f>0?-1:1):i&1?1:-1,half=run?BAND[0]+BAND[1]*abs(a):HEEL_,n=x=>round(15*clamp(x,0,1)),
     ice=o=>n(q.there(p[0]-m[12]+r[0]*half*o,p[1]-m[13]+r[1]*half*o)),w=side*(4+round(100*half)+(n(deep*(.7+.3*q.snow))*256+ice(-1)*16+ice(1))/4096);
   // where it begins it is as wide as there, and not yet deep

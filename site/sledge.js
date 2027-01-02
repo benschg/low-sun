@@ -108,8 +108,8 @@ export const sledge=Sound=>class extends Sound{
     const A=this.runs_({ice:i,snow:d,grit:W.grit},v,k,low,on,across,S);
     // the drift: a wide tearing that gets louder and higher the farther he stands across. on ice it is a scraping, thinner. when it is about to be lost the runners bite, a deep judder comes into it, faster and faster, and the wood rattles
     const side=clamp(-sin(turned)*.55,-.6,.6),brake=on*clamp(g.brakes??(this.vb!==undefined&&dt>0?(this.vb-v)/dt/4:0),0,1);this.vb=v;
-    // one heel steers: it goes into the snow as far as he leans (v-davos.js), on that side. both: he brakes
-    const lean=g.feel?.bank?.x??g.lean??0,one=on*.55*sst(.05,.30,abs(lean))*(1-brake)*(1-across),H=max(brake,one)*pow(clamp(v/14,0,1.3),.6)*sst(.2,1.5,v),hp=(1-brake)*sign(lean)*.55;
+    // one heel steers: it goes into the snow as far as he leans (v-davos.js), on that side. both: he brakes. on the others he steers with less of it in the snow or with none (foot in vehicles.js). and a front runner that digs in (digs.js) is heard as his heels are
+    const lean=g.feel?.bank?.x??g.lean??0,one=on*.55*(g.vehicle?.foot??1)*sst(.05,.30,abs(lean))*(1-brake)*(1-across),H=max(brake,one,on*1.2*sst(.03,.45,g.dig||0))*pow(clamp(v/14,0,1.3),.6)*sst(.2,1.5,v),hp=(1-brake)*sign(lean)*.55;
     S(this.torn?.g,1.65*T*mix(1.05,.12+.88*TOP(k),across)*(1-.5*i)*(1+.15*wave(4.3,7.9)),.04);S(this.torn?.r,low*(.74+.30*across+.12*k),.06);S(this.tornF.frequency,1300+7600*pow(across,1.5)*(.6+.4*k)-1500*lost,.06);S(this.tornP.pan,T>.02?side:hp,.08);
     S(this.scr?.g,i*(1.65*T*mix(1,.75,across)+.85*H*(1-across))+.18*W.grit*A,.04);S(this.scr?.r,low*(mix(1.18,.82,across)+.2*k),.06);S(this.scrF.frequency,mix(3100,1700,across)+900*k,.08);
     S(this.biteG.gain,.85*lost,.06);S(this.bite,1.0+1.25*lost,.1);if(lost>.12&&(this.rattle=(this.rattle||0)-dt)<0){this.rattle=mix(.22,.075,lost)*(.6+.8*random());this.put(ASH,(.12+.42*lost)*(.6+.7*random()),{low:900+1100*lost,rate:1.12,p:side*.5})}
