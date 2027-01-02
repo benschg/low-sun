@@ -329,12 +329,13 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `sway.mjs [davos] [build=slim,strong,heavy] [ground=firm,ice,loose]` | winter: does he sway on the sledge, how far does he lean, does he sit there frozen |
 | `cord.mjs [build=slim,strong,heavy] [s=900] [for=46]` | winter: the cord of the sledge over a ride with every key: leaps, in a fist, through him |
 | `tumble.mjs [vehicle=davos] [n=30]` | winter: falls by the dozen: does the sledge sink into the ground or hover, how does it lie in the end, where is its cord |
+| `soft.mjs [build=] [goofy=] [what=] [all=1] [trace=1]` | winter: what `sits.mjs` is for the Davoser, for the air cushion |
 | `kerbs.mjs [run=preda] [n=4] [off=1]` | winter: falls along every kerb and wall: how deep does the sledge go into the stone, does the wall throw it; `off=1` without the step of low walls, as it was before |
 | `snow.py`, `stones.py` | winter: ground and clods in WGSL against JavaScript at 1000 places each; the walls that reach into the ploughed lane, and whether `STONE` in the run files still fits |
 | `sits.mjs [build=] [what=small,held,far,late,round,over] [lie=] [goofy=]` | winter: how he works in a drift: joints, limbs, hands, jumps, to and fro |
 | `seen.mjs [size=844x390,390x844,1440x810] [steer=slider,buttons,tilt] [v=] [what=]` | winter: is all of him in the picture on a phone and clear of the buttons, does the picture jump, and do vehicles without a drift keep their camera |
 | `snowpic.py`, `driftpic.py`, `buspic.py` | winter on the graphics card, frames in a row: ground, bank and rider; the drift; the buses |
-| `ear.py [grounds] [drift] [events] [horn] [ride] out=FOLDER` | what the sledge sounds like, in numbers and as wav files (section 31) |
+| `ear.py [grounds] [drift] [events] [horn] [ride] [on=air] out=FOLDER` | what the sledge sounds like, in numbers and as wav files (section 31) |
 | `voices.py <out> [start\|solo\|duo\|phone]` | the voices and the options on the real page, with made sounds for the lines: every event has its line, off is silent, all buttons fit. The parts can run side by side |
 | `../voice/serve.py`, `../voice/test.py` | the voice recorder, a tool of its own (`python3 voice/serve.py`, http://localhost:8010): records lines for rider, Nico and car drivers, edits and plays them, also over wind and wheels. Recordings and edits: `voice-takes/` of the main folder, not in Git. What is ticked "in the game": `site/assets/voice/<who>-<line>-<number>.wav` and `voices.json`. `test.py` tries it with a made sound (20 s) |
 | `build.mjs`, `cut.mjs`, `course.py` | the Küblis world, its shortcut, its line |
@@ -1159,6 +1160,7 @@ Since 1 January 2027 everybody wears winter clothes in the snow, from the first 
 | `settles.js` | what snow that flies up does where it comes to the bank: grains strike it and stay, crumbs roll down it, fine dust turns upward. Comes after the step of `fx.js`, which knows no ground (`LANDS` in `snowed()`, called in `smoke` of `main.js`). Nothing in summer |
 | `v-davos.js` | how one sits and lies on the Davoser, works in a drift and comes to the end (below). Its numbers in `vehicles.js` |
 | `davoser.js` | the Davoser itself: every piece of it to the centimetre, its wood, steel and snow, and the four tones of wood (`TONES`) |
+| `v-air.js`, `cushion.js` | the air cushion (below): how he lies on it and works, and the thing itself with its four colours |
 | `cord.js` | its cord: how it is laid and knotted, how it hangs, swings and blows about, how his fingers close round it or round the edge of the seat (`grasp`), and how it flies after the sledge in a fall (`loose`) |
 | `k2/cord.mjs`, `k2/tumble.mjs` | does the cord leap, is it in his fist, does it go through him; and in a fall: does the true shape sink into the ground or hover, where is the cord |
 | `cold.js` | what the riders wear in the snow, above |
@@ -1168,6 +1170,7 @@ Since 1 January 2027 everybody wears winter clothes in the snow, from the first 
 | `k2/picks.mjs` | four people with keys, six rides each: one rides a good metre beside the tracks and does not look, one stays in the middle, one picks his line, one takes all the ice. The third has to be 5 % faster than the first, the fourth has to pay with falls or hard knocks at the bank. None of them knows how to drift. `new`: with the hands of somebody who rides for the first time |
 | `k2/drifts.mjs` | can the drift be held with keys by somebody a quarter second late, does it pay in the needles, what does whoever overdoes it get (`both`: both keys two seconds in every bend, `plays`: ten minutes of playing with it), how often it comes to people who never asked for it and how often they fall by it, and Nico |
 | `k2/sits.mjs` | how he works in a drift, in numbers: joints, what goes through what, the hand in the snow and the one at the cord, jumps, to and fro. `all=1` every drift, `trace=1` every tenth of a second. Each build and way round some ten seconds |
+| `k2/soft.mjs` | the same for the air cushion: does he go through it or himself, are his hands at the bars, does he jump or swing his head |
 | `k2/seen.mjs` | a phone held upright and sideways and a computer, simulated: head, hands, feet, all of the sledge and the road 12 and 30 m ahead in the picture and under no button, no jump of the picture, and the camera of all others the same to the last digit whatever the shape of the picture. `old=1`: the camera as it was |
 | `k2/driftpic.py` | the drift on the graphics card, frames in a row: begun, held, caught, round, over; on snow, ice, loose snow; camera of the game, side, above, front, back, or from anywhere (`a<degrees from ahead>/<degrees up>/<metres>`, several with `+` between them). `lie=1` he comes to it lying down, `far`, `late` and `small` drifts, `look=` build, clothes and way round, `from=` so many thirtieths of a second later. `bank=.45` keeps him that far from the edge of the lane, `auto sit=1` films somebody who rides by himself and sits all the way. `res=1920x1080 crop=l,t,r,b` for a closer look, `time=1` what it costs the card, `no=DUST\|MARKS` without them, `q=&lite=1` as on a phone. The page is not cleared between two rows: tracks of a row before at the same place lie there still |
 | `rush.js`, `skibus.js` | how the buses drive, when they hoot and how others make room; the bus itself: shape, look, how it moves, the snow behind it (below) |
@@ -1293,6 +1296,41 @@ Built after the one of 110 cm as it stands in the shops up there: five slats of 
 - **Traps.** Steel that only mirrors looks like black rubber under that dark sky, so it is half grey paint (`m`). A picture can be drawn twice at the same moment: whatever keeps a state between pictures must not take that for a step back (the cord stood up stiffly in a fall for it). Loose snow on yokes and runners is painted, only the drifts behind the struts and in the bow are shape: small heaps anywhere else looked like tiles.
 - **Seen on the graphics card** (Apple M1 Pro, headless Chromium on Metal), frames in a row: the sledge alone and close by, all four tones, in sun and in shade; from the riding camera at 20, 50, 60 and 80 km/h, every picture drawn once as in the game, its edges hold and do not shimmer; sitting, lying down and getting up, a blow sitting and lying, a drift to both sides, three falls (40, 65 and 80 km/h); slim, strong and heavy, goofy too; Nico beside him, and the real page with three others. **Only simulated:** the cord over whole rides (`k2/cord.mjs`), falls by the dozen (`k2/tumble.mjs`), the end of a ride with the new cord, all drifts (`sits.mjs`). Not seen: a phone, a race over the network, the small picture in the wardrobe.
 - **Not good yet.** When he strikes lying down, the loose cord goes up to 5 cm into thigh or belly for a fifth of a second. In deep shade the slats look grey from the riding camera, for their lacquer mirrors the sky. Each more tone costs some 13 MB on the card, 5 on a phone, where therefore all but the first rider share one; that is reckoned, not measured.
+
+### The air cushion
+
+The second sledge (`air`, 2 January 2027): a cushion of coated cloth blown up hard, 120 x 70 cm and some 20 high, its front bent up, two bars a third from the front, four ribs below. He lies on it on his belly, head first. Shape, pattern and name are our own. **Never write the name it is usually sold under: that is a trademark.** 9814 points, 16,800 triangles, one picture of 1024, four colours.
+
+**How it rides** against the Davoser, all of it in its row in `vehicles.js`: as fast within 3 % (`lasts.js`), quick to turn, light. Its rear comes out sooner, goes farther and hardly catches (`slews`), so it goes round rather than over. It floats on loose snow (`sink` .5), has little to hold it on ice (`slick` 1.3), and toes brake less than heels. Lying flat is faster, with his chest up it holds better.
+
+What it brought with it, for whoever builds the next one; every default is the Davoser or no change at all:
+
+| In `vehicles.js` | What |
+|---|---|
+| `slews` | the drift against the Davoser's: `firm`, `back`, `heel`, `hold`, `drag`, `bites` (`drift.js`, also for how Nico steers) |
+| `digs` | where snow flies up and where the marks lie: sides, brakes, how far behind the heels |
+| `shows` | an outline of his own for the camera (`fit` in `game.js`): he is 2 m long and his toes are what sticks out. `back`: how much farther behind the camera stays in a drift |
+| `near` | how close the wardrobe looks at him, one row for each word of `SITS` in `fitting.js` |
+| `rings` | 0: no steel and no wood (`sledge.js`). On ice it does not sing and is 1 to 5 dB softer, knocks are thuds, nothing creaks or rattles |
+
+In `rest.js` a class may say `trails` (how much farther behind him his legs lie) and `broad` (how much wider he is to each side); all who come to rest beside him keep that away.
+
+**Traps.**
+
+- *His legs* (`feet` in `v-air.js`) do not go by the rule for who stands. They lie on the cushion and leave it over its rear edge, and a knee bends downward there, into the cushion: so a leg is straight or all but straight, and the tail is lower than the front. That is also why he cannot draw his knees in to push off: he sweeps both legs together like a frog.
+- *From behind one sees soles.* Those of the winter boots are open along their middle, 2 cm wide, which nobody had seen before. `soles` in `cushion.js` closes them with a strip on the bones of his feet.
+- *Elbows.* Lying flat he keeps them low and out (`pole` in `move`). Pointing up they stood higher than his head, and that was all one saw of him.
+- *The edge.* Over on one side the edge would go 5 to 9 cm into the snow; `move` lifts him by half of that and lets the cushion have the rest. The bones `wheel_fl` and `wheel_bl` carry its front and its tail, which give over every bump.
+- *In a drift the picture jumped*, for now one foot, now the other, now the front stuck out farthest. The points of an outline of his own give way to each other softly (`less` in `fit`).
+- `wrist`, `palm` and the rest in the poses only start the hands off; `round` lays them round the bars, last of all.
+
+**Seen on the graphics card** (Apple M1 Pro, headless Chromium on Metal), frames in a row: from the riding camera at 20 to 88 km/h and from the side, in front and above; flat, chest up, braking, bends, drifts to both sides, far across, round on ice with his feet up; falls; pushing off; the end of the ride alone, with Nico and with three; two and four at one screen; all three builds, goofy, both jackets; the wardrobe on a computer and a simulated phone, with its small picture and for two with gamepads; a ride on a simulated phone held both ways up (`phone.py`, 30 of 30 each): all of him in the picture, nothing of him under a button, 8 MB more than the Davoser. The real page with real clicks and keys, from the wardrobe into the first bends of the Heuberge beside Nico, a fall among it. Every road opens (`opens.py on=air`, those in the snow with the cushion; on the Heuberge with `lite=1` too).
+
+**Only simulated:** whole rides, Nico, the numbers of the drift, falls by the dozen, 1008 meetings with a bus, how it sounds (`ear.py on=air`; nobody has listened to it). Not tried: a race over the network with it, a real phone.
+
+**In numbers** (`drifts.mjs`, `picks.mjs`, `vehicle=air`): a needle with a drift 1.3 s quicker on the Heuberge and .9 below Preda, with 1 fall in 60; ten minutes of playing with it go round 9 times and over 3 times. Who picks his line gains 2.6 and 4.8 %: less than on the Davoser on the Heuberge, for loose snow costs it little, so `picks.mjs` asks for less by as much as `sink` says. On ice downhill brakes do not hold it: from 60 km/h to 69 in 2.5 s, where the Davoser comes down to 58.
+
+**Not good yet.** Flat and with his chest up differ less from behind than lying and sitting do on the Davoser, for he lies either way: his back gets shorter and his head comes down. From straight behind he covers most of the cushion; one sees it in bends and drifts. In a fall it goes up to 10 cm into the loose snow beside the road, 1 on the road. Nobody has had it in his hands.
 
 ### Tests, what was seen, what is open
 

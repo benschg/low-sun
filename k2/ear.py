@@ -1,5 +1,5 @@
 # What a ride on the sledge sounds like, in numbers: renders it without loudspeakers (ear.js) and says how loud, how bright and how squeezed it is. Nobody hears it for you: out=FOLDER keeps every piece as a wav file, to be listened to
-#   python3 k2/ear.py [grounds] [drift] [events] [horn] [ride]     one part or all of them (a minute). run=preda|heusnow for the ride, secs=60, at=, v= m/s
+#   python3 k2/ear.py [grounds] [drift] [events] [horn] [ride]     one part or all of them (a minute). on=air: another sledge. run=preda|heusnow for the ride, secs=60, at=, v= m/s
 # LUFS: how loud it is to the ear (BS.1770). Hz: the middle of the spectrum. limited: how much of the time the limiter takes more than 1 dB away: above a third, what happens drowns in the ride
 import sys,os,wave,http.server,threading,functools,numpy as np
 from playwright.sync_api import sync_playwright
@@ -21,6 +21,7 @@ http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.Threading
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--autoplay-policy=no-user-gesture-required']);pages={}
     def go(name,run='preda',**o):
+        if 'on' in A:o['on']=A['on']
         if run not in pages:
             g=pages[run]=b.new_page();g.set_default_timeout(600000);g.on('pageerror',lambda e:print('!',e));g.goto(f'http://127.0.0.1:{srv.server_port}/ear.html');g.evaluate("async r=>{window.E=await import('/ear.js');await E.load(r)}",run)
         q=pages[run].evaluate('o=>E.render(o)',dict(secs=8,at=10700 if run=='preda' else 3000,**o) if 'secs' not in o else dict(at=o.pop('at',10700),**o));x=np.frombuffer(b''.join(got),'<f4').reshape(-1,2).astype(float)

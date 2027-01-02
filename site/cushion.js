@@ -1,8 +1,8 @@
 // The air cushion: how it is shaped and painted. How one lies on it is in v-air.js, what shapes are made with in shapes.js.
 // Measured by what is sold of its kind: 120 long, 70 wide, some 20 high, 2.5 kg, a skin of coated cloth blown up hard. The pattern on it is our own: a thick tube goes all the way round and is bent up in front, inside it lie narrower chambers that follow it round, in the middle a dark mat that does not slip. Below it is smooth and black, with four ribs lengthwise that keep it on its way. Two bars to hold on to stand on the tube, a third of the length from the front.
 // Metres: x to the right, y ahead of the middle, z over the chambers in the middle
-import {Shape,frame,mix,sst,n2,noise,bent,rounded} from './shapes.js';
-import {add,sub,mul,dot,nrm,cross} from './world.js';import {soles,painter} from './soft.js';
+import {Shape,frame,mix,sst,n2,noise,bent,rounded,pictures} from './shapes.js';
+import {add,sub,mul,dot,nrm,cross} from './world.js';
 const {sin,cos,max,min,abs,hypot,sqrt,sign,PI}=Math,DEG=PI/180;
 export const UP=.20,HALF=[.35,.60];
 // ---------- its outline from above, by an angle a round it, 0 to the right and a quarter on to the front: round in front, squarer behind, and a little narrower there. IN: how far its rings draw together lengthwise on their way to the middle
@@ -61,6 +61,8 @@ const colours=T=>{const m={};
   return m};
 // ---------- the bars: where the middle of each is, which way it runs to its front end, how long and how thick what the hand lies round is. they stand over the tube and rise with it a little to the front
 export const BARS=[-1,1].map(s=>{const d=nrm([s*.10,1,.20]);return{c:[s*.238,.170,high(s*.238,.170)+.056],d,half:.060,r:.0150}});
+// the soles of the winter boots are open along their middle, a slit of two centimetres. nobody sees it on one who sits or stands, but of one who lies on his belly the soles are what the camera has before it. so what he lies on brings a strip of rubber for each that closes it, on the bones of his feet. S: the shape it belongs to (shapes.js), mat: its material there
+export const soles=(S,mat)=>{for(const[k,o]of[['l',1],['r',-1]]){S.on(p=>{const w=Math.min(1,Math.max(0,(-.115-p[1])/.026));return[['ball_'+k,w],['foot_'+k,1-w]]});S.body(()=>{const n=10,M=5;S.sheet(mat,n,M,(i,j)=>{const y=-.194+i/(n-1)*.228,e=i===0||i===n-1?.6:1,x=[-1,1,1,-1,-1][j],z=[-.0128,-.0128,-.006,-.006,-.0128][j];return[[o*(.1988+x*.0112*e),y,z],j/(M-1),i/(n-1)]});for(const i of[0,n-1]){const y=-.194+i/(n-1)*.228;S.face(mat,[[-1,-.0128],[1,-.0128],[1,-.006],[-1,-.006]].map(([x,z])=>[o*(.1988+x*.0112*.6),y,z]),q=>[q/3,.5],[0,(i?1:-1)*o,0])}})}S.on('deck')};
 const built=mats=>{const S=new Shape(mats,PX);
   // the front and the tail of it give a little by themselves over every bump (v-air.js turns their bones)
   S.on(p=>{const f=sst(.12,.58,p[1]),b=sst(-.14,-.58,p[1]);return f>.002?[['deck',1-f],['wheel_fl',f]]:b>.002?[['deck',1-b],['wheel_bl',b]]:[['deck',1]]});
@@ -84,4 +86,5 @@ const built=mats=>{const S=new Shape(mats,PX);
   soles(S,'sole');
   return S.done()};
 // tint: the colours of which rider, 0 the first one. the shape is made once, what each of them is painted with is kept
-export const shape=painter(built,TONES.map(t=>()=>colours(t)));
+let once=null;const mats=[],kept=[],of=k=>mats[k]??=colours(TONES[k]);
+export const shape=(tint=0)=>{const k=tint%TINTS;once??=built(of(0));return{...once,m:{...once.m,paint:s=>(kept[k]??={})[s]??=pictures(of(k),s)}}};

@@ -2,10 +2,10 @@
 // He steers by going over to one side with all his weight, and the foot on that side comes down. Lying flat it goes fast, with his chest up on his arms it holds better, and he brakes with the toes of both feet
 import {mix,sst} from './shapes.js';
 import {UP,HALF,BARS,high,shape} from './cushion.js';
-import {mirrored,order,round,hinge} from './soft.js';
+import {holds} from './bar.js';
 import {mixes,ending as halts} from './v-davos.js';
 import {xf,rotv,qm,arc,spin,about,between,hinged,part} from './motion.js';
-import {add,sub,mul,nrm,cross,clamp} from './world.js';
+import {add,sub,mul,dot,nrm,cross,clamp} from './world.js';
 import {shares} from './push.js';
 const {sin,cos,max,min,abs,PI}=Math,DEG=PI/180;
 export {shape,mixes};
@@ -36,7 +36,11 @@ const WORK={...SIT,rear:F(.56,-.935,20,90,.030),front:F(-.105,-1.060,0,112,.086)
   CATCH={...SIT,front:F(-.47,-.975,-16,90,.028),rear:F(.15,-1.060,1,112,.066),hips:[-.035,-.135,H(0.360)],pelvis:[-5,76,0],chest:[-10,49,0],head:[-12,6,0],kneeF:[-.5,0,-1]},
   ROUND={...LIE,front:F(-.13,-.93,-3,165,.60),rear:F(.13,-.93,3,165,.60),hips:[0,-.12,H(0.356)],pelvis:[0,82,0],chest:[0,71,0],head:[0,27,0]};
 export const POSES={LIE,SIT,HALF:HALF_,BRAKE,RIGHT,LRIGHT,WORK,DEEP,STEM,STEMS,CATCH,ROUND};
-export const tracks=order(POSES);
+// the numbers of a pose as in a mirror
+const mirrored=p=>{const o={...p},f=v=>[-v[0],v[1],-v[2],...v.slice(3)],k=v=>[-v[0],v[1],v[2]];o.front=f(p.rear);o.rear=f(p.front);o.kneeF=k(p.kneeR);o.kneeR=k(p.kneeF);o.hips=k(p.hips);for(const n of['pelvis','chest','head'])o[n]=[-p[n][0],p[n][1],-p[n][2]];o.board=[-p.board[0],p.board[1],-p.board[2],-p.board[3]];for(const n of['up','fore','palm','wrist','blade'])[o[n+'L'],o[n+'R']]=[p[n+'R'],p[n+'L']];return o};
+// the movements, one after the other as v-davos.js has them, so that what it says of them holds here too (its mixes): lying flat, chest up, between the two, the brake, into a bend from each of them, and five poses for working while it stands across. each of these is there to the left as well
+const over=[[0,LIE],[1.15,LIE],[2.05,BRAKE],[2.34,BRAKE],[3.26,BRAKE]],still=P=>[[0,P],[5.2,P]],works=f=>[[0,WORK],[.6,WORK],[1.1,DEEP],[1.6,DEEP],[2.1,STEM],[2.7,STEMS],[3.1,CATCH],[3.7,CATCH],[4.3,ROUND],[5.2,ROUND]].map(([t,p])=>[t,f(p)]);
+export const tracks=[over,over,[[0,LIE],[.2,LIE],[.65,HALF_],[1.1,SIT],[3,SIT],[4.02,BRAKE],[5.1,BRAKE]],still(RIGHT),still(mirrored(RIGHT)),still(LRIGHT),still(mirrored(LRIGHT)),works(p=>p),works(mirrored)];
 // ---------- his legs: the rule for somebody who stands (moves.js) has nothing to say here. they lie on the cushion and leave it over its rear edge, so one that is nearly straight is quite straight: bent by two degrees the knee would be in the cushion, for lying on his belly it bends down. where the toes are to be and how far the foot is stretched comes from the pose, the foot itself stands in line with its shin. which way a knee bends is asked of the thigh: a leg that is quite straight does not show it
 export const feet=(fig,Q,v)=>{const kick=v?.life?.kick&&!v.fall?shares(v.life.kick).back:0,D_=Q[fig.deck];fig.legs.forEach((g,i)=>{const b=g.sole.find(k=>k!==g.ft),J=fig.skel.J[b],S=xf(Q[g.th],g.S),E=xf(Q[g.th],g.E),K0=xf(Q[g.ca],g.E),W0=xf(Q[g.ca],g.W),toe=rotv(Q[g.ft],[0,-1,0]),T=xf(Q[g.ft],J),L=g.A+g.B,n0=nrm(sub(W0,S)),e0=part(rotv(Q[g.th],[0,-1,0]),n0),h0=cross(n0,e0),
   /* how far its toes point down, and on to the rear */tip=Math.atan2(-toe[2],Math.sign(toe[1])*Math.hypot(toe[0],toe[1]))/DEG,ball=sub(J,g.W);let al=90;let W=sub(T,sub(T,xf(Q[g.ft],g.W))),K,h,q,d,n,u;
@@ -44,6 +48,16 @@ export const feet=(fig,Q,v)=>{const kick=v?.life?.kick&&!v.fall?shares(v.life.ki
   about(Q[g.th],hinged(sub(E,S),h0,sub(K,S),h),S,S);about(Q[g.ca],hinged(sub(W0,K0),h0,sub(W,K),h),K0,K);const put=(b,q,J,P)=>{const t=rotv(q,J),B=Q[b];for(let i=0;i<4;i++)B[i]=q[i];for(let i=0;i<3;i++)B[4+i]=P[i]-t[i]};put(g.ft,q,g.W,W);
   // where he digs them in his toes are bent, where the foot trails they are stretched
   put(b,qm(q,spin([1,0,0],-mix(34,4,sst(92,116,al))*DEG)),J,xf(Q[g.ft],J))})};
+// one hand round a bar, w: how much of it is there, 0 to 1. G: the middle of what it holds, D: which way that runs on the side of his little finger. the hand lies round it as the forearm comes: bend: how far it is raised against that, radians. pole: which way his elbow points
+const round=(fig,Q,i,G,D,w=1,{bend=.18,pole=null,times=4}={})=>{if(w<=.001)return;const a=fig.arms[i],h=holds(fig)[i],H=Q[a.hand],free=[H[0],H[1],H[2],H[3]],W0=xf(H,a.W);
+  for(let k=0;k<times;k++){const S=xf(Q[a.up],a.S),E=xf(Q[a.up],a.E),W=xf(Q[a.hand],a.W),q=qm(spin(D,-bend*(i?-1:1)),hinged(h.bar,part(a.along,h.bar),D,part(sub(k?W:add(G,mul(nrm(sub(W,G)),.07)),E),D))),T=sub(G,rotv(q,sub(h.c,a.W))),to=W0.map((x,j)=>x+(T[j]-x)*w);let f=0;
+    if(pole){const n0=nrm(sub(W,S)),n=nrm(sub(to,S)),e=part(rotv(arc(n0,n),part(sub(E,S),n0)),n),p=part(pole,n);f=w*Math.atan2(dot(cross(e,p),n),dot(e,p))}
+    fig.reach(Q,a,to,between(free,q,w),f)}
+  const H4=[H[0],H[1],H[2],H[3]],put=(b,r,at)=>{const J=fig.skel.J[b],o=Q[b],u=between([o[0],o[1],o[2],o[3]],qm(H4,r),w),t=rotv(u,J);for(let j=0;j<4;j++)o[j]=u[j];for(let j=0;j<3;j++)o[4+j]=at[j]-t[j]};
+  h.fingers.forEach((f,k)=>{let r=[1,0,0,0],at=xf(H,f.p[0]);f.l.forEach((b,j)=>{r=qm(r,spin(h.ax,h.round[k][j]));put(b,r,at);at=xf(Q[b],f.p[j+1])})});
+  let at=xf(H,fig.skel.J[h.thumb[0].b]);h.thumb.forEach(({b,q},j)=>{put(b,q,at);if(j<2)at=xf(Q[b],fig.skel.J[h.thumb[j+1].b])})};
+// a part of it on a bone of its own: as the rest of it stands, and turned by R about the place c, seen from it at rest
+const hinge=(fig,Q,name,R,c)=>{const D=Q[fig.deck],B=Q[fig.bone(name)];for(let i=0;i<7;i++)B[i]=D[i];if(R){const P=xf(D,c),q=[D[0],D[1],D[2],D[3]];about(B,qm(qm(q,R),[q[0],-q[1],-q[2],-q[3]]),P,P)}};
 // what is on top of that: the cushion gives, and his hands lie at its bars. when he strikes at somebody that one lets go
 const NOSE=[0,.10,-.12],TAIL=[0,-.14,-.12];
 export function move(fig,Q,v){const L=v?.life,j=L?.jab,lean=v?.fall?0:(v?.lean||0)*TILT,up=.17*abs(sin(lean));
