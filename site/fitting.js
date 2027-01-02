@@ -1,10 +1,10 @@
-// The riders in front of the mirror: the pictures in the wardrobe (wardrobe.js), one for each who chooses. It is the very rider of the game, his own points, bones and folds, coloured by the same shaders (shaders.js), so what is seen here is what rides. Only the world is a small one: an evening sky, a piece of road, and the sun over the shoulder of whoever looks.
+// The riders in front of the mirror: the pictures in the wardrobe (wardrobe.js), one for each who chooses. It is the very rider of the game, his own points, bones and folds, coloured by the same shaders (shaders.js), so what is seen here is what rides. Only the world is a small one: an evening sky, a piece of road, and the sun over the shoulder of whoever looks. In winter a picture of the road in the snow lies behind him.
 // There is one mirror for the page, with a graphics device of its own. It is made while somebody still looks at the mountains (warm), stays when the wardrobe closes, so that it is there at once the next time, and is given back when a ride begins (end)
 import {COMMON,NORM} from './shaders.js';import {SKIN,told,PRINT,Closet,folds,blow} from './own.js';
 import {MOVES} from './motion.js';import {rig,NC} from './moves.js';
 import {Soft,SOFT} from './light.js';
 import {NOISE} from './noise.js';import {inTurn,filled} from './turns.js';
-import {looks,DUMMY,packed,figure,high,suit,vehicle} from './looks.js';import {here,mount,piece} from './vehicles.js';import {Garments,ahead,runs} from './garments.js';import {upload,round as ring,layout as sheeted,laid} from './pictures.js';import {LITE} from './lite.js';
+import {looks,DUMMY,packed,figure,high,suit,vehicle} from './looks.js';import {here,mount,piece} from './vehicles.js';import {Garments,ahead,runs} from './garments.js';import {upload,round as ring,layout as sheeted,laid} from './pictures.js';import {LITE} from './lite.js';import {snow} from './season.js';
 const {sin,cos,PI,max,min,sqrt,exp,hypot,abs}=Math,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=hypot(...a)||1;return a.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mul=(a,k)=>a.map(x=>x*k);
 const m4=(...r)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[j*4+i]=r[i][j];return o};
@@ -24,6 +24,10 @@ const lightOf=async rest=>{const w=64,h=32,sw=40,sh=20,S=[],A=new Uint32Array(w*
   // and as six colours, low over the road and higher up (light.js)
   const six=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(n=>{let c=[0,0,0],m=0;for(const s of S){const q=max(0,n[0]*s[0]+n[1]*s[1]+n[2]*s[2])*s[3];m+=q;for(let k=0;k<3;k++)c[k]+=q*s[4+k]}return e9(c.map(x=>x/m))}),P=new Uint32Array(2*2*4*6).map((_,i)=>six[i%6]);
   return{env:A,w,h,sky:B,W,H,probes:{ds:500,n:2,u:[-3.6,-1.2,1.2,3.6],h:[.22,1.25],light:btoa(String.fromCharCode(...new Uint8Array(P.buffer)))}}};
+// how bright all of it is shown, by the light on the road
+const SHOWN=.70/(E[1]*SUN[2]/PI*.62+up[1]*.6);
+// what lies behind him in winter is a picture of the road itself, taken with the game (k2/backpic.py). back, up: where the camera stood, metres before the foot of the bank and over it. half: half its width, and high, low: how far it goes up and down from the horizon, all three in metres at a distance of one. x: how far right of its middle he sits
+const VIEW={file:'assets/own/winter/view.webp',back:6,up:1.3,half:.4663,high:.33,low:.52,x:-.1},BANK=2.7;
 // ---------- behind him: the sky, and the road he stands on, with his shadow
 const BACK=/*wgsl*/`
 struct B{@builtin(position) p:vec4f,@location(0) u:vec2f};
@@ -32,19 +36,35 @@ struct B{@builtin(position) p:vec4f,@location(0) u:vec2f};
 fn dusk(a:f32,e:f32)->vec3f{let t=clamp(e/.19,0.,1.);var c=mix(vec3f(3.5,1.95,.95),vec3f(1.75,1.22,1.05),smoothstep(0.,.42,t));c=mix(c,vec3f(.50,.70,1.16),smoothstep(.26,1.,t));c*=1.+.42*smoothstep(.12,-.24,a);
  let n=fb2(vec2f(a*7.+3.,e*52.))*.62+fb2(vec2f(a*19.,e*120.+5.))*.38;return mix(c,vec3f(3.2,1.72,1.22),smoothstep(.50,.78,n)*smoothstep(.02,.07,e)*.62);}
 fn ridge(x:f32,s:f32)->f32{var h=0.;var k=.50;var q=x*.8;for(var i=0;i<6;i++){h+=k*(1.-abs(vn2(vec2f(q,s+f32(i)*3.7))*2.-1.));k*=.5;q=q*2.13+1.7;}return h;}
-@fragment fn fb(o:B)->@location(0) vec4f{let d=normalize(F.cF.xyz+F.cR.xyz*o.u.x+F.cU.xyz*o.u.y);let a=atan2(d.x,d.y);let e=d.z/length(d.xy);let hz=dusk(a,0.)*.62;var c=dusk(a,e);let w=F.res.w*F.cU.w*0.+.0011;
+// the picture of the winter road lies flat on the ground as far as the bank and stands upright there, so that bank and snow keep their places however near one looks. beyond its edges it goes on as in a mirror. it is one dot as long as it has not come. colours come out of it as the last step (FINAL) will turn them back into what they are in it
+@group(1) @binding(0) var view_:texture_2d<f32>;
+fn taken(P0:vec3f)->vec3f{var P=P0;/* the snow before its lower edge, on the ground */let near=${(BANK-VIEW.back+VIEW.up/VIEW.low).toFixed(3)};if(P.y<near){P.y=near+1.5*(1.-abs(1.-2.*fract((near-P.y)/3.)));}let q=P-vec3f(${[-VIEW.x,BANK-VIEW.back,VIEW.up].map(x=>x.toFixed(3)).join()});let t=vec2f(.5+q.x/q.y/${(VIEW.half*2).toFixed(4)},(${VIEW.high.toFixed(3)}-q.z/q.y)/${(VIEW.high+VIEW.low).toFixed(3)});
+ let m1=mat3x3f(1.76474,-.14703,-.03634,-.67578,1.16025,-.16244,-.08896,-.01322,1.19877);let m2=mat3x3f(.64304,.05927,.00596,.31119,.93144,.06393,.04578,.00929,.93012);
+ let c=clamp(m2*textureSampleLevel(view_,sL,1.-abs(fract(t*.5)*2.-1.),0.).rgb,vec3f(0.),vec3f(.99));let a=1.-.983729*c;let b=.0245786-.4329510*c;return max(m1*((sqrt(b*b+4.*a*(.000090537+.238081*c))-b)/(2.*a)),vec3f(0.))/${SHOWN.toFixed(5)};}
+// F.free[2].w: 1 in winter
+@fragment fn fb(o:B)->@location(0) vec4f{let W_=F.free[2].w;let d=normalize(F.cF.xyz+F.cR.xyz*o.u.x+F.cU.xyz*o.u.y);
+ if(W_>.5&&textureDimensions(view_).x>1u){let N=vec3f(0.,0.,1.);let t=(${BANK.toFixed(2)}-F.cam.y)/max(d.y,.01);var P=F.cam.xyz+d*t;if(P.z>=0.){return vec4f(taken(P),1.);}
+  P=F.cam.xyz-d*(F.cam.z/d.z);let E=env(N,0);let S=F.sunE.rgb*F.sun.z/PI;return vec4f(taken(P)*(S*shadowR(P,N,o.p.xy).x*(.55+.45*touch_)+E*under(P,N)*touch_)/(S+E),1.);}
+ let a=atan2(d.x,d.y);let e=d.z/length(d.xy);let hz=mix(dusk(a,0.)*.62,vec3f(1.20,1.08,1.16),W_*.8);var c=dusk(a,e);let w=F.res.w*F.cU.w*0.+.0011;
  // three ridges behind each other, each deeper in the haze than the one before it. the farthest carries snow, lit from the left
  {let x=a*6.5+2.;let h=.052+.062*ridge(x,1.);let q=vec2f(x*2.1+(h-e)*(18.+9.*sin(x*3.)),(h-e)*34.);let l=smoothstep(.30,.66,.5+(fb2(q+vec2f(.22,0.))-fb2(q-vec2f(.22,0.)))*1.5+(ridge(x+.035,1.)-ridge(x-.035,1.))*2.5);let snow=smoothstep(.46,.62,(e-.03)/max(h-.03,.01)+.22*(fb2(vec2f(a*60.,e*90.))-.5));let k=mix(mix(vec3f(.30,.36,.62),vec3f(.72,.50,.44),l),mix(vec3f(.66,.72,1.02),vec3f(2.5,1.62,1.10),l),snow);c=mix(c,mix(k,hz,.34),smoothstep(w,-w,e-h));}
- {let x=a*8.+7.;let h=.026+.050*ridge(x,5.);c=mix(c,mix(vec3f(.13,.20,.24),hz,.36),smoothstep(w,-w,e-h));}
- {let x=a*11.+1.;let h=.004+.030*fb2(vec2f(x,3.))+.0065*fb2(vec2f(a*150.,2.));c=mix(c,mix(vec3f(.045,.085,.050),hz,.17),smoothstep(w,-w,e-h));}
+ {let x=a*8.+7.;let h=.026+.050*ridge(x,5.);let t=smoothstep(.42,.56,fb2(vec2f(a*70.,e*150.))+.9*(.55-e/h));c=mix(c,mix(mix(vec3f(.13,.20,.24),mix(vec3f(1.55,1.20,1.06),vec3f(.10,.15,.20),t),W_),hz,.36),smoothstep(w,-w,e-h));}
+ {let x=a*11.+1.;let h=.004+.030*fb2(vec2f(x,3.))+.0065*fb2(vec2f(a*150.,2.));c=mix(c,mix(mix(vec3f(.045,.085,.050),mix(vec3f(.05,.075,.085),vec3f(.95,.85,.90),smoothstep(.52,.70,fb2(vec2f(a*210.,e*260.)))),W_),hz,.17),smoothstep(w,-w,e-h));}
  if(d.z<0.){let t=-F.cam.z/d.z;let P=F.cam.xyz+d*t;let N=vec3f(0.,0.,1.);let px=t*F.cR.w/max(-d.z,.05);let s=shadowR(P,N,o.p.xy).x;let ao=under(P,N);
   // asphalt: small stones, pale and dark, that run together farther off
   let q=P.xy*165.;let g=mix(.5,vn2(q)*.55+vn2(q*2.3+7.)*.45,smoothstep(.012,.002,px));let m=fb2(P.xy*1.7+3.)*.5+fb2(P.xy*6.1)*.5;let alb=vec3f(${ROAD.map(x=>x.toFixed(3)).join()})*(.62+.76*g)*(.80+.40*m);
   // a white line at the edge, and behind it the meadow
-  let ed=P.y-2.75-.05*(fb2(P.xy*2.3)-.5);let wl=smoothstep(.065,.055,abs(P.y-2.40))*smoothstep(.30,.42,fb2(P.xy*vec2f(9.,14.))+.12);var al=mix(alb,vec3f(.50,.48,.44)*(.8+.4*g),wl*.85);let gr=smoothstep(0.,.10,ed+.16*(vn2(P.xy*vec2f(21.,5.))-.5));
+  let ed=P.y-2.75-.05*(fb2(P.xy*2.3)-.5);let wl=smoothstep(.065,.055,abs(P.y-2.40))*smoothstep(.30,.42,fb2(P.xy*vec2f(9.,14.))+.12);var al=mix(alb,vec3f(.50,.48,.44)*(.8+.4*g),wl*.85);let gr=smoothstep(0.,.10,ed+.16*(vn2(P.xy*vec2f(21.,5.))-.5))*(1.-W_);
   let bl=vn2(vec2f(P.x*46.,P.y*4.))*.5+vn2(vec2f(P.x*19.+3.,P.y*2.1))*.5;al=mix(al,mix(vec3f(.052,.078,.016),vec3f(.17,.19,.045),bl)*(.65+.7*fb2(P.xy*.8)),gr);
+  // in winter: snow that has been ridden hard, with the tracks of runners along it
+  if(W_>.5){let tr=vn2(vec2f(P.x*.22+3.,P.y*5.))*.6+vn2(vec2f(P.x*.5,P.y*17.))*.4;al=vec3f(.46,.53,.66)*(.86+.22*m+.20*(g-.5)*smoothstep(.010,.003,px))*(1.-.10*smoothstep(.45,.75,tr));}
   let sun=F.sunE.rgb*mix(F.sun.z,F.sun.z*.55+.38,gr)*s*(.55+.45*touch_);var r=al*(sun/PI+env(N,0)*ao*touch_);r+=envR(normalize(vec3f(d.xy,-d.z+.10)),.6)*envB(vec3f(.04),.6,max(-d.z,.02))*.5*ao*touch_*(1.-gr*.8);
-  c=mix(r,mix(hz,vec3f(.11,.17,.055),.94),smoothstep(8.,60.,t));}
+  c=mix(r,mix(hz,mix(vec3f(.11,.17,.055),vec3f(1.30,1.22,1.30),W_),.94),smoothstep(8.,60.,t));}
+ // and the bank at its edge, as high as his knee
+ if(W_>.5&&d.y>0.){let t=(2.7-F.cam.y)/d.y;let P=F.cam.xyz+d*t;let q=P.xz*vec2f(1.,1.6);let h=.34+.22*fb2(vec2f(P.x*.9,2.))+.07*fb2(vec2f(P.x*6.,5.));let z=P.z/h;
+  let b=vec2f(fb2(q*4.+vec2f(.04,0.))-fb2(q*4.-vec2f(.04,0.)),fb2(q*4.+vec2f(0.,.04))-fb2(q*4.-vec2f(0.,.04)))*2.6+vec2f(fb2(q*15.+vec2f(.05,0.))-fb2(q*15.-vec2f(.05,0.)),0.)*1.2;
+  let n=normalize(vec3f(-b.x,-1.+.75*z,.55+.9*z-b.y));let r=vec3f(.48,.55,.68)*(F.sunE.rgb*max(0.,dot(n,F.sun.xyz))*(.45+.55*smoothstep(0.,.5,z))/PI+env(n,0)*(.55+.45*smoothstep(-.1,.7,z)));
+  c=mix(c,r,smoothstep(1.+w*t/h*1.5,1.-w*t/h*1.5,z)*step(0.,P.z));}
  return vec4f(c,1.);}
 `;
 // the last step: many dots become one, light becomes colour
@@ -60,16 +80,20 @@ fn aces(c0:vec3f)->vec3f{let m1=mat3x3f(.59719,.07600,.02840,.35458,.90834,.1338
  return vec4f(select(1.055*pow(c,vec3f(1./2.4))-.055,c*12.92,c<vec3f(.0031308))*a,a);}`;
 
 // how close one looks, by what is being chosen: the height of the middle, how much of him has to be seen from top to bottom, and how much from side to side, in metres
-const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.30,.86,.80],head:[1.60,.84,.62]};
+const NEAR={all:[.93,2.26,1.27],top:[1.20,1.24,1.10],legs:[.60,1.42,.90],feet:[.30,.86,.80],head:[1.60,.84,.62]},
+  // and on a sledge, where he sits with his feet before him: a fourth number, how far before the middle of the sledge that is
+  SITS={all:[.57,1.5,1.45,.10],top:[.77,1.05,.90,-.14],legs:[.42,.95,1.05,.25],feet:[.26,.66,.80,.62],head:[1.04,.76,.60,-.17],hands:[.60,.70,.70,.16]};
 // ---------- the small pictures of what there is to choose: each thing alone and without anything behind it, in the colours it has on whoever chooses. a: from which side, see: as in NEAR and how far to the side, up: how far one looks down on it, own: the parts of his own it is, piece: what it is if he wears something else in the place of those. without own he stands there as a whole
 const BOARD=['deck','truck_f','truck_b','wheel_fl','wheel_fr','wheel_bl','wheel_br'],SHIRT=['shirt'],LEGS=['pants','belt','loops'],F_=Math.PI+.42,
   // what he rides on fills its picture. a vehicle for which that does not fit brings its own `see` (vehicles.js)
-  whole=v=>v.see||(v.size.long?[.52,1.28,(v.size.long[1]-v.size.long[0])*.86,(v.size.long[0]+v.size.long[1])/2]:[v.size.up-.02,.40,v.size.half*1.72,v.size.shift]);
-const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece:()=>piece(vehicle(DUMMY))},
-  build:{a:F_,see:[.95,1.96,.5]},stance:{a:1.571,see:[.93,2.08,.5]},gear:{a:F_,see:[.88,1.50,.5]},
+  whole=v=>v.see||(v.snow?[.16,.50,v.size.half*2.25,v.size.shift]:v.size.long?[.52,1.28,(v.size.long[1]-v.size.long[0])*.86,(v.size.long[0]+v.size.long[1])/2]:[v.size.up-.02,.40,v.size.half*1.72,v.size.shift]);
+const TILES={vehicle:{a:.62,see:()=>whole(vehicle(DUMMY)),up:1.7,own:BOARD,piece:()=>piece(vehicle(DUMMY))},sledge:'vehicle',
+  build:{a:F_,see:()=>snow?[.64,1.30,.70,.05]:[.95,1.96,.5]},stance:{a:1.571,see:[.93,2.08,.5]},gear:{a:F_,see:()=>snow?[.60,1.12,.70,.05]:[.88,1.50,.5]},
   top:{a:F_+.08,see:[1.17,.94,.94],own:SHIRT,piece:()=>suit(DUMMY)[0]},shirt:{a:.38,see:[1.17,.90,.90],own:SHIRT,piece:()=>suit(DUMMY)[0]},
   legs:{a:F_,see:()=>suit(DUMMY)[1]?.bare?[.785,.54,.5]:[.57,.98,.5],own:LEGS,piece:()=>suit(DUMMY)[1]},pants:'legs',
-  high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']}};
+  high:{a:4.45,see:[.200,.27,.33,-.14],up:.9,own:['shoes','laces','socks',undefined]},shoes:'high',helmet:{a:F_+.2,see:[1.645,.40,.40,.13],own:['helmet']},
+  // the clothes of the winter. helmet, goggles, gloves and boots are one piece, and far enough apart that each is alone in its picture
+  coat:{a:.38,see:[1.19,.94,.94],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},coatcut:{a:F_+.08,see:[1.19,.98,.98],own:SHIRT,piece:()=>suit(DUMMY,true)[0]},snowpants:{a:F_,see:[.57,1.02,.5],own:LEGS,piece:()=>suit(DUMMY,true)[1]},lid:{a:F_+.5,see:[1.655,.40,.40,.10],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},goggles:{a:F_+.2,see:[1.625,.26,.26,.15],own:['helmet'],piece:()=>suit(DUMMY,true)[2]},boots:{a:4.45,see:[.235,.33,.38,-.14],up:.9,own:['shoes'],piece:()=>suit(DUMMY,true)[2]},gloves:{a:F_,see:[1.0,.46,.46,1.17],own:['gloves'],piece:()=>suit(DUMMY,true)[2]}};
 for(const[k,q]of Object.entries(TILES)){const t=typeof q==='string'?TILES[q]:q;TILES[k]=t;if(Array.isArray(t.own))t.own=new Set(t.own)}
 const pause=()=>new Promise(f=>setTimeout(f)),SR=2048;
 // he: the rider as main.js fetches him. he(): his header and his lists, he.known(): what is known of him before that, he.file(name): one of his pictures
@@ -83,15 +107,15 @@ const make=he=>{
     D=await ad.requestDevice({requiredLimits:{maxStorageBuffersPerShaderStage:min(10,ad.limits.maxStorageBuffersPerShaderStage)}});if(gone)D.destroy();still();inTurn(D);D.addEventListener('uncapturederror',e=>{bad=bad||e.error.message;console.error(e.error.message)});D.lost.then(()=>{if(!gone)end()});
     const PICS=K.pics,tx=(b,o={})=>({binding:b,visibility:VF,texture:o}),a2={viewDimension:'2d-array'},dp={sampleType:'depth'};
     // nothing of the world's pictures for a rider who has some himself: a device need not offer more than sixteen at once
-    const GREYS=PICS?[]:[8,9,12,13,15,16,18,19],bgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}},{binding:1,visibility:VF,sampler:{}},{binding:2,visibility:VF,sampler:{}},{binding:3,visibility:VF,sampler:{type:'comparison'}},tx(4),tx(5,a2),tx(6,dp),tx(7,dp),tx(10),tx(11,dp),...[...GREYS,17].map(i=>tx(i,a2))]}),sbgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}}]}),rbgl=D.createBindGroupLayout({entries:[...[0,1,2,3,4].map(b=>({binding:b,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}})),...(PICS?sheeted(GPUShaderStage.VERTEX,GPUShaderStage.FRAGMENT):[])]});
+    const GREYS=PICS?[]:[8,9,12,13,15,16,18,19],bgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}},{binding:1,visibility:VF,sampler:{}},{binding:2,visibility:VF,sampler:{}},{binding:3,visibility:VF,sampler:{type:'comparison'}},tx(4),tx(5,a2),tx(6,dp),tx(7,dp),tx(10),tx(11,dp),...[...GREYS,17].map(i=>tx(i,a2))]}),sbgl=D.createBindGroupLayout({entries:[{binding:0,visibility:VF,buffer:{}}]}),vbgl=D.createBindGroupLayout({entries:[tx(0)]}),rbgl=D.createBindGroupLayout({entries:[...[0,1,2,3,4].map(b=>({binding:b,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}})),...(PICS?sheeted(GPUShaderStage.VERTEX,GPUShaderStage.FRAGMENT):[])]});
     const mod=c=>D.createShaderModule({code:c}),pl=(...l)=>D.createPipelineLayout({bindGroupLayouts:l}),rM=mod(COMMON+K.shader()),bM=mod(COMMON+BACK),fM=mod(FINAL),tl={topology:'triangle-list'};
     const[kS,kN,pR,pS,pB,pF,pA]=await Promise.all([D.createComputePipelineAsync({layout:'auto',compute:{module:mod(SKIN)}}),D.createComputePipelineAsync({layout:'auto',compute:{module:mod(NORM)}}),
       D.createRenderPipelineAsync({layout:pl(bgl,rbgl),vertex:{module:rM,entryPoint:'vs'},fragment:{module:rM,entryPoint:'fs',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'greater',depthWriteEnabled:true}}),
       D.createRenderPipelineAsync({layout:pl(sbgl,rbgl),vertex:{module:rM,entryPoint:'vsS'},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'less',depthWriteEnabled:true,depthBias:1,depthBiasSlopeScale:1.5}}),
-      D.createRenderPipelineAsync({layout:pl(bgl),vertex:{module:bM,entryPoint:'vb'},fragment:{module:bM,entryPoint:'fb',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'always',depthWriteEnabled:false}}),
+      D.createRenderPipelineAsync({layout:pl(bgl,vbgl),vertex:{module:bM,entryPoint:'vb'},fragment:{module:bM,entryPoint:'fb',targets:[{format:hdr},{format:hdr,writeMask:0}]},primitive:tl,depthStencil:{format:'depth32float',depthCompare:'always',depthWriteEnabled:false}}),
       D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'ff',targets:[{format:fmt}]},primitive:tl}),
       D.createRenderPipelineAsync({layout:'auto',vertex:{module:fM,entryPoint:'vb'},fragment:{module:fM,entryPoint:'fa',targets:[{format:fmt}]},primitive:tl})]);still();
-    return{GREYS,bgl,sbgl,rbgl,kS,kN,pR,pS,pB,pF,pA}})().catch(e=>{card=null;throw e});
+    return{GREYS,bgl,sbgl,vbgl,rbgl,kS,kN,pR,pS,pB,pF,pA}})().catch(e=>{card=null;throw e});
   // ---------- what all of them share: the rider's lists and pictures on the card, the light and the sky. in small steps, so that the page goes on meanwhile
   let stage=null;const second=()=>stage??=(async()=>{
     const early=first(),light=lightOf(pause);early.catch(()=>{});light.catch(()=>{});const{meta:M,lists}=await he(),PICS=M.pictures||null;while(!D){await Promise.race([early,pause()]);still()}
@@ -111,16 +135,18 @@ const make=he=>{
     {const e=D.createCommandEncoder();e.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:none.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}}).end();D.queue.submit([e.finish()])}
     const flat=t=>t.createView({dimension:'2d'}),all=t=>t.createView({dimension:'2d-array'}),G=all(grey),res=b=>({buffer:b}),set=(p,l)=>D.createBindGroup({layout:p.getBindGroupLayout(0),entries:l.map((r,i)=>({binding:i,resource:r}))});
     const world=fB=>D.createBindGroup({layout:c.bgl,entries:[[0,{buffer:fB}],[1,sL],[2,sW],[3,sC],[4,flat(skyT)],[5,all(envT)],[6,flat(shR)],[7,flat(none)],[10,flat(grey)],[11,flat(none)],...c.GREYS.map(i=>[i,G]),[17,all(art)]].map(([binding,resource])=>({binding,resource}))}),cutB=PICS&&buf(M.cut,BU.UNIFORM);
+    // the winter road behind him: a grey dot until somebody needs it and it has come
+    const seenBy=t=>D.createBindGroup({layout:c.vbgl,entries:[{binding:0,resource:flat(t)}]}),behind={set:seenBy(grey),come:()=>behind.p??=he.file(VIEW.file).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(b=>{still();const t=T(b.width,b.height,'rgba8unorm-srgb');D.queue.copyExternalImageToTexture({source:b},{texture:t},[b.width,b.height]);behind.set=seenBy(t)}).catch(e=>{behind.p=null;throw e})};
     // what he wears in the place of T-shirt and jeans (garments.js). until it is there he goes on in what he has on
     const clothes=PICS&&new Garments({D,M,put:a=>buf(a,ST),index:a=>buf(a,BU.INDEX),move:c.kS,ring:c.kN,layout:c.rbgl,own:his,closet,print:n=>he.file('assets/own/'+n),half:LITE,still:true,rest:pause_});
     const rigs={},HEM=(p=>{let m=9;for(let i=p.off;i<p.off+p.n;i++)m=min(m,bnd[i*3+2]);return m})(M.parts[0]);
-    return{...c,M,B,adj,tri,T_,skU,soft,closet,clothes,L,shR,world,res,set,HEM,
+    return{...c,M,B,adj,tri,T_,skU,soft,closet,clothes,behind,L,shR,world,res,set,HEM,
       rider:(pos,nor,prt)=>D.createBindGroup({layout:c.rbgl,entries:[...[pos,pos,nor,prt,B.bind,...(PICS?[B.uv]:[])].map((b,i)=>({binding:i,resource:{buffer:b}})),...(PICS?[...laid(his),{binding:8,resource:{buffer:cutB}}]:[])]}),
       // a body for each build (own.js), and his movements for each (moves.js), reckoned once
       rigOf:(b,on)=>rigs[b.name+(on?' '+on.key:'')]??=rig(M,spots,b.name,on)}})().catch(e=>{stage=null;throw e});
   // a list that takes long is worked through a little at a time (garments.js)
   let since=0;const pause_=()=>performance.now()-since>6?new Promise(f=>setTimeout(()=>{since=performance.now();f()})):null;
-  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wanted=i=>MOVES.build[i]||figure(i),wearing=i=>[...suit(i),piece(vehicle(i))];
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,wanted=i=>MOVES.build[i]||figure(i),wearing=i=>[...suit(i),piece(vehicle(i),i)];
   // ---------- one of those who stand there. what he needs on the card is kept for the next time. j: which one, from the left
   const FL=416,f=new Float32Array(FL),slots=[];let high_=null,asked=null,low=null;
   const slot=(o,j)=>slots[j]??=(()=>{const{NV}=o.M,store=()=>D.createBuffer({size:NV*16,usage:ST}),s={pos:store(),nor:store(),prt:store(),dyn:D.createBuffer({size:o.T_.dyn.byteLength,usage:ST|BU.COPY_DST}),fB:D.createBuffer({size:FL*4+4096+SOFT(2)*16,usage:BU.UNIFORM|BU.COPY_DST}),kU:D.createBuffer({size:16,usage:BU.UNIFORM|BU.COPY_DST}),moves:new Map()};D.queue.writeBuffer(s.fB,FL*4,NOISE);s.world=o.world(s.fB);s.sun=D.createBindGroup({layout:o.sbgl,entries:[{binding:0,resource:{buffer:s.fB}}]});s.him=o.rider(s.pos,s.nor,s.prt);
@@ -133,22 +159,24 @@ const make=he=>{
     fig.mix([{i,f:kf-i,w:1}],bq,bt);const Q=fig.pose({lean:0},null);folds(dyn,Q,M.bones,{},body.name);if(clothes)dyn.set(clothes.pads(j),PADS);blow(dyn,WIND_,j,{t:now,v:3,air:[...[0,1,2].map(i=>.94*m[i*4]+.34*m[i*4+1]),calm?0:.15]},Q,M.bones);for(let b=0;b<M.NB;b++){const[w,x,y,z,a,c,d]=Q[b];dyn.set([x,y,z,w,.5*(a*w+c*z-d*y),.5*(c*w+d*x-a*z),.5*(d*w+a*y-c*x),-.5*(a*x+c*y+d*z)],O+b*8)}D.queue.writeBuffer(s.dyn,0,dyn);
     const v={r:{m,P:[0,0,0],s:0}};soft.body(0,v,Q,R);soft.body(1,v,Q,R);D.queue.writeBuffer(s.fB,FL*4+4096,soft.pack([v,v],[]))};
   // ---------- one picture of one of them. v: the view (show), SS: how many dots for one on the screen, each way
-  let n=0;const size=(o,v,s,SS)=>{const q=min(2,devicePixelRatio||1),[w,h]=v.px||[v.cv.clientWidth,v.cv.clientHeight].map(x=>max(8,Math.round(x*q)));if(v.cv.width!==w||v.cv.height!==h){v.cv.width=w;v.cv.height=h}if(s.col?.width===w*SS&&s.col.height===h*SS)return;for(const t of[s.col,s.vel,s.dep])t?.destroy();[s.col,s.vel]=[0,1].map(()=>D.createTexture({size:[w*SS,h*SS],format:hdr,usage:TU.RENDER_ATTACHMENT|TU.TEXTURE_BINDING}));s.dep=D.createTexture({size:[w*SS,h*SS],format:'depth32float',usage:TU.RENDER_ATTACHMENT});s.fin=o.set(v.px?o.pA:o.pF,[s.col.createView(),o.res(s.kU)]);D.queue.writeBuffer(s.kU,0,new Float32Array([SS,.70/(E[1]*SUN[2]/PI*.62+up[1]*.6),1/w,1/h]))};
-  const draw=(o,v,j,t,dt,SS)=>{const s=slot(o,j),{clothes,HEM,shR}=o;if(v.stick){v.va=v.stick*3.2;v.still=0}if(!v.held){v.still+=dt;if(!calm&&v.still>2.6)v.va+=(.42-v.va)*min(1,dt*1.4);else v.va*=exp(-dt*2.2);v.a+=v.va*dt}size(o,v,s,SS);const i=v.who(),g=looks[i][5]===1,W=v.cv.width,Hh=v.cv.height,RW=W*SS,RH=Hh*SS,a=v.a,body=o.closet.wear(wanted(i)),T=v.tile;
+  let n=0;const size=(o,v,s,SS)=>{const q=min(2,devicePixelRatio||1),[w,h]=v.px||[v.cv.clientWidth,v.cv.clientHeight].map(x=>max(8,Math.round(x*q)));if(v.cv.width!==w||v.cv.height!==h){v.cv.width=w;v.cv.height=h}if(s.col?.width===w*SS&&s.col.height===h*SS)return;for(const t of[s.col,s.vel,s.dep])t?.destroy();[s.col,s.vel]=[0,1].map(()=>D.createTexture({size:[w*SS,h*SS],format:hdr,usage:TU.RENDER_ATTACHMENT|TU.TEXTURE_BINDING}));s.dep=D.createTexture({size:[w*SS,h*SS],format:'depth32float',usage:TU.RENDER_ATTACHMENT});s.fin=o.set(v.px?o.pA:o.pF,[s.col.createView(),o.res(s.kU)]);D.queue.writeBuffer(s.kU,0,new Float32Array([SS,SHOWN,1/w,1/h]))};
+  const draw=(o,v,j,t,dt,SS)=>{const s=slot(o,j),{clothes,HEM,shR}=o;if(v.stick){v.va=v.stick*3.2;v.still=0}if(!v.held){v.still+=dt;if(!calm&&v.still>2.6)v.va+=(.42-v.va)*min(1,dt*1.4);else v.va*=exp(-dt*2.2);v.a+=v.va*dt}size(o,v,s,SS);const i=v.who(),g=looks[i][5]===1,W=v.cv.width,Hh=v.cv.height,RW=W*SS,RH=Hh*SS,a=v.a,body=o.closet.wear(wanted(i)),T=v.tile,
+      // a shirt or a shoe alone is shown as on somebody who stands, in winter as well
+      on=T?.own&&T!==TILES.vehicle?vehicle(i,false):vehicle(i),worn=[...suit(i),piece(on)];
       // the camera: a long lens, so that he stands straight, and goes to what is being chosen. put: numbers into their places in struct Frame
       // what is longer than he is wide has to fit in as a whole, so there one looks at the middle of it
-      const see=T?T.see:NEAR[v.near?.()]||NEAR.all,long=see===NEAR.all&&mount(vehicle(i)).size.long,to=long?[see[0],see[1],max(see[2],(long[1]-long[0])*1.1),(long[0]+long[1])/2]:[...see,0],go=calm||T||!v.eye?1:1-exp(-dt*5.5);v.eye=(v.eye||to).map((x,k)=>mix(x,to[k],go));const[z,tall,wide,mid]=v.eye;
+      const N=mount(on).snow?SITS:NEAR,see=T?T.see:N[v.near?.()]||N.all,long=see===NEAR.all&&mount(on).size.long,to=long?[see[0],see[1],max(see[2],(long[1]-long[0])*1.1),(long[0]+long[1])/2]:[...see,0],go=calm||T||!v.eye?1:1-exp(-dt*5.5);v.eye=(v.eye||to).map((x,k)=>mix(x,to[k],go));const[z,tall,wide,mid]=v.eye;
       const fov=24.5*PI/180,far=max(tall,wide/(W/Hh))/2/Math.tan(fov/2),C=[-mid*sin(a),-far,z+(T?.up||.33)*tall/2.26],F_=nrm([0,far,z-C[2]]),R=nrm(cross(F_,[0,0,1])),U=cross(R,F_),fy=1/Math.tan(fov/2),fx=fy*RH/RW,cam={c:C,R,U,F:F_},put=(o,l)=>f.set(l,o),I=[cos(a),sin(a),0,0,-sin(a),cos(a),0,0,0,0,1,0,0,0,0,1],m=new Float32Array(I.map((x,j)=>j<3&&g?-x:x));
-      pose(o,s,j,body,1.95+.55*sin(t*.55+j*1.7),m,t,clothes?.mounted(wearing(i),body.name)?here(vehicle(i)):null);f.fill(0);put(0,camMat(cam,fx,fy));put(16,camMat(cam,fx,fy));put(32,camMat(cam,fx,fy));put(48,ortho([0,0,.92],SUN,1.5,2.5,6,1.12));f[79]=1;f[78]=2;put(80,m);put(96,m);put(112,[...C,1,...C,28,...mul(R,1/fx),2/(RW*fx),...mul(U,1/fy),-1,...F_,1,...mul(R,1/fx),0,...mul(U,1/fy),0,...F_,0,...SUN,0,...E,0,RW,RH,1/RW,1/RH]);
-      put(156,[t,0,1,n,1.5,.045,0,0,0,1,0,HEM,.001,8.5,3,2.24,0,.85,0,0,W,Hh,1,0,0,0,.0007,.5]);put(184,[0,0,0,-1]);put(188,[1,.3,.6,0]);put(192,packed(i,g));f[199]=body.smooth||0;f[266]=2;f[267]=1;put(268,[0,min(i,1),0,0]);for(let k=0;k<3;k++){f[348+k*4+2]=-1e4;f[360+k*4+2]=-1e4}D.queue.writeBuffer(s.fB,0,f);
-      const e=D.createCommandEncoder(),him=net(o,i);clothes?.dress(j,wearing(i),body.name,s.dyn,T?.own?v.wears:undefined);const dz=(view,x)=>({view,depthClearValue:x,depthLoadOp:'clear',depthStoreOp:'store'}),donned=k=>{k.setBindGroup(1,s.him);if(clothes)clothes.draw(k,j,him,0,null,T?.own&&(v.wears?NONE:T.own));else{k.setIndexBuffer(him.ib,'uint32');k.drawIndexed(him.n)}};
+      pose(o,s,j,body,1.95+.55*sin(t*.55+j*1.7),m,t,clothes?.mounted(worn,body.name)?here(on):null);f.fill(0);put(0,camMat(cam,fx,fy));put(16,camMat(cam,fx,fy));put(32,camMat(cam,fx,fy));put(48,ortho([0,0,.92],SUN,1.5,2.5,6,1.12));f[79]=1;f[78]=2;put(80,m);put(96,m);put(112,[...C,1,...C,28,...mul(R,1/fx),2/(RW*fx),...mul(U,1/fy),-1,...F_,1,...mul(R,1/fx),0,...mul(U,1/fy),0,...F_,0,...SUN,0,...E,0,RW,RH,1/RW,1/RH]);
+      put(156,[t,0,1,n,1.5,.045,0,0,0,1,0,HEM,.001,8.5,3,2.24,0,.85,0,0,W,Hh,1,0,0,0,.0007,.5]);put(184,[0,0,0,-1]);put(188,[1,.3,.6,0]);put(192,packed(i,g));f[199]=body.smooth||0;f[203]=+snow;f[266]=2;f[267]=1;put(268,[0,min(i,1),0,0]);for(let k=0;k<3;k++){f[348+k*4+2]=-1e4;f[360+k*4+2]=-1e4}D.queue.writeBuffer(s.fB,0,f);
+      const e=D.createCommandEncoder(),him=net(o,i);clothes?.dress(j,worn,body.name,s.dyn,T?.own?v.wears:undefined);const dz=(view,x)=>({view,depthClearValue:x,depthLoadOp:'clear',depthStoreOp:'store'}),donned=k=>{k.setBindGroup(1,s.him);if(clothes)clothes.draw(k,j,him,0,null,T?.own&&(v.wears?NONE:T.own));else{k.setIndexBuffer(him.ib,'uint32');k.drawIndexed(him.n)}};
       {const k=e.beginComputePass(),q=Math.ceil(him.points/64);k.setPipeline(o.kS);k.setBindGroup(0,s.move(clothes?.low(j)?o.closet.bare(body):body));k.dispatchWorkgroups(q);clothes?.run(k,j,0,0);k.setPipeline(o.kN);k.setBindGroup(0,s.ring);k.dispatchWorkgroups(q);clothes?.run(k,j,0,1);k.end()}
       {const k=e.beginRenderPass({colorAttachments:[],depthStencilAttachment:dz(shR.createView(),1)});k.setViewport(0,0,SR,SR,0,1);k.setPipeline(o.pS);k.setBindGroup(0,s.sun);donned(k);k.end()}
-      {const c0={loadOp:'clear',storeOp:'store',clearValue:[0,0,0,T?0:1]},k=e.beginRenderPass({colorAttachments:[{view:s.col.createView(),...c0},{view:s.vel.createView(),loadOp:'clear',storeOp:'discard'}],depthStencilAttachment:{...dz(s.dep.createView(),0),depthStoreOp:'discard'}});k.setBindGroup(0,s.world);if(!T){k.setPipeline(o.pB);k.draw(3)}k.setPipeline(o.pR);donned(k);k.end()}
+      {const c0={loadOp:'clear',storeOp:'store',clearValue:[0,0,0,T?0:1]},k=e.beginRenderPass({colorAttachments:[{view:s.col.createView(),...c0},{view:s.vel.createView(),loadOp:'clear',storeOp:'discard'}],depthStencilAttachment:{...dz(s.dep.createView(),0),depthStoreOp:'discard'}});k.setBindGroup(0,s.world);if(!T){k.setPipeline(o.pB);k.setBindGroup(1,o.behind.set);k.draw(3)}k.setPipeline(o.pR);donned(k);k.end()}
       {const k=e.beginRenderPass({colorAttachments:[{view:v.ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store'}]});k.setPipeline(T?o.pA:o.pF);k.setBindGroup(0,s.fin);k.draw(3);k.end()}D.queue.submit([e.finish()])};
   // ---------- the small pictures. they come one at a time between those of the riders, and what is not there yet is fetched for them, a few things at once. had: those that were made, by what is to be seen on them. todo: the places that wait for one
   const NONE=new Set,had=new Map(),alone=new Map(),bodies=new Set(),todo=new Map(),stand={who:()=>DUMMY,held:true,a:0,va:0};
-  const worth=(k,l)=>TILES[k].own?JSON.stringify([k==='shoes'?'high':k,...{top:[l[1],l[7],l[6]],shirt:[l[1],l[7],l[6]],legs:[l[2],l[8],l[6]],pants:[l[2],l[8],l[6]],vehicle:[l[10]],helmet:[l[4]]}[k]||[l[3]]]):JSON.stringify([k,...l]);
+  const worth=(k,l)=>TILES[k].own?JSON.stringify([k==='shoes'?'high':k,...{top:[l[1],l[7],l[6]],shirt:[l[1],l[7],l[6]],legs:[l[2],l[8],l[6]],pants:[l[2],l[8],l[6]],vehicle:[l[10]],sledge:[l[11]],helmet:[l[4]],coat:[l[12],l[13],l[6]],coatcut:[l[12],l[13],l[6]],snowpants:[l[14],l[6]],boots:[l[15]],lid:[l[16],l[17]],goggles:[l[16],l[17]],gloves:[l[18]]}[k]||[l[3]]]):JSON.stringify([k,snow,...l]);
   const put=(cv,p)=>{const x=cv.getContext('2d');cv.width=p.width;cv.height=p.height;x.drawImage(p,0,0);cv.classList.add('on')};
   // whether all of it is there. what is not is asked for
   const got=o=>{const b=wanted(DUMMY),{clothes}=o,T=stand.tile,ok=(p,k)=>{if(!bodies.has(k)){bodies.add(k);p().then(()=>bodies.add(k+' there')).catch(()=>setTimeout(()=>bodies.delete(k),6000))}return bodies.has(k+' there')};
@@ -161,7 +189,7 @@ const make=he=>{
       put(cv,p)}}finally{looks.length=DUMMY}};
   // ---------- those who stand before it
   // whoever is to be seen first comes in what he has chosen, if that is not long in coming, else in T-shirt and jeans at first
-  const comes=async(o,v)=>{const i=v.who(),b=wanted(i);await o.closet.need(b);if(o.clothes)await Promise.race([o.clothes.need(wearing(i),b).catch(()=>{}),new Promise(f=>setTimeout(f,700))]);v.ready=true};
+  const comes=async(o,v)=>{const i=v.who(),b=wanted(i);const road=snow?o.behind.come().catch(()=>{}):null;await o.closet.need(b);if(o.clothes)await Promise.race([Promise.all([o.clothes.need(wearing(i),b).catch(()=>{}),road]),new Promise(f=>setTimeout(f,snow?6000:700/* in the snow he does not stand there in a T-shirt first */))]);v.ready=true};
   // one round of pictures at a time, and fewer dots when the graphics card falls behind
   const goes=async me=>{const on=()=>cur===me&&!gone;for(const v of me.views)ahead(wearing(v.who()),wanted(v.who()),pause_).catch(()=>{});const o=await second();if(!on())return;me.o=o;for(const v of me.views){v.ctx=v.cv.getContext('webgpu');v.ctx.configure({device:D,format:fmt,alphaMode:'opaque'})}const come=me.views.map(v=>comes(o,v));come.forEach(p=>p.catch(()=>{}));await Promise.any(come);
     let t=0,last=performance.now(),slow=0,seen=0,SS=2;while(on()){const now=performance.now(),dt=min(.05,(now-last)/1000);last=now;t+=dt;const l=me.views.filter(v=>v.ready);for(const v of l)draw(o,v,me.views.indexOf(v),t,dt,SS);if(l.length&&todo.size)small(o);n=(n+1)%64;await D.queue.onSubmittedWorkDone();if(!on())break;if(bad)throw new Error(bad);const ms=performance.now()-now;if(++seen>6){slow=ms>30?slow+1:max(0,slow-.5);if(slow>12&&SS>1){SS=1;slow=0}}for(const v of l)if(!v.cv.classList.contains('on'))v.cv.classList.add('on');await new Promise(requestAnimationFrame)}};
@@ -174,6 +202,6 @@ const make=he=>{
       goes(me).catch(e=>{if(cur!==me)return;console.error(e);end()});
       return{close(){if(cur===me)cur=null},turn(j,x){if(views[j])views[j].stick=abs(x)>.15?-x:0},
         // a canvas gets the small picture of kind k (TILES) as it looks on somebody with the looks l
-        // he stands there on the longboard with the left foot in front, whatever else is chosen, so that everything is seen from its best side
-        tile(cv,k,l,w,h){l=[...l];if(k!=='stance')l[5]=0;if(k!=='vehicle')l[10]=0;const p=had.get(worth(k,l));if(p){todo.delete(cv);put(cv,p)}else todo.set(cv,{k,l,w,h})},waits(j){const i=views[j].who();return!!me.o?.clothes?.waits(wearing(i),wanted(i))}}}}};
+        // he stands there on the longboard with the left foot in front, or in winter sits on the first of the sledges, whatever else is chosen, so that everything is seen from its best side
+        tile(cv,k,l,w,h){l=[...l];if(k!=='stance')l[5]=0;if(k!=='vehicle')l[10]=0;if(k!=='sledge')l[11]=0;const p=had.get(worth(k,l));if(p){todo.delete(cv);put(cv,p)}else todo.set(cv,{k,l,w,h})},waits(j){const i=views[j].who();return!!me.o?.clothes?.waits(wearing(i),wanted(i))}}}}};
 let one=null;export const mirror=he=>one??=make(he),shut=()=>one?.end();

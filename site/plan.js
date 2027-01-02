@@ -1,4 +1,4 @@
-// The second page of the start screen: the mountain as a model on the table, a cut block with its real relief and its photograph, every road down it as a rope, and the chosen road from the side below. A short ride (parts.js) is a piece of the rope of its road: it stands under that road in the list, has no number, and the view comes nearer to it. While the game loads the model is a still picture, and the rope fills from the start to the finish.
+// The second page of the start screen: the mountain as a model on the table, a cut block with its real relief and its photograph, every road down it as a rope, and the chosen road from the side below. A short ride (parts.js) is a piece of the rope of its road: it stands under that road in the list, has no number, and the view comes nearer to it. In winter there is snow on the land, and other roads lead down it. While the game loads the model is a still picture, and the rope fills from the start to the finish.
 // World: metres, x east, y north, z up. A heading h looks along (sin h, cos h). What a mountain and a road consist of stands in mountains.js
 import {say} from './icons.js';import {points} from './mountains.js';import {best,goal,tooBig,tagged,longer,PICTURED} from './roads.js';import {times} from './board.js';import {exact,round} from './times.js';
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>a-Math.round(a/(2*Math.PI))*2*Math.PI,n0=x=>Math.round(x).toLocaleString('en');
@@ -25,13 +25,15 @@ void main(){vec2 p=box.xy+u*box.zw;float w=water,h=max(H(p),w),e=box.z/float(N.x
   float s=1.,t=9.;for(int k=0;k<far;k++){vec3 q=vec3(p,h+2.)+sun*t;vec2 v=(q.xy-box.xy)/box.zw;if(any(lessThan(v,vec2(0.)))||any(greaterThan(v,vec2(1.))))break;s=min(s,1.+(q.z-H(q.xy))/(t*.05+3.));if(s<=0.)break;t*=1.115;}
   o=vec4(n.xy*.5+.5,a,clamp(s,0.,1.));}`],
 land:[HEAD+`uniform mat4 m;uniform float base;uniform ivec2 n;out vec2 v;out float hh;
-void main(){v=vec2(gl_VertexID%(n.x+1),gl_VertexID/(n.x+1))/vec2(n);vec2 p=box.xy+box.zw*v;hh=H(p);gl_Position=m*vec4(p,max(hh,base),1.);}`,V3+`uniform sampler2D tN,tP;uniform vec3 sun;uniform float water;uniform int plain;in vec2 v;in float hh;out vec4 o;
+void main(){v=vec2(gl_VertexID%(n.x+1),gl_VertexID/(n.x+1))/vec2(n);vec2 p=box.xy+box.zw*v;hh=H(p);gl_Position=m*vec4(p,max(hh,base),1.);}`,V3+`uniform sampler2D tN,tP;uniform vec3 sun;uniform float water,snow;uniform int plain;in vec2 v;in float hh;out vec4 o;
 float line(float d,float w){float f=(.5-abs(fract(hh/d)-.5))*d/max(fwidth(hh),1e-4);return smoothstep(w+.6,w-.4,f);}
 void main(){vec4 b=texture(tN,v);vec2 e=b.xy*2.-1.;vec3 n=vec3(e,sqrt(max(.02,1.-dot(e,e)))),c;
   if(plain==1)c=mix(vec3(.50,.49,.47),vec3(.33,.40,.22),smoothstep(.62,.82,n.z));else{c=texture(tP,vec2(v.x,1.-v.y)).rgb;float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,.86);c=mix(c,vec3(.52,.51,.48)*(.45+l),.12)*1.14;}
-  vec3 sea=mix(vec3(.13,.22,.30),c,plain==1?0.:.6);float d=max(0.,dot(n,sun))*b.w;c*=vec3(.50,.54,.62)*(.45+.55*b.z)*(.75+.25*n.z)+vec3(1.32,1.15,.92)*d;
+  // snow: it lies white on meadows and alps, woods stay dark in it, and where it is too steep it slides off the rock. what is wood is told by how dark the photograph is there
+  float l=dot(c,vec3(.3,.55,.15)),wood=1.-smoothstep(.18,.34,l),lies=(1.-.72*wood)*(1.-.8*(1.-smoothstep(.60,.76,n.z)))*snow;vec3 bare=mix(c,mix(c*.55,vec3(.10,.13,.13)+.5*l,wood),snow);
+  vec3 sea=mix(vec3(.13,.22,.30),c,plain==1?0.:.6);float d=max(0.,dot(n,sun))*b.w;c=mix(bare,vec3(.86,.90,.96)*(.86+.28*min(l,.6)),lies);c*=mix(vec3(.50,.54,.62),vec3(.37,.43,.54),snow)*(.45+.55*b.z)*(.75+.25*n.z)+mix(vec3(1.32,1.15,.92),vec3(.80,.70,.55),snow)*d;
   bool wet=hh<=water;if(wet)c=sea*(.85+.3*d);
-  float k=wet?0.:line(100.,.35)*.20+line(500.,.75)*.22;c=mix(c,vec3(.04,.05,.07),k*(1.-smoothstep(22.,60.,fwidth(hh))));o=vec4(pow(c,vec3(.94)),1.);}`],
+  float k=wet?0.:line(100.,.35)*.20+line(500.,.75)*.22;c=mix(c,mix(vec3(.04,.05,.07),vec3(.22,.29,.40),snow),k*(1.-.35*snow)*(1.-smoothstep(22.,60.,fwidth(hh))));o=vec4(pow(c,vec3(.94)),1.);}`],
 side:[V3+`uniform mat4 m;layout(location=0)in vec4 a;out float k;void main(){k=a.w;gl_Position=m*vec4(a.xyz,1.);}`,V3+`in float k;out vec4 o;void main(){o=vec4(mix(vec3(.050,.062,.082),vec3(.17,.185,.205),k),1.);}`],
 // a rope is as wide on the glass wherever it is
 rope:[V3+`uniform mat4 m;uniform vec2 res;uniform float wide,push;layout(location=0)in vec4 a;layout(location=1)in vec4 t;out float e;
@@ -43,13 +45,14 @@ class Model{
   use(k){this.g.useProgram(this.P[k].p);return this.P[k]}
   tex(near){const g=this.g,t=g.createTexture(),f=near?g.NEAREST:g.LINEAR;this.mine.push(()=>g.deleteTexture(t));g.bindTexture(g.TEXTURE_2D,t);for(const[k,v]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,f],[g.TEXTURE_MAG_FILTER,f]])g.texParameteri(g.TEXTURE_2D,k,v);return t}
   sharp(t){const g=this.g,x=g.getExtension('EXT_texture_filter_anisotropic');g.bindTexture(g.TEXTURE_2D,t);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8);return t}
-  buf(a,k){const g=this.g,b=g.createBuffer();this.mine.push(()=>g.deleteBuffer(b));g.bindBuffer(k,b);g.bufferData(k,a,g.STATIC_DRAW)}
-  vao(L){const g=this.g,v=g.createVertexArray();this.mine.push(()=>g.deleteVertexArray(v));g.bindVertexArray(v);L.forEach((a,i)=>{this.buf(a,g.ARRAY_BUFFER);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,4,g.FLOAT,false,0,0)});return v}
-  clear(){for(const f of this.mine)f();this.mine=[];this.ropes=this.tP=null}
+  buf(a,k,to=this.mine){const g=this.g,b=g.createBuffer();to.push(()=>g.deleteBuffer(b));g.bindBuffer(k,b);g.bufferData(k,a,g.STATIC_DRAW)}
+  vao(L,to){const g=this.g,v=g.createVertexArray();(to||this.mine).push(()=>g.deleteVertexArray(v));g.bindVertexArray(v);L.forEach((a,i)=>{this.buf(a,g.ARRAY_BUFFER,to);g.enableVertexAttribArray(i);g.vertexAttribPointer(i,4,g.FLOAT,false,0,0)});return v}
+  snow=0;hung=[];   // how much snow lies there, 0 to 1, and how to take the ropes off again
+  clear(){for(const f of[...this.mine,...this.hung])f();this.mine=[];this.hung=[];this.ropes=this.tP=null}
   free(){this.clear();this.g.getExtension('WEBGL_lose_context')?.loseContext()}
-  set(u){const g=this.g,b=this.box,few={box:()=>g.uniform4f(u.box,b[0],b[1],b[2]-b[0],b[3]-b[1]),N:()=>g.uniform2i(u.N,this.w_,this.h_),sun:()=>g.uniform3fv(u.sun,this.sun),water:()=>g.uniform1f(u.water,this.water),m:()=>g.uniformMatrix4fv(u.m,false,this.m)};for(const k in few)if(u[k])few[k]();return u}
-  // the land with the roads on it. H: heights, rows from south to north. L: the roads as lists of places
-  land(q,H,L){this.clear();const g=this.g,small=COARSE.matches,{w,h,box}=q,az=262/57.29578,sl=30/57.29578;Object.assign(this,{box,w_:w,h_:h,water:q.water??-1e4,sun:[Math.sin(az)*Math.cos(sl),Math.cos(az)*Math.cos(sl),Math.sin(sl)]});
+  set(u){const g=this.g,b=this.box,few={box:()=>g.uniform4f(u.box,b[0],b[1],b[2]-b[0],b[3]-b[1]),N:()=>g.uniform2i(u.N,this.w_,this.h_),sun:()=>g.uniform3fv(u.sun,this.sun),water:()=>g.uniform1f(u.water,this.water),snow:()=>g.uniform1f(u.snow,this.snow),m:()=>g.uniformMatrix4fv(u.m,false,this.m)};for(const k in few)if(u[k])few[k]();return u}
+  // the land. H: heights, rows from south to north
+  land(q,H){this.clear();const g=this.g,small=COARSE.matches,{w,h,box}=q,az=262/57.29578,sl=30/57.29578;Object.assign(this,{box,w_:w,h_:h,water:q.water??-1e4,sun:[Math.sin(az)*Math.cos(sl),Math.cos(az)*Math.cos(sl),Math.sin(sl)]});
     const at=this.at=(x,y)=>{x=clamp((x-box[0])/(box[2]-box[0])*(w-1),0,w-1.01);y=clamp((y-box[1])/(box[3]-box[1])*(h-1),0,h-1.01);const i=x|0,j=y|0,u=x-i,v=y-j,o=j*w+i;return(H[o]*(1-u)+H[o+1]*u)*(1-v)+(H[o+w]*(1-u)+H[o+w+1]*u)*v};
     this.tH=this.tex(true);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texStorage2D(g.TEXTURE_2D,1,g.R32F,w,h);g.texSubImage2D(g.TEXTURE_2D,0,0,0,w,h,g.RED,g.FLOAT,H);
     this.tN=this.tex();g.texStorage2D(g.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,g.RGBA8,w,h);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.tN,0);g.viewport(0,0,w,h);g.disable(g.BLEND);g.disable(g.DEPTH_TEST);
@@ -60,7 +63,10 @@ class Model{
     // the cut edges of the block, once round
     const S=[],X=i=>mix(box[0],box[2],i/nx),Y=j=>mix(box[1],box[3],j/ny),edge=(x,y)=>S.push(x,y,Math.max(at(x,y),lo),1,x,y,foot,0);for(let i=0;i<=nx;i++)edge(X(i),box[1]);for(let j=1;j<=ny;j++)edge(box[2],Y(j));for(let i=nx-1;i>=0;i--)edge(X(i),box[3]);for(let j=ny-1;j>=0;j--)edge(box[0],Y(j));
     this.vSide=this.vao([new Float32Array(S)]);this.nSide=S.length/4;
-    this.ropes=L.map(P=>{const n=P.length-1,A=[],T=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1,z=Math.max(p[2],at(p[0],p[1]))+3;for(const e of[-1,1]){A.push(p[0],p[1],z,0);T.push(d[0]/l,d[1]/l,d[2]/l,e)}});return{v:this.vao([new Float32Array(A),new Float32Array(T)]),n:(n+1)*2}});g.bindVertexArray(null)}
+    g.bindVertexArray(null)}
+  // the roads on it, as lists of places. those of the other time of the year are taken off
+  hang(L){const g=this.g,at=this.at;for(const f of this.hung)f();this.hung=[];
+    this.ropes=L.map(P=>{const n=P.length-1,A=[],T=[];P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1,z=Math.max(p[2],at(p[0],p[1]))+3;for(const e of[-1,1]){A.push(p[0],p[1],z,0);T.push(d[0]/l,d[1]/l,d[2]/l,e)}});return{v:this.vao([new Float32Array(A),new Float32Array(T)],this.hung),n:(n+1)*2}});g.bindVertexArray(null)}
   photo(im){const g=this.g,t=this.tex();if(this.tP)g.deleteTexture(this.tP);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);this.tP=this.sharp(t)}
   // where a place stands on the glass, in css pixels
   see(p){const m=this.m,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return[(.5+.5*(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w)*this.w,(.5-.5*(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w)*this.h,w]}
@@ -73,10 +79,11 @@ class Model{
     let u=this.set(this.use('land'));g.uniform1f(u.base,this.water);g.uniform2i(u.n,this.nx,this.ny);g.uniform1i(u.tH,0);g.uniform1i(u.tN,1);g.uniform1i(u.tP,2);g.uniform1i(u.plain,this.tP?0:1);[this.tH,this.tN,this.tP||this.tN].forEach((t,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)});g.bindVertexArray(this.vLand);g.drawElements(g.TRIANGLES,this.nLand,g.UNSIGNED_INT,0);
     this.set(this.use('side'));g.bindVertexArray(this.vSide);g.drawArrays(g.TRIANGLE_STRIP,0,this.nSide);
     g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);u=this.set(this.use('rope'));g.uniform2f(u.res,this.w,this.h);
-    const rope=(i,wide,col,a,hid)=>{g.uniform1f(u.wide,wide*big());g.uniform4f(u.col,...col,a);g.uniform1f(u.push,hid?0:.0016);g.depthFunc(hid?g.ALWAYS:g.LEQUAL);g.bindVertexArray(this.ropes[i].v);g.drawArrays(g.TRIANGLE_STRIP,0,this.ropes[i].n)};
+    const rim=a=>mix(a,.85,this.snow),   // on snow the ropes need a darker rim
+      rope=(i,wide,col,a,hid)=>{g.uniform1f(u.wide,wide*big());g.uniform4f(u.col,...col,a);g.uniform1f(u.push,hid?0:.0016);g.depthFunc(hid?g.ALWAYS:g.LEQUAL);g.bindVertexArray(this.ropes[i].v);g.drawArrays(g.TRIANGLE_STRIP,0,this.ropes[i].n)};
     // first faintly, also where the mountain hides them, then what can be seen
-    this.ropes.forEach((_,i)=>{if(i===at||part[i])return;const o=i===over;rope(i,1.9,INK,.22,true);rope(i,o?5.6:4.2,DARK,.5);rope(i,o?3.4:2.2,INK,o?1:.82)});rope(at,6,DARK,.22,true);if(!dim)rope(at,3,GOLD,.55,true);rope(at,7,DARK,.6);rope(at,4,dim?INK:GOLD,dim?.4:1);
-    if(!dim)part.forEach((p,i)=>{if(!p||i===at)return;const o=i===over,on=p-1===at;if(o)rope(i,6.4,DARK,.6);rope(i,o?4.2:on?1.5:2.4,on&&!o?INK:GOLD,o?1:.95)});
+    this.ropes.forEach((_,i)=>{if(i===at||part[i])return;const o=i===over;rope(i,1.9,INK,.22,true);rope(i,o?5.6:4.2,DARK,rim(.5));rope(i,o?3.4:2.2,INK,o?1:.82)});rope(at,6,DARK,.22,true);if(!dim)rope(at,3,GOLD,.55,true);rope(at,7,DARK,rim(.6));rope(at,4,dim?INK:GOLD,dim?.4:1);
+    if(!dim)part.forEach((p,i)=>{if(!p||i===at)return;const o=i===over,on=p-1===at;if(o)rope(i,6.4,DARK,rim(.6));rope(i,o?4.2:on?1.5:2.4,on&&!o?INK:GOLD,o?1:.95)});
     g.depthMask(true);g.bindVertexArray(null)}}
 // from where the roads are best seen: for each the heading of a look at the slope it comes down, from the valley and a little from the side. they share one, unless a road comes down a side that is turned away from it
 const faces=(L,at,aside)=>{const U=L.map(({P,n})=>{const a=P[0],e=P[n],k=1/(Math.hypot(e[0]-a[0],e[1]-a[1])||1);let x=0,y=0,c=0;for(let i=0;i<=n;i+=4,c++){const p=P[i];x+=(at(p[0]+120,p[1])-at(p[0]-120,p[1]))/240;y+=(at(p[0],p[1]+120)-at(p[0],p[1]-120))/240}return[(a[0]-e[0])*k,(a[1]-e[1])*k,x/c,y/c]}),
@@ -94,15 +101,22 @@ export class Plan{
     this.box.addEventListener('wheel',e=>{if(this.asleep)return;const l=$('p_list');if(l.contains(e.target)&&l.scrollHeight>l.clientHeight+1)return;e.preventDefault();this.near(Math.exp(clamp(e.deltaY,-120,120)*.0011))},{passive:false});cv.addEventListener('webglcontextlost',()=>{if(this.model?.cv===cv){this.model=this.made=null;if(this.on)this.fail()}});
     const pr=$('p_side'),cur=e=>{if(this.busy)return;const r=pr.getBoundingClientRect();this.point=clamp((e.clientX-r.left-this.X0)/(r.width-this.X0-this.X1),0,1)};pr.addEventListener('pointermove',cur);pr.addEventListener('pointerdown',cur);pr.addEventListener('pointerleave',()=>this.point=null);
     this.sized=()=>{if(!this.on)return;this.side();this.fit()};addEventListener('resize',this.sized)}
-  // ---------- opened with mountain m, its roads R and the number of the one that is lit
-  show(m,R,i){Object.assign(this,{m,R,at:i,on:true,busy:false,ready:false,asleep:false,over:-1,point:null,zoom:1,yaw:0,pitch:0,tilt:TILT,still:0,sway:0,drawn:'',t0:performance.now(),last:performance.now(),L:R.map(r=>{const P=points(r);return{P,n:P.length-1,step:r.step}}),home:R.map((r,i)=>r.of?R.findIndex(q=>q.name===r.of):i),to:0});this.part=R.map((r,i)=>r.of?this.home[i]+1:0);this.no=R.map((r,i)=>r.of?0:R.slice(0,i+1).filter(q=>!q.of).length);const my=++this.my,b=this.box;b.inert=false;
-    $('p_name').textContent=m.title;{const w=R.filter(r=>!r.of).length,k=R.length-w;$('p_count').textContent=`${COUNT[w]||w} ${w>1?'roads':'road'} down${k?`, ${(COUNT[k]||k+'').toLowerCase()} short ${k>1?'rides':'ride'}`:''}`}$('p_pic').style.backgroundImage=`url("${at_(m.picture)}")`;$('p_by').textContent=m.real?'Maps: © swisstopo':'';$('p_note').textContent='';$('p_tags').replaceChildren();this.tags=[];$('p_dot').hidden=true;
+  // ---------- opened with a mountain as it is in summer or in winter (start.js): m, its roads R, the number i of the one that is lit, its picture, and whether there is snow
+  show(q){const{m}=q;this.take(q);Object.assign(this,{m,on:true,busy:false,ready:false,asleep:false,over:-1,point:null,zoom:1,yaw:0,pitch:0,tilt:TILT,still:0,sway:0,drawn:'',last:performance.now(),to:0,white:+q.snow});const my=++this.my,b=this.box;b.inert=false;
+    $('p_name').textContent=m.title;$('p_by').textContent=m.real?'Maps: © swisstopo':'';$('p_note').textContent='';$('p_tags').replaceChildren();this.tags=[];$('p_dot').hidden=true;
     b.classList.remove('seen');b.hidden=false;b.offsetWidth;b.classList.add('on');b.focus({preventScroll:true});this.rows();this.side();requestAnimationFrame(t=>this.frame(t,my));this.load(m,my).catch(e=>{console.warn(e);if(my===this.my)this.fail()})}
+  // the roads of that time of the year, and what the page says of them
+  take({R,i,picture,snow}){Object.assign(this,{R,at:i,snow,t0:performance.now(),L:R.map(r=>{const P=points(r);return{P,n:P.length-1,step:r.step}}),home:R.map((r,i)=>r.of?R.findIndex(q=>q.name===r.of):i)});this.part=R.map((r,i)=>r.of?this.home[i]+1:0);this.no=R.map((r,i)=>r.of?0:R.slice(0,i+1).filter(q=>!q.of).length);
+    const w=R.filter(r=>!r.of).length,k=R.length-w,what=snow?'sledge run':'road';$('p_count').textContent=`${COUNT[w]||w} ${what}${w>1?'s':''}${snow?'':' down'}${k?`, ${(COUNT[k]||k+'').toLowerCase()} short ${k>1?'rides':'ride'}`:''}`;$('p_pic').style.backgroundImage=`url("${at_(picture)}")`}
+  // from summer to winter or back, while the mountain is looked at: the land stays where it is, snow comes or goes (frame), and the view goes on to the other roads
+  cross(q){if(!this.on||this.busy)return;this.take(q);this.over=-1;this.point=null;$('p_list').scrollTop=0;this.rows();this.side();if(this.model&&this.made===this.m){this.model.hang(this.L.map(l=>l.P));this.seat();this.to=this.close(this.at)}}
+  // where the roads are best seen from, and their middles
+  seat(){const W=this.L.filter((_,i)=>!this.part[i]),F=faces(W,this.model.at,.42);this.faces=this.home.map(h=>F[W.indexOf(this.L[h])]);this.mids=this.L.map(({P})=>[0,1,2].map(k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2));this.mid||=this.mids[this.at];this.yaw0??=this.faces[this.at];this.fit();this.marks()}
   fail(){this.ready=false;this.box.classList.remove('seen');$('p_note').textContent=this.busy?'':'The model cannot be shown here. The roads can still be chosen and ridden.'}
   back(){this.on=false;this.my++;this.box.inert=true;this.box.classList.remove('on');const my=this.my;setTimeout(()=>{if(my===this.my)this.box.hidden=true},400)}
   async load(m,my){const f=files(m),mine=()=>my===this.my,same=this.made===m&&!!this.model?.tP,open=p=>p.then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})),photo=same||open(f.photo);if(!same)photo.catch(()=>{});
-    const H=await f.heights;if(!mine())return;this.model||=new Model($('p_model'));if(!same){this.made=null;this.model.land(m.model,H,this.L.map(l=>l.P));this.made=m}
-    {const W=this.L.filter((_,i)=>!this.part[i]),F=faces(W,this.model.at,.42);this.faces=this.home.map(h=>F[W.indexOf(this.L[h])])}this.mids=this.L.map(({P})=>[0,1,2].map(k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2));this.mid=this.mids[this.at];this.yaw0=this.faces[this.at];this.fit();this.marks();if(this.part[this.at]){this.zoom=this.nearer(this.at);this.mid=this.mids[this.at]}
+    const H=await f.heights;if(!mine())return;this.model||=new Model($('p_model'));if(!same){this.made=null;this.model.land(m.model,H);this.made=m}
+    this.model.hang(this.L.map(l=>l.P));this.mid=this.yaw0=null;this.seat();this.zoom=this.close(this.at);
     if(!same){setTimeout(()=>{if(mine()&&this.made===m)this.box.classList.add('seen')},700);const im=await photo.catch(e=>console.warn(e));if(im){if(mine())this.model?.photo(im);im.close()}if(!mine())return}   // whoever has gone back meanwhile leaves the model alone: it may already belong to the next opening
     this.drawn='';this.ready=true;this.box.classList.add('seen');if(this.busy)return this.freeze();
     // now the model stands. then the photograph as sharp as it is, unless a ride begins meanwhile (wait)
@@ -110,10 +124,11 @@ export class Plan{
   frame(now,my){if(my!==this.my)return;requestAnimationFrame(t=>this.frame(t,my));const dt=clamp((now-this.last)/1e3,0,.05),calm=CALM.matches,m=this.model,l=this.L[this.at];this.last=now;if(this.asleep&&this.drawn)return;
     if(this.busy){const d=this.share-this.seen;if(d>1e-4){this.seen=calm||d<.001?this.share:this.seen+d*(1-Math.exp(-5*dt));this.filled(this.seen)}}
     if(this.to&&!this.busy){const d=this.to-this.zoom;this.zoom=calm||Math.abs(d)<.002?this.to:this.zoom+d*(1-Math.exp(-4*dt));if(this.zoom===this.to)this.to=0}   // nearer to a short ride, and back again
+    if(this.white!==+this.snow)this.white=calm?+this.snow:clamp(this.white+(this.snow?dt:-dt)*2,0,1);   // in half a second
     {const[x,y]=this.spin;if(x||y)this.turn(x*dt*1.8,y*dt*1.1)}   // Q and E, or the right stick, as long as they are held
     if(m&&this.made===this.m){const off=wrap(this.faces[this.at]-this.yaw0);this.yaw0+=calm?off:clamp(off*(1-Math.exp(-4*dt)),-2.2*dt,2.2*dt);this.still-=dt;if(this.still<0&&!calm&&!this.busy)this.sway+=dt;
       // a picture is made only when it would be another one
-      m.size();const yaw=this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY,g=this.mids[this.at];this.mid=this.mid.map((v,i)=>v+(g[i]-v)*(calm?1:1-Math.exp(-4*dt)));const key=[yaw,this.pitch,this.zoom,this.zoom<1?this.mid.map(Math.round):0,this.dist,this.at,this.over,m.cv.width,m.w,m.h,!!m.tP,this.busy].join();if(key!==this.drawn){this.drawn=key;this.view(yaw);m.draw(this.at,this.over,this.busy,this.part);this.place();if(this.busy)this.trace()}}
+      m.size();const yaw=this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY,g=this.mids[this.at];this.mid=this.mid.map((v,i)=>v+(g[i]-v)*(calm?1:1-Math.exp(-4*dt)));const key=[yaw,this.pitch,this.zoom,this.zoom<1?this.mid.map(Math.round):0,this.dist,this.at,this.over,m.cv.width,m.w,m.h,!!m.tP,this.busy,this.white].join();if(key!==this.drawn){this.drawn=key;m.snow=this.white*this.white*(3-2*this.white);this.view(yaw);m.draw(this.at,this.over,this.busy,this.part);this.place();if(this.busy)this.trace()}}
     if(this.busy)return;
     // somebody rolls down the chosen road, or stands where the pointer is
     const k=this.point??(calm?null:Math.max(0,now-this.t0)/18e3%1.12),there=k!==null&&k<=1;$('p_cur')?.setAttribute('visibility',there?'visible':'hidden');$('p_dot').hidden=!there||!m?.m;if(there){this.dot(k*l.n);this.cursor(k*l.n)}const t=this.point!==null?this.said(k*l.n):'';if($('p_read').textContent!==t)$('p_read').textContent=t}
@@ -146,11 +161,13 @@ export class Plan{
     // where the list is longer than its place: the chosen one stays in sight, a road together with its short rides, and a soft edge shows that it goes on
     const a=l.children[this.at],z=l.children[Math.max(this.at,this.home.lastIndexOf(this.at))],h=l.clientHeight;l.scrollTop=Math.min(Math.max(top,z.offsetTop+z.offsetHeight+(z.nextSibling?24:0)-h),Math.max(0,a.offsetTop-(a.previousSibling?24:0)));(l.onscroll=()=>{l.style.setProperty('--u',l.scrollTop>4?'22px':'0px');l.style.setProperty('--d',l.scrollHeight-l.scrollTop-l.clientHeight>4?'22px':'0px')})()}
   hover(i){if(i===this.over||this.busy)return;this.over=i;$('p_model').style.cursor=i>=0?'pointer':'';this.tint()}
-  set(i){if(this.busy||i===this.at||!this.R[i])return;const had=$('p_list').contains(document.activeElement),f=this.faces;if(f&&this.made&&f[i]!==f[this.at]){this.yaw0+=this.yaw;this.yaw=0}this.to=this.part[i]?this.nearer(i):this.part[this.at]?1:0;this.at=i;this.t0=performance.now();this.point=null;this.rows();if(had)$('p_list').children[i].focus();this.tint();this.side();this.fit();this.told(i)}
+  set(i){if(this.busy||i===this.at||!this.R[i])return;const had=$('p_list').contains(document.activeElement),f=this.faces;if(f&&this.made&&f[i]!==f[this.at]){this.yaw0+=this.yaw;this.yaw=0}{const z=this.close(i);this.to=z<1||this.close(this.at)<1?z:0}this.at=i;this.t0=performance.now();this.point=null;this.rows();if(had)$('p_list').children[i].focus();this.tint();this.side();this.fit();this.told(i)}
   // the road with that number, for the keys
   number(n){const i=this.no.indexOf(n);if(i>=0)this.set(i)}
   // how near the view goes to a short ride: by how much of the block it takes up
   nearer(i){const P=this.L[i].P,b=this.m.model.box,w=k=>{const v=P.map(p=>p[k]);return(Math.max(...v)-Math.min(...v))/(b[k+2]-b[k])};return clamp(Math.max(w(0),w(1))*1.7,.3,.85)}
+  // and to the chosen one: not at all to a road of its own mountain, but a run in winter may be a small piece of the land that is shown
+  close(i){const z=this.nearer(i);return this.part[i]||this.R[i].on&&z<.8?z:1}
   step(d){this.set(clamp(this.at+d,0,this.R.length-1))}
   turn(a,b=0){if(this.busy)return;this.yaw-=a;this.pitch=clamp(this.tilt+this.pitch+b,.12,1.42)-this.tilt;this.still=5}
   near(k){if(this.busy)return;this.to=0;this.zoom=clamp(this.zoom*k,.3,1.7);this.still=3}
@@ -171,7 +188,7 @@ export class Plan{
   said(i){const{n,step}=this.L[this.at],a=Math.max(0,i-25/step),b=Math.min(n,i+25/step),g=Math.round((this.spot(a)[2]-this.spot(b)[2])/((b-a)*step)*100);return`${(i*step/1e3).toFixed(1)} km, ${n0(this.spot(i)[2])} m high, ${g<0?`${-g}% up`:g?`${g}% down`:'level'}`}
   // ---------- while the game loads: the model stands still and gives its graphics memory back, and the road fills on the picture that is left of it
   wait(){this.busy=true;this.stop?.abort();this.over=-1;this.point=null;this.seen=0;this.box.classList.add('load');$('p_note').textContent='';$('p_read').textContent='';this.tint();this.filled(0);if(this.ready)this.freeze()}
-  freeze(){const m=this.model,a=$('p_model');if(!m||!this.ready)return;m.size();this.view(this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY);m.draw(this.at,-1,true,this.part);this.place();const c=a.cloneNode();c.width=a.width;c.height=a.height;c.style.cssText=`width:${m.w}px;height:${m.h}px`;c.getContext('2d').drawImage(a,0,0);a.replaceWith(c);
+  freeze(){const m=this.model,a=$('p_model');if(!m||!this.ready)return;m.size();m.snow=+this.snow;this.view(this.yaw0+this.yaw+Math.sin(this.sway*.1)*SWAY);m.draw(this.at,-1,true,this.part);this.place();const c=a.cloneNode();c.width=a.width;c.height=a.height;c.style.cssText=`width:${m.w}px;height:${m.h}px`;c.getContext('2d').drawImage(a,0,0);a.replaceWith(c);
     this.trace();this.model=this.made=null;this.cold=true;m.free()}
   // where the chosen road runs on the glass, for the line that fills. until the photograph is there the model is still a live one, and this is done anew with every picture of it
   trace(){this.way=this.L[this.at].P.map(p=>this.model.see(p).slice(0,2));this.filled(this.seen)}

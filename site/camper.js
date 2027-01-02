@@ -30,11 +30,11 @@ const cab=(y,z)=>CAB[0]+(y-CAB[0])*(1-LEAN*(z-WZ[0])/(CAB[1]-CAB[0])),slim=(x,z)
 // where a part laid all the way round closes, its first and its last row share their directions, or the light breaks there
 const close=(m,v,rows,cols)=>{for(let i=0;i<cols;i++){const a=(v+i)*10+3,b=(v+(rows-1)*cols+i)*10+3,n=nrm([0,1,2].map(j=>m.v[a+j]+m.v[b+j]));for(let j=0;j<3;j++)m.v[a+j]=m.v[b+j]=n[j]}};
 // a closed ring of round bar. up: across which direction it lies, so that it never twists on its way round
-const hoop=(m,L,r,k,n=5,up=[0,0,1])=>{const N=L.length-1,v0=m.n;skin(m,L.map((p,i)=>{const a=L[(i+N-1)%N],b=L[(i+1)%N],d=nrm(sub(b,a)),u=nrm(cross(d,up)),v=cross(u,d);return Array.from({length:n+1},(_,j)=>{const t=j/n*2*PI;return add(p,add(mul(u,cos(t)*r),mul(v,sin(t)*r)))})}),k);close(m,v0,N+1,n+1)};
+export const hoop=(m,L,r,k,n=5,up=[0,0,1])=>{const N=L.length-1,v0=m.n;skin(m,L.map((p,i)=>{const a=L[(i+N-1)%N],b=L[(i+1)%N],d=nrm(sub(b,a)),u=nrm(cross(d,up)),v=cross(u,d);return Array.from({length:n+1},(_,j)=>{const t=j/n*2*PI;return add(p,add(mul(u,cos(t)*r),mul(v,sin(t)*r)))})}),k);close(m,v0,N+1,n+1)};
 // something soft and filled: a case, a bag. h: half sizes, p: how square it is
-const pack=(m,c,h,k,p=.28,yaw=0,n=18,l=7)=>{const w=(v,e)=>Math.sign(v)*pow(abs(v),e),R=[];for(let i=0;i<=l;i++){const b=(i/l-.5)*PI,r=[];for(let j=0;j<=n;j++){const a=j/n*2*PI,x=h[0]*w(cos(b),p)*w(cos(a),p),y=h[1]*w(cos(b),p)*w(sin(a),p);r.push([c[0]+x*cos(yaw)-y*sin(yaw),c[1]+x*sin(yaw)+y*cos(yaw),c[2]+h[2]*w(sin(b),p)])}R.push(r)}skin(m,R,k)};
+export const pack=(m,c,h,k,p=.28,yaw=0,n=18,l=7)=>{const w=(v,e)=>Math.sign(v)*pow(abs(v),e),R=[];for(let i=0;i<=l;i++){const b=(i/l-.5)*PI,r=[];for(let j=0;j<=n;j++){const a=j/n*2*PI,x=h[0]*w(cos(b),p)*w(cos(a),p),y=h[1]*w(cos(b),p)*w(sin(a),p);r.push([c[0]+x*cos(yaw)-y*sin(yaw),c[1]+x*sin(yaw)+y*cos(yaw),c[2]+h[2]*w(sin(b),p)])}R.push(r)}skin(m,R,k)};
 // a body of revolution round an axis along y: [radius, y]
-const turn=(m,x,z,L,k,n=26)=>{const R=[],v=m.n;for(let i=0;i<=n;i++){const a=i/n*2*PI;R.push(L.map(([r,y])=>[x+cos(a)*r,y,z+sin(a)*r]))}skin(m,R,k);close(m,v,n+1,L.length)};
+export const turn=(m,x,z,L,k,n=26)=>{const R=[],v=m.n;for(let i=0;i<=n;i++){const a=i/n*2*PI;R.push(L.map(([r,y])=>[x+cos(a)*r,y,z+sin(a)*r]))}skin(m,R,k);close(m,v,n+1,L.length)};
 export const LAMP=[.655,.800],REARL=[.812,.86],SPARE=[-.365,.905,.322];
 export function camper(){const m=new Mesh();
   skin(m,RING.map(p=>ring(p)),30);

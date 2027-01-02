@@ -8,9 +8,6 @@ const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r
 const view=(c,t)=>{const F=nrm(sub(t,c)),R=nrm(cross(F,[0,0,1])),U=cross(R,F);return[R[0],U[0],-F[0],0,R[1],U[1],-F[1],0,R[2],U[2],-F[2],0,-dot(R,c),-dot(U,c),dot(F,c),1]};
 const lens=(fx,fy,n,f)=>[fx,0,0,0,0,fy,0,0,0,0,-(f+n)/(f-n),-1,0,0,-2*f*n/(f-n),0];
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches,SMALL=min(screen.width,screen.height)<700;
-// the rides in the snow are not in the menu yet, and this page is not to give them away. so what their recordings are for is told only to somebody who comes from such a ride or has been down one here (keyOf in roads.js). once they stand in the menu these words belong into the page itself
-const SNOW=/^(heusnow|preda|snow)/,been=()=>{if(SNOW.test(new URLSearchParams(document.referrer.split('?')[1]||'').get('run')||''))return true;try{return Object.keys(localStorage).some(k=>k.startsWith('low-sun-best-2-')&&SNOW.test(k.slice(15)))}catch(e){return false}};
-if(been()){const[h,p]=$('#more .p').children;h.textContent='The winter was recorded in pieces';p.textContent='Nobody had a whole ride on a sledge to give away. So the runners are woven from sleds, skates, snowboards and shovels, and his heels from footsteps in the snow.'}
 // ---------- sounds: one at a time, and whoever makes it on the meadow can be touched as well
 for(const b of document.querySelectorAll('.play')){b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span class="b" aria-hidden="true"><i></i><i></i><i></i></span>';const t=b.nextElementSibling;b.setAttribute('aria-label','Play '+(t.querySelector('a,b')||t).textContent)}
 const au=new Audio();let who=null;const hush=()=>{who?.classList.remove('on');who=null};au.onended=au.onerror=hush;
