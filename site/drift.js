@@ -59,9 +59,9 @@ const digs=(g,dt,key,on)=>{const w=abs(key)>.3?sign(key):0,P=g.path,k=max(P.at(g
 // one step. key, on: his keys, steer: how far his foot and weight are over by now, brake: how hard he brakes, 0 to 1, a: what turns his way, m/s2, grip: what the runners hold at most
 export const slews=(g,dt,steer,brake,a,grip,key,on,need)=>{const digs_=digs(g,dt,key,on),v=max(g.v,1),W=g.wx,q=W?.on,ice=q?.ice||0,snow=q?.snow||0,h=W?.grip??1,x=abs(g.drift),o=sign(g.drift)||sign(steer)||1,rear=PI-x<REAR[0];
   g.load+=(clamp(need*sign(steer)/max(.5,grip),0,1)-g.load)*min(1,dt*4);
-  const firm=FIRM*mix(h,1,.3)*(1-LOAD[0]*g.load**2*sst(LOAD[1],LOAD[2],v)),goes=sst(1.5,5,v),swift=sst(...SWIFT,v),
+  const sure=g.vehicle.sure,firm=FIRM*sure*mix(h,1,.3)*(1-LOAD[0]*g.load**2*sst(LOAD[1],LOAD[2],v)),goes=sst(1.5,5,v),swift=sst(...SWIFT,v),
     keeps=loose(g),heel=(g.heel*steer>0?HEEL*mix(1,EASY[1],g.easy)*digs_*(1+KEPT[4]*keeps*(1-sst(...SLOW,v))*(1-sst(...LOST,x))):0)*brake*(.55+.45*sst(6,14,v))*(1-sst(...REACH,x)*mix(1,.45+.2*ice,swift)*(1-KEPT[3]*keeps))*(1-.35*ice),lost=sst(...LOST,x)*(1-sst(115*DEG,150*DEG,x)),away=g.spin*o>0;
-  let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1+SAVES*sst(30*DEG,50*DEG,x))+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h*mix(1,KEPT[2],keeps))+(away?o*OFF*lost*(.5+.5*h)*goes:0)+(g.along||0)*HOOKS*sst(32*DEG,48*DEG,x)*(x<PI/2)*goes;
+  let m=steer*(STEERS*(1-.2*ice)*(rear?1.4:steer*o>0?1-.45*sst(...REACH,x):1+SAVES*sst(30*DEG,50*DEG,x))+heel)*goes-o*back(x,firm)*(x<STUCK[1]?1:h*sure*mix(1,KEPT[2],keeps))+(away?o*OFF*lost*(.5+.5*h)*goes:0)+(g.along||0)*HOOKS*sst(32*DEG,48*DEG,x)*(x<PI/2)*goes;
   // backwards it runs quite well by itself. after a moment he puts a foot down
   if(rear){g.behind=g.behind+dt;m+=o*3*(PI-x)/REAR[0];if(g.behind>REAR[1]&&abs(steer)<.3)m+=(g.whirl||o)*4.2*goes}else g.behind=0;
   const dull=mix(mix(mix(DULL[0],DULL[1],ice),DULL[2],snow),DULL[3],sst(62*DEG,84*DEG,x)*(rear?.4:1));
@@ -120,5 +120,5 @@ export const tames=(g,a)=>{if(g.done||g.crash||a.steer===undefined)return a;cons
   const o=sign(k),far=P.at(g.s+v*.45).k*o,want=abs(k)>1/19&&far>1/32&&v>5&&v*v*abs(k)>.82*9*h*Y,aim=want?o*(AIM+clamp((a.line-g.u)*o*7,-7,7)*DEG):0;
   if(!want&&x<4*DEG&&abs(g.spin)<.25)return a.slide&&abs(a.steer)>.35?{...a,steer:clamp(a.steer,-.35,.35)}:a;
   if(want&&g.drift*o<11*DEG&&g.spin*o<1&&(g.heel!==o&&(g.braked=0),true))return{...a,slide:true,tuck:false,steer:o,side:o};
-  const ice=W?.on.ice||0,dull=mix(DULL[0],DULL[1],ice),slide=want?v*v*abs(k)>HOLD*h*Y*.92:a.slide,m=dull*clamp((aim-g.drift)*3.2-g.spin*.4,-1.6,1.6)+sign(g.drift)*back(x,FIRM*h)*(x<STUCK[1]?1:h)*(aim?1:.3)+FOLLOWS*DULL[0]*clamp(v*k,-1.2,1.2)*(want?1:0);
+  const ice=W?.on.ice||0,dull=mix(DULL[0],DULL[1],ice),slide=want?v*v*abs(k)>HOLD*h*Y*.92:a.slide,m=dull*clamp((aim-g.drift)*3.2-g.spin*.4,-1.6,1.6)+sign(g.drift)*back(x,FIRM*g.vehicle.sure*h)*(x<STUCK[1]?1:h*g.vehicle.sure)*(aim?1:.3)+FOLLOWS*DULL[0]*clamp(v*k,-1.2,1.2)*(want?1:0);
   return{...a,slide,tuck:false,steer:clamp(m/(STEERS+(slide?HEEL*.7:0)),-1,1)}};

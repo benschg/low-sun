@@ -9,11 +9,11 @@
 import sys,http.server,threading,functools,base64,os,io
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);W,H=map(int,A.get('cell','512x288').split('x'));n=int(A.get('n','8'));cols=int(A.get('cols',n));RW,RH=map(int,A.get('res',A.get('cell','512x288')).split('x'));CUT=[float(x) for x in A.get('crop','0,0,1,1').split(',')]
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site');A=dict(a.split('=',1) for a in sys.argv[1:] if '=' in a);ON=A.get('on','davos');W,H=map(int,A.get('cell','512x288').split('x'));n=int(A.get('n','8'));cols=int(A.get('cols',n));RW,RH=map(int,A.get('res',A.get('cell','512x288')).split('x'));CUT=[float(x) for x in A.get('crop','0,0,1,1').split(',')]
 class Hd(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 http.server.ThreadingHTTPServer.request_queue_size=128;srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Hd,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
-START="""async o=>{const W=await import('./world.js'),G=await import('./game.js'),V=await import('./vehicles.js'),N=await import('./snow.js'),D_=await import('./drift.js');await V.need('davos');const r=new G.Ride();r.vehicle='davos';r.traffic.step=()=>{};r.reset(o.s-o.v*1.2,o.v,o.bank?Math.sign(o.bank)*(W.halfAt(o.s-o.v*1.2)-Math.abs(o.bank)):0);r.traffic.clear();r.mine=true;const own=r.wx,gr={snow:{},ice:{ice:1},loose:{snow:.9}};let v,t=0,T=0,steer=0,q=[],t0=0,said=[];const D=Math.PI/180;
+START="""async o=>{const W=await import('./world.js'),G=await import('./game.js'),V=await import('./vehicles.js'),N=await import('./snow.js'),D_=await import('./drift.js');await V.need(o.on);const r=new G.Ride();r.vehicle=o.on;r.traffic.step=()=>{};r.reset(o.s-o.v*1.2,o.v,o.bank?Math.sign(o.bank)*(W.halfAt(o.s-o.v*1.2)-Math.abs(o.bank)):0);r.traffic.clear();r.mine=true;const own=r.wx,gr={snow:{},ice:{ice:1},loose:{snow:.9}};let v,t=0,T=0,steer=0,q=[],t0=0,said=[];const D=Math.PI/180;
  const lay=k=>{const on={ice:0,snow:0,grit:0,clear:0,...gr[k]};return{...own,...N.under(on,r.build,{}),on,step(){},view:()=>own.view(),ahead:null,line:null}};let kind=o.ground;if(kind!=='own')r.wx=lay(kind);
  const keys=()=>{const x=r.drift/D,K=x=>r.path.at(r.s+x).k,z=o.what==='left'?-1:o.what==='bend'?r.z||=Math.sign([4,8,12,16].map(K).reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a)):1,y=x*z,w=y+r.spin/D*z*.28,k=(a,b)=>z>0?{r:a,l:b}:{l:a,r:b};if(!t0&&y>14)t0=T;if(o.what==='ride')return{u:1};if(o.what==='brake')return{s:1};if(o.what==='hard')return{r:1};if(o.what==='spin')return{s:1,r:1};if(o.what==='over')return{s:1,r:1};
   const A={far:44,small:15}[o.what]||25;if(o.what==='late'){if(!r.told&&D_.tells_(r))r.told=1;return r.told?(w>9?k(0,1):{}):{s:1,r:1}}
@@ -27,10 +27,10 @@ START="""async o=>{const W=await import('./world.js'),G=await import('./game.js'
 rows=[(r.split(':')+['ride'])[:5] for r in A['rows'].split(',')];R=-(-n//cols);views=[r[4].split('+') for r in rows];at=[sum(len(x) for x in views[:j]) for j in range(len(rows)+1)];sheet=Image.new('RGB',(W*cols,H*R*at[-1]))
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-webgpu','--use-angle=metal']);g=b.new_page();'look' in A and g.add_init_script(f"localStorage.setItem('low-sun-looks','[[{A['look']}]]')");g.on('pageerror',lambda e:print('!',str(e)[:900]))
-    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","heusnow")}&w={RW}&h={RH}&vehicle=davos'+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=120000);e=g.evaluate('window.GPUERR');print(e[:900]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(4000 if 'look' in A else 900)
+    g.goto(f'http://127.0.0.1:{srv.server_port}/index.html?step=1&run={A.get("run","heusnow")}&w={RW}&h={RH}&vehicle='+ON+A.get('q',''));g.wait_for_function('window.GAME||window.GPUERR',timeout=120000);e=g.evaluate('window.GPUERR');print(e[:900]) if e else None;g.evaluate('Promise.all([GAME.whole,GAME.coming.all()])');g.wait_for_timeout(4000 if 'look' in A else 900)
     if A.get('no'):g.evaluate('n=>{GAME.stats.no=new RegExp(`^(${n})$`)}',A['no'])
     for j,q in enumerate(rows):
-        s=float(q[0]);g.evaluate(START,dict(s=s,v=float(q[1])/3.6,what=q[2],ground=q[3],view=q[4],lie=A.get('lie')=='1',sit=A.get('sit')=='1',bank=float(A.get('bank','0'))));x=[0]*9
+        s=float(q[0]);g.evaluate(START,dict(s=s,v=float(q[1])/3.6,on=ON,what=q[2],ground=q[3],view=q[4],lie=A.get('lie')=='1',sit=A.get('sit')=='1',bank=float(A.get('bank','0'))));x=[0]*9
         while x[0]<s and not x[5]:x=g.evaluate('STEP(1)')
         for _ in range(int(A.get('from','0'))):x=g.evaluate('STEP(1)')
         g.evaluate('SHOW(1/30)');g.evaluate('SHOW(1/30)');cost=[]
