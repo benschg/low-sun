@@ -61,7 +61,7 @@ export class Rest{
   step(dt){const g=this.g;if(!this.me)dt=0;this.t+=dt;   // in the step in which he goes over the line the ride has moved him already
     if(this.rolls)this.roll(dt);else{this.q+=dt;this.v*=exp(-dt*7)}this.B=this.base();
     // the clips and what moves on top of them, as in the ride
-    this.play(dt);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},vu:{value:this.vu},gaze:{value:this.eye(clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v))},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null},drift:{value:this.far},tilt:{value:0},dug:{value:0}});this.feel.step(dt,me.mirrored);
+    this.play(dt);const me=this.me=Object.create(g,{v:{value:this.v},still:{value:mix(1,.45,sst(0,1.5,this.t))},moves:{value:this.moves},slideW:{value:this.moves.depth},acc:{value:this.acc},vu:{value:this.vu},gaze:{value:this.eye(clamp((this.path.at(this.s+14).h-this.path.at(this.s).h)*.4,-.3,.3)*sst(2,8,this.v),dt)},sway:{value:null},crash:{value:0},tuck:{value:0},feel:{value:this.feel},punch:{value:null},s:{value:this.s},u:{value:this.u},slip:{value:this.psi},draft:{value:0},rest:{value:null},drift:{value:this.far},tilt:{value:0},dug:{value:0}});this.feel.step(dt,me.mirrored);
     if(this.phase==='off')this.leave();this.walk();this.body(dt);if(this.phase!=='roll')this.hold(dt);this.shot(dt);
     if(this.rolls&&this.t<3){const e=min(abs(this.u)-halfAt(this.s),RUN.SIDES?over(this.path,this.s,this.u):9);if(e>.2)this.fall()}}
   // something goes wrong after all: over the edge with too much of a swing, or into a car. then it is a fall like any other, from where he really is. c: Nico has no camera of his own
@@ -79,7 +79,7 @@ export class Rest{
     else{if(!this.down&&(full>FOOT*.80||v*v/(2*FOOT*.85)>D-v*LEAD)&&this.t>.35&&v<11.5)this.down=this.t;
       if(this.down){this.brake=min(1,this.brake+dt/(.30));const on=sst(.62,1,this.foot);a=v<VON&&D>ON&&!peg?-1:mix(.4,full,on)}else a=v<5.5&&D>v*v/3+v?-1.3:.35}
     return[a,full]}
-  // what another vehicle may have otherwise (ending). edge: how far from the middle of the road he stops. past: how far from it the others may come who roll past him where he stands, and tail: how long he himself keeps to that behind somebody. long: how much more room he needs along the road. ready: he may step off. play: what he does on it goes on. eye: how far he looks into the bend, x
+  // what another vehicle may have otherwise (ending). edge: how far from the middle of the road he stops. past: how far from it the others may come who roll past him where he stands, and tail: how long he himself keeps to that behind somebody. long: how much more room he needs along the road. ready: he may step off. play: what he does on it goes on. eye: how far he looks into the bend, x, he may do so more slowly. carries: how the arm hangs that has the board while he steps off: ahead, out, bent at the elbow. loaded: that hand is full, and is not laid on his hip first before it is put where it belongs
   get edge(){return halfAt(this.S)-ASIDE}
   past(a){return min(a[1],halfAt(a[0])+.3)-PASS}
   get long(){return 0}
@@ -92,6 +92,8 @@ export class Rest{
   get ready(){return true}
   play(dt){this.moves.step(dt,this.sl,1,false)}
   eye(x){return x}
+  get carries(){return[-16,12,52]}
+  get loaded(){return false}
   // rolling out: aside, to the edge, slower. a constant pull brings him to a stand exactly at his place
   roll(dt){const P=this.path,D=max(.002,this.S-this.s),v=this.v,W=this.edge;let U=W;
     // room for the others: past whoever stands or steps off there, and not across somebody who rolls beside him on that side
@@ -184,7 +186,7 @@ export class Rest{
     {const a=turn_((seen.a-c.c.x)*DEG)/DEG,w=seen.w;c.n.x=c.c.x+clamp(turn_((c.n.x-c.c.x)*DEG)/DEG,-69,69);to('n',c.c.x+clamp(a,-68,68),w);to('np',clamp(seen.b,-22,42),w);to('nr',clamp(a,-60,60)*-.045+2.2*drift(t*.17,34),5)}
     // the arm without the board hangs and swings a little with the steps
     const h_=1-this.has,moving=1-still,sw=moving*9*sin(this.q*7.4);
-    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:[-16,12,52]).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
+    this.arm.forEach((a,i)=>{const hang=i===h_;(off?hang?[-6,20,26]:[8,15,18]:hang?[mix(1+5*own(12)+sw+2.2*drift(t*.27,35),-24,this.akimbo||0),mix(10+3*own(13)+.5*this.breath,40,this.akimbo||0),mix(17+7*own(14)+4*drift(t*.21,36),92,this.akimbo||0)]:this.carries).forEach((x,j)=>a[j].to(x,off?6.5:5,dt))});const o=[0,0];o[this.In]=1-L;o[this.Ou]=L;this.height(dt,o)}
   // which hand has what he rode on, and how far he may turn toward the others with it, degrees
   get has(){return this.In}
   get turns(){return[-30,30]}
@@ -330,6 +332,6 @@ export function stand(fig,Q,R){const{skel:{J,up,order},legs,arms}=fig,[hips,...s
   // the hand closes round the front truck
   const g=R.grip;arms.forEach((a,i)=>{const mine=i===R.In&&g>0;if(mine){const D=Q[fig.deck],A=rotv(D,AY),n=rotv(D,UPW),bar=add(xf(D,J[fig.deck]),add(mul(A,R.bar[0]),mul(n,R.bar[1]))),al=mul(A,-1),r=hinged(a.along,a.palm,al,n),W=sub(sub(bar,mul(al,HOOK[0])),mul(n,HOOK[1])),W0=xf(Q[a.hand],a.W);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],g)),between(Q[a.hand],r,g),0)}
     // the other one at the hip: its heel on the bone, the fingers ahead
-    else if(R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
+    else if(!(R.loaded&&i===R.has)&&R.akimbo>.002){const p=Q[hips],s=a.side,W=xf(p,[s*.212,.030,1.045]),r=hinged(a.along,a.palm,rotv(p,nrm([-s*.30,-.80,-.52])),rotv(p,[-s,.1,-.25])),W0=xf(Q[a.hand],a.W),k=sst(0,1,R.akimbo);fig.reach(Q,a,W0.map((x,j)=>mix(x,W[j],k)),between(Q[a.hand],r,k),0)}
     fig.clench(Q,a,w*(mine?mix(.25,.98,sst(.75,1,g)):mix(.30,.12,R.akimbo||0)))});
   return Q}

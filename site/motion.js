@@ -123,7 +123,7 @@ export class Feel{
       this.was=m.state}
     if(m.state==='hold')this.held+=dt;const far=1-exp(-this.held/.95);
     // rolling: the road comes up through the knees every now and then
-    if(t>this.bump){const a=(.35+.65*this.any())*(this.any()<.14?1.7:1)*q*(1-d);S.z.kick-=(.46-.34*fold)*a*k.loose;S.nod.kick-=(.8-.5*fold)*a*k.loose;S.x.kick+=(this.any()-.5)*.34*a;S.roll.kick+=(this.any()-.5)*1.1*a;this.bump=t+mix(.30,1.15,this.any())/(.55+.6*q)}
+    if(t>this.bump){const a=(.35+.65*this.any())*(this.any()<.14?1.7:1)*q*(1-d)*(g.vehicle?.rough??1);S.z.kick-=(.46-.34*fold)*a*k.loose;S.nod.kick-=(.8-.5*fold)*a*k.loose;S.x.kick+=(this.any()-.5)*.34*a;S.roll.kick+=(this.any()-.5)*1.1*a;this.bump=t+mix(.30,1.15,this.any())/(.55+.6*q)}
     // sliding: the wheels catch and let go. it goes from the board into the hips, from there into the shoulders and the free arm
     if(d>.6&&t>this.grip){const a=(.45+.55*this.any())*k.slide,o=this.any()<.5?-1:1;S.board.kick+=o*.95*a;S.z.kick+=(this.any()<.6?.36:-.30)*a;S.x.kick-=o*.20*a;S.yaw.kick-=o*.75*a;S.up.kick+=o*.9*a;S.back.kick-=o*1.0*a;this.grip=t+mix(.26,.72,this.any())}
     // in the slide he works on: hips up and down, weight on the hand or on the board, shoulders open or shut, the arm high or low, the board more or less across. each in its own time and every time to the other side, so that he is never still and never does the same twice
@@ -186,6 +186,8 @@ export const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b
 export const arc=(a,b)=>{const c=cross(a,b),w=1+dot(a,b),l=1/Math.hypot(w,c[0],c[1],c[2]);return[w*l,c[0]*l,c[1]*l,c[2]*l]}; // shortest turn from one direction to another
 export const about=(q,R,at,to)=>{const n=qm(R,q),t=rotv(R,[q[4]-at[0],q[5]-at[1],q[6]-at[2]]);q[0]=n[0];q[1]=n[1];q[2]=n[2];q[3]=n[3];q[4]=t[0]+to[0];q[5]=t[1]+to[1];q[6]=t[2]+to[2]}; // turn a bone by R about a point, and carry that point to another
 export const spin=(a,g)=>{const s=sin(g/2);return[cos(g/2),a[0]*s,a[1]*s,a[2]*s]},len=a=>sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]),UPW=[0,0,1],DOWN=[0,0,-1];
+// how far a leg goes out straight: what part of its whole length, and how many metres before that it begins to hold back. a vehicle on which one leg is nearly straight (v-skates.js) says so in life: reach
+const REACH=[.985,.04,.99];
 const turnBy=(p,r,y)=>qm([cos(y/2),0,0,sin(y/2)],qm([cos(r/2),0,sin(r/2),0],[cos(p/2),sin(p/2),0,0])); // nod about x, lean about the direction of travel, turn about the upright
 export const part=(e,n)=>{const k=dot(e,n);return nrm([e[0]-n[0]*k,e[1]-n[1]*k,e[2]-n[2]*k])}; // what of e stands square to n
 // the turn that takes direction a to b and, with it, the hinge of the joint from g to h: a knee bends in one plane only
@@ -212,7 +214,7 @@ export class Figure{
     if(an){const c=cos(an/2),s=sin(an/2),W=c*w-s*y,X=c*x+s*z,Y=c*y+s*w,Z=c*z-s*x,ca=cos(an),sa=sin(an),h=t2-this.pv,n0=t0*ca+h*sa;t2=-t0*sa+h*ca+this.pv;t0=n0;w=W;x=X;y=Y;z=Z}
     r[0]=w;r[1]=x;r[2]=y;r[3]=z;r[4]=t0;r[5]=A[o+5];r[6]=t2;return r}
   // all bones of the rider as he is in this view: v.lean, v.life, v.r (where he is on the road) and v.fall. path: the road under his hand
-  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return(v.rest.lay||stand)(this,Q,v.rest)}const held=v.life?.rail;if(held&&this.on?.towed?.lean&&!v.fall)v={...v,lean:v.lean*(1-this.on.towed.lean*held.w)};for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
+  pose(v,path){const Q=this.Q;if(v.rest){if(v.rest.w<1)this.pose({...v,rest:null,r:v.rest.road},path);return(v.rest.lay||stand)(this,Q,v.rest)}const held=v.life?.rail;if(held&&this.on?.towed?.lean&&!v.fall)v={...v,lean:v.lean*(1-this.on.towed.lean*held.w)};v=this.on?.poses?.(this,v)||v;for(let b=0;b<this.n;b++)this.leaned(v.lean,b,Q[b]);
     for(const a of this.arms){const z=v.r&&!v.fall?xf(this.leaned(0,a.hand,a.flat),a.puck)[2]:1;a.near=1-sst(.02,.14,z);a.touch=v.r&&!v.fall&&!this.on?.free&&v.life?.side===-a.side?v.life.touch:0;a.down=max(a.near,a.touch);if(a.down>0){a.at=xf(Q[a.hand],a.puck);a.wrist=xf(Q[a.hand],a.W);const road=a.at[2]-aloft(v.r,path,a.at);a.wrist[2]+=road;a.foot=.05+road}}
     if(v.life){let l=v.life;
       // pushing with a foot: that is a pose of its own (push.js), and what the ride does to him shows less in it
@@ -220,7 +222,7 @@ export class Figure{
       this.live(Q,l)}
     // a hand that the lean brings down to the road anyway stops there
     for(const a of this.arms)if(a.down>0||v.r&&!v.fall&&xf(Q[a.hand],a.puck)[2]<.2)this.plant(a,v,Q,path);settle(this,Q,v);this.on?.move?.(this,Q,v);return Q}
-  live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail}){
+  live(Q,{d,hip,body,head,deck,knee,one,low,arm,flare,rest,jab,rail,reach=REACH}){
     // behind a pickup (tow.js): the truck pulls at his hand and the board at his feet, so he sits back a little, knees soft, and looks past it
     // towed, in the file of what he rides on: how he stands behind it on that. d, hip, body: as here, on top of what is, arm: which one holds on
     const T=rail&&this.on?.towed;if(T){const w=rail.w,to=(a,b)=>a.map((x,i)=>x*(1-.5*w)+b[i]*w);d=to(d,T.d);hip=to(hip,T.hip);body=to(body,T.body);rail.k.arm=T.arm}
@@ -238,13 +240,13 @@ export class Figure{
     for(let i=1;i<4;i++)to[i]=add(to[i-1],rotv(R[i-1],sub(at[i],at[i-1])));
     const go=(i,x)=>add(to[i],rotv(R[i],sub(x,at[i]))),leg=this.legs.map(g=>({S:xf(Q[g.th],g.S),E:xf(Q[g.th],g.E),W:xf(Q[g.ft],g.W),K:xf(Q[g.ca],g.E),F:xf(Q[g.ca],g.W)}));
     // no farther than legs and the arm on the road reach, and no deeper than knees fold
-    const e=[0,0,0],hold=(p,q,lo,hi,k)=>{const v=sub(q,add(p,e)),l=len(v),o=l>hi?l-hi:l<lo?l-lo:0;if(o)for(let i=0;i<3;i++)e[i]+=v[i]/l*o*k},held=(p,q,hi)=>{const v=sub(q,p),l=len(v),x=max(0,l-hi+.03),o=x*x/(x+.03);return mul(v,.16*Math.tanh(o/.16)/l)},soft=(p,q,hi)=>{const l=len(sub(q,p)),x=l-hi+.04;return x>0?hi-.04*exp(-x/.04):hi},deep=(p,q,lo)=>{const x=lo+.05-len(sub(q,p));return x>0?lo+.05*exp(-x/.05):lo};
+    const e=[0,0,0],hold=(p,q,lo,hi,k)=>{const v=sub(q,add(p,e)),l=len(v),o=l>hi?l-hi:l<lo?l-lo:0;if(o)for(let i=0;i<3;i++)e[i]+=v[i]/l*o*k},held=(p,q,hi)=>{const v=sub(q,p),l=len(v),x=max(0,l-hi+.03),o=x*x/(x+.03);return mul(v,.16*Math.tanh(o/.16)/l)},soft=(p,q,hi,z)=>{const l=len(sub(q,p)),x=l-hi+z;return x>0?hi-z*exp(-x/z):hi},deep=(p,q,lo)=>{const x=lo+.05-len(sub(q,p));return x>0?lo+.05*exp(-x/.05):lo};
     const hips=leg.map(l=>go(0,l.S));
     for(const a of this.arms)if(a.down>0){const o=held(go(3,xf(Q[a.up],a.S)),[a.wrist[0],a.wrist[1],mix(a.wrist[2],min(a.wrist[2],a.foot),a.touch)],a.A+a.B-.012);for(let i=0;i<3;i++)e[i]+=o[i]*a.down}
-    const long=this.legs.map((g,j)=>soft(add(hips[j],e),leg[j].W,(g.A+g.B)*.985)),short=this.legs.map((g,j)=>deep(add(hips[j],e),leg[j].W,.25));for(let i=0;i<3;i++)this.legs.forEach((g,j)=>hold(hips[j],leg[j].W,short[j],long[j],1));
+    const long=this.legs.map((g,j)=>soft(add(hips[j],e),leg[j].W,(g.A+g.B)*reach[0],reach[1])),short=this.legs.map((g,j)=>deep(add(hips[j],e),leg[j].W,.25));for(let i=0;i<3;i++)this.legs.forEach((g,j)=>hold(hips[j],leg[j].W,short[j],long[j],1));
     for(const p of to)for(let i=0;i<3;i++)p[i]+=e[i];
     // moves.js: no farther than hips and back bend
-    {hips.forEach((h,j)=>hips[j]=add(h,e));e.fill(0);const u=leg.map(({S,E,W},j)=>{const n0=nrm(sub(W,S)),n=nrm(sub(W,hips[j])),t=atan2(n0[0],-n0[2])-atan2(n[0],-n[2]),tilt=spin([0,1,0],atan2(sin(t),cos(t))*one);return part(rotv(qm(spin(n,knee[j]),qm(arc(rotv(tilt,n0),n),tilt)),part(sub(E,S),n0)),n)}),k=own(()=>seat(this,Q,R,at,to,hips,leg.map(l=>l.W),u));knee=knee.map((x,j)=>x+k[j])}
+    {hips.forEach((h,j)=>hips[j]=add(h,e));e.fill(0);const u=leg.map(({S,E,W},j)=>{const n0=nrm(sub(W,S)),n=nrm(sub(W,hips[j])),t=atan2(n0[0],-n0[2])-atan2(n[0],-n[2]),tilt=spin([0,1,0],atan2(sin(t),cos(t))*one);return part(rotv(qm(spin(n,knee[j]),qm(arc(rotv(tilt,n0),n),tilt)),part(sub(E,S),n0)),n)}),k=own(()=>seat(this,Q,R,at,to,hips,leg.map(l=>l.W),u,reach[2]));knee=knee.map((x,j)=>x+k[j])}
     // the knees bend to suit, in the plane they were in, and are pushed to one side with the turn
     this.legs.forEach((g,j)=>{const{S,E,W,K,F}=leg[j],S1=add(hips[j],e),v=sub(W,S1),l=len(v),n=mul(v,1/l),D=min(l,g.A+g.B-.0015),c=clamp((g.A*g.A+D*D-g.B*g.B)/(2*g.A*D),-1,1),s=sqrt(1-c*c),n0=nrm(sub(W,S)),
       // when the hips go to the side over the feet the leg tilts with them about the line of travel. the shortest turn would twist it, and the knee would swing out

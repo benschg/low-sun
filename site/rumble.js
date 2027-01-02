@@ -6,6 +6,8 @@ const {max,min,abs,sin,pow,floor,exp}=Math,clamp=(x,a,b)=>min(b,max(a,x));
 const EVERY=30,LAST=180,FADE=13;
 // how strong: a slide at full speed, the board coming round, brakes on the rims, wheels that skip, gravel, a joint in the road, a rough spot. [low, high]
 const SLIDE=[.26,.62],BITE=[.55,.35],BRAKE=[.05,.20],SLIPS=[.10,.34],SKIP=[.10,.50],GRAVEL=[.05,.22],JOINT=[.24,.42],SPOT=[.16,.22];
+// TUG: his feet pulled in on two plates, twice in every wave (tug in pump.js). it swells and dies away with the pull, softer than a foot that pushes
+const TUG=[.20,.07];
 // a crash: [low, high, for how long at full strength, s, how fast it dies away then, a second]. both motors are at their end here, so what makes it hard is how long it lasts. BLOWS: how much stronger the blows of the body after it are than those on the board
 const CRASH={car:[1,1,.60,2.2],else:[1,.85,.25,4]},BLOWS=1.7;
 // in the snow there are no joints and no gravel. there: the chatter of the runners on ice, heels that brake, and what happens to a sledge that stands across: it holds again, or it goes round (drift.js). that it stands across is felt like a slide, that it is about to be lost like wheels that skip
@@ -25,6 +27,7 @@ export class Rumble{
     if(g.crash){if(this.slam&&g.crash<this.slam.c)this.slam=null;const F=g.fall,m=this.slam??={t:0,k:F?.by?1:clamp(Math.hypot(...(F?.v||[g.v]))/16,.6,1),w:F?.by?CRASH.car:CRASH.else};const e=m.k*exp(-m.w[3]*max(0,m.t-m.w[2]));m.t+=dt;m.c=g.crash;return[0,1].map(i=>max(m.w[i]*e,min(1,BLOWS*hit[i])))}
     this.slam=null;
     const v=g.v,k=clamp(v/26,0,1.1),t=this.t,grain=.80+.13*sin(t*41)+.07*sin(t*67),calm=1-.45*(g.vehicle?.soft||0),rub=(g.brakes||0)*clamp(.3+.7*k,0,1)*grain;   // calm: how much of the road comes through the tyres
+    if(g.kick?.tug>0)this.knock(TUG,g.kick.tug);
     // the slide: a jerk as the board comes round, then a rough buzz as strong as he is fast and as far as it stands across
     if(d>d0&&d0<.6)this.knock(BITE,clamp((d-d0)/max(dt,.008)/6,0,1)*clamp(v/18,.25,1));
     const sl=pow(d,1.3)*clamp(.25+.75*k,0,1)*grain;
@@ -33,7 +36,7 @@ export class Rumble{
     // the road: gravel, the joints between its slabs, and a rough spot now and then, where the camera is shaken as well. nothing after a jump to another place
     const W=RUN.SNOW?g.wx?.on:null,G=!W&&RUN.GRAVEL,gr=G&&s>G[0]&&s<G[1]?clamp(v/12,.3,1)*grain:0;
     if(s>s0&&s-s0<4){const j=!W&&joint(s0,s,g.u,v);if(j)this.knock(JOINT,j*clamp(.35+.65*k,0,1)*(1-.6*d)*calm);
-      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d)*calm*(W?1.3-W.snow:1))}
+      const n=floor(s/5.5);if(n!==floor(s0/5.5)&&s>(RUN.PLATES_TO||0)&&rough(n)>.86)this.knock(SPOT,clamp(v/20,.2,1)*(1-.6*d)*(g.vehicle?.rough??1)*calm*(W?1.3-W.snow:1))}
     return[0,1].map(i=>max(hit[i],SLIDE[i]*sl,BRAKE[i]*rub,SLIPS[i]*(g.round||0)*grain,SKIP[i]*sk,GRAVEL[i]*gr*calm,W?max(CHATTER[i]*W.ice*clamp(v/14,0,1)*(.55+.45*sin(t*59)*sin(t*7.3)),HEELS[i]*clamp(g.brakes||0,0,1)*clamp(v/12,0,1)*(1-.55*W.ice)*grain):0))}
   // the strongest since it was last told, so that no knock falls between two messages
   send(l,i){this.top=this.top.map((x,j)=>max(x,l[j]));const n=performance.now(),[a,b]=this.top.map(x=>x<.03?0:x),[c,e]=this.sent;if(n-this.at<EVERY)return;const still=!a&&!b;
