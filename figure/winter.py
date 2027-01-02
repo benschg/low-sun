@@ -119,7 +119,7 @@ def shelled(q,collar):
     L,up=q.corner(2),q.corner(3);X={k:q.of(v) for k,v in q.net.X.items() if k[0]!='n'};arm=X['arm']>.5;lin=X['lin']>.5;col=X['col'];ring=(col>=0)&~lin;main=q.ok&~lin&~ring;P=q.P;x=abs(P[...,0]);z=P[...,2];front=main&~arm&(P[...,1]<-.03);f,o,_=along(P)
     # the large folds stand in the net already (hangs). the picture makes their backs sharp, lets less light into the hollows, and lays small ones between them, along them: bumps that lie every way look like clay
     ar=np.where(arm,np.sign(P[...,0]),0.);big=hangs(P[...,0],P[...,1],up,arm,ar*7.)*main;w=(fb(L*9,up*8,3)-.5)*2.2;small=fold((up+.03*np.sin(L*11))/.021+w,L*5,5.)*.0011+fold((up*.8+L*.5)/.030+w,up*6-L*3,9.)*.0010;H=big*.30+small*(.35+.65*noise(L*7+3,up*6))+(fb(L*30+9,up*26,2)-.5)*.0005;deep=sst(.0062,.0,big)*main
-    shade=(.97+.06*fb(L*40,up*40))*(1-.07*deep);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.54)+.06*fb(L*12,up*12);occ=1-.26*deep
+    shade=(.97+.06*fb(L*40,up*40))*(1-.07*deep);g=np.zeros_like(H);b=g.copy();own=np.ones_like(H);rough=np.full_like(H,.66)+.06*fb(L*12,up*12);occ=1-.26*deep   # below .6 its broad gloss makes leather of it
     def seam(d,k=1.,stitch=True):
         nonlocal H,shade,occ
         H=H-.0013*k*np.exp(-(d/.0012)**2)+.0006*k*np.exp(-((d-.004)/.002)**2);shade=shade*(1-.32*k*np.exp(-(d/.0013)**2));occ=occ*(1-.35*k*np.exp(-(d/.003)**2))
