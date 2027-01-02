@@ -316,6 +316,7 @@ All in `k2/`, run from there. Without graphics: `node`. With pictures: `python3`
 | `lite.py [check=1]` | the half-size pictures for phones, and the half-size photographs of the mountains; run it when pictures change |
 | `scripts.mjs [check]` | which scripts a start needs, so that the browser fetches them all at once: into the head of `site/index.html` and into `site/scripts.js`. Run it when a script was added or taken away (section 21) |
 | `props.mjs [more shapes]` | picks the stones and boulders that the worlds really use out of `schiers/props/` for `site/assets/props*`. Run it when a new world wants a shape that no other has (section 21) |
+| `lost.py [only=play.js] [part=0/3]` | whether the page helps itself when a script fails or never answers, and leaves a slow line alone: after changes to how scripts are fetched, in three parts side by side it takes a minute and a half |
 | `opens.py [url=https://...] [only=...] [part=0/2]` | whether every ride opens and one gets going on it, hidden ones too, here or online: before and after every merge, in two halves side by side it takes a minute |
 | `enough.py [ride] [step=50] [hold=1] [way=back]` | does one see everything while the world still comes in: the picture with only the pieces that must be there against the whole world (section 21). `hold=1`: as on a phone, where pieces also go again; `way=back`: from the finish up. 60 to 90 s for a long road |
 | `phonemem.py [lite=0] [q="..."]` | how much memory the game asks for on a phone, and what takes it |
@@ -750,6 +751,7 @@ The writing on the start page stands after 0.3 s instead of 0.9, and the page go
 - `main.js` and `programs.js` must ask for a program in the same words when one chooses and when one rides (`drawing` in `main.js`), or it is made twice and nothing is won.
 - A file whose form changes needs a new name. The browser may still hold the old script and would read the new file wrongly: that is why the reliefs of the mountains are called `_relief.png` now and no longer `_heights.png`.
 - An M1 needs half a second to wake up after loading. Whoever times a picture before that finds it much too slow (`settled()` in `hard.js`).
+- **A script is asked for only once by the browser.** One that failed, or never answered, left the page at "Loading" for good, mostly without a word. The first script in `index.html` sees to it since 2 January 2027: what fails is noticed at once, what stays silent after 20 s, by asking for the same file a second time (only if that one is here before the first has it been lost; on a slow line nothing happens). Then the page is loaded anew by itself and goes on to the ride that was chosen, with its light and its number of players. If it happens again within five minutes the page says so. While somebody still chooses, or rides, nothing is loaded anew. `import()` of anything new: put it into `SCRIPTS` or `link()` it, otherwise only a failure is noticed and not silence. Test: `k2/lost.py`
 - A shade map is kept as long as the rider stands still. Whoever compares pictures of one place with and without a piece has to jump away and back in between.
 - A Mac at which nobody sits goes to sleep in the middle of a long test, and the test then says that the game did not start: `caffeinate -ims` before it. `-i` alone was not enough.
 
@@ -1190,7 +1192,7 @@ Good to try: for the first time the needles right behind the start of `?run=heus
 **After a change of `winter.js` look at snow in the shade on "Viaducts in snow" as well**, not only on the long roads: a short ride has the picture of the surroundings only near him (`split.mjs`), and whatever asks `env()` without `near_()` before it gets the one of the very start, which is not there. So the tracks of every drift in the shade glared white there, alone as well as with others, until now (`scraped` in `winter.js`)
 
 **Not good yet:**
-- Once, in the evening of 1 January 2027, `opens.py` waited 60 s for `snowvia` and no ride came: no script error, no refused shader, no missing file. Then 252 loads of all the rides, 53 of this one, alone, two browsers side by side and with a busy processor, and all came within 6 s. The cause is not known. Should a report of a player say that it stays at "Loading", this may be it
+- Once, in the evening of 1 January 2027, `opens.py` waited 60 s for `snowvia` and no ride came: no script error, no refused shader, no missing file. Then 252 loads of all the rides, 53 of this one, alone, two browsers side by side and with a busy processor, and all came within 6 s. On 2 January it was found that one lost script is enough for it, whichever it is (`k2/lost.py`, section 21, "Traps"); since then the page helps itself. That this was the cause then is likely but not proven
 - At 320 px Reset falls off the lower edge of the wardrobe, and with four people at one screen "Close" lies over the end of the keys of the fourth. Both in summer as well
 
 ### In numbers, for the owner

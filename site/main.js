@@ -90,11 +90,13 @@ const blob=(b,n)=>new Blob([b],{type:/png$/.test(n)?'image/png':/webp$/.test(n)?
 
 // the road: the one the address names, else the one picked on the start screen. a page that is steered from outside gets neither the screen nor its picture
 watch(()=>start.on);   // what may have gone wrong the last time (report.js)
+// for the script at the top of index.html, which loads the page anew when one of the others does not arrive
+window.SAYS=say;window.WAITS=()=>!start.on||start.waits;window.GO=()=>{if(!start.picked||start.party)return'';const q=new URLSearchParams(location.search);for(const[k,v]of Object.entries({run:start.road,players:start.players,bots:start.bots,light:start.light}))q.set(k,v);return`${location.pathname}?${q}`};
 {const quiet=STEP||Q.has('slow'),asked=/^[a-z]+$/.test(Q.get('run')||'')&&(quiet||asks(Q.get('run')))?Q.get('run'):'',first=chosen(Q.get('pick'));let road=asked||first;
   // an address with a room in it (?race=) goes there, and the room says which road it is
   if(!quiet&&CODE.test(Q.get('race')||'')&&rooms()&&await navigator.gpu?.requestAdapter()){start.party=await(await import('./online.js')).enter(Q.get('race'));road=start.party.room.road;link(road);start.only(road)}
   else if(!quiet&&asked){link(asked);start.only(asked)}else if(!quiet&&await navigator.gpu?.requestAdapter()){let open=true;const f=start.choose(first);start.seen.then(()=>open&&early(()=>open)).catch(()=>{});road=await f;open=false;files.clear()}
-  if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}document.body.classList.toggle('white',!!RUN.SNOW);/* the writing over the picture needs a darker edge on snow */LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
+  link(road);if(road!==RUN?.name){onRoad((await import(`./run-${road}.js`)).default);begin(RUN)}document.body.classList.toggle('white',!!RUN.SNOW);/* the writing over the picture needs a darker edge on snow */LIGHT=lightOf(road,Q.get('light')||start.party?.room.light||start.light);for(const k in OPENING)if(Q.get('open_'+k))OPENING[k]=+Q.get('open_'+k)}
 // how many people ride: each has a picture of their own, and everybody is in all of them. SLOTS: for how many riders the shaders have room. up to two take what one takes, a third and a fourth cost more
 // BOTS: how many ride along by themselves (bots.js). they come behind the people, have no picture, and are drawn as people elsewhere are
 // PARTY: the room, in a race over the network. then PEOPLE are those at this screen, and there are others besides
@@ -393,5 +395,5 @@ async function boot(){
   await here.ready;land.warm(path);
   const{play}=await game;seen=riding=true;await play({quiet,refresh,lamp:LIGHT,people:PEOPLE,bots:BOTS,party:PARTY,ease,coarser,parts,prepare,go,reach,places,frame,stats,D,cv,say,Q,setSize,ts,light,bright,lab:LAB,cut(i){if(i>=0){SIDES[i].prev=null;return}prev=null;for(const v of SIDES)v.prev=null;fr=0;dust.clear()},size:()=>[RW,RH,CW,CH]});
 }
-boot().catch(e=>{console.error(e);window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message+(navigator.gpu?`\n\n${browser()}`:''),1)});
+boot().catch(e=>{console.error(e);if(window.LOST?.(e))return;window.GPUERR=(window.GPUERR||'')+e.message;leave();say(e.message+(navigator.gpu?`\n\n${browser()}`:''),1)});
 addEventListener('unhandledrejection',e=>say(String(e.reason?.message||e.reason),1));

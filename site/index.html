@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Low Sun (Copy)</title>
 <meta name="claude:search" content="Low Sun, a playable downhill longboard ride on real mountain roads in the Prättigau. Steer, throw hand-down slides through the hairpins and ride into the sun. Runs in the browser with WebGPU.">
+<script>
+// A browser asks for each script only once. One that fails, or never answers, would leave the page at Loading for good. So whoever waits gets the page anew then, by itself, and goes on to the ride he has chosen; not twice within five minutes, for then it is the line, and the page says so
+// Silence alone proves nothing, the line may be slow: after DEAF ms without a script the one that is missing is asked for a second time, and only if that one is here before the first has it been lost
+// It stands in here because a file of its own could get lost as well. main.js tells it WAITS, whether anybody waits for anything now, GO, the address of the ride that was chosen, and SAYS, how it speaks itself. Tried by k2/lost.py
+(()=>{const KEY='low-sun-anew',DEAF=2e4,LONG=6e4,PAUSE=3e5,SAY='A part of the game did not arrive. Please check the connection and load the page again.',here=new Set(),now=()=>performance.now(),msg=()=>document.getElementById('msg');let last=0,asked=0,done=false,over=false;
+  const free=()=>window.RIDE||document.hidden||window.WAITS&&!WAITS(),missing=()=>[...document.querySelectorAll('link[rel=modulepreload]')].find(l=>!here.has(l.href))?.href,say=bad=>{if(window.SAYS)return SAYS(SAY,bad);const m=msg();if(m){m.textContent=SAY;m.hidden=false}};
+  const anew=()=>{if(over)return say(1);if(done||free())return;done=true;let was=0;try{was=Date.now()-(+sessionStorage.getItem(KEY)||0);sessionStorage.setItem(KEY,Date.now())}catch(e){}   // where nothing can be kept it could go on for ever
+    if(was<PAUSE||!navigator.onLine){over=true;return say(1)}const to=window.GO?.();to?location.replace(to):location.reload()};
+  const look=()=>{if(done)return;if(free()){last=asked=now();return}const q=here.size&&missing();if(!q||now()-Math.max(last,asked)<DEAF)return;if(now()-last>LONG)say();asked=now();
+    fetch(q,{cache:'no-store'}).then(r=>r.ok&&r.arrayBuffer()).then(b=>b&&!here.has(q)&&anew()).catch(()=>{})};
+  const lost=()=>setTimeout(anew);
+  // a load is only heard at the document, what nobody caught only at the window
+  document.addEventListener('load',e=>{const q=e.target;if(q.rel!=='modulepreload')return;here.add(q.href);last=now();const m=msg();if(!done&&m?.textContent===SAY)m.textContent='Loading'},true);
+  document.addEventListener('error',e=>{const q=e.target;if(q.rel==='modulepreload'||q.tagName==='SCRIPT')lost()},true);
+  const import_=/dynamically imported module|Importing a module script failed/i;window.LOST=e=>import_.test(e?.message||e)&&(lost(),true);
+  addEventListener('error',e=>LOST(e));addEventListener('unhandledrejection',e=>LOST(e.reason));setInterval(look,1000)})();
+</script>
 <style>
 :root{color-scheme:dark;--by:clamp(14px,1.9vh,20px)}*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0d12;overflow:hidden;color:#fff7e8;font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
