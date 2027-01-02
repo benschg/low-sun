@@ -77,10 +77,13 @@ with sync_playwright() as p:
     if walk:do('a')   # from the list: it rides
     else:use('#s_ride')
     ok('while it loads: how to ride',how=='touch' or J("document.querySelectorAll('#p_how p').length")==(2 if how=='duo' else 1),J("document.querySelector('#p_how')?.innerText"));g.wait_for_timeout(300);pic('5')
-    g.wait_for_function("window.RIDE&&!document.getElementById('start')",timeout=60000);g.wait_for_timeout(700);ok('no keys on the road',(cold and how in('pad','keys','mouse')) or not J(seen),J(seen));pic('6')
-    # ---------- the ride. on a sledge where there is snow, and nowhere else. before the first rides in the snow the keys stand there until he rides (howto.js)
+    g.wait_for_function("window.RIDE&&!document.getElementById('start')",timeout=60000);g.wait_for_timeout(700);ok('no keys on the road',(cold and how!='touch') or not J(seen),J(seen));pic('6')
+    # ---------- the ride. on a sledge where there is snow, and nowhere else. before the first rides in the snow the keys stand there until somebody presses a button (howto.js)
     ok('a sledge on snow',J("async()=>{const{RUN}=await import('./world.js');return(RIDE.race?RIDE.race.all:[RIDE.g,RIDE.g.mate?.r]).filter(Boolean).every(q=>!!q.vehicle.snow===!!RUN.SNOW)&&!!RUN.SNOW}")==cold,J("(RIDE.race?RIDE.race.all:[RIDE.g]).map(q=>q.vehicle.key)"))
     duo=how=='duo';R='RIDE.race.a' if duo else 'RIDE.g';hold=lambda:do('start') if walk else g.tap('.g_pause') if how=='touch' else (g.mouse.move(300,300),g.mouse.move(340,320),g.mouse.move(W/2,30),g.wait_for_timeout(400),g.click('#stop'))
+    if duo and cold:   # two in the snow for the first time: the race stands still behind the words, with the keys of both, until one of them presses a button
+        still=lambda:J("RIDE.race.all.map(q=>[q.time,+q.way.toFixed(2)])");a=still();g.wait_for_timeout(1200);z=still();ok('nobody goes before a button is pressed',a==z and all(t==0 for t,_ in z),(a,z));ok('how it is done stands there, for both',J("(e=>!e.classList.contains('off')&&!!e.querySelector('.w_how')&&e.querySelectorAll('p:has(kbd)').length)(document.getElementById('tip'))")==2,J("document.getElementById('tip').innerText"))
+        do('a');g.wait_for_timeout(600);ok('and then both go',all(t>.2 and q>b for(t,q),(_,b) in zip(still(),z)),still());ok('and the words are gone',J("document.getElementById('tip').classList.contains('off')"))
     if not duo:
         ok('rides by itself first',not J('RIDE.g.own'));g.tap('.g_first [data-m=buttons]') if how=='touch' else g.mouse.click(W/2,H/2) if how=='mouse' else do('a' if pads else 'right');g.wait_for_timeout(400);ok('and then he rides',J('RIDE.g.own'))
     J('RIDE.race?RIDE.race.all.forEach((q,i)=>q.reset(700+i*5,14,0)):RIDE.go(700)');g.wait_for_timeout(500);pic('7')
